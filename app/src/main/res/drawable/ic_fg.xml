@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 냉장고 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M38,28h32a4,4 0 0 1 4,4v44a4,4 0 0 1 -4,4h-32a4,4 0 0 1 -4,-4v-44a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#E5482F" android:pathData="M34,48h40v3h-40z"/>
+    <path android:fillColor="#E5482F" android:pathData="M64,36h3v8h-3zM64,56h3v12h-3z"/>
+    <!-- 버터 자석 -->
+    <path android:fillColor="#FFD23F" android:pathData="M42,58m-5,0a5,5 0 1 1 10,0a5,5 0 1 1 -10,0"/>
+</vector>
