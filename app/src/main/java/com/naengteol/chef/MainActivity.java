@@ -1,6 +1,11 @@
 package com.naengteol.chef;
 
 import android.app.Activity;
+import android.provider.MediaStore;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import androidx.core.content.FileProvider;
+import java.io.File;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -17,6 +22,9 @@ import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private static final int REQ_FILE = 42;
+    private ValueCallback<Uri[]> fileCb;
+    private Uri camUri;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,9 +73,46 @@ public class MainActivity extends Activity {
                 return out[0];
             }
         }, "FridgeBridge");
+        // 사진 선택: 카메라로 찍기 + 갤러리에서 고르기
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                camUri = null;
+                Intent chooser = Intent.createChooser(p.createIntent(), "사진 선택");
+                try {
+                    File dir = new File(getCacheDir(), "photos");
+                    dir.mkdirs();
+                    File f = File.createTempFile("cap", ".jpg", dir);
+                    camUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                    Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+                    cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                } catch (Exception ignored) { camUri = null; }
+                try { startActivityForResult(chooser, REQ_FILE); }
+                catch (Exception e) { fileCb = null; return false; }
+                return true;
+            }
+        });
         setContentView(web);
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl("https://appassets.androidplatform.net/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req != REQ_FILE) { super.onActivityResult(req, res, data); return; }
+        if (fileCb == null) return;
+        Uri[] out = null;
+        if (res == RESULT_OK) {
+            if (data != null && (data.getData() != null || data.getClipData() != null))
+                out = WebChromeClient.FileChooserParams.parseResult(res, data);
+            else if (camUri != null) out = new Uri[]{camUri};
+        }
+        fileCb.onReceiveValue(out);
+        fileCb = null;
     }
 
     @Override
