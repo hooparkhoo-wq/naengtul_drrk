@@ -1,6 +1,6 @@
 # 냉털 셰프 – Android APK 프로젝트
 
-`index.html` 앱을 WebView로 감싼 안드로이드 앱입니다 (오프라인 동작, 저장 기능 유지).
+`index.html` 앱을 WebView로 감싼 안드로이드 앱입니다 (오프라인 동작, 저장 기능 유지). 아이폰은 GitHub Pages 웹앱 주소에서 "홈 화면에 추가"로 사용.
 앱 화면은 `app/src/main/assets/` 안에 있으니, HTML을 고치면 그 파일만 바꾸고 다시 빌드하면 됩니다.
 
 ## 방법 1 — GitHub (PC에 아무것도 설치 안 해도 됨)
