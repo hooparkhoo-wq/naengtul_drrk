@@ -1,0 +1,22 @@
+name: Web App (iPhone)
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find app folder
+        run: echo "SITE=$(dirname "$(find . -path '*/src/main/assets/index.html' -not -path './.git/*' | head -1)")" >> "$GITHUB_ENV"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: '${{ env.SITE }}' }
+      - id: d
+        uses: actions/deploy-pages@v4
