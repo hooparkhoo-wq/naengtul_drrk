@@ -1,6 +1,10 @@
 package com.naengteol.chef;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.webkit.JavascriptInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -40,6 +44,27 @@ public class MainActivity extends Activity {
                 return loader.shouldInterceptRequest(r.getUrl());
             }
         });
+        // 웹 화면에서 "복사한 내용으로 채우기"를 누를 때 폰 클립보드를 읽어 줌
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public String readClipboard() {
+                final String[] out = {""};
+                final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+                runOnUiThread(() -> {
+                    try {
+                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        ClipData c = cm.getPrimaryClip();
+                        if (c != null && c.getItemCount() > 0) {
+                            CharSequence t = c.getItemAt(0).coerceToText(MainActivity.this);
+                            if (t != null) out[0] = t.toString();
+                        }
+                    } catch (Exception ignored) {}
+                    done.countDown();
+                });
+                try { done.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+                return out[0];
+            }
+        }, "FridgeBridge");
         setContentView(web);
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl("https://appassets.androidplatform.net/index.html");

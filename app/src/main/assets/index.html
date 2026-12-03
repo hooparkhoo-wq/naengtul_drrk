@@ -254,10 +254,13 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
       <button type="button" class="btn2" id="i-keydel" style="justify-self:start">저장된 키 지우기</button>
     </div></details>
     <details id="i-freebox"><summary>키 없이 무료로: Claude 앱에서 변환하기</summary><div>
-      <p class="hint" style="margin:0">① 주소를 넣고 아래 버튼을 누르면 요청 문장이 복사되고 Claude가 열려요. ② Claude 답변의 코드를 복사해 ③ 아래 칸에 붙여넣고 채우기를 누르세요.</p>
+      <p class="hint" style="margin:0">① 버튼을 누르면 Claude가 열려요. ② Claude 답변의 코드 블록에서 <b>복사</b>를 누르고 ③ 여기로 돌아와 아래 버튼을 누르면 끝이에요.</p>
       <a class="alt" id="i-open" href="https://claude.ai/new" target="_blank" rel="noopener">① Claude에서 변환하기 ↗</a>
-      <textarea id="i-paste" placeholder="③ Claude가 준 코드를 여기에 붙여넣기" aria-label="Claude 결과 붙여넣기"></textarea>
-      <button type="button" class="btn2" id="i-fill" style="justify-self:start">채우기</button>
+      <button type="button" class="go" id="i-clip" style="border-left:1px solid var(--ink)">③ 복사한 내용으로 채우기</button>
+      <details id="i-manual" style="border:0;padding:0"><summary class="hint" style="font-weight:400">버튼이 안 되면: 직접 붙여넣기</summary><div>
+        <textarea id="i-paste" placeholder="Claude가 준 코드를 여기에 길게 눌러 붙여넣기" aria-label="Claude 결과 붙여넣기"></textarea>
+        <button type="button" class="btn2" id="i-fill" style="justify-self:start">채우기</button>
+      </div></details>
     </div></details>
   </div>
   <label class="fld">메뉴 이름 *<input id="f-name" maxlength="40" autocomplete="off"></label>
@@ -465,7 +468,7 @@ function openForm(r){
   $('#f-opt').value=r?r.opt.map(g=>g.split('|').join('/')).join(', '):'';
   $('#f-point').value=r?r.point:'';$('#f-steps').value=r?r.steps.join('\n'):'';$('#f-tip').value=r?r.tip:'';
   $('#f-keep').value=r?r.keep:'';$('#f-pair').value=r?r.pair:'';$('#f-err').textContent='';
-  $('#i-url').value='';$('#i-paste').value='';imsg('');keyState();$('#i-keybox').open=false;$('#i-freebox').open=false;
+  $('#i-url').value='';$('#i-paste').value='';imsg('');keyState();$('#i-keybox').open=false;$('#i-freebox').open=false;$('#i-manual').open=false;
   $('#ov').classList.add('on');document.body.style.overflow='hidden';(r?$('#f-name'):$('#i-url')).focus();
 }
 function closeForm(){$('#ov').classList.remove('on');document.body.style.overflow='';lastFocus&&lastFocus.focus&&lastFocus.focus()}
@@ -585,8 +588,22 @@ $('#i-open').addEventListener('click',e=>{
   e.currentTarget.href='https://claude.ai/new?q='+encodeURIComponent(p);
   const ta=$('#i-paste');const keep=ta.value;ta.value=p;ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.value=keep;
   if(!ok){try{navigator.clipboard.writeText(p)}catch(x){}}
-  imsg('Claude가 열려요. 요청 문장이 안 채워져 있으면 붙여넣기 하세요. 답변의 코드를 복사해 와서 ③ 칸에 넣어 주세요.');
+  imsg('Claude가 열려요. 요청 문장이 비어 있으면 붙여넣기 하세요(이미 복사됨). 답변의 코드를 <b>복사</b>한 뒤 돌아와서 ③ 버튼을 누르세요.');
 });
+
+async function readClip(){
+  try{if(window.FridgeBridge&&FridgeBridge.readClipboard){const t=FridgeBridge.readClipboard();if(t)return t}}catch(e){}
+  if(navigator.clipboard&&navigator.clipboard.readText)return await navigator.clipboard.readText();
+  throw new Error('NOCLIP');
+}
+$('#i-clip').onclick=async()=>{
+  let t='';
+  try{t=await readClip()}catch(e){
+    $('#i-manual').open=true;imsg('복사한 내용을 자동으로 읽지 못했어요. 아래 칸에 길게 눌러 붙여넣고 채우기를 눌러 주세요.','bad');$('#i-paste').focus();return}
+  if(!t||t.indexOf('{')<0){imsg('복사된 내용에 레시피 코드가 없어요. Claude 답변의 코드 블록에서 <b>복사</b>를 누른 뒤 다시 눌러 주세요.','bad');return}
+  try{const r=fillForm(parseOut(t));imsg(`'${esc(r.name)}' 내용을 채웠어요. 확인하고 아래 <b>저장</b>을 누르세요.`,'ok');$('#f-name').scrollIntoView({block:'center'})}
+  catch(e){imsg(esc(errText(e)),'bad')}
+};
 $('#i-fill').onclick=()=>{
   try{const r=fillForm(parseOut($('#i-paste').value));$('#i-paste').value='';imsg(`'${esc(r.name)}' 내용을 채웠어요. 확인하고 아래 <b>저장</b>을 누르세요.`,'ok')}
   catch(e){imsg(esc(errText(e)),'bad')}
