@@ -106,6 +106,7 @@ function ev(r){
 const toolOk=r=>r.tools.every(t=>t.split('|').some(x=>st.tools.has(x)));
 const toolTxt=r=>r.tools.length?r.tools.map(t=>t.split('|').map(x=>TOOLS[x]).join('/')).join('+'):'불 필요';
 const timeOk=r=>st.time>=45||r.time<=st.time;
+let FULL_ONLY=false;try{FULL_ONLY=localStorage.getItem('fridge-chef-full')==='1'}catch(e){}
 const modeOk=r=>st.mode==='all'||(st.mode==='fav'?(FAV.has(r.id)||favBy(r.id).length>0):r.tags.includes(st.mode));
 // ---- 유통기한 ----
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
@@ -267,7 +268,7 @@ function renderSearch(){
   const hay=r=>nm0(r)+' '+[...r.req,...r.opt].join(' ')+' '+(r.point||'');
   const m=r=>{const h=hay(r);return toks.every(([t,c])=>h.includes(t)||h.includes(c))};
   const nameHit=r=>toks.every(([t,c])=>nm0(r).includes(t)||nm0(r).includes(c));
-  const list=ALL().filter(r=>m(r)&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r)).map(ev).sort((a,b)=>(nameHit(b.r)-nameHit(a.r))||a.reqMiss.length-b.reqMiss.length||b.used.length-a.used.length||(b.r.rev||0)-(a.r.rev||0));
+  const list=ALL().filter(r=>m(r)&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r)).map(ev).filter(e=>!FULL_ONLY||!e.reqMiss.length).sort((a,b)=>(nameHit(b.r)-nameHit(a.r))||a.reqMiss.length-b.reqMiss.length||b.used.length-a.used.length||(b.r.rev||0)-(a.r.rev||0));
   box.hidden=false;
   $('#srt').textContent=`'${q}' 검색 결과 ${list.length}개`;
   $('#srs').textContent=list.length?'메뉴 이름이 맞는 것부터, 내 냉장고 재료로 만들기 쉬운 순서예요.':'찾는 메뉴가 없어요. 다른 이름이나 재료로 검색해 보세요.';
@@ -279,7 +280,8 @@ function render(){
   const fm=st.mode==='fav';
   const pool=ALL().filter(r=>(fm||timeOk(r))&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r)).map(ev);
   const ready=diversify(pool.filter(e=>!e.reqMiss.length&&(fm||e.used.length)));
-  const up=diversify(pool.filter(e=>fm?e.reqMiss.length>=1:(e.reqMiss.length>=1&&e.reqMiss.length<=2&&e.used.length))).slice(0,fm?200:12);
+  const up=FULL_ONLY?[]:diversify(pool.filter(e=>fm?e.reqMiss.length>=1:(e.reqMiss.length>=1&&e.reqMiss.length<=2&&e.used.length))).slice(0,fm?200:12);
+  {const fo=$('#fullOnly');if(fo)fo.setAttribute('aria-pressed',FULL_ONLY);const us=$('#up');const sec=us&&us.closest('.sec');if(sec)sec.hidden=FULL_ONLY}
   $('#h1t').textContent={all:'바로 만들 수 있는 요리',meal:'바로 만들 수 있는 밀프랩·반찬',drink:'바로 만들 수 있는 술안주',fav:PARTY.id?'우리 파티 즐겨찾기 · 바로 만들 수 있어요':'즐겨찾기 · 바로 만들 수 있어요'}[st.mode];
   $('#h2t').textContent=fm?'즐겨찾기 · 재료가 더 필요해요':'조금만 더하면 업그레이드';
   $('#h2s').textContent=fm?'장보기 전에 확인해 보세요. 없는 재료가 적은 순서예요.':'필수 재료 1~2가지만 추가하면 되는 메뉴예요. 유통기한 임박 재료를 쓰는 메뉴가 먼저 나와요.';

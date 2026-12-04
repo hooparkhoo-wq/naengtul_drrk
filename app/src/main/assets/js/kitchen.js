@@ -29,7 +29,7 @@ function applyEye(root){if(!root)return;const walk=document.createTreeWalker(roo
   for(const n of nodes){if(n.parentElement&&n.parentElement.closest('.measure-tg,.eye,button,a'))continue;const html=eyeify(n.nodeValue);if(html===esc(n.nodeValue))continue;const sp=document.createElement('span');sp.innerHTML=html;n.replaceWith(sp)}}
 const _rdK=renderDetail;renderDetail=function(e){_rdK.apply(this,arguments);const d=$('#detail');const db=d&&d.querySelector('.db>div');if(!e||!db)return;
   const tg=document.createElement('div');tg.className='measure-tg';tg.setAttribute('role','group');tg.setAttribute('aria-label','계량 표시 방식');
-  tg.innerHTML=`<button type="button" class="chip" data-measure="exact" aria-pressed="${MEASURE==='exact'}">정량 계량</button><button type="button" class="chip" data-measure="eye" aria-pressed="${MEASURE==='eye'}">눈대중 계량</button><button type="button" class="chip tm-open" data-timeropen="1">⏱ 타이머</button>`;
+  tg.innerHTML=`<button type="button" class="chip" data-measure="exact" aria-pressed="${MEASURE==='exact'}">정량 계량</button><button type="button" class="chip" data-measure="eye" aria-pressed="${MEASURE==='eye'}">눈대중 계량</button>`;
   db.insertBefore(tg,db.firstChild);
   if(MEASURE==='eye')d.querySelectorAll('.steps,.tipbox,.box').forEach(applyEye)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-measure]');if(b){MEASURE=b.dataset.measure;try{localStorage.setItem('fridge-chef-measure',MEASURE)}catch(x){}render();return}
@@ -77,3 +77,7 @@ function tTick(){let changed=false;for(const t of TIMERS){if(t.run&&tLeft(t)<=0)
   // 다 된 타이머가 확인될 때까지 8초마다 한 번 더 알려요
   const ringing=TIMERS.some(t=>t.done);if(ringing&&!tRing)tRing=setInterval(()=>{if(TIMERS.some(t=>t.done))playSfx('alarm');else{clearInterval(tRing);tRing=null}},8000)}
 setInterval(tTick,250);renderTimers();
+
+// 재료 100%만 보기: 필수 재료가 모두 있는 메뉴만 (재료 더 필요한 칸·검색 결과도 숨김)
+document.addEventListener('click',e=>{const b=e.target.closest('#fullOnly');if(!b)return;FULL_ONLY=!FULL_ONLY;try{localStorage.setItem('fridge-chef-full',FULL_ONLY?'1':'0')}catch(x){}
+  toast(FULL_ONLY?'재료가 100% 있는 메뉴만 보여요':'모든 추천 메뉴를 보여요');render()});

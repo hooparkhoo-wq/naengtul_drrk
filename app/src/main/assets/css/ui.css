@@ -1158,3 +1158,7 @@ body.bgm-on .mroom .slot:nth-child(4) .bgm-note{animation-delay:.6s}
 #mhPartyBox .pview,#mhPartyBox .mem,#mhPartyBox [data-pclose]{display:none!important}
 #pgParty>#party{display:none!important}
 #mhPartyBox>h3{display:none}#mhPartyBox #party>h3:first-child{font:var(--t-title)!important;color:var(--surface-sub)}
+
+/* v25 기본 캐릭터는 고화질(4배) 원본을 부드럽게 축소해서 — 화면 크기와 상관없이 깨지지 않게 */
+img.ava-def{image-rendering:auto!important}
+.full-only{margin-left:auto}

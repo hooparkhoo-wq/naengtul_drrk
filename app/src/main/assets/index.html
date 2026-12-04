@@ -404,7 +404,7 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 #clo .modal.game .btns{border-top:2px dashed #d8c7a6;padding-top:12px}
 
 </style>
-<link rel="stylesheet" href="css/ui.css?v=20261204-v23">
+<link rel="stylesheet" href="css/ui.css?v=20261204-v25">
 </head>
 <body>
 
@@ -419,6 +419,7 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
     <button class="mode" data-mode="meal" aria-pressed="false">밀프랩·반찬</button>
     <button class="mode" data-mode="drink" aria-pressed="false">술안주</button>
     <button class="mode" data-mode="fav" aria-pressed="false">★ 즐겨찾기<span class="n" id="favn"></span></button>
+    <button type="button" class="chip full-only" id="fullOnly" aria-pressed="false">재료 100%만</button>
   </div>
 </div>
 <div class="stack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -505,7 +506,7 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
     <li class="card"><span class="stepno">1</span><div><b class="t-title">프롬프트 복사</b><p class="t-caption">모든 파티원이 같은 화풍이 되도록 정해 둔 문장이에요.</p>
       <pre class="prompt" id="charPrompt" tabindex="0"></pre>
       <button type="button" class="btn btn--primary" id="copyPrompt">프롬프트 복사</button></div></li>
-    <li class="card"><span class="stepno">2</span><div><b class="t-title">ChatGPT에서 만들기</b><p class="t-caption">ChatGPT에 내 사진을 첨부하고, 복사한 프롬프트를 붙여넣어 보내요.</p>
+    <li class="card"><span class="stepno">2</span><div><b class="t-title">ChatGPT에서 만들기</b><p class="t-caption">내 사진을 첨부해서 보내도 되고, 사진이 없으면 프롬프트만 붙여넣어도 ChatGPT가 나와 나눈 대화를 바탕으로 상상해서 만들어 줘요.</p>
       <a class="btn btn--ink" id="openGpt" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a></div></li>
     <li class="card"><span class="stepno">3</span><div><b class="t-title">완성 이미지 올리기</b><p class="t-caption">받은 PNG를 저장한 뒤 올리면 배경을 지우고 크기를 맞춰요.</p>
       <input type="file" id="charFile" accept="image/*" hidden>
@@ -536,7 +537,7 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 <footer class="credit">
   <div class="cr-in"><svg class="chair" viewBox="0 0 64 72" aria-hidden="true"><path d="M14 4h36a4 4 0 0 1 4 4v30H10V8a4 4 0 0 1 4-4z"/><rect x="18" y="10" width="5" height="22" class="sl2"/><rect x="29.5" y="10" width="5" height="22" class="sl2"/><rect x="41" y="10" width="5" height="22" class="sl2"/><path d="M4 38h56v8H4z"/><path d="M8 46h7l-3 24H6zM49 46h7l2 24h-6z"/><path d="M15 46h6l-2 18h-5zM43 46h6l1 18h-5z" opacity=".7"/></svg>
     <div><p class="cr-main">© 2026 <b>드르륵의자</b> · <a href="https://www.instagram.com/drrk_chair/" target="_blank" rel="noopener">@drrk_chair</a></p>
-    <p class="cr-sub">명예의 전당 레시피는 만개의레시피 각 작성자의 저작물이에요. 글꼴은 갈무리(Galmuri, OFL)를 중심으로 Pretendard(OFL)·넥슨 Lv1 고딕을 함께 써요. <span class="ver">· 버전 v23 (12.4)</span></p></div>
+    <p class="cr-sub">명예의 전당 레시피는 만개의레시피 각 작성자의 저작물이에요. 글꼴은 갈무리(Galmuri, OFL)를 중심으로 Pretendard(OFL)·넥슨 Lv1 고딕을 함께 써요. <span class="ver">· 버전 v25 (12.4)</span></p></div>
   </div>
 </footer>
 
@@ -584,22 +585,22 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 </form>
 </div>
 
-<script src="hall.js?v=20261204-v23"></script>
+<script src="hall.js?v=20261204-v25"></script>
 <script src="firebase-config.js"></script>
-<script src="avatar.js?v=20261204-v23"></script>
-<script src="js/core.js?v=20261204-v23"></script>
-<script src="js/pixel.js?v=20261204-v23"></script>
-<script src="js/fx.js?v=20261204-v23"></script>
-<script src="js/bgm.js?v=20261204-v23"></script>
-<script src="js/community.js?v=20261204-v23"></script>
-<script src="js/minihome.js?v=20261204-v23"></script>
-<script src="js/character.js?v=20261204-v23"></script>
-<script src="js/fortune.js?v=20261204-v23"></script>
-<script src="js/theme.js?v=20261204-v23"></script>
-<script src="js/fname.js?v=20261204-v23"></script>
-<script src="js/kitchen.js?v=20261204-v23"></script>
-<script src="js/status.js?v=20261204-v23"></script>
-<script src="js/nav.js?v=20261204-v23"></script>
+<script src="avatar.js?v=20261204-v25"></script>
+<script src="js/core.js?v=20261204-v25"></script>
+<script src="js/pixel.js?v=20261204-v25"></script>
+<script src="js/fx.js?v=20261204-v25"></script>
+<script src="js/bgm.js?v=20261204-v25"></script>
+<script src="js/community.js?v=20261204-v25"></script>
+<script src="js/minihome.js?v=20261204-v25"></script>
+<script src="js/character.js?v=20261204-v25"></script>
+<script src="js/fortune.js?v=20261204-v25"></script>
+<script src="js/theme.js?v=20261204-v25"></script>
+<script src="js/fname.js?v=20261204-v25"></script>
+<script src="js/kitchen.js?v=20261204-v25"></script>
+<script src="js/status.js?v=20261204-v25"></script>
+<script src="js/nav.js?v=20261204-v25"></script>
 
 </body>
 </html>

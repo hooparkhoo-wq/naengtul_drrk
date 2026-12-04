@@ -28,12 +28,18 @@ try{const v=JSON.parse(localStorage.getItem('fridge-chef-bgm')||'{}');if(typeof 
 const bgmSave=()=>{try{localStorage.setItem('fridge-chef-bgm',JSON.stringify({muted:BGM.muted,sfx:BGM.sfx,pick:BGM.pick,introDone:BGM.introDone}))}catch(e){}};
 function homeTrack(){const m=BGM.pick.fridge;if(m!=='auto')return m;const h=new Date().getHours();return h===0?'h0000':h<5?'h0100':h<11?'h0700':h>=22?'h2300':'home'}
 function trackFor(tab){return {fridge:homeTrack(),char:BGM.pick.char,party:BGM.pick.party,recipe:'recipe',luck:'luck'}[tab]||'home'}
-function mkAudio(){const a=new Audio();a.preload='none';a.volume=0;a.addEventListener('error',()=>{if(a.dataset.k){BGM.missing.add(a.dataset.k);bgmUI()}});return a}
+let bgmWarned=false;
+function mkAudio(){const a=new Audio();a.preload='none';a.volume=0;a.setAttribute('playsinline','');
+  a.addEventListener('error',()=>{const k=a.dataset.k;if(!k||a!==BGM.a)return;BGM.missing.add(k);BGM.cur='';
+    // 오프닝이 없으면 화면 곡으로, 화면 곡이 없으면 기본 곡으로
+    if(k==='intro'){BGM.introDone=true;bgmSave();bgmPlay(trackFor(TAB))}else if(k!=='home'&&!BGM.missing.has('home'))bgmPlay('home');
+    else if(!bgmWarned){bgmWarned=true;toast('배경음악 파일이 없어요. GitHub의 app/src/main/assets/music 폴더에 mp3를 올려 주세요')}
+    bgmUI()});return a}
 function fade(a,to,ms,done){if(!a){done&&done();return}const from=a.volume,t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/ms);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k<1)requestAnimationFrame(step);else done&&done()};requestAnimationFrame(step)}
 function bgmPlay(key,once){if(!key)return;BGM.want=key;if(BGM.muted||!BGM.started||BGM.missing.has(key))return;
   if(BGM.cur===key&&BGM.a&&!BGM.a.paused)return;
   const old=BGM.a;const nw=BGM.b&&BGM.b!==old?BGM.b:mkAudio();nw.dataset.k=key;nw.loop=!once;nw.onended=once?()=>{BGM.introDone=true;bgmSave();BGM.cur='';bgmPlay(trackFor(TAB))}:null;
-  nw.src=bgmUrl(key);nw.currentTime=0;nw.volume=0;const p=nw.play();if(p&&p.catch)p.catch(()=>{});BGM.b=old;BGM.a=nw;BGM.cur=key;
+  nw.src=bgmUrl(key);nw.volume=0;const p=nw.play();if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotAllowedError'){BGM.started=false;BGM.cur=''}});BGM.b=old;BGM.a=nw;BGM.cur=key;
   fade(nw,BGM.vol,600);if(old)fade(old,0,600,()=>{old.pause()})}
 function bgmStop(){[BGM.a,BGM.b].forEach(a=>a&&fade(a,0,400,()=>a.pause()));BGM.cur=''}
 function bgmUI(){const b=$('#bgmBtn'),s=$('#sfxBtn');if(!b)return;const on=!BGM.muted;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'배경음악 끄기':'배경음악 켜기');
@@ -62,7 +68,7 @@ function playSfx(k){if(!BGM.sfx||!SFX[k])return;try{SFX[k]()}catch(e){}}
 $('#bgmBtn').addEventListener('click',e=>{e.stopPropagation();BGM.muted=!BGM.muted;BGM.started=true;bgmSave();if(BGM.muted)bgmStop();else bgmPlay(trackFor(TAB));bgmUI();fxPop($('#bgmBtn'));playSfx('tap');toast(BGM.muted?'배경음악을 껐어요':'배경음악을 켰어요')});
 $('#sfxBtn').addEventListener('click',e=>{e.stopPropagation();BGM.sfx=!BGM.sfx;bgmSave();bgmUI();fxPop($('#sfxBtn'));playSfx('tap');toast(BGM.sfx?'효과음을 켰어요':'효과음을 껐어요')});
 // 첫 사용자 동작에서 시작 (처음 실행이면 오프닝 → 냉장고 곡)
-['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,e=>{if(BGM.started)return;if(e.target.closest&&e.target.closest('#bgmBtn,#sfxBtn'))return;BGM.started=true;ac();
+['pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,e=>{if(BGM.started)return;if(e.target.closest&&e.target.closest('#bgmBtn,#sfxBtn'))return;BGM.started=true;ac();
   if(!BGM.introDone&&TAB==='fridge')bgmPlay('intro',true);else bgmPlay(trackFor(TAB));bgmUI()},{passive:true}));
 // 화면별 곡 고르기 (냉장고 화면 아래 '음악 설정')
 (function(){const side=document.querySelector('.side');if(!side)return;const d=document.createElement('details');d.className='mine bgm-set';
