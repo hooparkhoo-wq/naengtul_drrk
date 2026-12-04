@@ -68,7 +68,7 @@ Object.assign(PXM,{
 function pxPaint(root){(root||document).querySelectorAll('.pxi[data-px]').forEach(e=>{if(PXM[e.dataset.px]&&!e.firstChild)e.innerHTML=pxSvg(PXM[e.dataset.px])})}
 
 // 무채색 모드: 아이콘은 검정 선(어두운 칸)만 남기고 밝은 칸은 비워요 — 바탕 노랑이 그대로 비쳐요
-(function(){const dark=new Set(['K','D','N','g','b','R','O','m','n','w','H']);Object.keys(PXC).forEach(k=>{PXC[k]=dark.has(k)?'#0E0E0E':''})})();
+(function(){const dark=new Set(['K','D','N','g','b','R','O','m','n','w','H']);Object.keys(PXC).forEach(k=>{PXC[k]=dark.has(k)?'currentColor':''})})();
 Object.assign(PXM,{
  sfxOn:['............','.....K......','....KK...K..','.KKKKK.K..K.','.K..KK..K.K.','.K..KK..K.K.','.K..KK..K.K.','.KKKKK.K..K.','....KK...K..','.....K......','............','............'],
  sfxOff:['............','.....K......','....KK......','.KKKKK.K..K.','.K..KK..KK..','.K..KK..KK..','.K..KK.K..K.','.KKKKK......','....KK......','.....K......','............','............']
@@ -135,3 +135,14 @@ Object.assign(PXM,{
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${R}" shape-rendering="crispEdges" preserveAspectRatio="none"><rect width="${W}" height="${TOP}" fill="#EAE84E"/><g fill="#0E0E0E">${dots}${g}<rect y="${TOP}" width="${W}" height="${BAND}"/></g></svg>`;
   const st=document.documentElement.style;st.setProperty('--px-kitchen','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');st.setProperty('--px-kitchen-w',(W*4)+'px');
 })();
+
+/* ── 테마 연결: 위 픽셀 그림(SVG)은 CSS 변수를 못 읽어서, 지금 테마 색으로 다시 칠해요 ──
+   잉크 #0E0E0E → --surface-sub, 노랑 #EAE84E → --bg-main
+   html의 data-theme 값이 바뀌면(어디서 바꾸든) 자동으로 다시 칠해요. */
+const PX_TPL={};
+['--px-ground','--px-halo','--px-dither','--px-mass','--px-kitchen'].forEach(n=>{const v=document.documentElement.style.getPropertyValue(n);const m=v&&v.match(/^url\("data:image\/svg\+xml,(.*)"\)$/);if(m)PX_TPL[n]=decodeURIComponent(m[1])});
+function pxRecolor(){const cs=getComputedStyle(document.documentElement);const ink=cs.getPropertyValue('--surface-sub').trim()||'#0E0E0E',bg=cs.getPropertyValue('--bg-main').trim()||'#EAE84E';
+  for(const n in PX_TPL)document.documentElement.style.setProperty(n,'url("data:image/svg+xml,'+encodeURIComponent(PX_TPL[n].split('#0E0E0E').join(ink).split('#EAE84E').join(bg))+'")');
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.setAttribute('content',bg)}
+pxRecolor();
+new MutationObserver(pxRecolor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});

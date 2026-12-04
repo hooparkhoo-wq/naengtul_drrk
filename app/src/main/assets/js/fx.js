@@ -12,7 +12,7 @@ const sfx=k=>{if(typeof playSfx==='function')playSfx(k)};
 const fxShake=el=>{fxRun(el,'fx-shake');sfx('error')};
 function btnLoading(b,on){if(!b)return;b.classList.toggle('is-loading',!!on);b.disabled=!!on;b.setAttribute('aria-busy',on?'true':'false')}
 // 선택형 요소를 누르면 자동으로 톡 튀게 (칩 · 탭 · 재료 · 카드 · 캐릭터)
-const POP_SEL='.tool,.chip,.mode,.fview button,.pick7 button,.mchips button,.subtabs button,.it,.dd,.card,.slot,.tabbar button,.btn,.ghost,.btn2,.go,.go2,.add,.fav,.favbig,.planbtn,.dtalk,.qrow button,.lb,.po,.bgm-btn';
+const POP_SEL='.tool,.chip,.mode,.fview button,.pick7 button,.mchips button,.subtabs button,.it,.dd,.card,.slot,.tabbar button,.btn,.ghost,.btn2,.go,.go2,.add,.fav,.favbig,.planbtn,.dtalk,.qrow button,.lb,.po,.bgm-btn,.theme-sw button';
 const isOn=t=>t.matches('[aria-pressed=true],[aria-selected=true],[aria-current=page],.on,.sel')||!!t.querySelector('input:checked');
 // 누르는 순간(pointerdown) 바로 톡 튀게 — 손을 떼기 전에 반응해서 즉각적으로 느껴져요
 document.addEventListener('pointerdown',e=>{const t=e.target.closest(POP_SEL);if(t)fxPop(t)},{capture:true,passive:true});

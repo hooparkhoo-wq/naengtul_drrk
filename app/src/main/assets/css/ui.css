@@ -1,4 +1,36 @@
 /* ═══════════════════════════════════════════════════════════════
+   냉털 셰프 — 컬러 프리셋 20종 (여기에만 HEX를 적어요)
+   document.documentElement.dataset.theme = 'preset-01' … 'preset-10' | 'white-01' … 'white-10'
+   을 바꾸면 화면 전체가 즉시 바뀌어요. (기본값: preset-01 레몬 민트)
+   --bg-main      메인 배경(여백)          --surface-sub  서브 매스/잉크(글자·하단 덩어리)
+   --accent-point 포인트(선택·활성, 테두리 없는 면)
+   --on-accent    포인트 면 위 글자색(대비 자동 선택)  --accent-on-sub  어두운 하단 바 위 포인트 글자색
+   --text-sub     보조 글자색(잉크와 배경의 중간)
+   캐릭터 그림은 예외 — 테마와 관계없이 원본 풀컬러.
+   ═══════════════════════════════════════════════════════════════ */
+  :root,:root[data-theme="preset-01"],.theme-sw [data-theme="preset-01"]{ /* 레몬 민트 */ --bg-main:#EAE84E;--surface-sub:#0E0E0E;--accent-point:#38E8C6;--on-accent:#0E0E0E;--accent-on-sub:#38E8C6;--text-sub:#504F21 }
+  :root[data-theme="preset-02"],.theme-sw [data-theme="preset-02"]{ /* 버터 코랄 */ --bg-main:#F6F0D8;--surface-sub:#2B1E16;--accent-point:#FF5A36;--on-accent:#2B1E16;--accent-on-sub:#FF5A36;--text-sub:#685D50 }
+  :root[data-theme="preset-03"],.theme-sw [data-theme="preset-03"]{ /* 라임 스카이 */ --bg-main:#D9F24E;--surface-sub:#0D1526;--accent-point:#38B6FF;--on-accent:#0D1526;--accent-on-sub:#38B6FF;--text-sub:#4A5732 }
+  :root[data-theme="preset-04"],.theme-sw [data-theme="preset-04"]{ /* 피치 코발트 */ --bg-main:#FFD6C2;--surface-sub:#141416;--accent-point:#2563EB;--on-accent:#FFFFFF;--accent-on-sub:#467AEE;--text-sub:#5B4E4A }
+  :root[data-theme="preset-05"],.theme-sw [data-theme="preset-05"]{ /* 피스타치오 오렌지 */ --bg-main:#DCE6B8;--surface-sub:#132218;--accent-point:#F95738;--on-accent:#132218;--accent-on-sub:#F95738;--text-sub:#4F5D48 }
+  :root[data-theme="preset-06"],.theme-sw [data-theme="preset-06"]{ /* 라벤더 라임 */ --bg-main:#E6DCFA;--surface-sub:#1A1229;--accent-point:#C8F53E;--on-accent:#1A1229;--accent-on-sub:#C8F53E;--text-sub:#574F68 }
+  :root[data-theme="preset-07"],.theme-sw [data-theme="preset-07"]{ /* 스카이 체리 */ --bg-main:#D8ECFA;--surface-sub:#0F141A;--accent-point:#FF3B5C;--on-accent:#0F141A;--accent-on-sub:#FF3B5C;--text-sub:#4B555D }
+  :root[data-theme="preset-08"],.theme-sw [data-theme="preset-08"]{ /* 샌드 바이올렛 */ --bg-main:#EFE6D5;--surface-sub:#111111;--accent-point:#8B5CF6;--on-accent:#111111;--accent-on-sub:#9164F6;--text-sub:#54514C }
+  :root[data-theme="preset-09"],.theme-sw [data-theme="preset-09"]{ /* 민트 핑크 */ --bg-main:#D4F5EA;--surface-sub:#0A1916;--accent-point:#FF4D94;--on-accent:#0A1916;--accent-on-sub:#FF4D94;--text-sub:#475B56 }
+  :root[data-theme="preset-10"],.theme-sw [data-theme="preset-10"]{ /* 멜론 골드 */ --bg-main:#FFE5B4;--surface-sub:#171910;--accent-point:#FFD000;--on-accent:#171910;--accent-on-sub:#FFD000;--text-sub:#5D5641 }
+  :root[data-theme="white-01"],.theme-sw [data-theme="white-01"]{ /* 화이트 & 민트 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#2EE6C5;--on-accent:#111111;--accent-on-sub:#2EE6C5;--text-sub:#585858 }
+  :root[data-theme="white-02"],.theme-sw [data-theme="white-02"]{ /* 화이트 & 코발트 블루 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#2563EB;--on-accent:#FFFFFF;--accent-on-sub:#467AEE;--text-sub:#585858 }
+  :root[data-theme="white-03"],.theme-sw [data-theme="white-03"]{ /* 화이트 & 토마토 코랄 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#FF5A36;--on-accent:#111111;--accent-on-sub:#FF5A36;--text-sub:#585858 }
+  :root[data-theme="white-04"],.theme-sw [data-theme="white-04"]{ /* 화이트 & 라임 옐로우 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#D9F23D;--on-accent:#111111;--accent-on-sub:#D9F23D;--text-sub:#585858 }
+  :root[data-theme="white-05"],.theme-sw [data-theme="white-05"]{ /* 화이트 & 일렉트릭 바이올렛 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#7C3AED;--on-accent:#FFFFFF;--accent-on-sub:#9661F1;--text-sub:#585858 }
+  :root[data-theme="white-06"],.theme-sw [data-theme="white-06"]{ /* 화이트 & 체리 레드 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#FF3B5C;--on-accent:#111111;--accent-on-sub:#FF3B5C;--text-sub:#585858 }
+  :root[data-theme="white-07"],.theme-sw [data-theme="white-07"]{ /* 화이트 & 스카이 시안 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#18B8E8;--on-accent:#111111;--accent-on-sub:#18B8E8;--text-sub:#585858 }
+  :root[data-theme="white-08"],.theme-sw [data-theme="white-08"]{ /* 화이트 & 핫 핑크 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#FF4D94;--on-accent:#111111;--accent-on-sub:#FF4D94;--text-sub:#585858 }
+  :root[data-theme="white-09"],.theme-sw [data-theme="white-09"]{ /* 화이트 & 포레스트 그린 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#16A34A;--on-accent:#111111;--accent-on-sub:#16A34A;--text-sub:#585858 }
+  :root[data-theme="white-10"],.theme-sw [data-theme="white-10"]{ /* 화이트 & 탠저린 오렌지 */ --bg-main:#FFFFFF;--surface-sub:#111111;--accent-point:#FF8A00;--on-accent:#111111;--accent-on-sub:#FF8A00;--text-sub:#585858 }
+:root{--tab-idle:#FFFFFF;--on-sub:var(--bg-main);--surface-2:color-mix(in srgb,var(--surface-sub) 6%,var(--bg-main));color-scheme:light}
+
+/* ═══════════════════════════════════════════════════════════════
    냉털 셰프 — 디자인 시스템 (레트로 픽셀 · 네온 옐로 × 딥 블랙 × 민트 포인트)
    모든 컴포넌트는 아래 토큰만 참조합니다. 새 색·크기·간격을 직접 쓰지 마세요.
    ═══════════════════════════════════════════════════════════════ */
@@ -6,17 +38,17 @@
    → 바탕·면은 모두 노랑, 글자·선은 검정, 민트는 '지금 선택/강조'에만 아주 조금. 캐릭터 그림 말고는 다른 색을 쓰지 않아요. */
 :root{
   /* Semantic Color */
-  --c-primary:#38E8C6;          /* 포인트: 테두리 없는 민트 면 (선택·강조에만) */
-  --c-primary-ink:#0E0E0E;
-  --c-bg:#EAE84E;               /* 배경: 네온 옐로 */
-  --c-surface:#EAE84E;          /* 카드도 같은 노랑 — 검정 선으로만 구분 */
-  --c-surface-2:#DEDC45;        /* 살짝 눌린 노랑 (말풍선·보조 면) */
-  --c-inverse:#0E0E0E;          /* 딥 블랙 */
-  --c-text:#0E0E0E;
-  --c-text-2:#5B5714;           /* 보조 글자(노랑 위 진한 올리브) */
-  --c-text-inv:#EAE84E;
-  --c-border:#0E0E0E;
-  --c-danger:#0E0E0E;           /* 위험도 색을 따로 두지 않고 검정 + 굵기/점선으로 표시 */
+  --c-primary:var(--accent-point);          /* 포인트: 테두리 없는 민트 면 (선택·강조에만) */
+  --c-primary-ink:var(--on-accent);
+  --c-bg:var(--bg-main);               /* 배경: 네온 옐로 */
+  --c-surface:var(--bg-main);          /* 카드도 같은 노랑 — 검정 선으로만 구분 */
+  --c-surface-2:var(--surface-2);        /* 살짝 눌린 노랑 (말풍선·보조 면) */
+  --c-inverse:var(--surface-sub);          /* 딥 블랙 */
+  --c-text:var(--surface-sub);
+  --c-text-2:var(--text-sub);           /* 보조 글자(노랑 위 진한 올리브) */
+  --c-text-inv:var(--bg-main);
+  --c-border:var(--surface-sub);
+  --c-danger:var(--surface-sub);           /* 위험도 색을 따로 두지 않고 검정 + 굵기/점선으로 표시 */
   /* Typography (Galmuri) — 레퍼런스처럼 큰 제목 하나 + 작은 본문 */
   /* 갈무리체 위주. 없는 글자는 Pretendard → NEXON Lv1 Gothic 순으로 채워요 */
   --font:"Galmuri11","Pretendard","NEXON Lv1 Gothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
@@ -41,8 +73,8 @@
   --ease:cubic-bezier(.2,.9,.3,1.3);
   --dur:.18s;
   /* 예전 화면이 쓰던 색 이름도 노랑·검정·민트로 묶어요 */
-  --bg:#EAE84E;--panel:#EAE84E;--ink:#0E0E0E;--mute:#5B5714;--hair:#0E0E0E;
-  --red:#0E0E0E;--redk:#0E0E0E;--yel:#38E8C6;--blu:#0E0E0E;--grn:#0E0E0E;--ply:#0E0E0E;
+  --bg:var(--bg-main);--panel:var(--bg-main);--ink:var(--surface-sub);--mute:var(--text-sub);--hair:var(--surface-sub);
+  --red:var(--surface-sub);--redk:var(--surface-sub);--yel:var(--accent-point);--blu:var(--surface-sub);--grn:var(--surface-sub);--ply:var(--surface-sub);
 }
 @font-face{font-family:"Galmuri11";font-weight:400;font-display:swap;src:url("../fonts/Galmuri11.woff2") format("woff2")}
 @font-face{font-family:"Galmuri11";font-weight:700;font-display:swap;src:url("../fonts/Galmuri11-Bold.woff2") format("woff2")}
@@ -97,7 +129,7 @@ footer.credit{background:transparent!important;border-top:var(--line)!important;
 .box,.basic,.alert{padding:var(--s3)!important;box-shadow:var(--sh-s)!important}
 .basic,.tipbox{background:var(--c-surface-2)!important}
 .alert{background:var(--c-surface-2)!important}
-.alert.bad{background:var(--c-danger)!important;color:#fff!important}
+.alert.bad{background:var(--c-danger)!important;color:var(--on-sub)!important}
 
 /* ── 공통 컴포넌트: Button ── */
 .btn,.ghost,.btn2,.go,.go2,.add,.favbig,.planbtn,.srcbtn,.xbtn,.chat-send,.chat-cam,.more,.shuf,.cbtn,#putBtn,.cam{
@@ -110,7 +142,7 @@ footer.credit{background:transparent!important;border-top:var(--line)!important;
 .btn--text{background:transparent!important;border:0!important;box-shadow:none!important;text-decoration:underline;padding:var(--s1) 0!important}
 .btn--lg{min-height:52px;padding:var(--s3) var(--s5)!important;font:var(--t-title)!important}
 .btn2.del,.del{color:var(--c-danger)!important;border-color:var(--c-danger)!important}
-.go2.kakao{background:#FEE500!important}
+.go2.kakao{background:var(--accent-point)!important}
 button[disabled],.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none!important}
 .is-loading{position:relative;color:transparent!important}
 .is-loading::after{content:"";position:absolute;width:16px;height:16px;border:3px solid var(--c-border);border-right-color:transparent;border-radius:var(--rf);animation:spin .6s steps(8) infinite}
@@ -119,7 +151,7 @@ button[disabled],.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none!i
 /* ── 공통 컴포넌트: Input ── */
 .input,.search,input[type=text],input[type=date],input[type=number],select,textarea{
   font:var(--t-body)!important;color:var(--c-text)!important;background:var(--c-surface)!important;border:var(--line)!important;border-radius:var(--r1)!important;
-  padding:var(--s2) var(--s3)!important;min-height:44px;box-shadow:inset 2px 2px 0 rgba(0,0,0,.08)!important}
+  padding:var(--s2) var(--s3)!important;min-height:44px;box-shadow:inset 2px 2px 0 color-mix(in srgb,var(--surface-sub) 8%,transparent)!important}
 .input:focus,.search:focus,input:focus,select:focus,textarea:focus{outline:0!important;box-shadow:0 0 0 3px var(--c-primary)!important}
 .input--sm{min-height:32px;padding:var(--s1) var(--s2)!important;font:var(--t-label)!important}
 input[type=checkbox]{accent-color:var(--c-primary)}
@@ -141,7 +173,7 @@ input[type=checkbox]{accent-color:var(--c-primary)}
 .dtalk .pxi{width:16px;height:16px}
 
 /* ── 공통 컴포넌트: Modal ── */
-.ov{background:rgba(14,14,14,.45)!important}
+.ov{background:color-mix(in srgb,var(--surface-sub) 45%,transparent)!important}
 .ov .modal{background:var(--c-surface)!important;border:var(--line)!important;border-radius:var(--r1)!important;box-shadow:var(--sh-l)!important}
 
 /* ── 하단 내비게이션 (5탭) ── */
@@ -210,7 +242,7 @@ input[type=checkbox]{accent-color:var(--c-primary)}
 .ground .slot{display:grid;justify-items:center;align-items:end;border:0;background:none;padding:0;cursor:pointer;position:relative;z-index:1}
 .ground .name{position:relative;top:22px;background:var(--c-surface);color:var(--c-text);border-radius:var(--r1);padding:0 var(--s2);font:var(--t-caption);font-weight:700;z-index:2}
 .ground .slot.on .name{background:var(--c-primary)}
-.ground .ghostp{width:64px;height:96px;background:rgba(14,14,14,.12);clip-path:polygon(28% 0,72% 0,78% 30%,100% 45%,100% 100%,0 100%,0 45%,22% 30%)}
+.ground .ghostp{width:64px;height:96px;background:color-mix(in srgb,var(--surface-sub) 12%,transparent);clip-path:polygon(28% 0,72% 0,78% 30%,100% 45%,100% 100%,0 100%,0 45%,22% 30%)}
 .subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);margin:var(--s5) 0 0;padding:var(--s1);background:var(--c-inverse);border-radius:var(--r1)}
 .subtabs button{justify-content:center;background:transparent!important;color:var(--c-text-inv)!important;box-shadow:none!important;min-height:40px;position:relative}
 .subtabs .pxi{width:20px;height:20px;filter:invert(1) sepia(1) saturate(6) hue-rotate(20deg)}
@@ -280,7 +312,7 @@ input[type=checkbox]{accent-color:var(--c-primary)}
 
 /* ── 오늘의 운세 ── */
 .luck-card{display:grid;justify-items:center;gap:var(--s4);padding:var(--s5) var(--s4)!important;text-align:center;min-height:300px;align-content:center}
-.orb{width:96px;height:96px;background:var(--c-primary);box-shadow:inset -12px -12px 0 rgba(0,0,0,.15),var(--sh-m);border:var(--line);border-radius:var(--rf);position:relative}
+.orb{width:96px;height:96px;background:var(--c-primary);box-shadow:inset -12px -12px 0 color-mix(in srgb,var(--surface-sub) 15%,transparent),var(--sh-m);border:var(--line);border-radius:var(--rf);position:relative}
 .orb::after{content:"";position:absolute;left:20%;top:18%;width:16px;height:16px;background:var(--c-surface)}
 .luck-card.is-rolling .orb{animation:roll .45s steps(6) infinite,pulse 1s infinite}
 .luck-out{display:grid;gap:var(--s2);justify-items:center;max-width:420px}
@@ -375,7 +407,7 @@ input[type=checkbox]:checked::after{content:"";width:9px;height:5px;border-left:
    작은 글씨의 위계, 꼭 필요한 얇은 구분선만으로 나눠요.
    포인트는 '테두리 없는 민트 면'만. (기존 규칙 위에 덮어쓰기)
    ════════════════════════════════════════════════════════════════ */
-:root{--sep:1px solid rgba(14,14,14,.18);--soft:rgba(14,14,14,.06);--gap-sec:var(--s6)}
+:root{--sep:1px solid color-mix(in srgb,var(--surface-sub) 18%,transparent);--soft:color-mix(in srgb,var(--surface-sub) 6%,transparent);--gap-sec:var(--s6)}
 /* 1) 카드·상자: 테두리·그림자 0, 안쪽 여백만 */
 .card,.box,.pxbox,.rtools,.ied,.fr,.post,.daytalk,.chat,.party,#planSec,.detail,.upl,.pick,.mine,.basic,.alert,.luck-card,.hero-char,.pview,
 .steps3 .card,.stage,.prompt,.char-prev,.cmts,.pv-ava,.tipbox,.ov .modal,.shelf,.fr-door,.drawer,.fr-top,.dh,.subtabs,.tsign,.stepno,.tabbar,.bgm-btn,
@@ -452,7 +484,7 @@ input[type=checkbox]:checked{border:0!important}
 .upl-pick{background:var(--soft)!important}
 .post-img,.upl-prev img,.dphotos img,.msg .bub img{border-radius:var(--r1)!important}
 /* 8) 캐릭터: 무대 상자 대신 바닥 그림자 한 줄 */
-.stage{background:transparent!important;box-shadow:inset 0 -1px 0 rgba(14,14,14,.25)!important;border-radius:0!important}
+.stage{background:transparent!important;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--surface-sub) 25%,transparent)!important;border-radius:0!important}
 .stepno{width:auto;height:auto;place-items:start;font:var(--t-display)!important;color:var(--c-text)!important}
 .stepno::after{content:"";display:block;width:16px;height:4px;background:var(--c-primary);margin-top:var(--s1)}
 .prompt{background:var(--soft)!important;border-radius:var(--r1)!important;padding:var(--s3)!important}
@@ -483,9 +515,9 @@ footer.credit{border-top:var(--sep)!important}
 .fx-pop{animation:pop .24s cubic-bezier(.2,.9,.3,1.3)!important}
 @keyframes pop{0%{transform:scale(.96)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
 .fx-hl{animation:hl .32s ease-out}
-@keyframes hl{0%{box-shadow:0 0 0 0 var(--c-primary)}100%{box-shadow:0 0 0 6px rgba(56,232,198,0)}}
+@keyframes hl{0%{box-shadow:0 0 0 0 var(--c-primary)}100%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent-point) 0%,transparent)}}
 .fr-main{border:0!important}
-.subt,.steps li,.res li,.side li{border-color:rgba(14,14,14,.18)!important}
+.subt,.steps li,.res li,.side li{border-color:color-mix(in srgb,var(--surface-sub) 18%,transparent)!important}
 .subt{border-top-width:1px!important;padding-top:var(--s3)!important;margin-top:var(--s5)!important}
 /* 냉장고 칸: 라벨은 칸 위 작은 글씨, 상자·이중선 없이 여백으로 */
 .shelf,.fr-door{padding:var(--s3) 0!important;min-height:0!important}
@@ -504,7 +536,7 @@ footer.credit{border-top:var(--sep)!important}
    선택·주요 버튼·탭바·간판·번호·푸터는 '꽉 찬 검정 면 + 노랑 글자'.
    민트는 아주 작은 점·띠(오늘 날짜, 인디케이터 윗선, 간판 점, 운세 픽셀)에만.
    ════════════════════════════════════════════════════════════════ */
-:root{--c-block:#0E0E0E;--c-on-block:#EAE84E}
+:root{--c-block:var(--surface-sub);--c-on-block:var(--bg-main)}
 /* 주요 버튼 → 검정 면 */
 .btn--primary,.add,.chat-send,#putBtn,.put .go,.go2.kakao,.btn--ink,.srcbtn{background:var(--c-block)!important;color:var(--c-on-block)!important}
 /* 선택된 칩·재료·서브탭·옵션 → 검정 면 */
@@ -560,7 +592,7 @@ footer.credit,footer.credit *{color:var(--c-on-block)!important}
 footer.credit svg *{fill:var(--c-on-block)!important}
 footer.credit a{color:var(--c-primary)!important}
 /* 선택 순간 퍼지는 빛도 검정 기준으로 */
-@keyframes hl{0%{box-shadow:0 0 0 0 rgba(14,14,14,.5)}100%{box-shadow:0 0 0 6px rgba(14,14,14,0)}}
+@keyframes hl{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--surface-sub) 50%,transparent)}100%{box-shadow:0 0 0 6px color-mix(in srgb,var(--surface-sub) 0%,transparent)}}
 .ml{background:var(--c-primary)!important}
 .it .lo{color:inherit!important}
 .it.on .q,.it:hover .q{color:var(--c-on-block)!important}
@@ -586,7 +618,7 @@ input[type=checkbox]:checked{background:var(--c-primary)!important}
 input[type=checkbox]:checked::after{border-color:var(--c-primary-ink)!important}
 .bgm-btn[aria-pressed=true]{background:var(--c-primary)!important}
 .bgm-btn[aria-pressed=true] .pxi rect{fill:var(--c-primary-ink)!important}
-@keyframes hl{0%{box-shadow:0 0 0 0 rgba(56,232,198,.9)}100%{box-shadow:0 0 0 7px rgba(56,232,198,0)}}
+@keyframes hl{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent-point) 90%,transparent)}100%{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent-point) 0%,transparent)}}
 /* 하단 탭: 검정 바 + 지금 탭은 민트 칸 */
 .tab-ind{background:var(--c-primary)!important;box-shadow:none!important}
 .tabbar button[aria-current=page] .tl{color:var(--c-primary-ink)!important}
@@ -623,14 +655,14 @@ footer.credit::before{content:"";position:absolute;left:0;right:0;bottom:100%;he
 
 /* ════════════════════════════════════════════════════════════════
    v11 레퍼런스 면적 비율 — 노랑 78 : 검정 20 : 민트 2
-   · 노랑 #EAE84E : 위~가운데 전체 배경과 여백
-   · 검정 #0E0E0E : 화면 아래 약 20% 높이에 한 덩어리 (픽셀 실루엣 + 탭바)
+   · 노랑 var(--bg-main) : 위~가운데 전체 배경과 여백
+   · 검정 var(--surface-sub) : 화면 아래 약 20% 높이에 한 덩어리 (픽셀 실루엣 + 탭바)
                     위·가운데는 글자와 작은 픽셀 그림에만
-   · 민트 #38E8C6 : 선택/활성 옵션, 핵심 키워드만 (테두리 없음)
+   · 민트 var(--accent-point) : 선택/활성 옵션, 핵심 키워드만 (테두리 없음)
    · 캐릭터 그림은 예외 — 원본 풀컬러 그대로
    ════════════════════════════════════════════════════════════════ */
-:root{--c-bg:#EAE84E;--c-surface:#EAE84E;--c-block:#0E0E0E;--c-on-block:#EAE84E;--c-primary:#38E8C6;
-  --c-action:rgba(14,14,14,.09);--mass-h:88px;--bar-h:68px;--bottom-zone:calc(var(--mass-h) + var(--bar-h) + env(safe-area-inset-bottom))}
+:root{--c-bg:var(--bg-main);--c-surface:var(--bg-main);--c-block:var(--surface-sub);--c-on-block:var(--bg-main);--c-primary:var(--accent-point);
+  --c-action:color-mix(in srgb,var(--surface-sub) 9%,transparent);--mass-h:88px;--bar-h:68px;--bottom-zone:calc(var(--mass-h) + var(--bar-h) + env(safe-area-inset-bottom))}
 /* 가운데의 검정 면 버튼·상자 → 옅은 노랑 면 (테두리 없음) */
 .btn--primary,.add,.chat-send,#putBtn,.put .go,.go2,.go2.kakao,.btn--ink,.srcbtn,#openGpt,.luck-actions .btn,#luckBtn{
   background:var(--c-action)!important;color:var(--c-text)!important;border:0!important;box-shadow:none!important}
@@ -791,8 +823,8 @@ footer.credit{padding-left:var(--pad-x)!important;padding-right:var(--pad-x)!imp
 /* 활성 탭 박스 없애기 */
 .tab-ind{display:none!important}
 .tabbar button{background:transparent!important}
-.tabbar button .tl{color:#FFFFFF!important;transition:color .16s ease!important}
-.tabbar button .pxi rect{fill:#FFFFFF!important;transition:fill .16s ease}
+.tabbar button .tl{color:var(--tab-idle)!important;transition:color .16s ease!important}
+.tabbar button .pxi rect{fill:var(--tab-idle)!important;transition:fill .16s ease}
 .tabbar button[aria-current=page] .tl{color:var(--c-primary)!important;font-weight:700!important}
 .tabbar button[aria-current=page] .pxi rect{fill:var(--c-primary)!important}
 .tabbar button[aria-current=page] .pxi{transform:none}
@@ -801,3 +833,16 @@ footer.credit{padding-left:var(--pad-x)!important;padding-right:var(--pad-x)!imp
 .page,main.wrap{padding-bottom:var(--s6)!important}
 footer.credit{padding-bottom:calc(var(--s6) + var(--bottom-zone))!important}
 .toast{bottom:calc(var(--bottom-zone) + var(--s3))!important}
+
+/* v15 테마 연결 */
+:root{--c-primary-ink:var(--on-accent);--c-on-block:var(--on-sub)}
+.pxi{color:var(--surface-sub)}
+.tabbar button[aria-current=page] .tl{color:var(--accent-on-sub)!important}
+.tabbar button[aria-current=page] .pxi rect{fill:var(--accent-on-sub)!important}
+.tabbar .dot{background:var(--accent-on-sub)!important}
+.theme-pick select{max-width:100%}
+.theme-sw{display:flex;flex-wrap:wrap;gap:var(--gap-inline,6px);margin-top:var(--s2)}
+.theme-sw button{width:28px;height:28px;border:0!important;padding:0!important;border-radius:var(--r1);cursor:pointer;background:linear-gradient(135deg,var(--sw-bg) 0 50%,var(--sw-sub) 50% 80%,var(--sw-ac) 80%)!important;box-shadow:none!important}
+.theme-sw button[aria-pressed=true]{outline:2px solid var(--surface-sub)!important;outline-offset:2px}
+/* 견본 버튼: 자기 data-theme의 변수로 칠해요 (프리셋 정의를 요소에도 적용) */
+.theme-sw button{--sw-bg:var(--bg-main);--sw-sub:var(--surface-sub);--sw-ac:var(--accent-point)}
