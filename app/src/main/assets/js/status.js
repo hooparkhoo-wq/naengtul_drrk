@@ -25,5 +25,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('.st-badge.is-min
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('.st-badge.is-mine')){stPick=!stPick;decorateTown()}});
 const _rtS=renderTown;renderTown=function(){_rtS.apply(this,arguments);decorateTown()};
 // BGM이 실제로 울리는지 → body.bgm-on
-function bgmSync(){document.body.classList.toggle('bgm-on',!!(BGM.a&&!BGM.a.paused&&!BGM.muted&&BGM.cur))}
+function bgmSync(){document.body.classList.toggle('bgm-on',bgmIsPlaying())}
 setInterval(bgmSync,500);
