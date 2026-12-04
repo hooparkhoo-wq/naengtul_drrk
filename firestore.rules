@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 냉털 셰프 파티(공유 냉장고·식단)
+    match /parties/{pid} {
+      // 만들기: 로그인(익명)한 사람이 자기 자신만 멤버로 넣어서 만들 수 있음
+      allow create: if request.auth != null
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.size() < 30;
+
+      // 보기: 멤버만
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.members;
+
+      // 고치기: 멤버는 내용 수정 가능
+      //        초대 링크를 받은 사람은 '자기 자신을 멤버로 추가'하는 것만 가능
+      allow update: if request.auth != null && (
+        request.auth.uid in resource.data.members
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
+          && request.resource.data.members.toSet() == resource.data.members.toSet().union([request.auth.uid].toSet())
+          && request.resource.data.members.size() <= 20
+        )
+      );
+
+      allow delete: if false;
+    }
+  }
+}

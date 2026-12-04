@@ -55,6 +55,18 @@ public class MainActivity extends Activity {
         // 웹 화면에서 "복사한 내용으로 채우기"를 누를 때 폰 클립보드를 읽어 줌
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
+            public void share(String text) {
+                runOnUiThread(() -> {
+                    try {
+                        Intent send = new Intent(Intent.ACTION_SEND);
+                        send.setType("text/plain");
+                        send.putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
+                        startActivity(Intent.createChooser(send, "초대 보내기"));
+                    } catch (Exception ignored) {}
+                });
+            }
+
+            @JavascriptInterface
             public String readClipboard() {
                 final String[] out = {""};
                 final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);

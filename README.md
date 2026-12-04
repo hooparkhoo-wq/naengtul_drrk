@@ -22,3 +22,22 @@
 ```
 
 ※ 현재는 디버그 키로 서명되어 바로 설치는 되지만, Play 스토어 배포 시에는 본인 서명 키로 바꿔야 합니다.
+
+
+## 함께 쓰기(파티) 설정 — 한 번만
+1. https://console.firebase.google.com 에서 **프로젝트 추가** (Google 애널리틱스는 꺼도 됨)
+2. 프로젝트 첫 화면의 **웹 앱 추가(</>)** → 앱 이름 입력 → 나오는 `firebaseConfig` 값을 복사
+3. **Authentication → 시작하기 → 로그인 방법 → 익명** 사용 설정
+4. **Firestore Database → 데이터베이스 만들기** (위치: asia-northeast3 서울, 프로덕션 모드)
+5. Firestore의 **규칙** 탭에 이 저장소의 `firestore.rules` 내용을 붙여넣고 **게시**
+6. `app/src/main/assets/firebase-config.js`의 `window.FIREBASE_CONFIG = null;`을 복사한 값으로 바꾸기
+
+
+## 글꼴 안내
+- Pretendard: SIL Open Font License (`assets/fonts/OFL.txt`)
+- 메이플스토리 서체: 넥슨 서체의 지적 재산권을 포함한 모든 권리는 (주)넥슨코리아에 있습니다. 넥슨 서체 라이선스에 따라 파일을 수정하지 않고 임베디드 폰트로 사용합니다 (`assets/fonts/Maplestory-NOTICE.txt`).
+- 넥슨 Lv.1 고딕: (주)넥슨코리아, SIL Open Font License로 임베딩해 사용합니다.
+
+## 캐릭터 파츠
+- `assets/avatar-atlas.png`: 앱 주인이 제공한 직장인 컨셉 파츠 시트를 수정 없이 잘라(배경만 투명) 모은 이미지예요. `avatar.js`가 레이어로 조합해요.
+- 코인은 미션으로 모으고, 코디 창에서 입어 본 뒤 저장할 때 사요. (기기별 저장)

@@ -306,6 +306,100 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 .pick7{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
 .pick7 button{min-height:40px;padding:4px 10px;border:1px solid currentColor;background:transparent;color:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .pick7 button:hover{background:var(--yel);color:#0d0d0c;border-color:var(--yel)}
+
+/* ── 함께 쓰기(파티) ── */
+.party[hidden]{display:none}
+.party{margin-top:12px;border:1px solid var(--ink);background:var(--panel);padding:12px;display:grid;gap:10px;box-shadow:inset 4px 0 0 var(--blu)}
+.party h3{margin:0;font-size:18px;font-weight:900}
+.party .fldr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0}
+.party input[type=text]{min-height:44px;padding:8px 10px;border:1px solid var(--ink);border-radius:0;background:var(--bg);font-size:16px;width:100%}
+.party .fldr .go{border:1px solid var(--ink);border-left:0;min-height:44px;padding:6px 14px;background:var(--ink);color:var(--bg);font-weight:800;cursor:pointer}
+.party .go2{min-height:44px;padding:8px 14px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:800;cursor:pointer}
+.party .kakao{background:#fee500;border-color:#fee500;color:#191919}
+.mem{display:flex;flex-wrap:wrap;gap:4px}
+.mem span{font-size:12px;font-weight:700;padding:3px 7px;border:1px solid var(--hair)}
+.mem span.me{border-color:var(--blu);color:var(--blu)}
+#partyBtn.on{background:var(--blu);border-color:var(--blu);color:#fff}
+.pill.pf{background:var(--blu);color:#fff;border-color:var(--blu)}
+
+/* ── 캐릭터 코디 ── */
+.ava{display:block;image-rendering:pixelated}
+.clo{width:min(720px,calc(100% - 6px))}
+.clo-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:end}
+.clo-prev{background:repeating-linear-gradient(0deg,var(--panel) 0 12px,var(--bg) 12px 24px);border:1px solid var(--ink);padding:12px 18px}
+.clo-side{display:grid;gap:8px;justify-items:start}
+.sk{width:34px;height:34px;border:1px solid var(--ink);cursor:pointer}
+.sk[aria-pressed=true]{outline:3px solid var(--red);outline-offset:2px}
+.clo-tabs{display:flex;flex-wrap:wrap;border:1px solid var(--ink)}
+.clo-tabs button{flex:1 1 auto;min-height:42px;padding:6px 10px;border:0;border-right:1px solid var(--ink);background:transparent;font-weight:700;font-size:13px;cursor:pointer}
+.clo-tabs button:last-child{border-right:0}
+.clo-tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.clo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;max-height:42vh;overflow:auto;padding:2px}
+.ci{display:grid;justify-items:center;gap:4px;padding:6px 4px;border:1px solid var(--hair);background:var(--panel);cursor:pointer;font-size:11px;line-height:1.25;text-align:center}
+.ci[aria-pressed=true]{border:2px solid var(--red);background:var(--bg)}
+.ci .none{width:30px;height:47px;display:grid;place-items:center;font-size:20px;color:var(--mute)}
+.mem{gap:8px}
+.mem .mm{display:grid;justify-items:center;gap:2px;padding:4px 6px;border:1px solid var(--hair);font-size:12px;font-weight:700;background:var(--bg)}
+.mem .mm.me{border-color:var(--blu);color:var(--blu)}
+
+/* ── 게임 창 스타일 (메이플스토리 서체) ── */
+@font-face{font-family:"NEXON Lv1 Gothic";font-weight:400;font-display:swap;src:url("fonts/NEXONLv1GothicRegular.ttf") format("truetype")}
+@font-face{font-family:"NEXON Lv1 Gothic";font-weight:700;font-display:swap;src:url("fonts/NEXONLv1GothicBold.ttf") format("truetype")}
+@font-face{font-family:"Maplestory";font-weight:700;font-display:swap;src:url("fonts/Maplestory-Bold.ttf") format("truetype")}
+.game{--gw-bg1:#fffaf0;--gw-bg2:#f3e5c6;--gw-line:#6b4a2b;--gw-ink:#3b2814;--gw-blue1:#6a8fe0;--gw-blue2:#3a5aa6;
+  font-family:"NEXON Lv1 Gothic","Pretendard",system-ui,sans-serif;color:var(--gw-ink);color-scheme:light}
+.game,#clo .modal.game{background:linear-gradient(180deg,var(--gw-bg1),var(--gw-bg2));border:3px solid var(--gw-line);border-radius:14px;box-shadow:inset 0 0 0 2px #fff6dc,0 5px 0 rgba(107,74,43,.35)}
+#party.game{padding:12px}
+.game h2,.game h3{font-family:"Maplestory",sans-serif;font-weight:700;letter-spacing:0;color:#fff;background:linear-gradient(180deg,var(--gw-blue1),var(--gw-blue2));border:2px solid #24396e;border-radius:9px;padding:8px 14px;text-shadow:0 2px 0 #1f3366;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+#clo .game h2{font-size:24px;border-bottom:2px solid #24396e}
+.game .lbl{font-weight:700;letter-spacing:.02em;text-transform:none;color:var(--gw-ink);font-size:13px}
+.game .small,.game .hint{color:#7a6248}
+.game button{font-family:"NEXON Lv1 Gothic","Pretendard",sans-serif;font-weight:700}
+.game .go2,.game .go,.game .add,.game .btn2,.game .ghost{border-radius:9px;border:2px solid #8a5a1e;background:linear-gradient(180deg,#fff3c4 0%,#ffd36b 45%,#f4a52a 100%);color:#4a2a00;font-weight:700;box-shadow:inset 0 1px 0 #fffbe6,0 3px 0 #8a5a1e;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.game .btn2,.game .ghost{background:linear-gradient(180deg,#ffffff,#ebe3d2);border-color:#8a7a63;color:var(--gw-ink);box-shadow:inset 0 1px 0 #fff,0 3px 0 #8a7a63}
+.game .btn2.del{background:linear-gradient(180deg,#ffd9d4,#f28b7d);border-color:#9a3a2e;color:#5a1208;box-shadow:inset 0 1px 0 #fff0ee,0 3px 0 #9a3a2e}
+.game .kakao{background:linear-gradient(180deg,#fff6a8,#fee500);border-color:#a89400;color:#191919;box-shadow:inset 0 1px 0 #fffbe0,0 3px 0 #a89400}
+.game button:active{transform:translateY(2px);box-shadow:none}
+.game .go2:hover,.game .add:hover,.game .go:hover{background:linear-gradient(180deg,#fff7d6,#ffe08f 45%,#f7b445);color:#4a2a00;border-color:#8a5a1e}
+.game .btn2:hover,.game .ghost:hover{background:linear-gradient(180deg,#fffdf6,#f3ecdd);color:var(--gw-ink)}
+.game input[type=text]{border:2px solid #b89a6e!important;border-radius:8px!important;background:#fffdf6!important;color:var(--gw-ink)}
+.game .fldr .go{border-radius:0 8px 8px 0}
+.game .fldr input{border-radius:8px 0 0 8px!important}
+.clo-prev{border:3px solid var(--gw-line)!important;border-radius:12px;background:linear-gradient(180deg,#bfe3ff 0%,#e8f6ff 62%,#9ed27a 62%,#7cbf58 100%)!important;padding:14px 22px!important}
+.game .sk{border:2px solid #6b4a2b;border-radius:50%;width:32px;height:32px;box-shadow:inset 0 2px 0 rgba(255,255,255,.4)}
+.game .sk[aria-pressed=true]{outline:3px solid #f4a52a;outline-offset:2px}
+.game .clo-tabs{border:0;gap:4px;border-bottom:3px solid var(--gw-line);flex-wrap:wrap}
+.game .clo-tabs button{flex:1 1 auto;border:2px solid var(--gw-line);border-bottom:0;border-radius:9px 9px 0 0;background:linear-gradient(180deg,#fff,#eadfc8);color:var(--gw-ink);min-height:40px}
+.game .clo-tabs button[aria-selected=true]{background:linear-gradient(180deg,var(--gw-blue1),var(--gw-blue2));color:#fff;text-shadow:0 1px 0 #1f3366}
+.game .ci{border:2px solid #d8c7a6;border-radius:10px;background:#fffdf6;color:var(--gw-ink);font-weight:500;font-size:10.5px;word-break:keep-all}
+.ci svg.ava{image-rendering:pixelated}
+#cloSkin[hidden],#cloEye[hidden],.clo-side .lbl[hidden]{display:none}
+.ava i{position:absolute;display:block;image-rendering:pixelated}
+#coinBtn{font-variant-numeric:tabular-nums}
+.ci .price{font-size:10px;font-weight:700;color:#8a5a1e}
+.ci.locked{opacity:.78}
+.ci.locked[aria-pressed=true]{opacity:1}
+.mis{max-width:560px}
+.mis-coin{font-size:18px;font-weight:700;margin:10px 0}
+.mis-sec{margin:14px 0 6px;font-weight:700;display:flex;gap:8px;align-items:center}
+.mis-sec em{font-style:normal;font-size:11px;font-weight:700;background:#dff3e4;color:#2e7a45;border-radius:99px;padding:2px 8px}
+.mis-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px dashed #d8c7a6;font-size:14px}
+.mis-row .st{font-size:11px;color:#7a6248;white-space:nowrap}
+.mis-row .c{font-weight:700;color:#8a5a1e;min-width:44px;text-align:right}
+.mis-row.done{opacity:.55}
+.ctoast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#3b2814;color:#fff7d6;font-weight:700;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;text-align:center;font-size:14px}
+.ctoast.on{opacity:1;transform:translate(-50%,0)}
+.cookbtn{margin-left:6px}
+.cookp{margin-top:10px;border:2px solid #000;padding:10px;background:#fff;display:grid;gap:8px}
+.cookp .cl{display:flex;flex-wrap:wrap;gap:6px}
+.cookp label{font-size:13px;border:1px solid var(--hair);padding:4px 8px;display:inline-flex;gap:4px;align-items:center}
+.game .ci:hover{border-color:#f4a52a}
+.game .ci[aria-pressed=true]{border:3px solid #f4a52a;background:#fff4d6;box-shadow:0 0 0 3px rgba(244,165,42,.25)}
+.game .mem .mm{border:2px solid #d8c7a6;border-radius:10px;background:#fffdf6;color:var(--gw-ink);font-weight:600}
+.game .mem .mm.me{border-color:#5b7fd1;color:#2a4a9a;background:#eef4ff}
+.game label,.game .fld{color:var(--gw-ink)}
+.game .err{color:#b3261e}
+#clo .modal.game .btns{border-top:2px dashed #d8c7a6;padding-top:12px}
 </style>
 </head>
 <body>
@@ -336,9 +430,12 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
   <p class="putmsg" id="putmsg" role="status"></p>
   <div class="row presets">
     <button class="ghost" id="clear">냉장고 비우기</button>
+    <button class="ghost" id="partyBtn">👥 함께 쓰기</button>
+    <button class="ghost" id="coinBtn">🪙 0 · 미션</button>
     <span class="small" id="cnt"></span>
   </div>
   <div id="alert"></div>
+  <div class="party game" id="party" hidden></div>
   <div class="fridge" id="fridge"></div>
   <div class="ied" id="ied" hidden></div>
   <details class="pick" id="pick"><summary>재료 목록에서 골라 넣기</summary><div id="cats"></div></details>
@@ -372,10 +469,24 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 </section>
 </main>
 
+<div class="ov" id="clo" role="dialog" aria-modal="true" aria-labelledby="cloT"><div class="modal clo game">
+  <h2 id="cloT">내 캐릭터 코디</h2>
+  <div class="clo-top"><div class="clo-prev" id="cloPrev"></div><div class="clo-side"><p class="lbl">피부색</p><div class="row" id="cloSkin"></div><p class="lbl">눈동자 색</p><div class="row" id="cloEye"></div><p class="small" id="cloCnt"></p><button type="button" class="ghost" id="cloRand">랜덤 코디</button></div></div>
+  <div class="clo-tabs" id="cloTabs" role="tablist"></div>
+  <div class="clo-grid" id="cloGrid"></div>
+  <div class="btns"><button type="button" class="btn2" id="cloCancel">취소</button><button type="button" class="add" id="cloSave">저장</button></div>
+</div></div>
+<div class="ov" id="mis" role="dialog" aria-modal="true" aria-labelledby="misT"><div class="modal mis game">
+  <h2 id="misT">미션 · 코인</h2>
+  <p class="mis-coin" id="misCoin"></p>
+  <div id="misList"></div>
+  <div class="btns"><button type="button" class="btn2" id="misClose">닫기</button></div>
+</div></div>
+<div class="ctoast" id="coinToast" role="status" aria-live="polite"></div>
 <footer class="credit">
   <div class="cr-in"><svg class="chair" viewBox="0 0 64 72" aria-hidden="true"><path d="M14 4h36a4 4 0 0 1 4 4v30H10V8a4 4 0 0 1 4-4z"/><rect x="18" y="10" width="5" height="22" class="sl2"/><rect x="29.5" y="10" width="5" height="22" class="sl2"/><rect x="41" y="10" width="5" height="22" class="sl2"/><path d="M4 38h56v8H4z"/><path d="M8 46h7l-3 24H6zM49 46h7l2 24h-6z"/><path d="M15 46h6l-2 18h-5zM43 46h6l1 18h-5z" opacity=".7"/></svg>
     <div><p class="cr-main">© 2026 <b>드르륵의자</b> · <a href="https://www.instagram.com/drrk_chair/" target="_blank" rel="noopener">@drrk_chair</a></p>
-    <p class="cr-sub">명예의 전당 레시피는 만개의레시피 각 작성자의 저작물이에요.</p></div>
+    <p class="cr-sub">명예의 전당 레시피는 만개의레시피 각 작성자의 저작물이에요. 캐릭터 창의 메이플스토리 서체·넥슨 Lv.1 고딕의 권리는 (주)넥슨코리아에 있어요.</p></div>
   </div>
 </footer>
 
@@ -424,6 +535,8 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 </div>
 
 <script src="hall.js"></script>
+<script src="firebase-config.js"></script>
+<script src="avatar.js"></script>
 <script>
 {
 const BASIC=['소금','설탕','간장','식용유','후추'];
@@ -516,9 +629,9 @@ const allIngs=()=>ALLING||(ALLING=(()=>{const c=new Map();for(const r of ALL())f
 
 let st={ing:new Set(PRE1),exp:{},added:{},mode:'all',time:30,tools:new Set(Object.keys(TOOLS)),diff:new Set(['하','중','상']),sel:null};
 let FAV=new Set();try{FAV=new Set((JSON.parse(localStorage.getItem('fridge-chef-fav')||'[]')||[]).filter(x=>typeof x==='string').slice(0,2000))}catch(e){}
-const saveFav=()=>{try{localStorage.setItem('fridge-chef-fav',JSON.stringify([...FAV]))}catch(e){}};
+const saveFav=()=>{partyDirty();try{localStorage.setItem('fridge-chef-fav',JSON.stringify([...FAV]))}catch(e){}};
 try{const s=JSON.parse(localStorage.getItem('fridge-chef')||'null');if(s){st.ing=new Set(s.ing);st.exp=(s.exp&&typeof s.exp==='object')?s.exp:{};st.added=(s.added&&typeof s.added==='object')?s.added:{};st.mode=s.mode||'all';st.time=s.time||30;st.tools=new Set(s.tools);st.diff=new Set(s.diff)}}catch(e){}
-const save=()=>{try{localStorage.setItem('fridge-chef',JSON.stringify({ing:[...st.ing],exp:st.exp,added:st.added,mode:st.mode,time:st.time,tools:[...st.tools],diff:[...st.diff]}))}catch(e){}};
+const save=()=>{partyDirty();try{localStorage.setItem('fridge-chef',JSON.stringify({ing:[...st.ing],exp:st.exp,added:st.added,mode:st.mode,time:st.time,tools:[...st.tools],diff:[...st.diff]}))}catch(e){}};
 
 const okIng=x=>st.ing.has(x)&&!(dleft(x)<0);
 const has=g=>g.split('|').some(x=>okIng(x)||BASIC.includes(x));
@@ -532,7 +645,7 @@ function ev(r){
 const toolOk=r=>r.tools.every(t=>t.split('|').some(x=>st.tools.has(x)));
 const toolTxt=r=>r.tools.length?r.tools.map(t=>t.split('|').map(x=>TOOLS[x]).join('/')).join('+'):'불 필요';
 const timeOk=r=>st.time>=45||r.time<=st.time;
-const modeOk=r=>st.mode==='all'||(st.mode==='fav'?FAV.has(r.id):r.tags.includes(st.mode));
+const modeOk=r=>st.mode==='all'||(st.mode==='fav'?(FAV.has(r.id)||favBy(r.id).length>0):r.tags.includes(st.mode));
 // ---- 유통기한 ----
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -572,7 +685,7 @@ function renderFridge(){
   const by=z=>items.filter(x=>zoneOf(x)===z).sort(sortF);
   const shelf=([z,label,col])=>{const l=by(z);return `<div class="shelf${z==='v'?' drawer':''}" style="--c:${col}"><span class="sl">${label}</span><div class="items">${l.length?l.map(itemHtml).join(''):'<span class="empty-s">비어 있음</span>'}</div></div>`};
   const door=by('d');
-  $('#fridge').innerHTML=`<div class="fr" role="group" aria-label="냉장고 안 재료 ${items.length}개"><div class="fr-top"><span>Fridge · ${items.length}</span><i aria-hidden="true"></i></div>
+  $('#fridge').innerHTML=`<div class="fr" role="group" aria-label="냉장고 안 재료 ${items.length}개"><div class="fr-top"><span>Fridge · ${items.length}${PARTY.id&&PARTY.members?` · 👥 ${PARTY.members}명`:''}</span><i aria-hidden="true"></i></div>
     <div class="fr-main">${ZONES.map(shelf).join('')}</div>
     <div class="fr-door" style="--c:var(--blu)"><span class="sl">양념</span><div class="items">${door.length?door.map(itemHtml).join(''):'<span class="empty-s">비어 있음</span>'}</div></div></div>
     <div class="fr-feet" aria-hidden="true"><i></i><i></i></div>`;
@@ -612,7 +725,7 @@ function card(e,kind,top){
   const fv=FAV.has(r.id);
   return `<div class="card${st.sel===r.id?' sel':''}" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 상세 보기">
     <button type="button" class="fav" data-fav="${esc(r.id)}" aria-pressed="${fv}" aria-label="${esc(r.name)} 즐겨찾기${fv?' 해제':''}">${fv?'★':'☆'}</button>
-    <div class="meta">${top?'<span class="pill hot">대표 추천</span>':''}${e.urg?'<span class="pill urg">임박 재료 사용</span>':''}${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span>${extra}</div>
+    <div class="meta">${top?'<span class="pill hot">대표 추천</span>':''}${e.urg?'<span class="pill urg">임박 재료 사용</span>':''}${(fb=>fb.length?`<span class="pill pf">★ ${esc(fb.join('·'))}</span>`:'')(favBy(r.id))}${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span>${extra}</div>
     <h3>${esc(r.name)}</h3>${r.point?`<p class="pt">${esc(r.point)}</p>`:''}
     ${ingRow('보유 재료',e.used,'own')}${miss}
     ${sub?`<p class="subt"><b>대체 팁</b> ${esc(sub)}</p>`:''}
@@ -625,7 +738,7 @@ const WD='일월화수목금토';
 const days7=()=>Array.from({length:7},(_,i)=>{const d=today();d.setDate(d.getDate()+i);return d});
 let PLAN={};try{PLAN=JSON.parse(localStorage.getItem('fridge-chef-plan')||'{}')||{}}catch(e){PLAN={}}
 (()=>{const t=ymd(today());for(const k of Object.keys(PLAN)){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||k<t||!Array.isArray(PLAN[k]))delete PLAN[k];else PLAN[k]=PLAN[k].filter(x=>typeof x==='string').slice(0,3)}})();
-const savePlan=()=>{try{localStorage.setItem('fridge-chef-plan',JSON.stringify(PLAN))}catch(e){}};
+const savePlan=()=>{partyDirty();try{localStorage.setItem('fridge-chef-plan',JSON.stringify(PLAN))}catch(e){}};
 let planPick=false,lastRec=[];
 const findR=id=>ALL().find(x=>x.id===id);
 function addPlan(k,id){PLAN[k]=PLAN[k]||[];if(PLAN[k].includes(id))return 'dup';if(PLAN[k].length>=3)return 'full';PLAN[k].push(id);savePlan();return 'ok'}
@@ -689,10 +802,10 @@ function renderSearch(){
 function render(){
   URG=urgSet();
   const fm=st.mode==='fav';
-  const pool=ALL().filter(r=>timeOk(r)&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r)).map(ev);
+  const pool=ALL().filter(r=>(fm||timeOk(r))&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r)).map(ev);
   const ready=diversify(pool.filter(e=>!e.reqMiss.length&&(fm||e.used.length)));
   const up=diversify(pool.filter(e=>fm?e.reqMiss.length>=1:(e.reqMiss.length>=1&&e.reqMiss.length<=2&&e.used.length))).slice(0,fm?200:12);
-  $('#h1t').textContent={all:'바로 만들 수 있는 요리',meal:'바로 만들 수 있는 밀프랩·반찬',drink:'바로 만들 수 있는 술안주',fav:'즐겨찾기 · 바로 만들 수 있어요'}[st.mode];
+  $('#h1t').textContent={all:'바로 만들 수 있는 요리',meal:'바로 만들 수 있는 밀프랩·반찬',drink:'바로 만들 수 있는 술안주',fav:PARTY.id?'우리 파티 즐겨찾기 · 바로 만들 수 있어요':'즐겨찾기 · 바로 만들 수 있어요'}[st.mode];
   $('#h2t').textContent=fm?'즐겨찾기 · 재료가 더 필요해요':'조금만 더하면 업그레이드';
   $('#h2s').textContent=fm?'장보기 전에 확인해 보세요. 없는 재료가 적은 순서예요.':'필수 재료 1~2가지만 추가하면 되는 메뉴예요. 유통기한 임박 재료를 쓰는 메뉴가 먼저 나와요.';
   $('#favn').textContent=FAV.size?String(FAV.size):'';
@@ -719,7 +832,7 @@ function renderDetail(e){
   const r=e.r;
   const need=e.reqMiss.length?`<div class="box"><b>먼저 준비할 재료</b>${esc(e.reqMiss.map(nm).join(', '))}${subTxt(e.reqMiss)?`<br><span class="small">대체: ${esc(subTxt(e.reqMiss))}</span>`:''}</div>`:'';
   const hidden=r.mine&&!(timeOk(r)&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r))?'<div class="box"><b>참고</b>지금 필터(시간·도구·난이도·모드) 조건에는 맞지 않아 추천 목록에는 안 보이는 메뉴예요.</div>':'';
-  d.innerHTML=`<div class="dh"><div class="meta" style="margin-bottom:6px">${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall" style="background:var(--yel)!important;color:#0d0d0c">명예의 전당</span>':''}<span class="pill" style="background:#fff">${r.time}분</span><span class="pill" style="background:#fff">난이도 ${r.diff}</span><span class="pill" style="background:#fff">${toolTxt(r)}</span></div><h2>${esc(r.name)}</h2>${r.point?`<p style="margin:4px 0 0">${esc(r.point)}</p>`:''}<button type="button" class="favbig" data-fav="${esc(r.id)}" aria-pressed="${FAV.has(r.id)}">${FAV.has(r.id)?'★ 즐겨찾기됨':'☆ 즐겨찾기'}</button><button type="button" class="planbtn" data-planopen="1">📅 식단에 넣기</button>${planPick?`<div class="pick7">${days7().map((d,i)=>`<button type="button" data-planday="${ymd(d)}">${i===0?'오늘':i===1?'내일':WD[d.getDay()]} ${d.getMonth()+1}.${d.getDate()}</button>`).join('')}</div>`:''}</div>
+  d.innerHTML=`<div class="dh"><div class="meta" style="margin-bottom:6px">${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall" style="background:var(--yel)!important;color:#0d0d0c">명예의 전당</span>':''}<span class="pill" style="background:#fff">${r.time}분</span><span class="pill" style="background:#fff">난이도 ${r.diff}</span><span class="pill" style="background:#fff">${toolTxt(r)}</span></div><h2>${esc(r.name)}</h2>${r.point?`<p style="margin:4px 0 0">${esc(r.point)}</p>`:''}<button type="button" class="favbig" data-fav="${esc(r.id)}" aria-pressed="${FAV.has(r.id)}">${FAV.has(r.id)?'★ 즐겨찾기됨':'☆ 즐겨찾기'}</button><button type="button" class="planbtn" data-planopen="1">📅 식단에 넣기</button><button type="button" class="planbtn cookbtn" data-cookopen="1">🍳 다 만들었어요</button>${cookPick?cookPanel(e):''}${planPick?`<div class="pick7">${days7().map((d,i)=>`<button type="button" data-planday="${ymd(d)}">${i===0?'오늘':i===1?'내일':WD[d.getDay()]} ${d.getMonth()+1}.${d.getDate()}</button>`).join('')}</div>`:''}</div>
   <div class="db"><div><h3 style="font-size:22px;margin-bottom:10px">조리 순서</h3>${r.src&&!r.steps.length?`<a class="srcbtn" href="${esc(r.src)}" target="_blank" rel="noopener"><span>만개의레시피에서 조리 순서 보기</span><span aria-hidden="true">↗</span></a><p class="srcnote">만개의레시피${r.hall?' 명예의 전당':''} 레시피예요. 조리 순서와 사진의 저작권은 원문 작성자에게 있어요.${r.rev?` 후기 ${r.rev.toLocaleString()}개.`:''}</p>`:''}<ol class="steps">${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>
     ${r.mine?`<div class="btns" style="justify-content:flex-start;margin-top:16px"><button class="btn2" data-act="edit" data-id="${esc(r.id)}">수정</button><button class="btn2 del" data-act="del" data-id="${esc(r.id)}">삭제</button></div>`:''}</div>
   <div style="display:grid;gap:10px;align-content:start">
@@ -734,6 +847,7 @@ function renderDetail(e){
 
 // ---- 레시피 추가/수정 폼 ----
 let editId=null,lastFocus=null;
+let cookPick=false;
 $('#f-tools').innerHTML=Object.entries(TOOLS).map(([k,v])=>`<label class="tool"><input type="checkbox" value="${k}">${v}</label>`).join('');
 $('#f-tags').innerHTML=Object.entries(TAGS).map(([k,v])=>`<label class="tool"><input type="checkbox" value="${k}">${v}</label>`).join('');
 const parseIng=s=>s.split(/[,，、\n]/).map(t=>t.replace(/\|/g,'').split('/').map(x=>x.trim()).filter(Boolean).join('|')).filter(Boolean);
@@ -950,6 +1064,165 @@ phBox().addEventListener('change',e=>{const t=e.target;
   if(t.dataset.pi!==undefined)phItems[+t.dataset.pi].on=t.checked;
   if(t.dataset.pd!==undefined)phItems[+t.dataset.pd].exp=/^\d{4}-\d{2}-\d{2}$/.test(t.value)?t.value:'';});
 phBox().addEventListener('input',e=>{const t=e.target;if(t.dataset.pn!==undefined)phItems[+t.dataset.pn].name=t.value.trim().slice(0,20)});
+
+
+// ---- 캐릭터 코디 ----
+if(!window.AVATAR)window.AVATAR={ITEMS:[],SLOTS:[],SKIN:[],EYEC:[],DEFAULT:{},OPTIONAL:{},count:0,clean:o=>({...(o||{})}),svg:()=>'',random:()=>({})};
+let MYAVA=null;try{MYAVA=AVATAR.clean(JSON.parse(localStorage.getItem('fridge-chef-avatar')||'null'))}catch(e){MYAVA=AVATAR.clean(null)}
+const saveAva=()=>{partyDirty();try{localStorage.setItem('fridge-chef-avatar',JSON.stringify(MYAVA))}catch(e){}};
+let draft=null,cloTab='hair';
+function renderClo(){
+  $('#cloPrev').innerHTML=AVATAR.svg(draft,186,'내 캐릭터 미리보기');
+  $('#cloSkin').hidden=$('#cloSkin').previousElementSibling.hidden=AVATAR.SKIN.length<2;
+  $('#cloSkin').innerHTML=AVATAR.SKIN.map((c,i)=>`<button type="button" class="sk" style="background:${c}" data-skin="${i}" aria-pressed="${draft.skin===i}" aria-label="피부색 ${i+1}"></button>`).join('');
+  $('#cloEye').hidden=$('#cloEye').previousElementSibling.hidden=AVATAR.EYEC.length<2;
+  $('#cloEye').innerHTML=AVATAR.EYEC.map((c,i)=>`<button type="button" class="sk eyec" style="background:${c}" data-eye="${i}" aria-pressed="${draft.eye===i}" aria-label="눈동자 색 ${i+1}"></button>`).join('');
+  $('#cloCnt').textContent=`내 코인 🪙 ${CO.coin} · 입어 보고 저장할 때 사요`;
+  $('#cloTabs').innerHTML=AVATAR.SLOTS.map(([k,n])=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${cloTab===k}">${n}</button>`).join('');
+  const list=AVATAR.ITEMS.filter(i=>i.slot===cloTab);
+  $('#cloGrid').innerHTML=(AVATAR.OPTIONAL[cloTab]?`<button type="button" class="ci" data-item="" aria-pressed="${!draft[cloTab]}"><span class="none">∅</span>없음</button>`:'')+
+    list.map(it=>{const own=owns(it);return `<button type="button" class="ci${own?'':' locked'}" data-item="${it.id}" aria-pressed="${draft[cloTab]===it.id}">${AVATAR.part({...draft,[cloTab]:it.id},cloTab,52,it.name)}${esc(it.name)}${own?'':`<span class="price">🪙 ${it.price}</span>`}</button>`}).join('');
+  const cost=draftCost();$('#cloSave').textContent=cost?`🪙 ${cost} 내고 저장`:'저장';
+}
+function openClo(){draft=AVATAR.clean(MYAVA);cloTab='hair';renderClo();$('#clo').classList.add('on');document.body.style.overflow='hidden';$('#cloSave').focus()}
+function closeClo(){$('#clo').classList.remove('on');document.body.style.overflow=''}
+$('#clo').addEventListener('click',e=>{const t=e.target;if(t===$('#clo')){closeClo();return}
+  const b=t.closest('button');if(!b)return;
+  if(b.dataset.skin!==undefined){draft.skin=+b.dataset.skin;renderClo();return}
+  if(b.dataset.eye!==undefined){draft.eye=+b.dataset.eye;renderClo();return}
+  if(b.dataset.tab){cloTab=b.dataset.tab;renderClo();return}
+  if(b.dataset.item!==undefined){draft[cloTab]=b.dataset.item;draft=AVATAR.clean(draft);renderClo();return}
+  if(b.id==='cloRand'){draft=AVATAR.random(owns);renderClo();return}
+  if(b.id==='cloCancel'){closeClo();return}
+  if(b.id==='cloSave'){const cost=draftCost();if(cost>CO.coin){$('#cloCnt').textContent=`코인이 ${cost-CO.coin}개 모자라요. 미션으로 모아 보세요! (내 코인 🪙 ${CO.coin})`;return}
+    if(cost){CO.coin-=cost;for(const [k] of AVATAR.SLOTS){const it=AVATAR.BYID.get(draft[k]);if(it&&!owns(it))CO.owned.push(it.id)}saveCo();renderCoin()}
+    MYAVA=AVATAR.clean(draft);saveAva();closeClo();$('#putmsg').textContent=cost?`🪙 ${cost} 써서 새 코디를 저장했어요.`:'캐릭터 코디를 저장했어요.';renderParty();return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#clo').classList.contains('on'))closeClo()});
+// ---- 함께 쓰기(파티): Firebase로 냉장고·식단 실시간 공유 ----
+const PCFG=window.FIREBASE_CONFIG;
+const APP_URL=window.APP_URL||'';
+let PARTY={id:null,name:'',members:0,names:{},favs:{},avatars:{}};
+try{const o=JSON.parse(localStorage.getItem('fridge-chef-party')||'null');if(o&&/^[A-Za-z0-9]{16,40}$/.test(o.id))PARTY={...PARTY,id:o.id,name:String(o.name||'').slice(0,30)}}catch(e){}
+function favBy(id){if(!PARTY.id||!PARTY.favs)return [];const me=BE&&BE.uid;const out=[];for(const [u,list] of Object.entries(PARTY.favs)){if(u===me||!PARTY.names[u]||!Array.isArray(list))continue;if(list.includes(id))out.push(String(PARTY.names[u]).slice(0,8))}return out}
+const saveParty=()=>{try{localStorage.setItem('fridge-chef-party',JSON.stringify(PARTY.id?{id:PARTY.id,name:PARTY.name}:null))}catch(e){}};
+let NICK='';try{NICK=localStorage.getItem('fridge-chef-nick')||''}catch(e){}
+let BE=null,R0=null,unsub=null,applying=false,pushT=null,partyUI='',joinPid='',leaveArm=false;
+const newId=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';const a=new Uint32Array(22);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join('')};
+const pidFrom=t=>{const m=String(t||'').match(/[?&]party=([A-Za-z0-9]{16,40})/)||String(t||'').trim().match(/^([A-Za-z0-9]{16,40})$/);return m?m[1]:''};
+const inviteUrl=()=>APP_URL+(APP_URL.includes('?')?'&':'?')+'party='+PARTY.id;
+async function fbBackend(){
+  const B='https://www.gstatic.com/firebasejs/13.3.0/';
+  const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=initializeApp(PCFG);const auth=A.getAuth(app);
+  const user=await new Promise((ok,no)=>{const un=A.onAuthStateChanged(auth,u=>{if(u){un();ok(u)}});A.signInAnonymously(auth).catch(no)});
+  const db=F.getFirestore(app);const ref=pid=>F.doc(db,'parties',pid);const uid=user.uid;
+  return {uid,
+    create:(pid,d)=>F.setDoc(ref(pid),{...d,members:[uid],names:{[uid]:NICK},updatedAt:F.serverTimestamp(),updatedBy:uid}),
+    join:pid=>F.updateDoc(ref(pid),{members:F.arrayUnion(uid),['names.'+uid]:NICK}),
+    leave:pid=>F.updateDoc(ref(pid),{members:F.arrayRemove(uid),['names.'+uid]:F.deleteField(),['favs.'+uid]:F.deleteField(),['avatars.'+uid]:F.deleteField()}),
+    watch:(pid,cb,err)=>F.onSnapshot(ref(pid),sn=>{if(sn.metadata.hasPendingWrites)return;cb(sn.exists()?sn.data():null)},err),
+    addIng:(pid,a)=>F.updateDoc(ref(pid),{ing:F.arrayUnion(...a),updatedBy:uid}),
+    delIng:(pid,a)=>F.updateDoc(ref(pid),{ing:F.arrayRemove(...a),updatedBy:uid}),
+    setFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}args.push('updatedBy',uid,'updatedAt',F.serverTimestamp());return F.updateDoc(ref(pid),...args)}};
+}
+async function backend(){if(BE)return BE;BE=await (window.__PARTY_BACKEND?window.__PARTY_BACKEND():fbBackend());return BE}
+const planWin=()=>{const o={};for(const d of days7()){const k=ymd(d);if(PLAN[k]&&PLAN[k].length)o[k]=PLAN[k]}return o};
+function applyRemote(d){
+  if(!d){partyMsg('파티를 찾을 수 없어요. 파티가 없어졌거나 내보내졌어요.');stopParty(true);return}
+  applying=true;
+  const prevBy=R0&&R0.updatedBy;
+  R0={favs:d.favs&&typeof d.favs==='object'?d.favs:{},ing:Array.isArray(d.ing)?d.ing.slice(0,300):[],exp:d.exp&&typeof d.exp==='object'?d.exp:{},added:d.added&&typeof d.added==='object'?d.added:{},plan:d.plan&&typeof d.plan==='object'?d.plan:{},updatedBy:d.updatedBy};
+  st.ing=new Set(R0.ing.map(x=>String(x).slice(0,20)));st.exp={...R0.exp};st.added={...R0.added};
+  const t=ymd(today());PLAN={};for(const [k,v] of Object.entries(R0.plan)){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&k>=t&&Array.isArray(v))PLAN[k]=v.filter(x=>typeof x==='string').slice(0,3)}
+  PARTY.favs=R0.favs;PARTY.avatars=d.avatars&&typeof d.avatars==='object'?d.avatars:{};R0.avatars=PARTY.avatars;PARTY.name=String(d.name||'').slice(0,30);PARTY.names=d.names&&typeof d.names==='object'?d.names:{};PARTY.members=Array.isArray(d.members)?d.members.length:0;
+  if(BE&&d.updatedBy&&d.updatedBy!==BE.uid&&prevBy!==undefined){const who=PARTY.names[d.updatedBy];$('#putmsg').textContent=`${who?String(who).slice(0,12)+'님이':'다른 멤버가'} 냉장고·식단을 바꿨어요.`}
+  try{localStorage.setItem('fridge-chef-plan',JSON.stringify(PLAN))}catch(e){}
+  renderCats();render();renderParty();
+  applying=false;
+}
+function partyDirty(){if(applying||!PARTY.id||!R0||!BE)return;clearTimeout(pushT);pushT=setTimeout(pushNow,400)}
+async function pushNow(){
+  if(!PARTY.id||!R0||!BE)return;const pid=PARTY.id;
+  try{
+    const loc=[...st.ing];const add=loc.filter(x=>!R0.ing.includes(x));const del=R0.ing.filter(x=>!st.ing.has(x));
+    const pairs=[];
+    for(const [f,obj] of [['exp',st.exp],['added',st.added]]){const ro=R0[f]||{};for(const k of new Set([...Object.keys(ro),...Object.keys(obj)])){if(ro[k]!==obj[k])pairs.push([[f,k],obj[k]])}}
+    const pw=planWin(),rp=R0.plan||{};for(const k of new Set([...Object.keys(rp),...Object.keys(pw)])){if(k<ymd(today()))continue;if(JSON.stringify(rp[k]||[])!==JSON.stringify(pw[k]||[]))pairs.push([['plan',k],pw[k]&&pw[k].length?pw[k]:undefined])}
+    const myA=AVATAR.clean(MYAVA),rA=(R0.avatars||{})[BE.uid];if(JSON.stringify(myA)!==JSON.stringify(rA||null))pairs.push([['avatars',BE.uid],myA]);
+    const myF=[...FAV].slice(0,200),rF=(R0.favs||{})[BE.uid]||[];if(JSON.stringify(myF)!==JSON.stringify(rF))pairs.push([['favs',BE.uid],myF]);
+    if(add.length){await BE.addIng(pid,add);R0.ing=[...R0.ing,...add]}
+    if(del.length){await BE.delIng(pid,del);R0.ing=R0.ing.filter(x=>!del.includes(x))}
+    if(pairs.length){await BE.setFields(pid,pairs);for(const [[f,k],v] of pairs){R0[f]=R0[f]||{};if(v===undefined)delete R0[f][k];else R0[f][k]=v}}
+  }catch(e){partyMsg('공유 저장에 실패했어요. 인터넷 연결을 확인해 주세요.')}
+}
+function startWatch(){if(unsub)unsub();unsub=BE.watch(PARTY.id,applyRemote,()=>{partyMsg('파티에 연결하지 못했어요. 초대 링크가 맞는지, 인터넷이 되는지 확인해 주세요.')})}
+function stopParty(keep){if(unsub)unsub();unsub=null;R0=null;PARTY={id:null,name:'',members:0,names:{},favs:{},avatars:{}};saveParty();if(!keep)partyUI='';renderCats();renderParty()}
+let pmsg='';const partyMsg=t=>{pmsg=t;renderParty()};
+async function ensureNick(){if(!NICK){NICK=($('#pnick')&&$('#pnick').value.trim().slice(0,12))||'멤버'+Math.floor(Math.random()*90+10)}try{localStorage.setItem('fridge-chef-nick',NICK)}catch(e){}}
+async function createParty(){
+  await ensureNick();partyMsg('<span class="spin"></span>파티를 만드는 중…');
+  try{await backend();const pid=newId();
+    await BE.create(pid,{name:`${NICK}네 냉장고`,avatars:{[BE.uid]:AVATAR.clean(MYAVA)},favs:{[BE.uid]:[...FAV].slice(0,200)},ing:[...st.ing],exp:st.exp,added:st.added,plan:planWin(),v:1});
+    PARTY.id=pid;PARTY.name=`${NICK}네 냉장고`;saveParty();pmsg='파티를 만들었어요. 카카오톡으로 초대해 보세요!';startWatch();
+  }catch(e){BE=null;partyMsg(PCFG?'파티를 만들지 못했어요. 인터넷 연결이나 Firebase 설정을 확인해 주세요.':'공유 서버(Firebase)가 아직 연결되지 않았어요.')}
+}
+async function joinParty(pid,merge){
+  await ensureNick();partyMsg('<span class="spin"></span>파티에 참여하는 중…');
+  const mine={ing:[...st.ing],exp:{...st.exp},added:{...st.added}};
+  try{await backend();await BE.join(pid);PARTY.id=pid;saveParty();joinPid='';
+    try{history.replaceState(null,'',location.pathname)}catch(e){}
+    if(merge&&mine.ing.length){const off=BE.watch(pid,d=>{off();if(!d)return;applyRemote(d);mine.ing.forEach(x=>st.ing.add(x));for(const k of mine.ing){if(mine.exp[k]&&!st.exp[k])st.exp[k]=mine.exp[k];if(mine.added[k]&&!st.added[k])st.added[k]=mine.added[k]}pushNow().then(startWatch);renderCats();render()},()=>{})}
+    else{const off=BE.watch(pid,d=>{off();if(!d)return;applyRemote(d);pushNow().then(startWatch)},()=>{})}
+    pmsg='파티에 참여했어요. 이제 같은 냉장고와 식단을 함께 봐요.';
+  }catch(e){BE=BE&&BE.uid?BE:null;partyMsg('참여하지 못했어요. 초대 링크가 맞는지 확인해 주세요.')}
+}
+async function shareInvite(){
+  const url=inviteUrl();const text=`냉털 셰프 '${PARTY.name}' 파티에 초대해요! 같이 냉장고랑 식단을 관리해요 👉 ${url}`;
+  try{if(window.FridgeBridge&&FridgeBridge.share){FridgeBridge.share(text);return}}catch(e){}
+  if(navigator.share){try{await navigator.share({title:'냉털 셰프 파티 초대',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  copyInvite();
+}
+function copyInvite(){const url=inviteUrl();let ok=false;try{const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e){}if(!ok){try{navigator.clipboard.writeText(url);ok=true}catch(e){}}partyMsg(ok?'초대 링크를 복사했어요. 카카오톡 대화방에 붙여넣으세요.':'링크: '+esc(url))}
+function renderParty(){
+  const b=$('#party');const btn=$('#partyBtn');btn.classList.toggle('on',!!PARTY.id);btn.textContent=PARTY.id?`👥 ${PARTY.members||''}명 공유 중`:'👥 함께 쓰기';
+  if(!partyUI){b.hidden=true;b.innerHTML='';return}
+  b.hidden=false;
+  const msg=pmsg?`<p class="small" style="margin:0;color:var(--ink)">${pmsg}</p>`:'';
+  if(!PCFG){b.innerHTML=`<h3>함께 쓰기</h3><p class="small" style="margin:0">가족·친구를 초대해 냉장고와 일주일 식단을 같이 관리하는 기능이에요. 아직 공유 서버(Firebase)가 연결되지 않았어요. 앱을 만든 분이 설정하면 바로 쓸 수 있어요.</p><div style="display:flex;gap:12px;align-items:end">${AVATAR.svg(MYAVA,62,'내 캐릭터')}<button type="button" class="ghost" data-pava="1">내 캐릭터 코디</button></div><button type="button" class="btn2" data-pclose="1">닫기</button>`;return}
+  if(PARTY.id){
+    const me=BE&&BE.uid;const names=Object.entries(PARTY.names||{});
+    b.innerHTML=`<h3>${esc(PARTY.name||'우리 냉장고')}</h3><div class="mem">${names.map(([u,n])=>`<span class="mm${u===me?' me':''}">${AVATAR.svg(u===me?MYAVA:(PARTY.avatars||{})[u],62,esc(String(n).slice(0,12))+' 캐릭터')}${esc(String(n).slice(0,12))}${u===me?' (나)':''}</span>`).join('')||'<span>연결 중…</span>'}</div>
+      ${msg}<div class="row"><button type="button" class="go2 kakao" data-pshare="1">카카오톡으로 초대</button><button type="button" class="ghost" data-pcopy="1">링크 복사</button><button type="button" class="ghost" data-pava="1">내 캐릭터 코디</button></div>
+      <p class="small" style="margin:0">냉장고 재료·유통기한·일주일 식단을 함께 써요. 서로의 즐겨찾기도 ★ 즐겨찾기에서 볼 수 있어요. 내 레시피는 각자 따로예요.</p>
+      <div class="row"><button type="button" class="btn2 del" data-pleave="1">${leaveArm?'한 번 더 누르면 나가요':'파티 나가기'}</button><button type="button" class="btn2" data-pclose="1">닫기</button></div>`;return}
+  b.innerHTML=`<h3>${joinPid?'파티 초대를 받았어요':'함께 쓰기'}</h3>
+    <div style="display:flex;gap:12px;align-items:end">${AVATAR.svg(MYAVA,62,'내 캐릭터')}<button type="button" class="ghost" data-pava="1">내 캐릭터 코디</button></div>
+    <label class="fld">내 이름<input type="text" id="pnick" maxlength="12" value="${esc(NICK)}" placeholder="예: 건우"></label>
+    ${joinPid?`<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pmerge" checked> 지금 내 냉장고 재료도 파티 냉장고에 합치기</label><div class="row"><button type="button" class="go2" data-pjoin="${esc(joinPid)}">파티 참여하기</button><button type="button" class="btn2" data-pclose="1">나중에</button></div>`
+    :`<button type="button" class="go2" data-pcreate="1">새 파티 만들기</button>
+      <div class="fldr"><input type="text" id="pcode" placeholder="받은 초대 링크 붙여넣기"><button type="button" class="go" data-pjoincode="1">참여</button></div>
+      <p class="small" style="margin:0">파티를 만들면 지금 냉장고와 식단이 공유 냉장고가 돼요. 초대 링크를 받은 사람만 들어올 수 있어요.</p>`}
+    ${msg}`;
+}
+$('#partyBtn').onclick=()=>{partyUI=partyUI?'':'open';pmsg='';leaveArm=false;renderParty();if(partyUI)$('#party').scrollIntoView({block:'nearest'})};
+$('#party').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.pava){openClo();return}
+  if(t.dataset.pclose){partyUI='';joinPid='';renderParty();return}
+  if(t.dataset.pcreate){createParty();return}
+  if(t.dataset.pshare){shareInvite();return}
+  if(t.dataset.pcopy){copyInvite();return}
+  if(t.dataset.pjoin){joinParty(t.dataset.pjoin,$('#pmerge')?$('#pmerge').checked:true);return}
+  if(t.dataset.pjoincode){const pid=pidFrom($('#pcode').value);if(!pid){partyMsg('초대 링크를 확인해 주세요.');return}joinPid=pid;renderParty();return}
+  if(t.dataset.pleave){if(!leaveArm){leaveArm=true;renderParty();return}const pid=PARTY.id;leaveArm=false;(async()=>{try{await backend();await BE.leave(pid)}catch(x){}stopParty(false);$('#putmsg').textContent='파티에서 나왔어요. 냉장고는 지금 상태 그대로 내 것으로 남아요.'})();return}
+});
+$('#party').addEventListener('input',e=>{if(e.target.id==='pnick'){NICK=e.target.value.trim().slice(0,12);try{localStorage.setItem('fridge-chef-nick',NICK)}catch(x){}}});
+(async()=>{
+  const inv=pidFrom(location.search);
+  if(inv&&inv!==PARTY.id){joinPid=inv;partyUI='open';renderParty();return}
+  if(PARTY.id&&PCFG){try{await backend();startWatch()}catch(e){pmsg='공유 냉장고에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'}}
+  renderParty();
+})();
 // ---- 백업 ----
 function copyText(t){
   const ta=$('#bk');ta.value=t;
@@ -1018,9 +1291,93 @@ $('#diffs').addEventListener('change',e=>{const k=e.target.dataset.diff;e.target
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{st.mode=b.dataset.mode;renderFilters();render()});
 const toggleFav=id=>{FAV.has(id)?FAV.delete(id):FAV.add(id);saveFav();note=FAV.has(id)?'즐겨찾기에 담았어요.':'즐겨찾기에서 뺐어요.';render()};
 document.querySelector('.res').addEventListener('keydown',e=>{const c=e.target.closest('.card');if(!c||e.target!==c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();c.click()});
-document.querySelector('.res').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav);return}const c=e.target.closest('.card');if(!c)return;st.sel=c.dataset.id;planPick=false;render();$('#detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
+document.querySelector('.res').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav);return}const c=e.target.closest('.card');if(!c)return;st.sel=c.dataset.id;planPick=false;cookPick=false;render();$('#detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 
-renderCats();renderFilters();render();
+// ---- 미션 · 코인 ----
+const CK='fridge-chef-coins';
+let CO={};try{CO=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){CO={}}
+CO={coin:0,done:{},day:'',dc:{},wk:'',wc:{},seen:[],cooked:{},used:[],owned:[],cooks:0,wdisc:0,wcooks:0,pw:null,...CO};
+const saveCo=()=>{try{localStorage.setItem(CK,JSON.stringify(CO))}catch(e){}};
+const MSEC=[['냉장고 관리 미션','핵심 행동'],['요리 미션','가장 중요한 보상'],['절약 및 환경 미션','앱의 정체성과 연결']];
+const MIS=[['first_fridge',0,'첫 냉장고 등록',30,'once'],['ing5',0,'식재료 5개 등록',20,'once'],['ing10',0,'식재료 10개 등록',30,'once'],['ing20',0,'식재료 20개 등록',50,'once'],
+  ['new_ing',0,'새로운 식재료 등록',5,'day',10],['exp_in',0,'유통기한 입력',5,'day',5],['urg_reg',0,'유통기한 임박 식재료 등록',10,'day',3],['stock',0,'냉장고 재고 업데이트',10,'day',1],
+  ['tidy',0,'냉장고 정리 완료 (지난 재료 정리)',20,'day',1],['empty',0,'냉장고 비우기 챌린지 완료',50,'week',1],
+  ['first_rec',1,'첫 레시피 추천받기',10,'once'],['fav',1,'추천 레시피 저장',5,'day',5],['first_cook',1,'첫 요리 완성',50,'once'],['cook',1,'요리 완료 체크',20,'day',3],
+  ['new_rec',1,'새로운 레시피 도전',15,'day',3],['new_used',1,'처음 사용하는 식재료로 요리',15,'day',3],['use3',1,'3가지 식재료 활용 요리',20,'day',2],['use5',1,'5가지 식재료 활용 요리',30,'day',2],
+  ['leftover',1,'남은 재료로 요리 완성',25,'day',2],['photo',1,'직접 만든 요리 사진 등록',20,'day',1],
+  ['use_urg',2,'유통기한 임박 재료 사용',20,'day',3],['save_waste',2,'버려질 뻔한 재료 활용',30,'day',2],['consume3',2,'냉장고 재료 3개 이상 소진',30,'day',2],
+  ['plan3',2,'식단표 3일 이상 채우기',20,'week',1],['plan_cook',2,'식단대로 요리하기',25,'day',1],['no_exp',2,'유통기한 지난 재료 없는 날',10,'day',1],
+  ['zero_waste',2,'일주일 동안 버린 재료 0개',50,'week',1],['reuse',2,'같은 재료로 또 요리하기',15,'day',1],['party',2,'함께 쓰기 파티 시작',30,'once'],['party2',2,'파티원과 냉장고 같이 쓰기',30,'once']];
+const MI=Object.fromEntries(MIS.map(m=>[m[0],m]));
+const owns=it=>!!it&&(it.price===0||CO.owned.includes(it.id));
+const draftCost=()=>{if(!draft)return 0;let c=0;for(const [k] of AVATAR.SLOTS){const it=AVATAR.BYID.get(draft[k]);if(it&&!owns(it))c+=it.price}return c};
+const wkKey=()=>{const d=today();const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return ymd(d)};
+function roll(){const d=ymd(today());if(CO.day!==d){CO.day=d;CO.dc={}}const w=wkKey();if(CO.wk!==w){if(CO.wk)CO.pw={disc:CO.wdisc||0,cooks:CO.wcooks||0};CO.wk=w;CO.wc={};CO.wdisc=0;CO.wcooks=0}}
+let toastQ=[],toastT=null;
+function toast(t){toastQ.push(t);clearTimeout(toastT);const el=$('#coinToast');el.textContent=toastQ.slice(-3).join(' · ');el.classList.add('on');toastT=setTimeout(()=>{el.classList.remove('on');toastQ=[]},2600)}
+function award(id){roll();const m=MI[id];if(!m)return 0;const [,,name,c,type,cap]=m;
+  if(type==='once'){if(CO.done[id])return 0;CO.done[id]=1}
+  else{const bag=type==='day'?CO.dc:CO.wc;if((bag[id]||0)>=cap)return 0;bag[id]=(bag[id]||0)+1}
+  CO.coin+=c;saveCo();toast(`🪙 +${c} ${name}`);renderCoin();return c}
+function renderCoin(){$('#coinBtn').textContent=`🪙 ${CO.coin} · 미션`;if($('#mis').classList.contains('on'))renderMis()}
+function misState(m){const [id,,,,type,cap]=m;if(type==='once')return CO.done[id]?['완료',1]:['1회',0];const bag=type==='day'?CO.dc:CO.wc;const n=bag[id]||0;return [`${type==='day'?'오늘':'이번 주'} ${n}/${cap}`,n>=cap]}
+function renderMis(){roll();$('#misCoin').textContent=`내 코인 🪙 ${CO.coin}`;
+  $('#misList').innerHTML=MSEC.map(([t,tag],i)=>`<div class="mis-sec">${i+1}. ${t}<em>${tag}</em></div>`+MIS.filter(m=>m[1]===i).map(m=>{const [st_,done]=misState(m);return `<div class="mis-row${done?' done':''}"><span>${esc(m[2])}</span><span class="st">${st_}</span><span class="c">+${m[3]}</span></div>`}).join('')).join('')}
+$('#coinBtn').onclick=()=>{renderMis();$('#mis').classList.add('on');document.body.style.overflow='hidden';$('#misClose').focus()};
+const closeMis=()=>{$('#mis').classList.remove('on');document.body.style.overflow=''};
+$('#misClose').onclick=closeMis;$('#mis').addEventListener('click',e=>{if(e.target===$('#mis'))closeMis()});
+// 냉장고 변화 감지
+const snap=()=>({ing:new Set(st.ing),exp:{...st.exp}});
+let SNAP=snap(),cooking=false,favN=FAV.size;
+const dl=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?Math.round((new Date(v+'T00:00:00')-today())/864e5):null;
+function coinTick(){
+  if(applying){SNAP=snap();favN=FAV.size;return}
+  const added=[...st.ing].filter(x=>!SNAP.ing.has(x)),removed=[...SNAP.ing].filter(x=>!st.ing.has(x));
+  const expCh=Object.keys(st.exp).filter(k=>st.ing.has(k)&&st.exp[k]&&st.exp[k]!==SNAP.exp[k]);
+  if(added.length){award('first_fridge');if(st.ing.size>=5)award('ing5');if(st.ing.size>=10)award('ing10');if(st.ing.size>=20)award('ing20');
+    for(const x of added)if(!CO.seen.includes(x)){CO.seen.push(x);if(CO.seen.length>500)CO.seen.shift();award('new_ing')}}
+  for(const k of expCh){award('exp_in');const n=dleft(k);if(n!==null&&n>=0&&n<=3)award('urg_reg')}
+  if(removed.length&&!cooking){const bad=removed.filter(x=>{const n=dl(SNAP.exp[x]);return n!==null&&n<0});
+    if(bad.length){roll();CO.wdisc=(CO.wdisc||0)+bad.length;saveCo();if(![...st.ing].some(x=>{const n=dleft(x);return n!==null&&n<0}))award('tidy')}}
+  if(added.length||removed.length||expCh.length)award('stock');
+  if(FAV.size>favN)award('fav');favN=FAV.size;
+  if(st.sel)award('first_rec');
+  if(Object.values(planWin()).filter(v=>v.length).length>=3)award('plan3');
+  SNAP=snap();
+}
+const _render=render;render=function(){_render.apply(this,arguments);try{coinTick()}catch(e){}};
+const _renderParty=renderParty;renderParty=function(){_renderParty.apply(this,arguments);try{if(PARTY.id)award('party');if(PARTY.id&&PARTY.members>=2)award('party2')}catch(e){}};
+// 요리 완료
+let cookPhoto=false;
+function cookPanel(e){const u=e.used;return `<div class="cookp"><b>맛있게 만들었나요? 🪙 코인을 받아요</b>${u.length?`<span class="small">다 써서 냉장고에서 뺄 재료를 골라 주세요.</span><div class="cl">${u.map(x=>`<label><input type="checkbox" data-cuse="${esc(x)}">${esc(x)}</label>`).join('')}</div>`:'<span class="small">냉장고 재료를 쓰지 않은 메뉴예요.</span>'}
+  <input type="file" accept="image/*" capture="environment" id="cookPh" hidden><button type="button" class="btn2" data-cph="1">${cookPhoto?'📷 사진 남김 ✓':'📷 요리 사진 남기기'}</button>
+  <button type="button" class="add" data-cookdone="1">요리 완료!</button></div>`}
+function cookDone(e,rm){
+  roll();const r=e.r,used=e.used;
+  const urg=used.filter(x=>{const n=dleft(x);return n!==null&&n<=3}),near=used.filter(x=>{const n=dleft(x);return n!==null&&n<=1});
+  const firstUse=used.filter(x=>!CO.used.includes(x)),again=used.some(x=>CO.used.includes(x));
+  const newRec=!CO.cooked[r.id],inPlan=(PLAN[ymd(today())]||[]).includes(r.id),before=st.ing.size;
+  cooking=true;rm.forEach(removeIng);
+  award('first_cook');award('cook');if(newRec)award('new_rec');if(firstUse.length)award('new_used');
+  if(used.length>=3)award('use3');if(used.length>=5)award('use5');if(!e.reqMiss.length)award('leftover');
+  if(urg.length)award('use_urg');if(near.length)award('save_waste');if(rm.length>=3)award('consume3');
+  if(inPlan)award('plan_cook');if(again&&CO.cooks>0)award('reuse');if(before>=5&&st.ing.size===0)award('empty');
+  CO.cooked[r.id]=(CO.cooked[r.id]||0)+1;for(const x of used)if(!CO.used.includes(x))CO.used.push(x);if(CO.used.length>500)CO.used=CO.used.slice(-500);
+  CO.cooks++;CO.wcooks=(CO.wcooks||0)+1;saveCo();save();
+  cookPick=false;cookPhoto=false;note=`${r.name} 완성! 수고했어요.${rm.length?` 다 쓴 재료 ${rm.length}개를 냉장고에서 뺐어요.`:''}`;
+  renderCats();render();cooking=false;SNAP=snap();
+}
+$('#detail').addEventListener('click',ev_=>{const t=ev_.target;
+  if(t.closest('[data-cookopen]')){cookPick=!cookPick;cookPhoto=false;render();return}
+  if(t.closest('[data-cph]')){$('#cookPh').click();return}
+  if(t.closest('[data-cookdone]')&&st.sel){const r=findR(st.sel);if(!r)return;const rm=[...document.querySelectorAll('[data-cuse]:checked')].map(i=>i.dataset.cuse).filter(x=>st.ing.has(x));cookDone(ev(r),rm)}});
+$('#detail').addEventListener('change',ev_=>{if(ev_.target.id==='cookPh'&&ev_.target.files&&ev_.target.files[0]){cookPhoto=true;award('photo');const s=document.querySelector('[data-cph]');if(s)s.textContent='📷 사진 남김 ✓'}});
+function coinBoot(){roll();
+  if(CO.pw){if(CO.pw.cooks>0&&CO.pw.disc===0)award('zero_waste');CO.pw=null;saveCo()}
+  if(st.ing.size>=3&&![...st.ing].some(x=>{const n=dleft(x);return n!==null&&n<0}))award('no_exp');
+  SNAP=snap();favN=FAV.size;renderCoin()}
+
+renderCats();renderFilters();render();coinBoot();
 }
 </script>
 
