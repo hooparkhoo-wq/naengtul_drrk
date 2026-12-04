@@ -768,5 +768,5 @@ $('#diffs').addEventListener('change',e=>{const k=e.target.dataset.diff;e.target
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{st.mode=b.dataset.mode;renderFilters();render()});
 const toggleFav=id=>{FAV.has(id)?FAV.delete(id):FAV.add(id);saveFav();note=FAV.has(id)?'즐겨찾기에 담았어요.':'즐겨찾기에서 뺐어요.';render()};
 document.querySelector('.res').addEventListener('keydown',e=>{const c=e.target.closest('.card');if(!c||e.target!==c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();c.click()});
-document.querySelector('.res').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav);return}const c=e.target.closest('.card');if(!c)return;st.sel=c.dataset.id;planPick=false;cookPick=false;render();$('#detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
+document.querySelector('.res').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav);return}const c=e.target.closest('.card[data-id]');if(!c||e.target.closest('.rtools,button:not(.card),input,select,label'))return;st.sel=c.dataset.id;planPick=false;cookPick=false;render();$('#detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 
