@@ -36,8 +36,23 @@
 ## 글꼴 안내
 - Pretendard: SIL Open Font License (`assets/fonts/OFL.txt`)
 - 메이플스토리 서체: 넥슨 서체의 지적 재산권을 포함한 모든 권리는 (주)넥슨코리아에 있습니다. 넥슨 서체 라이선스에 따라 파일을 수정하지 않고 임베디드 폰트로 사용합니다 (`assets/fonts/Maplestory-NOTICE.txt`).
+- 갈무리(Galmuri11) © Lee Minseo: SIL Open Font License (`assets/fonts/Galmuri-LICENSE.txt`)
 - 넥슨 Lv.1 고딕: (주)넥슨코리아, SIL Open Font License로 임베딩해 사용합니다.
 
 ## 캐릭터 파츠
 - `assets/avatar-atlas.png`: 앱 주인이 제공한 직장인 컨셉 파츠 시트를 수정 없이 잘라(배경만 투명) 모은 이미지예요. `avatar.js`가 레이어로 조합해요.
 - 코인은 미션으로 모으고, 코디 창에서 입어 본 뒤 저장할 때 사요. (기기별 저장)
+
+
+## 화면 구조 (하단 5탭)
+| 탭 | 내용 | 파일 |
+|---|---|---|
+| 상점 | 코디(오늘의 추천·랜덤 박스·피팅룸) / 꾸미기(마을 소품) / 부스트(코인 2배) | `js/shop.js` |
+| 식단 | 파티 마을 · 같이 식단(끼니별) · 날짜별 이야기 · 사진 인증+댓글 · 채팅 | `js/community.js` |
+| 냉장고 | 재료 넣기/빼기 · 수량 · 보관(냉장/냉동/실온) · 유통기한 · 보기 필터 | `js/core.js` |
+| 레시피 | 재료 매칭률 · 부족 재료 · 모드/시간/도구/난이도 필터 · 상세 · 요리 완료 | `js/core.js`, `js/missions.js` |
+| 미션 | 일간/주간/도전 · 보상 받기 | `js/missions.js` |
+
+- `index.html`: 화면 뼈대 + 기본 스타일, `css/ui.css`: 도트 게임 UI
+- 스크립트 순서: `hall.js → firebase-config.js → avatar.js → js/core.js → js/pixel.js → js/missions.js → js/shop.js → js/community.js → js/nav.js`
+- Firestore: `parties/{pid}`(냉장고·식단·아바타) / `msgs`(채팅) / `posts`(사진·이야기) / `posts/{id}/comments`(댓글). 규칙은 `firestore.rules`를 Firebase 콘솔에 붙여넣고 게시하세요.

@@ -33,7 +33,11 @@
   const get=(id,s)=>{const it=BYID.get(id);return it&&it.slot===s?it:null};
   // 한 조각: atlas의 (ax,ay,w,h)를 무대 좌표 (x,y)에 너비 dw·높이 dh로
   const piece=(ax,ay,w,h,x,y,dw,dh,k)=>{const X=Math.round(x),Y=Math.round(y),W=Math.max(1,Math.round(dw||w)),H=Math.max(1,Math.round(dh||h));return `<i style="left:${(X*k).toFixed(2)}px;top:${(Y*k).toFixed(2)}px;width:${(W*k).toFixed(2)}px;height:${(H*k).toFixed(2)}px;background:url(${URL}) ${(-ax*k*W/w).toFixed(2)}px ${(-ay*k*H/h).toFixed(2)}px/${(AW*k*W/w).toFixed(2)}px ${(AH*k*H/h).toFixed(2)}px no-repeat;image-rendering:pixelated"></i>`};
-  const HS=3.0,TS=1.64,BS=1.44; // 머리 크게, 몸·다리 짧게 (2등신 비율)
+  const HS=3.0,TS=1.64,BS=1.44,EYEW=1.0,EYEY=.4; // 머리 크게, 몸·다리 짧게 (2등신 비율)
+  // 표정 그림마다 얼굴 영역 감지가 튀는 경우가 있어, 보통 크기에서 많이 벗어나면 평균 얼굴 위치를 써요
+  const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]};
+  const MF=(()=>{const M=D.P.mouth;return {w:med(M.map(m=>m[6]-m[4]+1)),h:med(M.map(m=>m[7]-m[5]+1)),cx:med(M.map(m=>(m[4]+m[6]+1)/2/m[2])),y:med(M.map(m=>m[5]/m[3]))}})();
+  function faceBox(m){const w=m[6]-m[4]+1,h=m[7]-m[5]+1;if(Math.abs(w-MF.w)<=2&&Math.abs(h-MF.h)<=2)return [m[4],m[5],w,h];return [MF.cx*m[2]-MF.w/2,MF.y*m[3],MF.w,MF.h]}
   function layout(o){
     o=clean(o);const L=[];
     const hd=get(o.hair,'hair').d;const [hx0,hy0,hw,hh,fx0,fy0,fx1,fy1]=hd;
@@ -48,7 +52,10 @@
     L.push([mo[0],mo[1],mo[2],mo[3],ex,eyy,mo[2]*HS,mo[3]*HS]);
     // 눈 파츠는 얼굴 위에 별도 레이어로 올려 첫 번째 모건 디자인의 청록색 눈을 유지하면서 모양을 바꿀 수 있게 함
     const eye=get(o.eyes,'eyes');
-    if(eye){const e=eye.d,ew=e[2]*.5*HS,eh=e[3]*.5*HS;L.push([e[0],e[1],e[2],e[3],SW/2-ew/2,hy+22*HS,ew,eh]);}
+    // 눈은 실제로 그려진 표정 얼굴(표정 그림의 얼굴 영역)에 맞춰 붙여요 — 머리 위치와 상관없이 항상 얼굴 위
+    if(eye){const e=eye.d;const fb=faceBox(mo);const fx=ex+fb[0]*HS,fy=eyy+fb[1]*HS,fw=fb[2]*HS,fh=fb[3]*HS;
+      const k=Math.min(fw*EYEW/e[2],fh*.7/e[3]);const ew=e[2]*k,eh=e[3]*k;
+      L.push([e[0],e[1],e[2],e[3],fx+fw/2-ew/2,fy+fh*EYEY-eh/2,ew,eh]);}
     const ecy=FY0+FH*.42;
     const ac=o.acc?get(o.acc,'acc'):null;
     if(ac){const a=ac.d,kind=ACCK[ac.n-1]||'hand';let x,y,w=a[2],h=a[3];
@@ -62,10 +69,43 @@
         else {x=tx+tw-w*.6;y=ty+th-h*.75}}
       L.push([a[0],a[1],a[2],a[3],x,y,w,h])}
     return L}
-  function svg(o,size,label){const h=size||62,k=h/SH;
-    return `<span class="ava" role="img" aria-label="${label||'캐릭터'}" style="position:relative;display:inline-block;width:${Math.round(SW*k)}px;height:${h}px">${layout(o).map(p=>piece(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],k)).join('')}</span>`}
-  function part(o,slot,size,label){const it=get(o[slot],slot);const z=size||52;if(!it)return '';const d=it.d;const k=z/Math.max(d[2],d[3]);
-    return `<span class="ava" role="img" aria-label="${label||it.name}" style="position:relative;display:inline-block;width:${z}px;height:${z}px">${piece(d[0],d[1],d[2],d[3],(z/k-d[2])/2,(z/k-d[3])/2,0,0,k)}</span>`}
+  // ── 도트 렌더러 ──
+  // 캐릭터를 적은 도트 수(DW×DH)로 줄인 뒤, 시트의 16색 팔레트로만 칠하고 1px 검정 테두리를 둘러요.
+  // (반투명·그라데이션 없음. 화면에서는 이 도트를 그대로 크게 키워 보여줘요)
+  const DW=32,DH=47;
+  const PAL=['#000000','#333333','#808080','#d4d4d4','#f5f5f5','#f3cfae','#1fb6c9','#1f6fd1','#0f2a5c','#5a3416','#2e8b2e','#f5c518','#e05555','#8fc6f2','#1e4fb0','#1d4a9e'].map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
+  let IMG=null,IMGOK=false;const WAIT=[];
+  function loadImg(){if(IMG)return;IMG=new Image();IMG.onload=()=>{IMGOK=true;WAIT.splice(0).forEach(paint)};IMG.src=URL}
+  // 채도가 낮은 색(머리·셔츠 회색)은 무채색 5단계 안에서만 골라 얼룩을 막아요
+  function near(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);const sat=mx-mn;const skinish=r>200&&r-b>25&&r-b<110&&g>150;if(r>225&&g>185&&r-b>=18&&r-b<=95&&r-g<45)return PAL[5];const lim=sat<34&&!skinish?5:PAL.length;let bi=0,bd=1e9;for(let i=0;i<lim;i++){const p=PAL[i],dr=r-p[0],dg=g-p[1],db=b-p[2];const d=dr*dr*.3+dg*dg*.59+db*db*.11;if(d<bd){bd=d;bi=i}}return PAL[bi]}
+  const NEU=new Set([0x808080,0xd4d4d4,0xf5f5f5,0xf3cfae]);
+  function clean8(x,w,h,outline){
+    let d;try{d=x.getImageData(0,0,w,h)}catch(e){return} // 파일로 열었을 때(보안 제한)는 원본 그대로
+    const a=d.data,on=new Uint8Array(w*h);
+    for(let i=0;i<w*h;i++){const k=i*4;if(a[k+3]<120){a[k+3]=0;continue}const c=near(a[k],a[k+1],a[k+2]);a[k]=c[0];a[k+1]=c[1];a[k+2]=c[2];a[k+3]=255;on[i]=1}
+    // 얼룩 정리: 주변 8칸 중 같은 색이 1칸 이하인 외톨이 도트는 주변에서 가장 많은 색으로 바꿔요
+    const key=i=>(a[i*4]<<16)|(a[i*4+1]<<8)|a[i*4+2];const src=new Int32Array(w*h);for(let i=0;i<w*h;i++)src[i]=on[i]?key(i):-1;
+    for(let y=1;y<h-1;y++)for(let X=1;X<w-1;X++){const i=y*w+X;if(!on[i]||!NEU.has(src[i])||src[i]===0x333333)continue;const cnt=new Map();let same=0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const v=src[i+dy*w+dx];if(v<0)continue;if(v===src[i])same++;cnt.set(v,(cnt.get(v)||0)+1)}
+      if(same<=1&&cnt.size){let best=-1,bn=0;for(const [v,n] of cnt)if(n>bn&&NEU.has(v)&&v!==0&&v!==0x333333){bn=n;best=v}if(best>=0&&bn>=3){const k=i*4;a[k]=best>>16&255;a[k+1]=best>>8&255;a[k+2]=best&255}}}
+    if(outline){for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=y*w+X;if(on[i])continue;
+      if((X>0&&on[i-1])||(X<w-1&&on[i+1])||(y>0&&on[i-w])||(y<h-1&&on[i+w])){const k=i*4;a[k]=a[k+1]=a[k+2]=0;a[k+3]=255}}}
+    x.putImageData(d,0,0)}
+  function paint(c){if(!IMGOK){loadImg();WAIT.push(c);return}
+    const x=c.getContext('2d');const w=c.width,h=c.height;x.clearRect(0,0,w,h);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+    if(c.dataset.part){const it=BYID.get(c.dataset.part);if(it){const d=it.d,k=Math.min((w-2)/d[2],(h-2)/d[3]);const dw=Math.max(1,Math.round(d[2]*k)),dh=Math.max(1,Math.round(d[3]*k));x.drawImage(IMG,d[0],d[1],d[2],d[3],Math.round((w-dw)/2),Math.round((h-dh)/2),dw,dh)}}
+    else{let o;try{o=JSON.parse(c.dataset.o)}catch(e){o={}}const k=(w-2)/SW;
+      for(const p of layout(o)){x.drawImage(IMG,p[0],p[1],p[2],p[3],1+p[4]*k,1+p[5]*k,Math.max(1,(p[6]||p[2])*k),Math.max(1,(p[7]||p[3])*k))}}
+    clean8(x,w,h,true);c.dataset.done='1'}
+  function scan(root){(root.querySelectorAll?root:document).querySelectorAll('canvas.ava-c:not([data-done])').forEach(paint)}
+  if(typeof MutationObserver!=='undefined'){const mo=new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches&&n.matches('canvas.ava-c:not([data-done])'))paint(n);else scan(n)}});
+    const start=()=>{mo.observe(document.documentElement,{childList:true,subtree:true});scan(document)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start()}
+  const escA=v=>String(v).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  function svg(o,size,label){const h=size||62,w=Math.round(h*DW/DH);
+    return `<canvas class="ava ava-c" width="${DW}" height="${DH}" role="img" aria-label="${escA(label||'캐릭터')}" data-o='${escA(JSON.stringify(clean(o)))}' style="width:${w}px;height:${h}px;image-rendering:pixelated;display:inline-block"></canvas>`}
+  const PD=20; // 아이템 아이콘 도트 수
+  function part(o,slot,size,label){const it=get(o[slot],slot);const z=size||52;if(!it)return '';
+    return `<canvas class="ava ava-c" width="${PD}" height="${PD}" role="img" aria-label="${escA(label||it.name)}" data-part="${it.id}" style="width:${z}px;height:${z}px;image-rendering:pixelated;display:inline-block"></canvas>`}
   function random(owned){const r={};for(const [s] of SLOTS){let list=ITEMS.filter(i=>i.slot===s&&(!owned||owned(i)));if(!list.length)list=[BYID.get(DEFAULT[s])].filter(Boolean);const none=OPTIONAL[s]&&Math.random()<.35;r[s]=none||!list.length?'':list[Math.floor(Math.random()*list.length)].id}return clean(r)}
-  window.AVATAR={ITEMS,SLOTS,SKIN:[],EYEC:[],DEFAULT,OPTIONAL,BYID,clean,svg,part,random,count:ITEMS.length};
+  window.AVATAR={DW,DH,paint:scan,ITEMS,SLOTS,SKIN:[],EYEC:[],DEFAULT,OPTIONAL,BYID,clean,svg,part,random,count:ITEMS.length};
 })();

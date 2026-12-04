@@ -24,6 +24,51 @@ service cloud.firestore {
       );
 
       allow delete: if false;
+
+      // 파티 채팅 · 사진 (파티원만 읽고 쓰기, 보낸 글은 고칠 수 없음)
+      match /msgs/{mid} {
+        allow read: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members;
+        allow create: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'img', 'ts'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 300
+          && request.resource.data.img is string && request.resource.data.img.size() <= 350000
+          && (request.resource.data.text.size() > 0 || request.resource.data.img.size() > 0)
+          && request.resource.data.ts == request.time;
+        allow update, delete: if false;
+      }
+
+      // 사진 인증 · 날짜별 식단 이야기 (kind: 'photo' | 'note')
+      match /posts/{postId} {
+        allow read: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members;
+        allow create: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'day', 'text', 'img', 'ts'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.kind in ['photo', 'note']
+          && request.resource.data.day is string && request.resource.data.day.size() <= 10
+          && request.resource.data.text is string && request.resource.data.text.size() <= 200
+          && request.resource.data.img is string && request.resource.data.img.size() <= 350000
+          && request.resource.data.ts == request.time;
+        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+        allow update: if false;
+
+        // 사진·이야기에 다는 댓글
+        match /comments/{cid} {
+          allow read: if request.auth != null
+            && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members;
+          allow create: if request.auth != null
+            && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members
+            && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts'])
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
+            && request.resource.data.ts == request.time;
+          allow update, delete: if false;
+        }
+      }
     }
   }
 }
