@@ -142,7 +142,10 @@ function renderCats(){
 // 보관 위치: c=냉장 f=냉동 r=실온 (안 정하면 냉장)
 const LOCS=[['c','냉장','❄'],['f','냉동','🧊'],['r','실온','🌡']];const locOf=x=>st.loc[x]||'c';
 const viewOk=x=>{const v=st.view||'all';if(v==='all')return true;if(v==='soon'){const n=dleft(x);return n!==null&&n<=3}return locOf(x)===v};
-function itemHtml(x){const n=dleft(x);const z=zoneOf(x);const q=st.qty[x]>1?`<i class="q">×${st.qty[x]}</i>`:'';const lo=locOf(x)!=='c'?`<i class="lo lo-${locOf(x)}">${locOf(x)==='f'?'냉동':'실온'}</i>`:'';return `<button type="button" class="it${lastAdded.has(x)?' drop':''}${openIt===x?' on':''}" data-it="${esc(x)}" style="--c:${zColor[z]}" aria-label="${esc(x)}${n===null?'':', 유통기한 '+ddTxt(n)} 편집"><span>${esc(x)}</span>${q}${lo}${n===null?'':`<em class="dd ${ddCls(n)}">${ddTxt(n)}</em>`}</button>`}
+// ④ 방치 기간: 넣은 날(st.added)로부터 지난 날수 → 짧은 위트 라벨
+function ageDays(x){const a=st.added[x];if(!a)return null;const d=Math.floor((new Date(ymd(new Date()))-new Date(a))/864e5);return isFinite(d)?d:null}
+function ageTag(x){const d=ageDays(x);if(d===null||d<3)return '';const [c,t]=d>=14?['a3','고대 유물 발굴 직전']:d>=7?['a2','냉장고 속 화석 주의']:['a1','슬슬 털 때 됨'];return `<small class="age ${c}" title="넣은 지 ${d}일">${t} · ${d}일</small>`}
+function itemHtml(x){const n=dleft(x);const z=zoneOf(x);const q=st.qty[x]>1?`<i class="q">×${st.qty[x]}</i>`:'';const lo=locOf(x)!=='c'?`<i class="lo lo-${locOf(x)}">${locOf(x)==='f'?'냉동':'실온'}</i>`:'';return `<button type="button" class="it${lastAdded.has(x)?' drop':''}${openIt===x?' on':''}" data-it="${esc(x)}" style="--c:${zColor[z]}" aria-label="${esc(x)}${n===null?'':', 유통기한 '+ddTxt(n)} 편집"><span>${esc(x)}</span>${q}${lo}${ageTag(x)}${n===null?'':`<em class="dd ${ddCls(n)}">${ddTxt(n)}</em>`}</button>`}
 function renderFridge(){
   const all=[...st.ing];const cnt=k=>all.filter(x=>k==='all'||(k==='soon'?(n=>n!==null&&n<=3)(dleft(x)):locOf(x)===k)).length;
   $('#fview').innerHTML=[['all','전체'],['c','냉장'],['f','냉동'],['r','실온'],['soon','임박']].map(([k,n])=>`<button type="button" data-view="${k}" aria-pressed="${(st.view||'all')===k}">${n} ${cnt(k)}</button>`).join('');
@@ -585,7 +588,7 @@ function applyRemote(d){
   R0={favs:d.favs&&typeof d.favs==='object'?d.favs:{},ing:Array.isArray(d.ing)?d.ing.slice(0,300):[],exp:d.exp&&typeof d.exp==='object'?d.exp:{},added:d.added&&typeof d.added==='object'?d.added:{},qty:d.qty&&typeof d.qty==='object'?d.qty:{},loc:d.loc&&typeof d.loc==='object'?d.loc:{},plan:d.plan&&typeof d.plan==='object'?d.plan:{},updatedBy:d.updatedBy};
   st.ing=new Set(R0.ing.map(x=>String(x).slice(0,20)));st.exp={...R0.exp};st.added={...R0.added};st.qty={...R0.qty};st.loc={...R0.loc};
   const t=ymd(today());PLAN={};for(const [k,v] of Object.entries(R0.plan)){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&k>=t&&Array.isArray(v))PLAN[k]=v.filter(x=>typeof x==='string').slice(0,6)}
-  PARTY.favs=R0.favs;PARTY.avatars=d.avatars&&typeof d.avatars==='object'?d.avatars:{};R0.avatars=PARTY.avatars;PARTY.name=String(d.name||'').slice(0,30);PARTY.names=d.names&&typeof d.names==='object'?d.names:{};PARTY.members=Array.isArray(d.members)?d.members.length:0;
+  PARTY.favs=R0.favs;PARTY.avatars=d.avatars&&typeof d.avatars==='object'?d.avatars:{};R0.avatars=PARTY.avatars;PARTY.name=String(d.name||'').slice(0,30);PARTY.names=d.names&&typeof d.names==='object'?d.names:{};PARTY.status=d.status&&typeof d.status==='object'?d.status:{};PARTY.members=Array.isArray(d.members)?d.members.length:0;
   if(BE&&d.updatedBy&&d.updatedBy!==BE.uid&&prevBy!==undefined){const who=PARTY.names[d.updatedBy];$('#putmsg').textContent=`${who?String(who).slice(0,12)+'님이':'다른 멤버가'} 냉장고·식단을 바꿨어요.`}
   try{localStorage.setItem('fridge-chef-plan',JSON.stringify(PLAN))}catch(e){}
   renderCats();render();renderParty();
@@ -613,8 +616,9 @@ async function ensureNick(){if(!NICK){NICK=($('#pnick')&&$('#pnick').value.trim(
 async function createParty(){
   await ensureNick();partyMsg('<span class="spin"></span>파티를 만드는 중…');
   try{await backend();const pid=newId();
-    await BE.create(pid,{name:`${NICK}네 냉장고`,avatars:{[BE.uid]:AVATAR.clean(MYAVA)},favs:{[BE.uid]:[...FAV].slice(0,200)},ing:[...st.ing],exp:st.exp,added:st.added,qty:st.qty,loc:st.loc,plan:planWin(),v:2});
-    PARTY.id=pid;PARTY.name=`${NICK}네 냉장고`;saveParty();pmsg='파티를 만들었어요. 카카오톡으로 초대해 보세요!';startWatch();
+    const pname=(typeof fridgeLocalName==='function'&&fridgeLocalName())||`${NICK}네 냉장고`;
+    await BE.create(pid,{name:pname,avatars:{[BE.uid]:AVATAR.clean(MYAVA)},favs:{[BE.uid]:[...FAV].slice(0,200)},ing:[...st.ing],exp:st.exp,added:st.added,qty:st.qty,loc:st.loc,plan:planWin(),v:2});
+    PARTY.id=pid;PARTY.name=pname;saveParty();pmsg='파티를 만들었어요. 카카오톡으로 초대해 보세요!';startWatch();
   }catch(e){BE=null;partyMsg(PCFG?'파티를 만들지 못했어요. 인터넷 연결이나 Firebase 설정을 확인해 주세요.':'공유 서버(Firebase)가 아직 연결되지 않았어요.')}
 }
 async function joinParty(pid,merge){

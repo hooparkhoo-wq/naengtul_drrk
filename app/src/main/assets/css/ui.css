@@ -846,3 +846,66 @@ footer.credit{padding-bottom:calc(var(--s6) + var(--bottom-zone))!important}
 .theme-sw button[aria-pressed=true]{outline:2px solid var(--surface-sub)!important;outline-offset:2px}
 /* 견본 버튼: 자기 data-theme의 변수로 칠해요 (프리셋 정의를 요소에도 적용) */
 .theme-sw button{--sw-bg:var(--bg-main);--sw-sub:var(--surface-sub);--sw-ac:var(--accent-point)}
+
+/* v16 캐릭터 발밑 도트 장식 제거 · 냉장고 이름 바꾸기 */
+.stage{background:none!important;box-shadow:none!important}
+.stage .ava{margin-bottom:0!important}
+.ground::after{height:0!important;background:none!important;border-top:var(--sep)!important;margin:var(--s1) 0 0!important}
+.fname{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:var(--s2);font:inherit}
+.fname-ed{font:var(--t-caption);color:var(--text-sub);opacity:.8}
+.fname:focus-visible{outline:2px dashed var(--surface-sub);outline-offset:3px}
+.fname-in{font:var(--t-display)!important;min-height:0!important;padding:0 0 2px!important;width:min(100%,260px);background:transparent!important;border:0!important;border-bottom:2px solid var(--accent-point)!important}
+#townName{cursor:pointer}
+#townName .fname-in{font:var(--t-label)!important;width:180px}
+
+/* ════ v17 부엌 도구 · 상태 뱃지 · 방치 기간 ════ */
+/* ① 계량 토글 (테두리 없는 칩) + 변환된 글자 */
+.measure-tg{display:flex;flex-wrap:wrap;gap:var(--gap-inline);margin:0 0 var(--gap-para)}
+.measure-tg .tm-open{margin-left:auto}
+.eye{font:var(--t-body);background:linear-gradient(transparent 62%,color-mix(in srgb,var(--accent-point) 55%,transparent) 62%);padding:0 1px}
+/* ② 멀티 타이머: 오른쪽 아래, 하단 장식 위에 작게 */
+.timer-fab{position:fixed;right:var(--s3);bottom:calc(var(--bottom-zone) + var(--s3));z-index:32;display:none;align-items:center;gap:var(--s1);
+  min-height:30px;padding:4px 10px;border:0;border-radius:var(--rf);background:var(--surface-sub);color:var(--on-sub);font:var(--t-label);cursor:pointer;box-shadow:none}
+body[data-tab=recipe] .timer-fab,body.has-timer .timer-fab{display:inline-flex}
+.timer-fab .tf-i{width:auto;height:auto;font-size:12px}
+.timer-fab .tf-n{font-style:normal;font:var(--t-caption);background:var(--accent-point);color:var(--on-accent);border-radius:var(--rf);padding:0 5px}
+.timer-fab.is-done{background:var(--accent-point);color:var(--on-accent);animation:pulse 1s infinite}
+.timer-panel{position:fixed;right:var(--s3);bottom:calc(var(--bottom-zone) + 52px);z-index:33;width:min(320px,calc(100% - 24px));max-height:min(52vh,420px);overflow:auto;
+  padding:var(--s4);background:var(--bg-main);border-radius:var(--r2);box-shadow:0 0 0 1px color-mix(in srgb,var(--surface-sub) 14%,transparent),0 8px 24px color-mix(in srgb,var(--surface-sub) 18%,transparent);display:grid;gap:var(--gap-para)}
+.timer-panel[hidden]{display:none!important}
+.tp-h{display:flex;justify-content:space-between;align-items:center}
+.tp-pre{display:flex;flex-wrap:wrap;gap:var(--gap-inline)}
+.tp-new{display:grid;grid-template-columns:1fr 44px 44px auto;gap:var(--gap-inline);align-items:end}
+.tp-new input{min-height:30px!important;font:var(--t-label)!important}
+.tp-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
+.tm{display:grid;grid-template-columns:1fr auto;gap:2px var(--s2);align-items:center;padding:var(--s2);border-radius:var(--r1);transition:background-color .2s}
+.tm-n{font:var(--t-label);color:var(--text-sub)}
+.tm-t{font:var(--t-display);grid-row:1/3;grid-column:2;letter-spacing:.04em!important}
+.tm-b{display:flex;gap:4px}
+.tm-b .chip{min-height:20px!important;padding:2px 6px!important;font:var(--t-caption)!important;opacity:1}
+.tm.is-run .tm-t{color:var(--surface-sub)}
+.tm:not(.is-run):not(.is-done) .tm-t{color:var(--text-sub)}
+.tm.is-done{background:var(--accent-point);color:var(--on-accent);animation:pop .3s}
+.tm.is-done .tm-n,.tm.is-done .tm-t{color:var(--on-accent)}
+.tm-empty{padding:var(--s2) 0}
+/* ③ 상태 뱃지 · BGM 음표 (캐릭터 그림은 그대로) */
+.ground .slot{position:relative}
+.st-badge{position:absolute;top:-6px;left:50%;transform:translate(-50%,-100%);white-space:nowrap;font:var(--t-caption);font-weight:700;padding:2px 6px;border-radius:var(--r1);
+  background:var(--surface-sub);color:var(--on-sub);z-index:3;pointer-events:none}
+.st-badge::after{content:"";position:absolute;left:50%;bottom:-4px;margin-left:-3px;border:3px solid transparent;border-top-color:var(--surface-sub);border-bottom:0}
+.st-badge.is-mine{pointer-events:auto;cursor:pointer}
+.st-badge.is-empty{background:color-mix(in srgb,var(--surface-sub) 8%,transparent);color:var(--text-sub);font-weight:400}
+.st-badge.is-empty::after{border-top-color:color-mix(in srgb,var(--surface-sub) 8%,transparent)}
+.st-pick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-inline);margin-top:var(--gap-para)}
+.bgm-note{position:absolute;right:-2px;top:30%;width:16px;height:16px;opacity:0;transition:opacity .3s;pointer-events:none}
+.bgm-note .pxi{width:16px;height:16px;color:var(--surface-sub)}
+body.bgm-on .bgm-note{opacity:1;animation:noteHop .9s steps(3) infinite}
+body.bgm-on .ground .slot:nth-child(2) .bgm-note{animation-delay:.3s}
+body.bgm-on .ground .slot:nth-child(3) .bgm-note{animation-delay:.6s}
+@keyframes noteHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px) rotate(-8deg)}}
+/* ④ 방치 기간 라벨 */
+.it .age{display:inline-block;margin-left:var(--s1);font:var(--t-caption);opacity:1;color:var(--text-sub);white-space:nowrap}
+.it .age::before{content:"";display:inline-block;width:5px;height:5px;margin-right:3px;vertical-align:1px;background:var(--accent-point)}
+.it .age.a2,.it .age.a3{color:var(--surface-sub);font-weight:700}
+.it .age.a3::before{width:7px;height:7px;animation:pulse 1.6s infinite}
+@media (prefers-reduced-motion:reduce){body.bgm-on .bgm-note{animation:none}}

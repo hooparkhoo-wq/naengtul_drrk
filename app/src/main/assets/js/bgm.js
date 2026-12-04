@@ -54,6 +54,7 @@ const SFX={
   copy:()=>{tone(784,0,.06,'square',.06);tone(1175,.06,.1,'square',.06)},
   error:()=>{tone(196,0,.12,'sawtooth',.07);tone(147,.1,.16,'sawtooth',.07)},
   reject:()=>tone(330,0,.12,'square',.06,165),
+  alarm:()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,i*.09,.1,'square',.07));[1568,1175,1568].forEach((f,i)=>tone(f,.42+i*.11,.1,'square',.06))},
   fortune:()=>{for(let i=0;i<8;i++)tone(400+i*90,i*.07,.06,'triangle',.06);tone(1568,.62,.25,'square',.06);tone(2093,.72,.3,'square',.05)}
 };
 function playSfx(k){if(!BGM.sfx||!SFX[k])return;try{SFX[k]()}catch(e){}}

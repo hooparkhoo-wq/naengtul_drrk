@@ -105,6 +105,8 @@
   const escA=v=>String(v).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   function svg(o,size,label){const h=size||62,w=Math.round(h*DW/DH);
     if(o&&okImg(o.img))return `<img class="ava ava-img" src="${o.img}" alt="${escA(label||'캐릭터')}" style="height:${h}px;width:auto;max-width:${Math.round(h*0.9)}px;object-fit:contain;image-rendering:pixelated;display:inline-block">`;
+    // 직접 만든 캐릭터가 없으면 기본 캐릭터 그림(img/default-char.png)
+    return `<img class="ava ava-img ava-def" src="img/default-char.png" alt="${escA(label||'기본 캐릭터')}" style="height:${h}px;width:auto;object-fit:contain;image-rendering:pixelated;display:inline-block">`;
     return `<canvas class="ava ava-c" width="${DW}" height="${DH}" role="img" aria-label="${escA(label||'캐릭터')}" data-o='${escA(JSON.stringify(clean(o)))}' style="width:${w}px;height:${h}px;image-rendering:pixelated;display:inline-block"></canvas>`}
   const PD=20; // 아이템 아이콘 도트 수
   function part(o,slot,size,label){if(o&&o.img)return '';const it=get(o[slot],slot);const z=size||52;if(!it)return '';
