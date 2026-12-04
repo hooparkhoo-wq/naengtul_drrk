@@ -12,7 +12,7 @@ const TABS=['char','party','fridge','recipe','luck'];
   const rs=document.querySelector('.rsearch');if(rs)res.insertBefore(rs,res.firstChild);
   const h=document.createElement('div');h.className='phead';h.innerHTML='<h2 class="t-display">메뉴추천</h2><p class="t-caption">내 냉장고 재료로 만들 수 있는 메뉴예요.</p>';res.insertBefore(h,res.firstChild);
   $('#pPlan').insertBefore($('#planSec'),$('#dayTalk'));
-  const ph=document.createElement('div');ph.className='phead';ph.innerHTML='<h2 class="t-display">파티 커뮤니티</h2><p class="t-caption">같이 식단을 짜고, 사진을 나누고, 이야기해요.</p>';$('#pgParty').insertBefore(ph,$('#pgParty').firstChild);
+  const ph=document.createElement('div');ph.className='phead';ph.innerHTML='<h2 class="t-display">파티 미니홈피</h2><p class="t-caption">일촌들과 식단·사진·방명록을 나누는 우리 냉장고 미니홈피예요.</p>';$('#pgParty').insertBefore(ph,$('#pgParty').firstChild);
 })();
 // 활성 탭 표시(민트 블록)가 미끄러지듯 이동
 function moveInd(){const b=document.querySelector('#tabbar [aria-current=page]');const ind=$('#tabInd');if(!b||!ind)return;ind.style.width=b.offsetWidth+'px';ind.style.transform=`translateX(${b.offsetLeft}px)`}

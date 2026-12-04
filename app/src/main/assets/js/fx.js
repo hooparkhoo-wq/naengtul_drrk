@@ -15,7 +15,8 @@ function btnLoading(b,on){if(!b)return;b.classList.toggle('is-loading',!!on);b.d
 const POP_SEL='.tool,.chip,.mode,.fview button,.pick7 button,.mchips button,.subtabs button,.it,.dd,.card,.slot,.tabbar button,.btn,.ghost,.btn2,.go,.go2,.add,.fav,.favbig,.planbtn,.dtalk,.qrow button,.lb,.po,.bgm-btn,.theme-sw button';
 const isOn=t=>t.matches('[aria-pressed=true],[aria-selected=true],[aria-current=page],.on,.sel')||!!t.querySelector('input:checked');
 // 누르는 순간(pointerdown) 바로 톡 튀게 — 손을 떼기 전에 반응해서 즉각적으로 느껴져요
-document.addEventListener('pointerdown',e=>{const t=e.target.closest(POP_SEL);if(t)fxPop(t)},{capture:true,passive:true});
+// 상태 뱃지처럼 '안쪽의 작은 버튼'을 누를 땐 바깥 칸을 튀기지 않아요 (누르는 사이 위치가 바뀌면 클릭이 빗나가서)
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.st-badge,.mroom-inv'))return;const t=e.target.closest(POP_SEL);if(t)fxPop(t)},{capture:true,passive:true});
 document.addEventListener('click',e=>{const t=e.target.closest(POP_SEL);if(!t)return;if(e.detail===0)fxPop(t);/* 키보드 선택 */
   const was=isOn(t);if(!t.closest('.bgm-btn'))sfx(t.closest('.tabbar')?'tap':(was&&!t.closest('.subtabs')?'reject':'select'));
   // 선택된 상태로 바뀌면 민트 빛이 한 번 퍼져요

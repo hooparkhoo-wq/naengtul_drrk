@@ -12,7 +12,7 @@ async function setStatus(k){if(k&&!STL[k])return;
   else{try{k?localStorage.setItem('fridge-chef-status',k):localStorage.removeItem('fridge-chef-status')}catch(e){}}
   stPick=false;playSfx('select');decorateTown()}
 function decorateTown(){const me=PARTY.id?me_():'me';
-  document.querySelectorAll('.ground .slot[data-pview]').forEach(s=>{const u=s.dataset.pview;s.querySelectorAll('.st-badge,.bgm-note').forEach(x=>x.remove());
+  document.querySelectorAll('#townRows .slot[data-pview]').forEach(s=>{const u=s.dataset.pview;s.querySelectorAll('.st-badge,.bgm-note').forEach(x=>x.remove());
     const k=statusOf(u),mine=u===me;
     if(k||mine){const b=document.createElement('span');b.className='st-badge'+(k?'':' is-empty')+(mine?' is-mine':'');b.dataset.stU=u;b.textContent=k?STL[k]:'+ 상태';
       if(mine){b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-label','내 상태 바꾸기')}s.appendChild(b)}

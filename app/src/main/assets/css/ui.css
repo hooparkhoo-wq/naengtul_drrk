@@ -1,15 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════
    냉털 셰프 — 컬러 프리셋 20종 (여기에만 HEX를 적어요)
    document.documentElement.dataset.theme = 'preset-01' … 'preset-10' | 'white-01' … 'white-10'
-   을 바꾸면 화면 전체가 즉시 바뀌어요. (기본값: preset-01 레몬 민트)
+   을 바꾸면 화면 전체가 즉시 바뀌어요. (처음 설치 기본값: preset-02 버터 코랄 · 네온옐로+민트는 preset-01 레몬 민트)
    --bg-main      메인 배경(여백)          --surface-sub  서브 매스/잉크(글자·하단 덩어리)
    --accent-point 포인트(선택·활성, 테두리 없는 면)
    --on-accent    포인트 면 위 글자색(대비 자동 선택)  --accent-on-sub  어두운 하단 바 위 포인트 글자색
    --text-sub     보조 글자색(잉크와 배경의 중간)
    캐릭터 그림은 예외 — 테마와 관계없이 원본 풀컬러.
    ═══════════════════════════════════════════════════════════════ */
-  :root,:root[data-theme="preset-01"],.theme-sw [data-theme="preset-01"]{ /* 레몬 민트 */ --bg-main:#EAE84E;--surface-sub:#0E0E0E;--accent-point:#38E8C6;--on-accent:#0E0E0E;--accent-on-sub:#38E8C6;--text-sub:#504F21 }
-  :root[data-theme="preset-02"],.theme-sw [data-theme="preset-02"]{ /* 버터 코랄 */ --bg-main:#F6F0D8;--surface-sub:#2B1E16;--accent-point:#FF5A36;--on-accent:#2B1E16;--accent-on-sub:#FF5A36;--text-sub:#685D50 }
+  :root[data-theme="preset-01"],.theme-sw [data-theme="preset-01"]{ /* 레몬 민트 */ --bg-main:#EAE84E;--surface-sub:#0E0E0E;--accent-point:#38E8C6;--on-accent:#0E0E0E;--accent-on-sub:#38E8C6;--text-sub:#504F21 }
+  :root,:root[data-theme="preset-02"],.theme-sw [data-theme="preset-02"]{ /* 버터 코랄 */ --bg-main:#F6F0D8;--surface-sub:#2B1E16;--accent-point:#FF5A36;--on-accent:#2B1E16;--accent-on-sub:#FF5A36;--text-sub:#685D50 }
   :root[data-theme="preset-03"],.theme-sw [data-theme="preset-03"]{ /* 라임 스카이 */ --bg-main:#D9F24E;--surface-sub:#0D1526;--accent-point:#38B6FF;--on-accent:#0D1526;--accent-on-sub:#38B6FF;--text-sub:#4A5732 }
   :root[data-theme="preset-04"],.theme-sw [data-theme="preset-04"]{ /* 피치 코발트 */ --bg-main:#FFD6C2;--surface-sub:#141416;--accent-point:#2563EB;--on-accent:#FFFFFF;--accent-on-sub:#467AEE;--text-sub:#5B4E4A }
   :root[data-theme="preset-05"],.theme-sw [data-theme="preset-05"]{ /* 피스타치오 오렌지 */ --bg-main:#DCE6B8;--surface-sub:#132218;--accent-point:#F95738;--on-accent:#132218;--accent-on-sub:#F95738;--text-sub:#4F5D48 }
@@ -909,3 +909,240 @@ body.bgm-on .ground .slot:nth-child(3) .bgm-note{animation-delay:.6s}
 .it .age.a2,.it .age.a3{color:var(--surface-sub);font-weight:700}
 .it .age.a3::before{width:7px;height:7px;animation:pulse 1.6s infinite}
 @media (prefers-reduced-motion:reduce){body.bgm-on .bgm-note{animation:none}}
+
+/* ════ v18 파티 미니홈피 (싸이월드 감성) ════
+   프로필(아바타 | TODAY is.. · 한마디 · 소개글) → 탭 5개 → 홈: 최근 게시물 + 미니룸 무대
+   상자 테두리 없이 옅은 면 · 점선 구분선(싸이월드 느낌)만 사용 */
+.town-sign{margin-bottom:var(--gap-para)}
+.mh-prof{display:grid;grid-template-columns:112px 1fr;gap:var(--s4) var(--s5);align-items:start;padding:var(--s4);border-radius:var(--r2);background:var(--surface-2)}
+.mh-ava{display:grid;place-items:end center;min-height:150px;border-radius:var(--r1);background:color-mix(in srgb,var(--bg-main) 70%,transparent)}
+.mh-ava .ava{margin-bottom:var(--s2)}
+.mh-info{display:grid;gap:var(--s2);align-content:start;min-width:0}
+.mh-info p{margin:0!important}
+.mh-today{display:flex;align-items:center;gap:var(--gap-inline);flex-wrap:wrap}
+.mh-mood{font:var(--t-label);font-weight:700;background:var(--accent-point);color:var(--on-accent);padding:2px 8px;border-radius:var(--r1)}
+.mh-mood.is-empty{background:transparent;color:var(--text-sub);font-weight:400;padding:0}
+.mh-say{font:var(--t-body);word-break:break-word}
+.mh-intro{padding-top:var(--s2);border-top:1px dashed color-mix(in srgb,var(--surface-sub) 30%,transparent)}
+.mh-acts{display:flex;gap:var(--s3)}
+.mh-acts .btn--text{min-height:0!important;padding:0!important;font:var(--t-caption)!important}
+.mh-members{display:flex;flex-wrap:wrap;gap:var(--gap-inline)}
+.mh-edit{grid-column:1/-1;display:grid;gap:var(--s2);padding-top:var(--s3);border-top:1px dashed color-mix(in srgb,var(--surface-sub) 30%,transparent)}
+.mh-moods{display:flex;flex-wrap:wrap;gap:var(--gap-inline)}
+#pSub{grid-template-columns:repeat(5,1fr)!important}
+#pSub button{flex-direction:column;gap:2px;min-height:44px!important;padding:4px 2px!important;font:var(--t-caption)!important}
+#pSub .pxi{width:14px!important;height:14px!important}
+/* 홈: 최근 게시물 */
+.mh-recent{display:grid;gap:var(--s2);margin-bottom:var(--gap-sec)}
+.mh-rec{list-style:none;margin:0;padding:0;display:grid}
+.mh-rec li+li{border-top:1px dashed color-mix(in srgb,var(--surface-sub) 22%,transparent)}
+.mh-rec button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:var(--s2);align-items:center;padding:var(--s2) 0;cursor:pointer;font:var(--t-body)}
+.mh-tag{font:var(--t-caption);font-weight:700;color:var(--text-sub);min-width:46px}
+.mh-tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 미니룸 무대: 배경(0) → 아바타(20) → 이름·뱃지(30) */
+.mroom{position:relative;aspect-ratio:16/10;border-radius:var(--r2);overflow:hidden;isolation:isolate;background:var(--surface-2)}
+.mroom-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;z-index:0}
+.mroom .slot{position:absolute;transform:translateX(-50%);display:grid;justify-items:center;background:none;border:0;padding:0;cursor:pointer}
+.mroom .slot .ava{height:min(92px,44cqh)!important;filter:drop-shadow(0 3px 0 color-mix(in srgb,var(--surface-sub) 22%,transparent))!important}
+.mroom .slot .name{position:relative;z-index:30;margin-top:2px;font:var(--t-caption);font-weight:700;padding:1px 6px;border-radius:var(--r1);background:color-mix(in srgb,var(--bg-main) 85%,transparent);color:var(--surface-sub)}
+.mroom .slot.on .name{background:var(--accent-point);color:var(--on-accent)}
+.mroom .st-badge{z-index:30}
+.mroom-inv{position:absolute;right:var(--s2);top:var(--s2);z-index:30;border:0;border-radius:var(--r1);padding:3px 8px;font:var(--t-caption);font-weight:700;cursor:pointer;background:color-mix(in srgb,var(--bg-main) 85%,transparent);color:var(--surface-sub)}
+body.bgm-on .mroom .slot:nth-child(3) .bgm-note{animation-delay:.3s}
+body.bgm-on .mroom .slot:nth-child(4) .bgm-note{animation-delay:.6s}
+/* 방명록 · 꾸미기 */
+.mh-guest,.mh-deco{display:grid;gap:var(--s2)}
+.mh-deco{margin-top:var(--gap-sec);padding-top:var(--gap-sec);border-top:1px dashed color-mix(in srgb,var(--surface-sub) 25%,transparent)}
+.mh-gb{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid}
+.gb{display:grid;grid-template-columns:40px 1fr;gap:var(--s3);align-items:start;padding:var(--s3) 0}
+.gb+.gb{border-top:1px dashed color-mix(in srgb,var(--surface-sub) 22%,transparent)}
+.gb .ava{height:40px!important;width:auto!important}
+.gb-h{display:flex;align-items:baseline;gap:var(--s2);margin:0!important;font:var(--t-label)}
+.gb-h .btn--text{margin-left:auto;min-height:0!important;padding:0!important;font:var(--t-caption)!important}
+.gb-t{margin:2px 0 0!important;font:var(--t-body);word-break:break-word}
+.mh-roomprev{aspect-ratio:16/10;border-radius:var(--r2);overflow:hidden;background:var(--surface-2);max-width:320px}
+.mh-roomprev img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block}
+.mh-steps{margin:0;padding-left:1.4em;display:grid;gap:var(--s1)}
+.mh-prompt summary{cursor:pointer}
+.mh-prompt .prompt{margin-top:var(--s2);max-height:200px}
+/* 아바타·미니룸 그림은 원본 풀컬러 그대로 */
+.mroom-bg,.mh-roomprev img,.mh-ava .ava,.gb .ava{mix-blend-mode:normal!important;opacity:1!important}
+
+/* ════ v19 미니홈피 레이아웃: 파티룸 전환 바 → 프로필 → [가운데 콘텐츠 | 오른쪽 세로 탭] ════ */
+.mh-rooms{display:flex;align-items:center;gap:var(--gap-inline);overflow-x:auto;scrollbar-width:none;margin-bottom:var(--gap-para);padding-bottom:2px}
+.mh-rooms::-webkit-scrollbar{display:none}
+.mh-rooms .chip{flex:none}
+.mh-body{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:var(--s3);margin-top:var(--gap-sec);align-items:start}
+.mh-main{min-width:0;border-radius:var(--r2);background:var(--surface-2);padding:var(--s4) var(--s3)}
+.mh-main>.pane{margin:0!important}
+/* 오른쪽 세로 탭: 박스 없이, 고르면 아이콘·막대가 포인트 색 + 톡 */
+#pSub.mh-rail{position:sticky;top:var(--s3);display:flex!important;flex-direction:column;gap:var(--s1);margin:0!important;padding:0!important;background:none!important;border:0!important}
+#pSub.mh-rail button{position:relative;display:grid!important;justify-items:center;gap:2px;min-height:52px!important;padding:6px 2px!important;border:0!important;border-radius:var(--r1)!important;
+  background:transparent!important;color:var(--text-sub)!important;font:var(--t-caption)!important;box-shadow:none!important;transition:color .16s ease,transform .16s var(--ease)!important}
+#pSub.mh-rail button .pxi{width:18px!important;height:18px!important;color:var(--text-sub)}
+#pSub.mh-rail button .pxi rect{fill:currentColor!important}
+#pSub.mh-rail button[aria-selected=true]{color:var(--surface-sub)!important;font-weight:700!important;background:transparent!important}
+#pSub.mh-rail button[aria-selected=true] .pxi{color:var(--accent-point)}
+#pSub.mh-rail button[aria-selected=true]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--accent-point)}
+#pSub.mh-rail .dot{top:4px;right:6px}
+/* 홈 안쪽 정리 */
+.mh-recent{margin-bottom:var(--s5)!important}
+.mh-rec button{grid-template-columns:auto 1fr!important}
+.mh-rec button .t-caption{grid-column:2}
+.mh-rt{display:flex;align-items:baseline;gap:var(--s2);margin:0 0 var(--s2)!important;font:var(--t-label)}
+.mh-rt b{font:var(--t-title);letter-spacing:.02em!important}
+.mroom{border-radius:var(--r1)}
+.mroom .slot .ava{height:min(80px,40cqh)!important}
+/* 본문 칸이 좁아진 만큼 식단·채팅·사진 칸을 맞춤 */
+.mh-main #pPlan .day{grid-template-columns:44px 1fr auto!important;gap:2px var(--s2)}
+.mh-main .chat-list{max-height:46vh}
+.mh-main .tp-new,.mh-main .chat-in{min-width:0}
+/* 꾸미기: 특징 4칸 */
+.mh-feat{display:grid;gap:var(--s2)}
+.mh-feat label{display:grid;gap:2px}
+.mh-feat input{min-height:30px!important;font:var(--t-body)!important}
+.mh-prof{margin-bottom:0}
+#pSub.mh-rail{top:calc(56px + env(safe-area-inset-top))!important}
+
+/* ════ v20 미니룸: 주인 아바타 1명 · 레퍼런스 비율 ════
+   레퍼런스(싸이월드 미니룸) 실측: 방 가로:세로 ≈ 2:1, 아바타 키 ≈ 방 높이의 26%,
+   아바타는 가로 59% 지점, 발끝이 방 아래에서 34% 위(모서리 바로 앞 바닥)에 서요. */
+.mroom{aspect-ratio:2/1!important;background:#fff}
+.mroom-bg{object-fit:cover;object-position:center 60%}
+.mroom .slot{left:59%!important;bottom:34%!important;height:26%;transform:translateX(-50%);z-index:20}
+.mroom .slot .ava,.mroom .slot img.ava-img{height:100%!important;width:auto!important;max-width:none!important;filter:none!important}
+.mroom .slot .name{position:absolute!important;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;white-space:nowrap}
+.mroom .st-badge{top:-4px}
+.mroom .bgm-note{right:-14px;top:10%;width:12px;height:12px}
+.mroom .bgm-note .pxi{width:12px;height:12px}
+.mroom-inv{top:auto!important;bottom:var(--s2)}
+.mroom .slot{display:block!important}.mroom .slot .ava,.mroom .slot img.ava-img{display:block!important;margin:0 auto}
+.mroom .slot .name{display:none!important}.mroom .st-badge{padding:1px 4px!important}.mh-main{padding:var(--s3) var(--s2)!important}
+
+/* ════ v21 미니홈피 5패널: 홈 · 식단일정 · 게시물 · 방명록 · 설정 ════ */
+#chatDot{display:none!important}
+.mh-retired{display:none!important}
+.mh-body{margin-top:var(--s5)!important}
+/* 오른쪽 세로 탭: 고른 탭 = 테두리 없는 포인트 색 면 */
+#pSub.mh-rail button[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important}
+#pSub.mh-rail button[aria-selected=true] .pxi{color:var(--on-accent)!important}
+#pSub.mh-rail button[aria-selected=true]::before{display:none}
+.mh-main .pane{display:grid;gap:var(--s5)}
+.mh-main .pane[hidden]{display:none!important}
+/* 홈 */
+.mh-prof{grid-template-columns:84px 1fr!important;padding:0!important;background:none!important;gap:var(--s2) var(--s3)!important}
+.mh-ava{min-height:120px!important;background:var(--bg-main)!important}
+.mh-ava .ava{height:96px!important}
+.mh-recent{margin:0!important}
+.mh-rt .mh-go-set{margin-left:auto;min-height:0!important;padding:0!important;font:var(--t-caption)!important}
+#townRows{margin:0}
+/* 미니룸 말풍선 (싸이월드처럼 흰 말풍선) */
+.mr-bub{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-62%);z-index:31;white-space:nowrap;max-width:none;
+  font:var(--t-caption);font-weight:400;color:#333;background:#fff;padding:3px 7px;border-radius:6px;box-shadow:0 0 0 1px #cfcfcf}
+.mr-bub::after{content:"";position:absolute;left:62%;bottom:-5px;width:8px;height:8px;background:#fff;transform:rotate(45deg);box-shadow:1px 1px 0 #cfcfcf}
+.mroom .slot:has(.mr-bub) .st-badge{left:auto;right:-6px;top:-2px;transform:translate(100%,0)}
+.mroom .slot:has(.mr-bub) .st-badge::after{display:none}
+/* 식단일정: 약속·계획 */
+.mh-sch{display:grid;gap:var(--s2)}
+.mh-schf{display:grid;grid-template-columns:92px 1fr auto;gap:var(--gap-inline);align-items:end}
+.mh-schf select,.mh-schf input{min-height:32px!important;font:var(--t-body)!important}
+.mh-list{list-style:none;margin:0;padding:0;display:grid}
+.mh-dh{padding:var(--s3) 0 var(--s1);font-weight:700!important;opacity:1!important;color:var(--surface-sub)!important}
+.mh-it{display:grid;grid-template-columns:1fr auto auto;gap:var(--s2);align-items:baseline;padding:var(--s2) 0;border-top:1px dashed color-mix(in srgb,var(--surface-sub) 20%,transparent);font:var(--t-body)}
+.mh-it .btn--text,.mh-post .btn--text,.gb-h .btn--text{min-height:0!important;padding:0!important;font:var(--t-caption)!important}
+#pPlan #planSec{padding:0!important}
+/* 게시물 */
+.mh-postf{display:grid;gap:var(--s2)}
+.mh-kind{display:flex;gap:var(--gap-inline)}
+.mh-feed{display:grid;gap:var(--s5)}
+.mh-post{display:grid;gap:var(--s2)}
+.mh-post+.mh-post{padding-top:var(--s5);border-top:1px dashed color-mix(in srgb,var(--surface-sub) 20%,transparent)}
+.mh-post .post-h{grid-template-columns:36px 1fr auto}
+.mh-post .post-h .ava{height:36px!important;width:auto!important}
+/* 방명록 */
+#gbForm{grid-template-columns:64px 1fr auto!important}
+.gb{grid-template-columns:1fr!important}
+/* 설정 */
+.mh-setroom,.mh-deco{display:grid;gap:var(--s2)}
+.mh-deco{margin:0!important;padding:0!important;border:0!important}
+.mh-rooms{flex-wrap:wrap;margin:0!important}
+#roomPick[disabled],#roomReset[disabled]{opacity:.4}
+.chat-send,.mh-schf .chat-send,#gbForm .chat-send{white-space:nowrap}.mh-postf .chat-in{grid-template-columns:minmax(0,1fr) auto!important}.mh-main .chat-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--gap-inline)}
+
+/* ════ v22 싸이월드 미니홈피 비율 · 흰 속지 · 게시판 양식 ════
+   레퍼런스 실측(가로 1085px 기준): 왼쪽 프로필 27% · 가운데 본문 66% · 오른쪽 탭 6.5%(탭 1개 높이 ≈ 5.3%)
+   본문 세로: 최근 게시물 ≈ 21% (왼쪽 목록 60% | 오른쪽 개수판 40%) → 미니룸 ≈ 50% (가로:세로 2:1) → 액션줄 → 일촌평
+   속지는 흰색, 선은 옅은 회색(검정 테두리 없음). 폰에서는 프로필이 본문 위로 쌓여요. */
+#pgParty{--paper:#FFFFFF;--paper-line:#E4E4E4;--paper-dash:#D9D9D9;padding-left:var(--s3)!important;padding-right:var(--s3)!important}
+.mh-body{grid-template-columns:minmax(0,1fr) clamp(42px,6.5%,64px)!important;gap:0!important;align-items:start}
+.mh-main{background:var(--paper)!important;border-radius:var(--r3) 0 var(--r3) var(--r3)!important;box-shadow:0 0 0 1px var(--paper-line);padding:var(--s4) var(--s3)!important;color:var(--surface-sub)}
+/* 오른쪽 탭: 속지 오른쪽에 붙은 책갈피 */
+#pSub.mh-rail{top:calc(56px + env(safe-area-inset-top))!important;gap:3px!important;padding-top:var(--s5)!important}
+#pSub.mh-rail button{min-height:40px!important;border-radius:0 var(--r1) var(--r1) 0!important;background:color-mix(in srgb,var(--surface-sub) 10%,var(--bg-main))!important;color:var(--text-sub)!important;padding:5px 2px!important;gap:1px!important}
+#pSub.mh-rail button span{font:var(--t-caption);line-height:1.15}
+#pSub.mh-rail button .pxi{width:14px!important;height:14px!important}
+#pSub.mh-rail button[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important}
+/* 공통: 작은 섹션 머리줄 (싸이월드의 파란 작은 제목 + 점선) */
+.mh-sh{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 var(--s2)!important;padding-bottom:var(--s1);border-bottom:1px dashed var(--paper-dash);font:var(--t-label)}
+.mh-sh b{font-weight:700;color:var(--surface-sub)}
+.mh-sh .btn--text{min-height:0!important;padding:0!important;font:var(--t-caption)!important}
+/* 홈: 프로필 */
+#pHome{gap:var(--s5)!important}
+.mh-prof{padding-bottom:var(--s4)!important;border-bottom:1px dashed var(--paper-dash)}
+.mh-ava{background:#F7F7F7!important;border-radius:var(--r1)!important}
+/* 홈: 최근 게시물 = 목록 60% | 개수판 40% */
+.mh-rgrid{display:grid;grid-template-columns:60% 40%;gap:0;align-items:start}
+.mh-rec li+li{border-top:0!important}
+.mh-rec button{grid-template-columns:auto 1fr!important;padding:3px 0!important;gap:var(--s1)!important}
+.mh-tag{min-width:0!important;padding:0 4px;border-radius:2px;background:color-mix(in srgb,var(--surface-sub) 9%,transparent);color:var(--surface-sub)!important;font:var(--t-caption)!important;font-weight:700!important}
+.mh-rec .mh-tx{font:var(--t-caption);color:var(--surface-sub)}
+.mh-cnt{margin:0;padding-left:var(--s2);border-left:1px dashed var(--paper-dash);display:grid;grid-template-columns:1fr 1fr;gap:4px var(--s2)}
+.mh-cnt div{display:flex;justify-content:space-between;align-items:baseline;gap:2px;cursor:pointer;font:var(--t-caption)}
+.mh-cnt dt{color:var(--text-sub)}
+.mh-cnt dd{margin:0;font-weight:700;color:var(--surface-sub)}
+.mh-new{font-style:normal;margin-left:2px;padding:0 3px;border-radius:2px;background:var(--accent-point);color:var(--on-accent);font:var(--t-caption);font-weight:700}
+/* 홈: 미니룸(2:1) + 아래 액션줄 + 일촌평 */
+#townRows{display:grid;gap:var(--s1)}
+.mh-rt{margin:0!important;padding-bottom:var(--s1);border-bottom:1px dashed var(--paper-dash)}
+.mroom{border-radius:0!important;box-shadow:0 0 0 1px var(--paper-line)}
+.mr-foot{display:flex;gap:var(--s3);align-items:baseline;margin:0!important;padding:var(--s1) 0;background:#F7F7F7;padding-inline:var(--s2)}
+.mr-foot .btn--text{min-height:0!important;padding:0!important;font:var(--t-caption)!important;text-decoration:none}
+.mr-cnt{margin-left:auto}
+.mh-ilchon{margin-top:var(--s4)}
+.mh-ilchon ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.mh-ilchon li{display:flex;gap:var(--s1);align-items:baseline;font:var(--t-caption)}
+.mh-ilchon li::before{content:"·";color:var(--text-sub)}
+/* 게시물: 다이어리 양식 (날짜 머리 + 이번 달 날짜 줄 + 글 카드) */
+.cy-cal{display:grid;grid-template-columns:64px 1fr;gap:var(--s2);align-items:center;padding:var(--s2);box-shadow:0 0 0 1px var(--paper-line);border-radius:var(--r1)}
+.cy-d{display:grid;justify-items:center;border-right:1px dashed var(--paper-dash);padding-right:var(--s2)}
+.cy-d b{font:var(--t-display);color:var(--accent-on-sub,var(--surface-sub));color:var(--surface-sub)}
+.cy-d span{font:var(--t-caption);color:var(--text-sub)}
+.cy-days>div{display:flex;flex-wrap:wrap;gap:1px}
+.cy-days button{width:18px;height:18px;padding:0;border:0;border-radius:50%;background:transparent;font:var(--t-caption);color:var(--text-sub);cursor:pointer}
+.cy-days button.has{color:var(--surface-sub);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.cy-days button.is-today{box-shadow:inset 0 0 0 1px var(--accent-point);color:var(--surface-sub)}
+.cy-days button[aria-pressed=true]{background:var(--accent-point);color:var(--on-accent)}
+.cy-note{margin:var(--s2) 0!important}
+.cy-note .btn--text{min-height:0!important;padding:0!important;font:var(--t-caption)!important}
+.cy-post{display:grid;gap:var(--s2);padding:var(--s3);box-shadow:0 0 0 1px var(--paper-line);border-radius:var(--r1)}
+.cy-post+.cy-post{margin-top:var(--s3)}
+.cy-when{margin:0!important;font:var(--t-caption);font-weight:700;color:var(--text-sub)}
+.cy-body{margin:0!important;font:var(--t-body);white-space:pre-wrap;word-break:break-word}
+.cy-meta{margin:0!important;padding-top:var(--s2);border-top:1px dashed var(--paper-dash)}
+.cy-foot{display:flex;justify-content:space-between;margin:0!important;font:var(--t-caption);color:var(--text-sub)}
+.cy-foot .btn--text{min-height:0!important;padding:0!important;font:var(--t-caption)!important}
+.mh-feed{gap:0!important}
+/* 방명록 양식: 회색 머리줄(No. · 이름 · 날짜) + 본문 */
+.mh-gb{gap:var(--s3)!important}
+.gb{padding:0!important;border:0!important;box-shadow:0 0 0 1px var(--paper-line);border-radius:var(--r1);overflow:hidden}
+.gb+.gb{border-top:0!important}
+.gb-h{padding:4px var(--s2);background:#F3F3F3;gap:var(--s1)!important;font:var(--t-caption)!important}
+.gb-h b{font-weight:700}
+.gb-t{padding:var(--s2) var(--s2) var(--s3)!important;margin:0!important}
+/* 식단일정 목록도 같은 회색 점선 */
+.mh-it{border-top-color:var(--paper-dash)!important}
+/* 넓은 화면: 싸이월드처럼 왼쪽 프로필 27% | 오른쪽 본문 */
+@media (min-width:600px){
+  #pHome{grid-template-columns:27% 1fr;align-items:start}
+  #pHome>.mh-prof{grid-row:1/3;grid-template-columns:1fr!important;border-bottom:0;border-right:1px dashed var(--paper-dash);padding:0 var(--s3) 0 0!important}
+}
