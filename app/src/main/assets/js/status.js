@@ -6,7 +6,7 @@ const STATUS=[['cook','요리중'],['hungry','배고픔'],['home','귀가중'],[
 const STL=Object.fromEntries(STATUS);
 let stPick=false;
 function myStatus(){if(PARTY.id){const me=me_();return (PARTY.status||{})[me]||''}try{return localStorage.getItem('fridge-chef-status')||''}catch(e){return ''}}
-function statusOf(u){if(!PARTY.id)return u==='me'?myStatus():'';return (PARTY.status||{})[u]||''}
+function statusOf(u){if(typeof VISIT!=='undefined'&&VISIT&&/^v:\d+$/.test(u)){const V=visitRoom();return V&&STL[V.st]?V.st:''}if(!PARTY.id)return u==='me'?myStatus():'';return (PARTY.status||{})[u]||''}
 async function setStatus(k){if(k&&!STL[k])return;
   if(PARTY.id){const me=me_();PARTY.status=PARTY.status||{};PARTY.status[me]=k;try{const be=await backend();await be.setFields(PARTY.id,[[['status',me],k||undefined]])}catch(e){toast('상태를 저장하지 못했어요');playSfx('error')}}
   else{try{k?localStorage.setItem('fridge-chef-status',k):localStorage.removeItem('fridge-chef-status')}catch(e){}}

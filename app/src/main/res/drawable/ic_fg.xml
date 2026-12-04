@@ -1,9 +1,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- 냉장고 -->
-    <path android:fillColor="#FFFFFF" android:pathData="M38,28h32a4,4 0 0 1 4,4v44a4,4 0 0 1 -4,4h-32a4,4 0 0 1 -4,-4v-44a4,4 0 0 1 4,-4z"/>
-    <path android:fillColor="#E5482F" android:pathData="M34,48h40v3h-40z"/>
-    <path android:fillColor="#E5482F" android:pathData="M64,36h3v8h-3zM64,56h3v12h-3z"/>
-    <!-- 버터 자석 -->
-    <path android:fillColor="#FFD23F" android:pathData="M42,58m-5,0a5,5 0 1 1 10,0a5,5 0 1 1 -10,0"/>
+    <!-- 냉털 셰프: 픽셀 냉장고 + 포인트 자석 (버터 코랄 테마) -->
+    <path android:fillColor="#2B1E16" android:pathData="M39,27h30v3h-30zM36,30h36v3h-36zM36,33h24v3h-24zM63,33h9v3h-9zM36,36h24v3h-24zM63,36h9v3h-9zM36,39h36v3h-36zM36,42h3v3h-3zM69,42h3v3h-3zM36,45h36v3h-36zM36,48h24v3h-24zM63,48h9v3h-9zM36,51h24v3h-24zM63,51h9v3h-9zM36,54h9v3h-9zM54,54h6v3h-6zM63,54h9v3h-9zM36,57h6v3h-6zM57,57h3v3h-3zM63,57h9v3h-9zM36,60h6v3h-6zM57,60h3v3h-3zM63,60h9v3h-9zM36,63h6v3h-6zM57,63h15v3h-15zM36,66h9v3h-9zM54,66h18v3h-18zM36,69h36v3h-36zM36,72h36v3h-36zM39,75h30v3h-30zM39,78h6v3h-6zM63,78h6v3h-6z"/>
+    <path android:fillColor="#F6F0D8" android:pathData="M60,33h3v3h-3zM60,36h3v3h-3zM39,42h30v3h-30zM60,48h3v3h-3zM60,51h3v3h-3zM60,54h3v3h-3zM60,57h3v3h-3zM60,60h3v3h-3z"/>
+    <path android:fillColor="#FF5A36" android:pathData="M45,54h9v3h-9zM42,57h15v3h-15zM42,60h15v3h-15zM42,63h15v3h-15zM45,66h9v3h-9z"/>
 </vector>

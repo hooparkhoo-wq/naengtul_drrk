@@ -146,6 +146,10 @@ const viewOk=x=>{const v=st.view||'all';if(v==='all')return true;if(v==='soon'){
 // ④ 방치 기간: 넣은 날(st.added)로부터 지난 날수 → 짧은 위트 라벨
 function ageDays(x){const a=st.added[x];if(!a)return null;const d=Math.floor((new Date(ymd(new Date()))-new Date(a))/864e5);return isFinite(d)?d:null}
 function ageTag(x){const d=ageDays(x);if(d===null||d<3)return '';const [c,t]=d>=14?['a3','고대 유물 발굴 직전']:d>=7?['a2','냉장고 속 화석 주의']:['a1','슬슬 털 때 됨'];return `<small class="age ${c}" title="넣은 지 ${d}일">${t} · ${d}일</small>`}
+const STAR_PX=['....X....','...XXX...','XXXXXXXXX','.XXXXXXX.','..XXXXX..','..XX.XX..','.XX...XX.'];
+function starSvg(on){const H=STAR_PX.length,W=9;let o='',f='';const at=(x,y)=>y>=0&&y<H&&x>=0&&x<W&&STAR_PX[y][x]==='X';
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(at(x,y)){const edge=!at(x-1,y)||!at(x+1,y)||!at(x,y-1)||!at(x,y+1);(edge?(o+=`M${x} ${y}h1v1h-1z`):(f+=`M${x} ${y}h1v1h-1z`))}
+  return `<svg class="star-px${on?' is-on':''}" viewBox="0 0 ${W} ${H}" aria-hidden="true" shape-rendering="crispEdges"><path class="st-o" d="${o}"/><path class="st-f" d="${f}"/></svg>`}
 function itemHtml(x){const n=dleft(x);const z=zoneOf(x);const q=st.qty[x]>1?`<i class="q">×${st.qty[x]}</i>`:'';const lo=locOf(x)!=='c'?`<i class="lo lo-${locOf(x)}">${locOf(x)==='f'?'냉동':'실온'}</i>`:'';return `<button type="button" class="it${lastAdded.has(x)?' drop':''}${openIt===x?' on':''}" data-it="${esc(x)}" style="--c:${zColor[z]}" aria-label="${esc(x)}${n===null?'':', 유통기한 '+ddTxt(n)} 편집"><span>${esc(x)}</span>${q}${lo}${ageTag(x)}${n===null?'':`<em class="dd ${ddCls(n)}">${ddTxt(n)}</em>`}</button>`}
 function renderFridge(){
   const all=[...st.ing];const cnt=k=>all.filter(x=>k==='all'||(k==='soon'?(n=>n!==null&&n<=3)(dleft(x)):locOf(x)===k)).length;
@@ -197,7 +201,7 @@ function card(e,kind,top){
   const fv=FAV.has(r.id);
   const tot=r.req.length,pct=tot?Math.round((tot-e.reqMiss.length)/tot*100):100;
   return `<div class="card${st.sel===r.id?' sel':''}" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 상세 보기">
-    <button type="button" class="fav" data-fav="${esc(r.id)}" aria-pressed="${fv}" aria-label="${esc(r.name)} 즐겨찾기${fv?' 해제':''}">${fv?'★':'☆'}</button>
+    <button type="button" class="fav" data-fav="${esc(r.id)}" aria-pressed="${fv}" aria-label="${esc(r.name)} 즐겨찾기${fv?' 해제':''}">${starSvg(fv)}</button>
     <div class="meta"><span class="pill mt" style="--p:${pct}%">재료 ${pct}%</span>${top?'<span class="pill hot">대표 추천</span>':''}${e.urg?'<span class="pill urg">임박 재료 사용</span>':''}${(fb=>fb.length?`<span class="pill pf">★ ${esc(fb.join('·'))}</span>`:'')(favBy(r.id))}${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span>${extra}</div>
     <h3>${esc(r.name)}</h3>${r.point?`<p class="pt">${esc(r.point)}</p>`:''}
     ${ingRow('보유 재료',e.used,'own')}${miss}
@@ -309,7 +313,7 @@ function renderDetail(e){
   const r=e.r;
   const need=e.reqMiss.length?`<div class="box"><b>먼저 준비할 재료</b>${esc(e.reqMiss.map(nm).join(', '))}${subTxt(e.reqMiss)?`<br><span class="small">대체: ${esc(subTxt(e.reqMiss))}</span>`:''}</div>`:'';
   const hidden=r.mine&&!(timeOk(r)&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r))?'<div class="box"><b>참고</b>지금 필터(시간·도구·난이도·모드) 조건에는 맞지 않아 추천 목록에는 안 보이는 메뉴예요.</div>':'';
-  d.innerHTML=`<div class="dh"><div class="meta" style="margin-bottom:6px">${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span></div><h2>${esc(r.name)}</h2>${r.point?`<p style="margin:4px 0 0">${esc(r.point)}</p>`:''}<button type="button" class="favbig" data-fav="${esc(r.id)}" aria-pressed="${FAV.has(r.id)}">${FAV.has(r.id)?'★ 즐겨찾기됨':'☆ 즐겨찾기'}</button><button type="button" class="planbtn" data-planopen="1">📅 식단에 넣기</button>${planPick?`<div class="pick7 meals">${MEALS.map(([m,n])=>`<button type="button" data-planmeal="${m}" aria-pressed="${planMealSel===m}">${n}</button>`).join('')}</div><div class="pick7">${days7().map((d,i)=>`<button type="button" data-planday="${ymd(d)}">${i===0?'오늘':i===1?'내일':WD[d.getDay()]} ${d.getMonth()+1}.${d.getDate()}</button>`).join('')}</div>`:''}</div>
+  d.innerHTML=`<div class="dh"><div class="meta" style="margin-bottom:6px">${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span></div><h2>${esc(r.name)}</h2>${r.point?`<p style="margin:4px 0 0">${esc(r.point)}</p>`:''}<button type="button" class="favbig" data-fav="${esc(r.id)}" aria-pressed="${FAV.has(r.id)}">${starSvg(FAV.has(r.id))}<span>${FAV.has(r.id)?'즐겨찾기됨':'즐겨찾기'}</span></button><button type="button" class="planbtn" data-planopen="1">📅 식단에 넣기</button>${planPick?`<div class="pick7 meals">${MEALS.map(([m,n])=>`<button type="button" data-planmeal="${m}" aria-pressed="${planMealSel===m}">${n}</button>`).join('')}</div><div class="pick7">${days7().map((d,i)=>`<button type="button" data-planday="${ymd(d)}">${i===0?'오늘':i===1?'내일':WD[d.getDay()]} ${d.getMonth()+1}.${d.getDate()}</button>`).join('')}</div>`:''}</div>
   <div class="db"><div><h3 class="t-title" style="margin-bottom:8px">조리 순서</h3>${r.src&&!r.steps.length?`<a class="srcbtn" href="${esc(r.src)}" target="_blank" rel="noopener"><span>만개의레시피에서 조리 순서 보기</span><span aria-hidden="true">↗</span></a><p class="srcnote">만개의레시피${r.hall?' 명예의 전당':''} 레시피예요. 조리 순서와 사진의 저작권은 원문 작성자에게 있어요.${r.rev?` 후기 ${r.rev.toLocaleString()}개.`:''}</p>`:''}<ol class="steps">${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>
     ${r.mine?`<div class="btns" style="justify-content:flex-start;margin-top:16px"><button class="btn2" data-act="edit" data-id="${esc(r.id)}">수정</button><button class="btn2 del" data-act="del" data-id="${esc(r.id)}">삭제</button></div>`:''}</div>
   <div style="display:grid;gap:10px;align-content:start">
@@ -579,6 +583,13 @@ async function fbBackend(){
     watchPosts:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,kind:v.kind,day:v.day,text:v.text,img:v.img,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     addComment:(pid,post,text)=>F.addDoc(F.collection(db,'parties',pid,'posts',post,'comments'),{uid,name:NICK||'멤버',text:String(text).slice(0,200),ts:F.serverTimestamp()}),
     watchComments:(pid,post,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts',post,'comments'),F.orderBy('ts','asc'),F.limit(100)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    // 접속코드 파티룸 (rooms/{코드}): 주인만 고치고, 로그인한 누구나 구경 · 방명록(guest) 쓰기
+    roomGet:code=>F.getDoc(F.doc(db,'rooms',code)).then(x=>x.exists()?x.data():null),
+    roomPut:(code,d)=>F.setDoc(F.doc(db,'rooms',code),{...d,owner:uid,updatedAt:F.serverTimestamp()}),
+    watchRoom:(code,cb,err)=>F.onSnapshot(F.doc(db,'rooms',code),x=>cb(x.exists()?x.data():null),err),
+    watchGuest:(code,cb,err)=>F.onSnapshot(F.query(F.collection(db,'rooms',code,'guest'),F.orderBy('ts','desc'),F.limit(100)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    addGuest:(code,name,text)=>F.addDoc(F.collection(db,'rooms',code,'guest'),{uid,name:String(name||'익명').slice(0,10),text:String(text).slice(0,60),ts:F.serverTimestamp()}),
+    delGuest:(code,id)=>F.deleteDoc(F.doc(db,'rooms',code,'guest',id)),
     setFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}args.push('updatedBy',uid,'updatedAt',F.serverTimestamp());return F.updateDoc(ref(pid),...args)}};
 }
 async function backend(){if(BE)return BE;BE=await (window.__PARTY_BACKEND?window.__PARTY_BACKEND():fbBackend());return BE}

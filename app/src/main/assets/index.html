@@ -404,7 +404,7 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 #clo .modal.game .btns{border-top:2px dashed #d8c7a6;padding-top:12px}
 
 </style>
-<link rel="stylesheet" href="css/ui.css?v=20261204-v27">
+<link rel="stylesheet" href="css/ui.css?v=20261204-v30">
 </head>
 <body>
 
@@ -503,12 +503,13 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
   <div class="phead"><h2 id="charT" class="t-display">캐릭터 만들기</h2><p class="t-caption">내 사진 → ChatGPT → 픽셀 캐릭터 → 파티원과 함께</p></div>
   <div class="card hero-char"><div class="stage" id="charStage"></div><div class="stage-meta"><span class="badge" id="charKind">기본 캐릭터</span><p class="t-caption" id="charNote">아직 직접 만든 캐릭터가 없어요.</p></div></div>
   <ol class="steps3">
-    <li class="card"><span class="stepno">1</span><div><b class="t-title">프롬프트 복사</b><p class="t-caption">모든 파티원이 같은 화풍이 되도록 정해 둔 문장이에요.</p>
+    <li class="card"><span class="stepno">1</span><div><b class="t-title">프롬프트 복사</b><p class="t-caption">메이플스토리 스타일 도트 캐릭터로 맞춰 주는 고정 문장이에요. 원하는 특징만 적고 복사하세요.</p>
+      <label class="char-feat"><span class="t-caption">원하는 특징 · 헤어 · 의상 · 소품</span><input type="text" id="charFeat" maxlength="120" placeholder="예: 단발머리, 후드티, 안경, 앞치마, 요리도구"></label>
       <pre class="prompt" id="charPrompt" tabindex="0"></pre>
       <button type="button" class="btn btn--primary" id="copyPrompt">프롬프트 복사</button></div></li>
-    <li class="card"><span class="stepno">2</span><div><b class="t-title">ChatGPT에서 만들기</b><p class="t-caption">내 사진을 첨부해서 보내도 되고, 사진이 없으면 프롬프트만 붙여넣어도 ChatGPT가 나와 나눈 대화를 바탕으로 상상해서 만들어 줘요.</p>
+    <li class="card"><span class="stepno">2</span><div><b class="t-title">ChatGPT에서 만들기</b><p class="t-caption">내 사진을 첨부해서 보내거나, 사진 없이 특징만 적어 보내도 돼요.</p>
       <a class="btn btn--ink" id="openGpt" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a></div></li>
-    <li class="card"><span class="stepno">3</span><div><b class="t-title">완성 이미지 올리기</b><p class="t-caption">받은 PNG를 저장한 뒤 올리면 배경을 지우고 크기를 맞춰요.</p>
+    <li class="card"><span class="stepno">3</span><div><b class="t-title">완성 이미지 올리기</b><p class="t-caption">받은 PNG를 저장한 뒤 올리면 배경을 지우고 크기만 맞춰요. 색은 원본 그대로예요.</p>
       <input type="file" id="charFile" accept="image/*" hidden>
       <div class="row"><button type="button" class="btn" id="charPick">이미지 고르기</button><button type="button" class="btn btn--primary" id="charSave" disabled>내 캐릭터로 저장</button></div>
       <div class="char-prev" id="charPrev" hidden></div>
@@ -537,7 +538,7 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 <footer class="credit">
   <div class="cr-in"><svg class="chair" viewBox="0 0 64 72" aria-hidden="true"><path d="M14 4h36a4 4 0 0 1 4 4v30H10V8a4 4 0 0 1 4-4z"/><rect x="18" y="10" width="5" height="22" class="sl2"/><rect x="29.5" y="10" width="5" height="22" class="sl2"/><rect x="41" y="10" width="5" height="22" class="sl2"/><path d="M4 38h56v8H4z"/><path d="M8 46h7l-3 24H6zM49 46h7l2 24h-6z"/><path d="M15 46h6l-2 18h-5zM43 46h6l1 18h-5z" opacity=".7"/></svg>
     <div><p class="cr-main">© 2026 <b>드르륵의자</b> · <a href="https://www.instagram.com/drrk_chair/" target="_blank" rel="noopener">@drrk_chair</a></p>
-    <p class="cr-sub">명예의 전당 레시피는 만개의레시피 각 작성자의 저작물이에요. 글꼴은 갈무리(Galmuri, OFL)를 중심으로 Pretendard(OFL)·넥슨 Lv1 고딕을 함께 써요. <span class="ver">· 버전 v27 (12.4)</span></p></div>
+    <p class="cr-sub">명예의 전당 레시피는 만개의레시피 각 작성자의 저작물이에요. 글꼴은 갈무리(Galmuri, OFL)를 중심으로 Pretendard(OFL)·넥슨 Lv1 고딕을 함께 써요. <span class="ver">· 버전 v30 (12.4)</span></p></div>
   </div>
 </footer>
 
@@ -585,22 +586,22 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 </form>
 </div>
 
-<script src="hall.js?v=20261204-v27"></script>
+<script src="hall.js?v=20261204-v30"></script>
 <script src="firebase-config.js"></script>
-<script src="avatar.js?v=20261204-v27"></script>
-<script src="js/core.js?v=20261204-v27"></script>
-<script src="js/pixel.js?v=20261204-v27"></script>
-<script src="js/fx.js?v=20261204-v27"></script>
-<script src="js/bgm.js?v=20261204-v27"></script>
-<script src="js/community.js?v=20261204-v27"></script>
-<script src="js/minihome.js?v=20261204-v27"></script>
-<script src="js/character.js?v=20261204-v27"></script>
-<script src="js/fortune.js?v=20261204-v27"></script>
-<script src="js/theme.js?v=20261204-v27"></script>
-<script src="js/fname.js?v=20261204-v27"></script>
-<script src="js/kitchen.js?v=20261204-v27"></script>
-<script src="js/status.js?v=20261204-v27"></script>
-<script src="js/nav.js?v=20261204-v27"></script>
+<script src="avatar.js?v=20261204-v30"></script>
+<script src="js/core.js?v=20261204-v30"></script>
+<script src="js/pixel.js?v=20261204-v30"></script>
+<script src="js/fx.js?v=20261204-v30"></script>
+<script src="js/bgm.js?v=20261204-v30"></script>
+<script src="js/community.js?v=20261204-v30"></script>
+<script src="js/minihome.js?v=20261204-v30"></script>
+<script src="js/character.js?v=20261204-v30"></script>
+<script src="js/fortune.js?v=20261204-v30"></script>
+<script src="js/theme.js?v=20261204-v30"></script>
+<script src="js/fname.js?v=20261204-v30"></script>
+<script src="js/kitchen.js?v=20261204-v30"></script>
+<script src="js/status.js?v=20261204-v30"></script>
+<script src="js/nav.js?v=20261204-v30"></script>
 
 </body>
 </html>

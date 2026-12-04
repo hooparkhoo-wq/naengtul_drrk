@@ -1189,3 +1189,55 @@ img.ava-def{image-rendering:auto!important}
 .cyp-foot{display:flex;justify-content:space-between;align-items:center;margin:0!important;color:#999}
 .cyp-foot button{all:unset;cursor:pointer;color:#777;text-decoration:underline}
 #bgmBtn[aria-expanded=true]{background:var(--accent-point)!important}
+
+/* v28 캐릭터 만들기: 원하는 특징 입력 칸 */
+.char-feat{display:grid;gap:2px;margin:var(--s2) 0}
+.char-feat input{min-height:32px!important;font:var(--t-body)!important}
+
+/* ════ v29 메뉴 카드 별표 · 뱃지 정리 ════
+   원인: 별이 글자(☆)라 회색 칸 위에서 흐렸고, 대표 추천 카드에서는 예전 규칙 때문에 흰 별이 되어 거의 안 보였어요.
+   또 '오늘의 대표 추천' 띠가 카드 위를 가로질러 별 버튼과 겹쳤어요. → 픽셀 SVG 별 + 작은 칩 하나로 정리 */
+.fav,.card:has(.pill.hot) .fav{position:absolute!important;top:var(--s2)!important;right:0!important;width:36px!important;height:36px!important;min-height:0!important;padding:0!important;
+  display:grid!important;place-items:center!important;border:0!important;border-radius:var(--r1)!important;background:transparent!important;box-shadow:none!important;color:var(--surface-sub)!important}
+.fav[aria-pressed=true],.card:has(.pill.hot) .fav[aria-pressed=true]{background:transparent!important}
+.star-px{width:20px;height:auto;image-rendering:pixelated;display:block}
+.star-px .st-o{fill:var(--surface-sub)}
+.star-px .st-f{fill:transparent}
+.star-px.is-on .st-f{fill:var(--accent-point)}
+.fav:hover .star-px .st-f{fill:color-mix(in srgb,var(--accent-point) 35%,transparent)}
+.favbig{display:inline-flex!important;align-items:center;gap:var(--s1)}
+.favbig .star-px{width:14px}
+.favbig[aria-pressed=true]{background:var(--accent-point)!important;color:var(--on-accent)!important}
+.favbig[aria-pressed=true] .star-px .st-o{fill:var(--on-accent)}
+.favbig[aria-pressed=true] .star-px .st-f{fill:var(--on-accent)}
+/* 대표 추천 띠 없애고, 카드 왼쪽 굵은 막대 대신 얇은 표시 */
+.grid>.card:first-child::before{content:none!important;display:none!important}
+.card.sel{box-shadow:inset 3px 0 0 var(--accent-point)!important;padding-left:var(--s3)!important}
+.grid>.card{position:relative;padding-right:44px!important}
+.card .meta{display:flex;flex-wrap:wrap;gap:var(--gap-inline)!important;align-items:center;margin-right:0}
+.card .meta .pill{white-space:nowrap}
+
+/* ════ v29 파티룸 구경 줄: 방 칩 · 내 접속코드 복사 · 코드로 입장 ════ */
+.mh-visit{display:grid;gap:var(--s2);margin:0 0 var(--s4)}
+.mh-visit .mh-sh{margin:0!important;border-bottom-color:color-mix(in srgb,var(--surface-sub) 20%,transparent)}
+.mv-now{display:flex;align-items:baseline;gap:var(--s2);margin:0!important;font:var(--t-label)}
+.mv-tag{font:var(--t-caption);font-weight:700;padding:1px 6px;border-radius:var(--r1);background:var(--accent-point);color:var(--on-accent)}
+.mv-rooms{display:flex;gap:var(--gap-inline);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.mv-rooms::-webkit-scrollbar{display:none}
+.mv-rooms .chip{flex:none;white-space:nowrap}
+.mv-code{display:flex;align-items:center;gap:var(--s2)}
+.mv-my{font:var(--t-title);letter-spacing:.06em!important;user-select:all}
+.mv-code .btn{min-height:26px!important;padding:3px 10px!important}
+.mv-enter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--gap-inline)}
+.mv-enter input{min-height:32px!important;font:var(--t-body)!important;text-transform:uppercase}
+.mv-enter .chat-send{white-space:nowrap}
+#mhPostForm[hidden]{display:none!important}
+/* 여러 명 있는 방: 말풍선은 머리 위, 상태는 발밑 작은 꼬리표(이름 자리)로 — 겹치지 않게 */
+.mroom.is-multi .slot .name{display:none!important}
+.mroom.is-multi .st-badge,.mroom.is-multi .slot:has(.mr-bub) .st-badge{top:calc(100% + 2px)!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;font-size:8px!important;padding:0 4px!important}
+.mroom.is-multi .st-badge::after{display:none!important}
+.mroom.is-multi .mr-bub{transform:translateX(-50%)!important}
+.mroom.is-multi .mr-bub::after{left:50%!important;margin-left:-4px}
+.mv-add{background:var(--accent-point)!important;color:var(--on-accent)!important;min-height:22px!important;padding:2px 8px!important}
+.mv-now .btn--text{min-height:0!important;padding:0!important;font:var(--t-caption)!important}
+.mv-rooms .t-caption{white-space:nowrap}
