@@ -3,8 +3,9 @@
    ├ 식단일정 : 주간 식단표 + 약속·계획(날짜별 등록·삭제)
    ├ 게시물   : 사진 인증 · 메모 — 지금 보는 방 기준으로 따로
    ├ 방명록   : 지금 보는 방의 한 줄 방명록 (이 폰 localStorage, 방ID별)
-   └ 설정     : 파티룸 전환 · 미니룸 꾸미기(ChatGPT 프롬프트 복사 · 배경 올리기 · 기본 흰 방)
-   방ID: 혼자면 'me', 파티면 그 방 주인 uid. 파티 글에는 day:'rm:'+uid앞7자 로 방을 표시해요. */
+   └ 설정     : 함께 쓰기(초대·나가기) · 미니룸 꾸미기(ChatGPT 프롬프트 복사 · 배경 올리기 · 기본 흰 방)
+   파티룸은 파티원 모두가 함께 쓰는 방 하나(파티 문서 room). 누구든 꾸미면 모두에게 같이 바뀌어요.
+   홈 프로필은 항상 '나', 미니룸에는 파티원 캐릭터가 한 명씩 서요. */
 const MOODS=['행복','신남','배부름','배고픔','졸림','피곤','설렘','꿀꿀'];
 const ROOM_DEFAULT='img/room-default.png';
 /* 미니룸 배경 고정 프롬프트 (사용자 제공 원문 그대로). [미니룸 특징] 4줄만 입력값으로 채워 복사해요 */
@@ -30,10 +31,10 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?lo
 const lsJ=(k,d)=>{try{return JSON.parse(ls(k)||'null')??d}catch(e){return d}};
 const myKey=()=>PARTY.id?me_():'me';
 const roomTag=u=>'rm:'+String(u||'me').replace(/[^A-Za-z0-9_-]/g,'').slice(0,7);
-const roomKey=()=>PARTY.id?PARTY.id+':'+mhSel:'me';
+const roomKey=()=>PARTY.id||'me';
 const okRoom=v=>typeof v==='string'&&v.length<200000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
-function roomSrcFor(u){const v=PARTY.id?(PARTY.rooms||{})[u]:ls('fridge-chef-room');return okRoom(v)?v:ROOM_DEFAULT}
-const roomSrc=()=>roomSrcFor(myKey());
+function roomSrc(){const v=PARTY.id?PARTY.room:ls('fridge-chef-room');return okRoom(v)?v:ROOM_DEFAULT}
+const roomSrcFor=()=>roomSrc();
 function people_(){return PARTY.id?Object.entries(PARTY.names||{}).map(([u,n])=>({u,n:String(n).slice(0,10),a:avaOf(u)})):[{u:'me',n:NICK||'나',a:MYAVA}]}
 const owner_=()=>people_().find(p=>p.u===mhSel);
 const isMine=()=>mhSel===myKey();
@@ -70,7 +71,7 @@ const dLabel=k=>{const d=new Date(k+'T00:00:00');const t=ymd(new Date());const d
   // 방명록
   mk('pGuest',`<p class="t-caption" id="gbRoom"></p><form class="chat-in" id="gbForm"><input type="text" id="gbName" maxlength="10" placeholder="이름" aria-label="작성자" class="gb-name"><input type="text" id="gbText" maxlength="60" placeholder="한 줄 방명록" aria-label="방명록"><button type="submit" class="chat-send">남기기</button></form><ul class="mh-gb" id="gbList"></ul>`);
   // 설정
-  mk('pSet',`<section class="mh-setroom"><h3 class="t-title">파티룸 전환</h3><nav class="mh-rooms" id="mhRooms" aria-label="파티룸 전환"></nav></section>
+  mk('pSet',`<section class="mh-setroom" id="mhPartyBox"><h3 class="t-title">함께 쓰기</h3></section>
     <section class="mh-deco"><h3 class="t-title">미니룸 꾸미기</h3><p class="t-caption" id="decoNote">원하는 특징만 적고 복사해서 ChatGPT에 붙여넣으면, 싸이월드 미니룸 스타일은 그대로 지킨 배경을 만들어 줘요.</p>
       <div class="mh-roomprev"><img id="roomPrev" alt="지금 방 배경"></div>
       <div class="mh-feat">${ROOM_FEAT.map(([k,l,ex])=>`<label><span class="t-caption">${l}</span><input type="text" id="rf-${k}" maxlength="80" placeholder="예: ${ex}"></label>`).join('')}</div>
@@ -80,20 +81,21 @@ const dLabel=k=>{const d=new Date(k+'T00:00:00');const t=ymd(new Date());const d
       <div class="row"><button type="button" class="btn" id="roomPick">방 이미지 올리기</button><button type="button" class="btn--text" id="roomReset">기본 흰 방으로</button></div></section>`);
   // 채팅·옛 사진 피드는 탭에서 빼고 숨겨 둬요(코드 보존)
   ['#pPhoto','#pChat'].forEach(q=>{const e=$(q);if(e){e.hidden=true;e.classList.add('mh-retired');main.appendChild(e)}});
-  $('#roomPrompt').textContent=ROOM_PROMPT;$('#pSet .mh-feat').addEventListener('input',()=>{$('#roomPrompt').textContent=roomPromptFilled()})})();
+  $('#mhPartyBox').appendChild($('#party'));pview='';$('#roomPrompt').textContent=ROOM_PROMPT;$('#pSet .mh-feat').addEventListener('input',()=>{$('#roomPrompt').textContent=roomPromptFilled()})})();
 
 /* ── 홈: 미니룸(방 주인 1명 + 말풍선) ── */
-renderTown=function(){const me=myKey();const P=people_();if(!P.some(p=>p.u===mhSel))mhSel=me;const o=owner_();
-  const bub=o?bubbleOf(o.u):'';
-  const slot=o?`<button type="button" class="slot on" data-pview="${esc(o.u)}" aria-label="${esc(o.n)}">${AVATAR.svg(o.a,96,o.n)}<span class="name">${esc(o.n)}</span>${bub?`<span class="mr-bub">${esc(bub)}</span>`:''}</button>`:'';
+renderTown=function(){const me=myKey();const P=people_();mhSel=me;pview='';const n=P.length;
+  const gap=n<=1?0:Math.min(18,64/(n-1));
+  const slots=P.map((p,i)=>{const x=50+(i-(n-1)/2)*gap+(n===1?9:0);const y=30+((i%2)?6:0);const bub=bubbleOf(p.u);
+    return `<button type="button" class="slot${p.u===me?' on':''}" data-pview="${esc(p.u)}" style="--x:${x.toFixed(1)}%;--y:${y}%;z-index:${20+(i%2?0:1)}" aria-label="${esc(p.n)}${p.u===me?' (나) 말풍선 바꾸기':''}">${AVATAR.svg(p.a,96,p.n)}<span class="name">${esc(p.n)}</span>${bub?`<span class="mr-bub">${esc(bub)}</span>`:''}</button>`}).join('');
   const fr=gbList().slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,2);
-  $('#townRows').innerHTML=`<p class="mh-rt"><b>Mini Room</b><span class="t-caption">${o&&o.u!==me?esc(o.n)+'네 방':'내 파티룸'}</span>${P.length>1?'<button type="button" class="btn--text mh-go-set" data-gosub="set">다른 방 구경</button>':''}</p>
-    <div class="mroom"><img class="mroom-bg" src="${roomSrcFor(mhSel)}" alt="" aria-hidden="true">${slot}</div>
-    <p class="mr-foot t-caption">${isMine()?'<button type="button" class="btn--text" data-mhedit="bubble">• 말풍선 달기</button><button type="button" class="btn--text" data-gosub="set">• 방 꾸미기</button>':'<span>• 구경 중</span>'}<span class="mr-cnt">파티룸 ${P.length}</span></p>
+  $('#townRows').innerHTML=`<p class="mh-rt"><b>Mini Room</b><span class="t-caption">${PARTY.id?'우리 파티룸 · '+n+'명':'내 방'}</span></p>
+    <div class="mroom${n>1?' is-multi':''}"><img class="mroom-bg" src="${roomSrc()}" alt="" aria-hidden="true">${slots}</div>
+    <p class="mr-foot t-caption"><button type="button" class="btn--text" data-mhedit="bubble">• 말풍선 달기</button><button type="button" class="btn--text" data-gosub="set">• 방 꾸미기</button><span class="mr-cnt">${PARTY.id?'파티원 '+n+'명':'혼자 쓰는 중'}</span></p>
     <section class="mh-ilchon"><p class="mh-sh"><b>일촌평</b><button type="button" class="btn--text" data-gosub="guest">더보기</button></p>${fr.length?`<ul>${fr.map(g=>`<li><span class="mh-tx">${esc(g.text)}</span><span class="t-caption">(${esc(String(g.name||'').slice(0,8))})</span></li>`).join('')}</ul>`:'<p class="t-caption">아직 일촌평이 없어요.</p>'}</section>`;
-  renderProfile();renderRecent();renderRooms();const rp=$('#roomPrev');if(rp)rp.src=roomSrcFor(mhSel)};
+  renderProfile();renderRecent();const rp=$('#roomPrev');if(rp)rp.src=roomSrc()};
 $('#townRows').addEventListener('click',e=>{const g=e.target.closest('[data-gosub]');if(g){e.stopPropagation();setSub(g.dataset.gosub);return}
-  if(e.target.closest('[data-pview]')){e.stopPropagation();if(isMine()){mhEdit='bubble';renderProfile();const i=$('#mhProf .mh-edit input');i&&i.focus()}}},true);
+  if(e.target.closest('[data-pview]')){e.stopPropagation();if(e.target.closest('[data-pview]').dataset.pview===myKey()){mhEdit='bubble';renderProfile();const i=$('#mhProf .mh-edit input');i&&i.focus()}}},true);
 
 /* ── 홈: 프로필 ── */
 function renderProfile(){const box=$('#mhProf');if(!box)return;const o=owner_();if(!o)return;const mine=isMine(),t=todayOf(o.u),intro=introOf(),bub=bubbleOf(o.u);
@@ -122,9 +124,8 @@ $('#pHome').addEventListener('submit',async e=>{const f=e.target.closest('[data-
 /* ── 데이터 모으기 ── */
 const localPosts=()=>lsJ('fridge-chef-posts',[]).filter(p=>p&&p.id);
 const localNotes=()=>lsJ('fridge-chef-notes',[]).filter(p=>p&&p.id);
-function roomPosts(){const tag=roomTag(mhSel);
-  if(!PARTY.id)return localPosts();
-  return POSTS.filter(p=>p.day===tag||((p.kind==='photo'&&!/^rm:/.test(p.day||''))&&p.uid===mhSel)||(p.day==='guestbook'&&p.uid===mhSel))}
+function roomPosts(){if(!PARTY.id)return localPosts();
+  return POSTS.filter(p=>/^rm:/.test(p.day||'')||(p.kind==='photo'&&!/^\d{4}-/.test(p.day||''))||p.day==='guestbook')}
 function schedules(){if(!PARTY.id)return localNotes();return POSTS.filter(p=>p.kind==='note'&&/^\d{4}-\d{2}-\d{2}$/.test(p.day||''))}
 const gbKey=()=>'fridge-chef-gb:'+roomKey();
 const gbList=()=>lsJ(gbKey(),[]).filter(x=>x&&x.text);
@@ -157,7 +158,7 @@ $('#schList').addEventListener('click',async e=>{const b=e.target.closest('[data
 
 /* ── 게시물: 지금 보는 방 기준 ── */
 function renderPosts(){const o=owner_();const me=myKey();const all=roomPosts().slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
-  $('#mhPostForm').querySelector('.chat-in input').placeholder=isMine()?'한마디 (예: 냉털 김치찌개 성공!)':`${o?o.n:''}네 방에 글 남기기`;
+  
   $('#mhPhPick').hidden=mhKind!=='photo';$('#mhPhPrev').hidden=mhKind!=='photo'||!mhImg;
   const now=new Date(),y=now.getFullYear(),m=now.getMonth(),last=new Date(y,m+1,0).getDate(),tk=ymd(now);const has=new Set(all.map(p=>dayKey(p.ts)));
   const sel=postDay||tk;const sd=new Date(sel+'T00:00:00');
@@ -165,7 +166,7 @@ function renderPosts(){const o=owner_();const me=myKey();const all=roomPosts().s
   $('#mhFeed').innerHTML=`<div class="cy-cal"><div class="cy-d"><b>${String(sd.getMonth()+1).padStart(2,'0')}.${String(sd.getDate()).padStart(2,'0')}</b><span>${WDE[sd.getDay()]}</span></div>
       <div class="cy-days"><p class="t-caption">${y}.${String(m+1).padStart(2,'0')}</p><div>${Array.from({length:last},(_,i)=>{const k=`${y}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;
         return `<button type="button" data-pday="${k}" class="${k===tk?'is-today ':''}${has.has(k)?'has ':''}" aria-pressed="${postDay===k}">${i+1}</button>`}).join('')}</div></div></div>
-    <p class="t-caption cy-note">${postDay?`${dLabel(postDay)} 게시물 ${L.length}개 · <button type="button" class="btn--text" data-pday="">전체 보기</button>`:`${o&&!isMine()?esc(o.n)+'네 방 ':''}게시물 ${all.length}개`}</p>
+    <p class="t-caption cy-note">${postDay?`${dLabel(postDay)} 게시물 ${L.length}개 · <button type="button" class="btn--text" data-pday="">전체 보기</button>`:`${PARTY.id?'우리 파티룸 ':''}게시물 ${all.length}개`}</p>
     ${L.length?L.map((p,i)=>`<article class="cy-post">
       <p class="cy-when">${cyDate(p.ts)}</p>
       ${safeImg(p.img)?`<img class="post-img" src="${p.img}" alt="${esc(p.text||'인증 사진')}" loading="lazy">`:''}${p.text?`<p class="cy-body">${esc(p.text)}</p>`:''}
@@ -179,7 +180,7 @@ $('#mhPh').addEventListener('change',async e=>{const f=e.target.files&&e.target.
   try{mhImg=await smallPhoto(f);$('#mhPhPrev').hidden=false;$('#mhPhPrev').innerHTML=`<img src="${mhImg}" alt="올릴 사진 미리보기">`;$('#mhPhT').textContent='다른 사진 고르기';fxPop($('#mhPhPrev'))}catch(x){toast('사진을 읽지 못했어요')}});
 $('#mhPostForm').addEventListener('submit',async e=>{e.preventDefault();const i=$('#mhPostTx');const t=i.value.trim().slice(0,200);
   if(mhKind==='photo'&&!mhImg){fxShake($('#mhPhPick'));toast('사진을 먼저 골라 주세요');return}if(mhKind==='memo'&&!t){fxShake(i);return}
-  const post={kind:mhKind==='photo'?'photo':'note',day:roomTag(mhSel),text:t,img:mhKind==='photo'?mhImg:''};const b=e.submitter||$('#mhPostForm .chat-send');btnLoading(b,true);
+  const post={kind:mhKind==='photo'?'photo':'note',day:roomTag('party'),text:t,img:mhKind==='photo'?mhImg:''};const b=e.submitter||$('#mhPostForm .chat-send');btnLoading(b,true);
   try{if(PARTY.id){const be=await backend();await be.addPost(PARTY.id,post)}
     else{const L=localPosts();L.unshift({...post,id:Date.now().toString(36),uid:'me',name:NICK||'나',ts:Date.now()});let keep=L.slice(0,30);let s=JSON.stringify(keep);while(s.length>3500000&&keep.length>1){keep=keep.slice(0,-1);s=JSON.stringify(keep)}ls('fridge-chef-posts',s)}
     i.value='';mhImg='';$('#mhPhPrev').hidden=true;$('#mhPhPrev').innerHTML='';$('#mhPhT').textContent='사진 고르기';playSfx('success');toast('게시물을 올렸어요');renderPosts();renderRecent()}
@@ -188,7 +189,7 @@ $('#mhFeed').addEventListener('click',async e=>{const d=e.target.closest('[data-
   if(PARTY.id){try{const be=await backend();await be.delPost(PARTY.id,d.dataset.pdel)}catch(x){toast('지우지 못했어요')}}else{ls('fridge-chef-posts',JSON.stringify(localPosts().filter(x=>x.id!==d.dataset.pdel)));renderPosts();renderRecent()}playSfx('reject')});
 
 /* ── 방명록: 지금 보는 방ID별로 이 폰에 저장 ── */
-function renderGuest(){const o=owner_();$('#gbRoom').textContent=`${o&&!isMine()?o.n+'네 방':'내 파티룸'} 방명록 · 이 폰에 저장돼요`;
+function renderGuest(){const o=owner_();$('#gbRoom').textContent=`${PARTY.id?'우리 파티룸':'내 방'} 방명록 · 이 폰에 저장돼요`;
   if(!$('#gbName').value)$('#gbName').value=NICK||'';
   const L=gbList().slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
   $('#gbList').innerHTML=L.length?L.map((g,i)=>`<li class="gb"><p class="gb-h"><span>No.${L.length-i}</span><b>${esc(String(g.name||'익명').slice(0,10))}</b><span class="t-caption">(${cyDate(g.ts)})</span><button type="button" class="btn--text" data-gbdel="${esc(g.id)}" aria-label="방명록 지우기">삭제</button></p><p class="gb-t">${esc(g.text)}</p></li>`).join('')
@@ -199,19 +200,16 @@ $('#gbForm').addEventListener('submit',e=>{e.preventDefault();const i=$('#gbText
 $('#gbList').addEventListener('click',e=>{const b=e.target.closest('[data-gbdel]');if(!b)return;ls(gbKey(),JSON.stringify(gbList().filter(x=>x.id!==b.dataset.gbdel)));playSfx('reject');renderGuest();renderRecent()});
 
 /* ── 설정: 파티룸 전환 · 미니룸 꾸미기 ── */
-function renderRooms(){const bar=$('#mhRooms');if(!bar)return;const me=myKey();const P=people_();
-  bar.innerHTML=P.map(p=>`<button type="button" class="chip" data-mhsel="${esc(p.u)}" aria-pressed="${p.u===mhSel}">${p.u===me?'내 파티룸':esc(p.n)+'네 방'}</button>`).join('')+(P.length<2?'<span class="t-caption">파티원을 초대하면 서로의 방을 구경할 수 있어요.</span>':'');
-  const mine=isMine();['#roomPick','#roomReset'].forEach(q=>{const b=$(q);if(b)b.disabled=!mine});const n=$('#decoNote');if(n)n.textContent=mine?'원하는 특징만 적고 복사해서 ChatGPT에 붙여넣으면, 싸이월드 미니룸 스타일은 그대로 지킨 배경을 만들어 줘요. 받은 이미지를 올리면 이 방 배경이 바로 바뀌어요.':'다른 사람 방은 구경만 할 수 있어요. 꾸미려면 「내 파티룸」으로 바꿔 주세요.'}
-$('#mhRooms').addEventListener('click',e=>{const b=e.target.closest('[data-mhsel]');if(!b)return;mhSel=b.dataset.mhsel;mhEdit='';playSfx('select');
-  if(PARTY.id){pview=mhSel;renderParty()}else renderTown();const o=owner_();toast(`${o&&!isMine()?o.n+'네 방':'내 파티룸'}으로 왔어요`)});
+function renderRooms(){const n=$('#decoNote');if(n)n.textContent=PARTY.id?'원하는 특징만 적고 복사해서 ChatGPT에 붙여넣으면, 싸이월드 미니룸 스타일은 그대로 지킨 배경을 만들어 줘요. 올린 방은 파티원 모두에게 같이 바뀌어요.':'원하는 특징만 적고 복사해서 ChatGPT에 붙여넣으면, 싸이월드 미니룸 스타일은 그대로 지킨 배경을 만들어 줘요. 받은 이미지를 올리면 방 배경이 바로 바뀌어요.';
+  const rp=$('#roomPrev');if(rp)rp.src=roomSrc();if(typeof renderParty==='function'&&!partyUI){partyUI='open';renderParty()}}
 function roomShrink(file){return new Promise((ok,no)=>{const fr=new FileReader();fr.onerror=no;fr.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{
   for(const [W,type,q] of [[480,'image/png'],[480,'image/jpeg',.86],[360,'image/jpeg',.82],[320,'image/jpeg',.72]]){const k=Math.min(1,W/im.width);const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
     const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(im,0,0,c.width,c.height);const d=c.toDataURL(type,q);if(d.length<150000)return ok(d)}no(new Error('big'))};im.src=fr.result};fr.readAsDataURL(file)})}
-$('#roomPick').onclick=()=>{if(isMine())$('#roomFile').click()};
-$('#roomFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!isMine())return;const b=$('#roomPick');btnLoading(b,true);
-  try{const d=await roomShrink(f);if(PARTY.id){(PARTY.rooms=PARTY.rooms||{})[me_()]=d;await partySet([[['rooms',me_()],d]],'방 배경을 바꿨어요')}else{ls('fridge-chef-room',d);playSfx('success');toast('방 배경을 바꿨어요')}renderTown()}
+$('#roomPick').onclick=()=>$('#roomFile').click();
+$('#roomFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const b=$('#roomPick');btnLoading(b,true);
+  try{const d=await roomShrink(f);if(PARTY.id){PARTY.room=d;await partySet([[['room'],d]],'파티룸 배경을 바꿨어요. 모두에게 같이 보여요')}else{ls('fridge-chef-room',d);playSfx('success');toast('방 배경을 바꿨어요')}renderTown()}
   catch(x){fxShake(b);toast('이미지를 읽지 못했어요. 다른 PNG로 해 보세요')}finally{btnLoading(b,false)}});
-$('#roomReset').onclick=async()=>{if(!isMine())return;if(PARTY.id){if(PARTY.rooms)delete PARTY.rooms[me_()];await partySet([[['rooms',me_()],undefined]],'기본 흰 방으로 돌아갔어요')}else{ls('fridge-chef-room',null);playSfx('reject');toast('기본 흰 방으로 돌아갔어요')}renderTown()};
+$('#roomReset').onclick=async()=>{if(PARTY.id){PARTY.room='';await partySet([[['room'],undefined]],'기본 흰 방으로 돌아갔어요')}else{ls('fridge-chef-room',null);playSfx('reject');toast('기본 흰 방으로 돌아갔어요')}renderTown()};
 $('#roomCopy').onclick=async()=>{const t=roomPromptFilled();$('#roomPrompt').textContent=t;const ok=await copyText(t);if(ok){playSfx('copy');toast('특징을 넣은 미니룸 프롬프트를 복사했어요')}else{fxShake($('#roomCopy'));toast('복사가 막혀 있어요. 프롬프트 보기에서 길게 눌러 복사해 주세요')}};
 $('#roomGpt').addEventListener('click',()=>{copyText(roomPromptFilled());playSfx('copy');toast('프롬프트를 복사했어요. ChatGPT에 붙여넣어 주세요')});
 
@@ -223,3 +221,7 @@ setSub=function(k){if(!PANES[k])k='home';pSub=k;document.querySelectorAll('#pSub
   const t=document.querySelector(`#pSub [data-sub="${k}"]`);t&&fxPop(t);const m=$('#mhMain');m&&fxPop(m)};
 // 글이 새로 들어오면(파티 실시간) 지금 패널도 갱신
 const _rdtM=renderDayTalk;renderDayTalk=function(){_rdtM.apply(this,arguments);try{renderRecent();if(pSub==='plan')renderSchedule();if(pSub==='post')renderPosts()}catch(e){}};
+// '함께 쓰기' 버튼(냉장고 화면)을 누르면 파티 미니홈피 → 설정 패널로
+{const pb=$('#partyBtn');if(pb)pb.addEventListener('click',()=>{setTimeout(()=>{if(TAB!=='party'&&location.hash!=='#all')go('party');setSub('set')},0)})}
+// 초대 링크로 들어오면 '함께 쓰기'(가입 폼)가 있는 설정 패널부터 보여줘요
+if(new URLSearchParams(location.search).get('party')||(typeof joinPid!=='undefined'&&joinPid))pSub='set';

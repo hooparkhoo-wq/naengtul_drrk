@@ -1146,3 +1146,15 @@ body.bgm-on .mroom .slot:nth-child(4) .bgm-note{animation-delay:.6s}
   #pHome{grid-template-columns:27% 1fr;align-items:start}
   #pHome>.mh-prof{grid-row:1/3;grid-template-columns:1fr!important;border-bottom:0;border-right:1px dashed var(--paper-dash);padding:0 var(--s3) 0 0!important}
 }
+
+/* ════ v23 파티룸 하나 공유 · 미니룸에 파티원 모두 한 명씩 ════ */
+.mroom .slot[style]{left:var(--x)!important;bottom:var(--y)!important}
+.mroom.is-multi .slot .name{display:block!important;font:var(--t-caption);font-size:8px;padding:0 3px;background:color-mix(in srgb,#fff 80%,transparent);color:#555}
+.mroom.is-multi .slot.on .name{background:var(--accent-point);color:var(--on-accent)}
+.mroom .slot .mr-bub{font-size:9px;padding:2px 5px}
+/* 함께 쓰기(파티 관리)는 설정 패널 안으로 — 캐릭터 크게 보기 카드는 쓰지 않아요 */
+#mhPartyBox #party{margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;display:grid;gap:var(--s2)}
+#mhPartyBox #party>h3:first-child{font:var(--t-label)!important;color:var(--text-sub)}
+#mhPartyBox .pview,#mhPartyBox .mem,#mhPartyBox [data-pclose]{display:none!important}
+#pgParty>#party{display:none!important}
+#mhPartyBox>h3{display:none}#mhPartyBox #party>h3:first-child{font:var(--t-title)!important;color:var(--surface-sub)}
