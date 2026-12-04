@@ -1,0 +1,26 @@
+/* 냉털 셰프 — 공통 마이크로 모션 · 피드백
+   toast(문장)     : 아래쪽 토스트 (복사·저장 완료 등)
+   fxPop(요소)     : 선택 시 0.96 → 1.04 → 1.0 탄성
+   fxShake(요소)   : 잘못된 입력 · 중복 선택 시 흔들기
+   btnLoading(버튼, true/false) : 비동기 처리 중 스피너 버튼 */
+let toastT=null;
+function toast(t){const el=$('#toast');if(!el)return;el.textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
+const reduceMotion=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fxRun(el,cls){if(!el||reduceMotion())return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true})}
+const fxPop=el=>fxRun(el,'fx-pop');
+const sfx=k=>{if(typeof playSfx==='function')playSfx(k)};
+const fxShake=el=>{fxRun(el,'fx-shake');sfx('error')};
+function btnLoading(b,on){if(!b)return;b.classList.toggle('is-loading',!!on);b.disabled=!!on;b.setAttribute('aria-busy',on?'true':'false')}
+// 선택형 요소를 누르면 자동으로 톡 튀게 (칩 · 탭 · 재료 · 카드 · 캐릭터)
+const POP_SEL='.tool,.chip,.mode,.fview button,.pick7 button,.mchips button,.subtabs button,.it,.dd,.card,.slot,.tabbar button,.btn,.ghost,.btn2,.go,.go2,.add,.fav,.favbig,.planbtn,.dtalk,.qrow button,.lb,.po,.bgm-btn';
+const isOn=t=>t.matches('[aria-pressed=true],[aria-selected=true],[aria-current=page],.on,.sel')||!!t.querySelector('input:checked');
+// 누르는 순간(pointerdown) 바로 톡 튀게 — 손을 떼기 전에 반응해서 즉각적으로 느껴져요
+document.addEventListener('pointerdown',e=>{const t=e.target.closest(POP_SEL);if(t)fxPop(t)},{capture:true,passive:true});
+document.addEventListener('click',e=>{const t=e.target.closest(POP_SEL);if(!t)return;if(e.detail===0)fxPop(t);/* 키보드 선택 */
+  const was=isOn(t);if(!t.closest('.bgm-btn'))sfx(t.closest('.tabbar')?'tap':(was&&!t.closest('.subtabs')?'reject':'select'));
+  // 선택된 상태로 바뀌면 민트 빛이 한 번 퍼져요
+  requestAnimationFrame(()=>{const n=t.isConnected?t:null;if(n&&isOn(n)&&!was)fxRun(n,'fx-hl')})},true);
+// 드롭다운(옵션)을 바꿔도 같은 팝
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('select'))fxPop(t)},true);
+// 이미 있는 재료를 또 넣으려 하면 입력칸을 흔들어요
+document.addEventListener('click',e=>{if(!e.target.closest('#putBtn'))return;setTimeout(()=>{const m=$('#putmsg');if(m&&/이미|없어요|못/.test(m.textContent))fxShake($('#q'));else if(m&&m.textContent)sfx('success')},30)});

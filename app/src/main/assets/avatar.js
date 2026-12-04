@@ -29,7 +29,9 @@
   const BYID=new Map(ITEMS.map(i=>[i.id,i]));
   const OPTIONAL={acc:1};
   const DEFAULT={hair:'hair-7',eyes:'eyes-1',mouth:'mouth-1',top:'top-1',bottom:'bottom-3',acc:'acc-1'};
-  function clean(o){const r={...DEFAULT};if(o&&typeof o==='object')for(const [k] of SLOTS){const v=o[k];if(v===''&&OPTIONAL[k])r[k]='';else if(typeof v==='string'&&BYID.has(v)&&BYID.get(v).slot===k)r[k]=v}return r}
+  // 직접 만든(ChatGPT) 픽셀 캐릭터 이미지: 작은 PNG data URL만 허용
+  const okImg=v=>typeof v==='string'&&v.length<90000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v);
+  function clean(o){if(o&&typeof o==='object'&&okImg(o.img))return {img:o.img};const r={...DEFAULT};if(o&&typeof o==='object')for(const [k] of SLOTS){const v=o[k];if(v===''&&OPTIONAL[k])r[k]='';else if(typeof v==='string'&&BYID.has(v)&&BYID.get(v).slot===k)r[k]=v}return r}
   const get=(id,s)=>{const it=BYID.get(id);return it&&it.slot===s?it:null};
   // 한 조각: atlas의 (ax,ay,w,h)를 무대 좌표 (x,y)에 너비 dw·높이 dh로
   const piece=(ax,ay,w,h,x,y,dw,dh,k)=>{const X=Math.round(x),Y=Math.round(y),W=Math.max(1,Math.round(dw||w)),H=Math.max(1,Math.round(dh||h));return `<i style="left:${(X*k).toFixed(2)}px;top:${(Y*k).toFixed(2)}px;width:${(W*k).toFixed(2)}px;height:${(H*k).toFixed(2)}px;background:url(${URL}) ${(-ax*k*W/w).toFixed(2)}px ${(-ay*k*H/h).toFixed(2)}px/${(AW*k*W/w).toFixed(2)}px ${(AH*k*H/h).toFixed(2)}px no-repeat;image-rendering:pixelated"></i>`};
@@ -102,9 +104,10 @@
     const start=()=>{mo.observe(document.documentElement,{childList:true,subtree:true});scan(document)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start()}
   const escA=v=>String(v).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   function svg(o,size,label){const h=size||62,w=Math.round(h*DW/DH);
+    if(o&&okImg(o.img))return `<img class="ava ava-img" src="${o.img}" alt="${escA(label||'캐릭터')}" style="height:${h}px;width:auto;max-width:${Math.round(h*0.9)}px;object-fit:contain;image-rendering:pixelated;display:inline-block">`;
     return `<canvas class="ava ava-c" width="${DW}" height="${DH}" role="img" aria-label="${escA(label||'캐릭터')}" data-o='${escA(JSON.stringify(clean(o)))}' style="width:${w}px;height:${h}px;image-rendering:pixelated;display:inline-block"></canvas>`}
   const PD=20; // 아이템 아이콘 도트 수
-  function part(o,slot,size,label){const it=get(o[slot],slot);const z=size||52;if(!it)return '';
+  function part(o,slot,size,label){if(o&&o.img)return '';const it=get(o[slot],slot);const z=size||52;if(!it)return '';
     return `<canvas class="ava ava-c" width="${PD}" height="${PD}" role="img" aria-label="${escA(label||it.name)}" data-part="${it.id}" style="width:${z}px;height:${z}px;image-rendering:pixelated;display:inline-block"></canvas>`}
   function random(owned){const r={};for(const [s] of SLOTS){let list=ITEMS.filter(i=>i.slot===s&&(!owned||owned(i)));if(!list.length)list=[BYID.get(DEFAULT[s])].filter(Boolean);const none=OPTIONAL[s]&&Math.random()<.35;r[s]=none||!list.length?'':list[Math.floor(Math.random()*list.length)].id}return clean(r)}
   window.AVATAR={DW,DH,paint:scan,ITEMS,SLOTS,SKIN:[],EYEC:[],DEFAULT,OPTIONAL,BYID,clean,svg,part,random,count:ITEMS.length};

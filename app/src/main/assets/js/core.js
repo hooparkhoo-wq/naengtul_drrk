@@ -1,4 +1,4 @@
-/* 냉털 셰프 — 핵심 로직 (냉장고 · 레시피 추천 · 식단 · 파티 동기화 · 코디 창)
+/* 냉털 셰프 — 핵심 로직 (냉장고 · 레시피 추천 · 식단 · 파티 동기화 · 내 캐릭터)
    블록으로 감싸지 않아 다른 js 파일들이 같은 이름(st, PARTY, PLAN, render…)을 그대로 씁니다. */
 const BASIC=['소금','설탕','간장','식용유','후추'];
 const CATS=[
@@ -304,8 +304,8 @@ function renderDetail(e){
   const r=e.r;
   const need=e.reqMiss.length?`<div class="box"><b>먼저 준비할 재료</b>${esc(e.reqMiss.map(nm).join(', '))}${subTxt(e.reqMiss)?`<br><span class="small">대체: ${esc(subTxt(e.reqMiss))}</span>`:''}</div>`:'';
   const hidden=r.mine&&!(timeOk(r)&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r))?'<div class="box"><b>참고</b>지금 필터(시간·도구·난이도·모드) 조건에는 맞지 않아 추천 목록에는 안 보이는 메뉴예요.</div>':'';
-  d.innerHTML=`<div class="dh"><div class="meta" style="margin-bottom:6px">${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall" style="background:var(--yel)!important;color:#0d0d0c">명예의 전당</span>':''}<span class="pill" style="background:#fff">${r.time}분</span><span class="pill" style="background:#fff">난이도 ${r.diff}</span><span class="pill" style="background:#fff">${toolTxt(r)}</span></div><h2>${esc(r.name)}</h2>${r.point?`<p style="margin:4px 0 0">${esc(r.point)}</p>`:''}<button type="button" class="favbig" data-fav="${esc(r.id)}" aria-pressed="${FAV.has(r.id)}">${FAV.has(r.id)?'★ 즐겨찾기됨':'☆ 즐겨찾기'}</button><button type="button" class="planbtn" data-planopen="1">📅 식단에 넣기</button><button type="button" class="planbtn cookbtn" data-cookopen="1">🍳 다 만들었어요</button>${cookPick?cookPanel(e):''}${planPick?`<div class="pick7 meals">${MEALS.map(([m,n])=>`<button type="button" data-planmeal="${m}" aria-pressed="${planMealSel===m}">${n}</button>`).join('')}</div><div class="pick7">${days7().map((d,i)=>`<button type="button" data-planday="${ymd(d)}">${i===0?'오늘':i===1?'내일':WD[d.getDay()]} ${d.getMonth()+1}.${d.getDate()}</button>`).join('')}</div>`:''}</div>
-  <div class="db"><div><h3 style="font-size:22px;margin-bottom:10px">조리 순서</h3>${r.src&&!r.steps.length?`<a class="srcbtn" href="${esc(r.src)}" target="_blank" rel="noopener"><span>만개의레시피에서 조리 순서 보기</span><span aria-hidden="true">↗</span></a><p class="srcnote">만개의레시피${r.hall?' 명예의 전당':''} 레시피예요. 조리 순서와 사진의 저작권은 원문 작성자에게 있어요.${r.rev?` 후기 ${r.rev.toLocaleString()}개.`:''}</p>`:''}<ol class="steps">${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>
+  d.innerHTML=`<div class="dh"><div class="meta" style="margin-bottom:6px">${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span></div><h2>${esc(r.name)}</h2>${r.point?`<p style="margin:4px 0 0">${esc(r.point)}</p>`:''}<button type="button" class="favbig" data-fav="${esc(r.id)}" aria-pressed="${FAV.has(r.id)}">${FAV.has(r.id)?'★ 즐겨찾기됨':'☆ 즐겨찾기'}</button><button type="button" class="planbtn" data-planopen="1">📅 식단에 넣기</button>${planPick?`<div class="pick7 meals">${MEALS.map(([m,n])=>`<button type="button" data-planmeal="${m}" aria-pressed="${planMealSel===m}">${n}</button>`).join('')}</div><div class="pick7">${days7().map((d,i)=>`<button type="button" data-planday="${ymd(d)}">${i===0?'오늘':i===1?'내일':WD[d.getDay()]} ${d.getMonth()+1}.${d.getDate()}</button>`).join('')}</div>`:''}</div>
+  <div class="db"><div><h3 class="t-title" style="margin-bottom:8px">조리 순서</h3>${r.src&&!r.steps.length?`<a class="srcbtn" href="${esc(r.src)}" target="_blank" rel="noopener"><span>만개의레시피에서 조리 순서 보기</span><span aria-hidden="true">↗</span></a><p class="srcnote">만개의레시피${r.hall?' 명예의 전당':''} 레시피예요. 조리 순서와 사진의 저작권은 원문 작성자에게 있어요.${r.rev?` 후기 ${r.rev.toLocaleString()}개.`:''}</p>`:''}<ol class="steps">${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>
     ${r.mine?`<div class="btns" style="justify-content:flex-start;margin-top:16px"><button class="btn2" data-act="edit" data-id="${esc(r.id)}">수정</button><button class="btn2 del" data-act="del" data-id="${esc(r.id)}">삭제</button></div>`:''}</div>
   <div style="display:grid;gap:10px;align-content:start">
     ${hidden}
@@ -538,39 +538,10 @@ phBox().addEventListener('change',e=>{const t=e.target;
 phBox().addEventListener('input',e=>{const t=e.target;if(t.dataset.pn!==undefined)phItems[+t.dataset.pn].name=t.value.trim().slice(0,20)});
 
 
-// ---- 캐릭터 코디 ----
+// ---- 내 캐릭터 ----
 if(!window.AVATAR)window.AVATAR={ITEMS:[],SLOTS:[],SKIN:[],EYEC:[],DEFAULT:{},OPTIONAL:{},count:0,clean:o=>({...(o||{})}),svg:()=>'',random:()=>({})};
 let MYAVA=null;try{MYAVA=AVATAR.clean(JSON.parse(localStorage.getItem('fridge-chef-avatar')||'null'))}catch(e){MYAVA=AVATAR.clean(null)}
 const saveAva=()=>{partyDirty();try{localStorage.setItem('fridge-chef-avatar',JSON.stringify(MYAVA))}catch(e){}};
-let draft=null,cloTab='hair';
-function renderClo(){
-  $('#cloPrev').innerHTML=AVATAR.svg(draft,186,'내 캐릭터 미리보기');
-  $('#cloSkin').hidden=$('#cloSkin').previousElementSibling.hidden=AVATAR.SKIN.length<2;
-  $('#cloSkin').innerHTML=AVATAR.SKIN.map((c,i)=>`<button type="button" class="sk" style="background:${c}" data-skin="${i}" aria-pressed="${draft.skin===i}" aria-label="피부색 ${i+1}"></button>`).join('');
-  $('#cloEye').hidden=$('#cloEye').previousElementSibling.hidden=AVATAR.EYEC.length<2;
-  $('#cloEye').innerHTML=AVATAR.EYEC.map((c,i)=>`<button type="button" class="sk eyec" style="background:${c}" data-eye="${i}" aria-pressed="${draft.eye===i}" aria-label="눈동자 색 ${i+1}"></button>`).join('');
-  $('#cloCnt').textContent='입어 보고 마음에 들면 코인으로 사요';
-  $('#cloTabs').innerHTML=AVATAR.SLOTS.map(([k,n])=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${cloTab===k}">${n}</button>`).join('');
-  const list=AVATAR.ITEMS.filter(i=>i.slot===cloTab);
-  $('#cloGrid').innerHTML=(AVATAR.OPTIONAL[cloTab]?`<button type="button" class="ci" data-item="" aria-pressed="${!draft[cloTab]}"><span class="none">∅</span>없음</button>`:'')+
-    list.map(it=>{const own=owns(it);return `<button type="button" class="ci${own?'':' locked'}" data-item="${it.id}" aria-pressed="${draft[cloTab]===it.id}">${AVATAR.part({...draft,[cloTab]:it.id},cloTab,64,it.name)}${esc(it.name)}${own?`<span class="own">보유</span>`:`<span class="price">${pxi('coin')}${it.price}</span>`}</button>`}).join('');
-  const cost=draftCost();$('#cloSave').innerHTML=cost?`${pxi('coin')} ${cost} 내고 입기`:'이대로 입기';renderCoin();
-}
-function openClo(){draft=AVATAR.clean(MYAVA);cloTab='hair';renderClo();$('#clo').classList.add('on');document.body.style.overflow='hidden';$('#cloSave').focus()}
-function closeClo(){$('#clo').classList.remove('on');document.body.style.overflow=''}
-$('#clo').addEventListener('click',e=>{const t=e.target;if(t===$('#clo')){closeClo();return}
-  const b=t.closest('button');if(!b)return;
-  if(b.dataset.skin!==undefined){draft.skin=+b.dataset.skin;renderClo();return}
-  if(b.dataset.eye!==undefined){draft.eye=+b.dataset.eye;renderClo();return}
-  if(b.dataset.tab){cloTab=b.dataset.tab;renderClo();return}
-  if(b.dataset.item!==undefined){draft[cloTab]=b.dataset.item;draft=AVATAR.clean(draft);renderClo();return}
-  if(b.id==='cloRand'){draft=AVATAR.random(owns);renderClo();return}
-  if(b.id==='cloCancel'){closeClo();return}
-  if(b.id==='cloSave'){const cost=draftCost();if(cost>CO.coin){$('#cloCnt').textContent=`코인이 ${cost-CO.coin}개 모자라요. 미션으로 모아 보세요! (내 코인 🪙 ${CO.coin})`;return}
-    if(cost){CO.coin-=cost;for(const [k] of AVATAR.SLOTS){const it=AVATAR.BYID.get(draft[k]);if(it&&!owns(it))CO.owned.push(it.id)}saveCo();renderCoin()}
-    MYAVA=AVATAR.clean(draft);saveAva();closeClo();$('#putmsg').textContent=cost?`🪙 ${cost} 써서 새 코디를 저장했어요.`:'캐릭터 코디를 저장했어요.';renderParty();return}
-});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#clo').classList.contains('on'))closeClo()});
 // ---- 함께 쓰기(파티): Firebase로 냉장고·식단 실시간 공유 ----
 const PCFG=window.FIREBASE_CONFIG;
 const APP_URL=window.APP_URL||'';
@@ -665,18 +636,18 @@ async function shareInvite(){
 function copyInvite(){const url=inviteUrl();let ok=false;try{const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e){}if(!ok){try{navigator.clipboard.writeText(url);ok=true}catch(e){}}partyMsg(ok?'초대 링크를 복사했어요. 카카오톡 대화방에 붙여넣으세요.':'링크: '+esc(url))}
 let pview='';
 function viewCard(u,me){const a=AVATAR.clean(u===me?MYAVA:(PARTY.avatars||{})[u]);const nm=esc(String(PARTY.names[u]||'').slice(0,12));
-  const list=AVATAR.SLOTS.map(([k,lab])=>{const it=a[k]&&AVATAR.BYID.get(a[k]);return it?`<li>${AVATAR.part(a,k,34,lab+' '+it.name)}<b>${esc(it.name)}</b></li>`:''}).join('');
-  return `<div class="pview"><div class="pv-ava">${AVATAR.svg(a,170,nm+' 코디')}</div><div><p class="pv-t">${nm}${u===me?' (나)':''}님의 코디</p><ul class="pv-l">${list}</ul>${u===me?'<button type="button" class="ghost" data-pava="1">내 코디 바꾸기</button>':''}<button type="button" class="btn2" data-pview="">접기</button></div></div>`}
+  const list=a.img?'<li><b>직접 만든 픽셀 캐릭터</b></li>':AVATAR.SLOTS.map(([k,lab])=>{const it=a[k]&&AVATAR.BYID.get(a[k]);return it?`<li>${AVATAR.part(a,k,34,lab+' '+it.name)}<b>${esc(it.name)}</b></li>`:''}).join('');
+  return `<div class="pview"><div class="pv-ava">${AVATAR.svg(a,170,nm+' 캐릭터')}</div><div><p class="pv-t">${nm}${u===me?' (나)':''}님의 캐릭터</p><ul class="pv-l">${list}</ul>${u===me?'<button type="button" class="ghost" data-pava="1">내 캐릭터 바꾸기</button>':''}<button type="button" class="btn2" data-pview="">접기</button></div></div>`}
 function renderParty(){
   const b=$('#party');const btn=$('#partyBtn');btn.classList.toggle('on',!!PARTY.id);btn.textContent=PARTY.id?`👥 ${PARTY.members||''}명 공유 중`:'👥 함께 쓰기';
   if(!partyUI){b.hidden=true;b.innerHTML='';return}
   b.hidden=false;
   const msg=pmsg?`<p class="small" style="margin:0;color:var(--ink)">${pmsg}</p>`:'';
-  if(!PCFG){b.innerHTML=`<h3>함께 쓰기</h3><p class="small" style="margin:0">가족·친구를 초대해 냉장고와 일주일 식단을 같이 관리하는 기능이에요. 아직 공유 서버(Firebase)가 연결되지 않았어요. 앱을 만든 분이 설정하면 바로 쓸 수 있어요.</p><div style="display:flex;gap:12px;align-items:end">${AVATAR.svg(MYAVA,62,'내 캐릭터')}<button type="button" class="ghost" data-pava="1">내 캐릭터 코디</button></div><button type="button" class="btn2" data-pclose="1">닫기</button>`;return}
+  if(!PCFG){b.innerHTML=`<h3>함께 쓰기</h3><p class="small" style="margin:0">가족·친구를 초대해 냉장고와 일주일 식단을 같이 관리하는 기능이에요. 아직 공유 서버(Firebase)가 연결되지 않았어요. 앱을 만든 분이 설정하면 바로 쓸 수 있어요.</p><div style="display:flex;gap:12px;align-items:end">${AVATAR.svg(MYAVA,62,'내 캐릭터')}<button type="button" class="ghost" data-pava="1">내 캐릭터 바꾸기</button></div><button type="button" class="btn2" data-pclose="1">닫기</button>`;return}
   if(PARTY.id){
     const me=BE&&BE.uid;const names=Object.entries(PARTY.names||{});
     b.innerHTML=`<h3>${esc(PARTY.name||'우리 냉장고')}</h3><div class="mem">${names.map(([u,n])=>`<button type="button" class="mm${u===me?' me':''}${pview===u?' on':''}" data-pview="${esc(u)}" aria-pressed="${pview===u}">${AVATAR.svg(u===me?MYAVA:(PARTY.avatars||{})[u],62,esc(String(n).slice(0,12))+' 캐릭터')}${esc(String(n).slice(0,12))}${u===me?' (나)':''}</button>`).join('')||'<span>연결 중…</span>'}</div>
-      ${pview&&PARTY.names[pview]?viewCard(pview,me):'<p class="small" style="margin:0">캐릭터를 누르면 그 사람의 코디를 크게 볼 수 있어요.</p>'}
+      ${pview&&PARTY.names[pview]?viewCard(pview,me):'<p class="small" style="margin:0">캐릭터를 누르면 그 사람의 캐릭터를 크게 볼 수 있어요.</p>'}
       ${msg}<div class="row"><button type="button" class="go2 kakao" data-pshare="1">카카오톡으로 초대</button><button type="button" class="ghost" data-pcopy="1">링크 복사</button><button type="button" class="ghost" data-pava="1">내 캐릭터 코디</button></div>
       <p class="small" style="margin:0">냉장고 재료·유통기한·일주일 식단을 함께 써요. 서로의 즐겨찾기도 ★ 즐겨찾기에서 볼 수 있어요. 내 레시피는 각자 따로예요.</p>
       <div class="row"><button type="button" class="btn2 del" data-pleave="1">${leaveArm?'한 번 더 누르면 나가요':'파티 나가기'}</button><button type="button" class="btn2" data-pclose="1">닫기</button></div>`;return}
@@ -691,7 +662,7 @@ function renderParty(){
 }
 $('#partyBtn').onclick=()=>{partyUI=partyUI?'':'open';pmsg='';leaveArm=false;renderParty();if(partyUI)$('#party').scrollIntoView({block:'nearest'})};
 $('#party').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.pava){openClo();return}
+  if(t.dataset.pava){go('char');return}
   if(t.dataset.pview!==undefined){pview=pview===t.dataset.pview?'':t.dataset.pview;renderParty();return}
   if(t.dataset.pclose){partyUI='';joinPid='';pview='';renderParty();return}
   if(t.dataset.pcreate){createParty();return}

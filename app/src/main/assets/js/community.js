@@ -1,5 +1,5 @@
-/* 냉털 셰프 — 식단 일정 탭 (파티 커뮤니티)
-   · 마을: 파티원 도트 캐릭터 + 상점에서 산 꾸미기 소품
+/* 냉털 셰프 — 파티 커뮤니티 탭
+   · 마을: 파티원 캐릭터(직접 만든 픽셀 캐릭터 포함)
    · 같이 식단: 7일 식단표(끼니별) + 날짜별 이야기(댓글)
    · 사진: 요리·냉털 인증 사진 피드 + 사진별 댓글
    · 채팅: 실시간 파티 채팅(사진 보내기 포함)
@@ -19,7 +19,7 @@ function renderTown(){const me=me_();$('#townName').textContent=PARTY.id?(PARTY.
     `<button type="button" class="slot" data-invite="1" aria-label="파티원 초대하기"><span class="ghostp"></span><span class="name">+ 초대</span></button>`];
   while(slots.length%3)slots.push('<span class="slot" aria-hidden="true"><span class="ghostp"></span></span>');
   let h='';for(let i=0;i<slots.length;i+=3)h+=`<div class="ground">${slots.slice(i,i+3).join('')}</div>`;
-  const dec=(CO.decor||[]);if(dec.length)h+=`<div class="ground deco">${dec.map(k=>`<span class="dslot" title="${esc((DECOR.find(d=>d[0]===k)||[,''])[1])}">${pxi(k)}</span>`).join('')}</div>`;
+
   $('#townRows').innerHTML=h}
 $('#townRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.invite){if(PARTY.id)shareInvite();else{partyUI='open';renderParty();$('#party').scrollIntoView({block:'nearest'})}return}
@@ -66,7 +66,7 @@ $('#postPh').addEventListener('change',async e=>{const f=e.target.files&&e.targe
   try{postImg=await smallPhoto(f);$('#postPrev').hidden=false;$('#postPrev').innerHTML=`<img src="${postImg}" alt="올릴 사진 미리보기">`;$('#postPickT').textContent='다른 사진 고르기'}catch(x){toast('사진을 읽지 못했어요')}});
 $('#postForm').addEventListener('submit',async e=>{e.preventDefault();if(!PARTY.id||!BE)return;if(!postImg){toast('사진을 먼저 골라 주세요');return}
   const t=$('#postTx').value.trim(),day=$('#postDay').value;
-  try{await BE.addPost(PARTY.id,{kind:'photo',day,text:t,img:postImg});postImg='';$('#postTx').value='';$('#postPrev').hidden=true;$('#postPrev').innerHTML='';$('#postPickT').textContent='인증 사진 고르기';award('photo');toast('사진을 올렸어요')}
+  try{await BE.addPost(PARTY.id,{kind:'photo',day,text:t,img:postImg});postImg='';$('#postTx').value='';$('#postPrev').hidden=true;$('#postPrev').innerHTML='';$('#postPickT').textContent='인증 사진 고르기';playSfx('success');toast('사진을 올렸어요')}
   catch(x){toast('사진을 올리지 못했어요')}});
 $('#feed').addEventListener('click',async e=>{const c=e.target.closest('[data-cmts]'),d=e.target.closest('[data-delpost]');
   if(c){const id=c.dataset.cmts;if(cmtUn){cmtUn();cmtUn=null}CMTS=[];openPost=openPost===id?'':id;
