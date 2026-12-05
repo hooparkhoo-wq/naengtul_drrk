@@ -2,6 +2,7 @@
 // ---- 픽셀 아이콘 (오리지널) ----
 const PXC={K:'#111',Y:'#f5c518',O:'#c98a12',W:'#fff',G:'#8fdc6a',g:'#2e8b2e',B:'#8fc6f2',b:'#1f6fd1',R:'#e05555',S:'#e9d2ab',N:'#5a3416',L:'#d4d4d4',D:'#555',P:'#f2a3b8',T:'#cfeef5'};
 const PXM={
+ tInsta:['............','..KKKKKKKK..','.K........K.','.K.....KK.K.','.K..KKK...K.','.K.K...K..K.','.K.K...K..K.','.K.K...K..K.','.K..KKK...K.','.K........K.','..KKKKKKKK..','............'],
  heart:['................','................','..KKKK....KKKK..','.KWWWWK..KWWWWK.','KWWWWWWKKWWWWWWK','KWWWWWWWWWWWWWWK','KWWWWWWWWWWWWWWK','KWWWWWWWWWWWWWWK','.KWWWWWWWWWWWWK.','..KWWWWWWWWWWK..','...KWWWWWWWWK...','....KWWWWWWK....','.....KWWWWK.....','......KWWK......','.......KK.......','................'],
  trophy:['................','..KKKKKKKKKKKK..','.KYYYYYYYYYYYOK.','KKYWYYYYYYYYYOKK','K.KYWYYYYYYYOK.K','K.KYYYYYYYYYOK.K','.KKYYYYYYYYYOKK.','...KYYYYYYYOK...','....KKYYYYKK....','......KYOK......','......KYOK......','.....KYYYOK.....','....KKKKKKKK....','....KOOOOOOK....','...KKKKKKKKKK...','................'],
  shirt:['................','....KKK..KKK....','..KKWWWKKWWWKK..','.KWWWWWWWWWWWWK.','KWWWWWWWWWWWWWWK','KWWKWWWWWWWWKWWK','.KK.KWWWWWWK.KK.','....KWWYYWWK....','....KWYYYYWK....','....KWWYYWWK....','....KWWWWWWK....','....KWWWWWWK....','....KKKKKKKK....','................','................','................'],

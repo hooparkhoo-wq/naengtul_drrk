@@ -112,8 +112,8 @@ header.top{display:none!important}
 main.wrap{grid-template-columns:minmax(0,1fr)!important;max-width:760px;padding:var(--s4)!important;gap:var(--s5)!important}
 .res{display:grid;gap:var(--s5)!important}
 .phead{display:grid;gap:var(--s1);margin:0 0 var(--s4)}
-body[data-tab=char] #pgChar,body[data-tab=party] #pgParty,body[data-tab=all] .page{display:block}
-body[data-tab=char] main.wrap,body[data-tab=party] main.wrap{display:none}
+body[data-tab=char] #pgChar,body[data-tab=party] #pgParty,body[data-tab=insta] #pgInsta,body[data-tab=all] .page{display:block}
+body[data-tab=char] main.wrap,body[data-tab=party] main.wrap,body[data-tab=insta] main.wrap{display:none}
 body[data-tab=fridge] .res{display:none}
 body[data-tab=recipe] .side{display:none}
 .side{border:0!important;padding:0!important;background:transparent!important}
@@ -1332,78 +1332,66 @@ button.pill.mt{border:0;cursor:pointer}
 .tlink{border:0;background:color-mix(in srgb,var(--accent-point) 18%,transparent);color:inherit;font:inherit;font-weight:700;padding:0 5px;border-radius:6px;cursor:pointer;transition:transform .15s}
 .tlink:active{transform:scale(1.12)}
 
-/* ════ v35 화면 모드 스위치 + 부모님 모드(큰 글씨 · 완전 미니멀) ════ */
-.ui-sw{display:flex;gap:var(--gap-inline);padding:calc(var(--s3) + env(safe-area-inset-top)) var(--s3) 0;max-width:calc(100% - 120px)}
-.ui-sw .chip{border:0!important;min-height:30px}
-.ui-sw .chip[aria-pressed=true]{background:var(--accent-point)!important;color:var(--on-accent)!important}
+/* ════ v36 하단 5탭(인스타 레시피 탭 추가) ════ */
+.tabbar{grid-template-columns:repeat(5,1fr)!important;padding-left:max(var(--s2),calc(50% - 270px))!important;padding-right:max(var(--s2),calc(50% - 270px))!important;column-gap:0}
+.tabbar .newb{position:absolute;top:2px;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;line-height:18px;font-size:10px}
+#pgInsta .ig-sec{margin-top:var(--s3)}
+.pill.ig{background:color-mix(in srgb,var(--accent-point) 22%,transparent)!important;border:0!important}
+.ig-keep{margin-top:var(--s3);margin-right:var(--s2)}
+.ig-guide{display:grid;gap:var(--s2);padding:var(--s3);border-radius:var(--r1);background:color-mix(in srgb,var(--accent-point) 12%,transparent)}
+.ig-guide[hidden]{display:none}
+.ig-guide ol{margin:0;padding-left:1.3em;display:grid;gap:4px;font:var(--t-caption)}
+.ig-guide p{margin:0}
+.ig-guide .row{display:flex;gap:var(--gap-inline);flex-wrap:wrap}
+.ig-diag{list-style:none;margin:6px 0 0;padding:var(--s2) var(--s3);border-radius:var(--r1);background:color-mix(in srgb,var(--surface-sub) 5%,transparent);display:grid;gap:3px;font:var(--t-caption);width:100%}
+.ig-accts li{align-items:flex-start}
+.ig-accts .ig-ab{display:flex;gap:var(--s3);flex-wrap:wrap}
+.ig-feedurl{display:block;font:var(--t-caption);opacity:.7;overflow-wrap:anywhere}
+.ig-relay{display:flex;align-items:center;gap:6px}
+.ig-relay input{accent-color:var(--accent-point)}
 
-html[data-ui=parent]{
-  --t-display:700 28px/1.4 var(--font);--t-title:700 22px/1.5 var(--font);--t-body:400 19px/1.7 var(--font);
-  --t-label:700 17px/1.5 var(--font);--t-caption:400 16px/1.6 var(--font);--gap-inline:12px}
-html[data-ui=parent] body{font-size:19px;line-height:1.7}
-/* 걷어내는 것: 캐릭터·파티(미니룸·프롬프트·접속코드·방명록·스티커), BGM, 인스타 팔로우, 필터 칩, 픽셀 장식, 꼬리말 */
-html[data-ui=parent] #tabbar [data-go=char],html[data-ui=parent] #tabbar [data-go=party],
-html[data-ui=parent] #pgChar,html[data-ui=parent] #pgParty,html[data-ui=parent] #bgmBtn,html[data-ui=parent] #bgmPlayer,
-html[data-ui=parent] #igSec,html[data-ui=parent] #igTabNew,html[data-ui=parent] #rtools,html[data-ui=parent] .res>.bar,
-html[data-ui=parent] #partyBtn,html[data-ui=parent] .put .cam,html[data-ui=parent] #photo,html[data-ui=parent] details.mine,
-html[data-ui=parent] .fview,html[data-ui=parent] footer.credit,html[data-ui=parent] .pill.hall,html[data-ui=parent] .rsearch,
-html[data-ui=parent] #chatDot,html[data-ui=parent] .newb,html[data-ui=parent] .card .fav,html[data-ui=parent] .favbig{display:none!important}
-html[data-ui=parent] .tabbar::before,html[data-ui=parent] footer.credit::before,html[data-ui=parent] body::before,html[data-ui=parent] body::after{display:none!important;content:none!important}
-html[data-ui=parent] .ui-sw{padding-top:calc(var(--s4) + env(safe-area-inset-top))}
-html[data-ui=parent] .ui-sw .chip{min-height:48px!important;padding:0 18px!important;font:700 18px/1 var(--font)!important}
-/* 넉넉한 여백과 높은 대비 */
-html[data-ui=parent] main.wrap{gap:var(--s6)!important;padding-left:20px!important;padding-right:20px!important}
-html[data-ui=parent] .side>h2,html[data-ui=parent] .res h2{font:700 26px/1.4 var(--font)!important;color:var(--surface-sub)!important}
-html[data-ui=parent] .phead .t-caption,html[data-ui=parent] .sub,html[data-ui=parent] .small,html[data-ui=parent] .basic,html[data-ui=parent] .putmsg{font-size:16px!important;line-height:1.6!important;color:var(--surface-sub)!important;opacity:.85}
-html[data-ui=parent] .search,html[data-ui=parent] input[type=search],html[data-ui=parent] input[type=text],html[data-ui=parent] select{min-height:58px!important;font-size:19px!important;padding:0 16px!important}
-html[data-ui=parent] :is(.btn,.btn2,.ghost,.go,.go2,.add,.chip,.mode,.more,.shuf,#putBtn,.chat-send,.srcbtn){min-height:56px!important;padding:0 20px!important;font:700 18px/1.2 var(--font)!important;border:0!important;box-shadow:none!important}
-html[data-ui=parent] .fridge,html[data-ui=parent] .fridge *{font-size:19px!important;line-height:1.6!important}
-html[data-ui=parent] .fridge :is(.it,.i,button){min-height:52px!important}
-html[data-ui=parent] .pick summary{min-height:56px;display:flex;align-items:center;font:700 19px/1.4 var(--font)!important}
-html[data-ui=parent] #cats button,html[data-ui=parent] #sugg button{min-height:48px!important;font-size:18px!important;padding:0 14px!important}
-/* 메뉴 카드: 한 줄에 하나씩, 큰 메뉴명 */
-html[data-ui=parent] .res .grid{grid-template-columns:1fr!important;gap:var(--s4)!important}
-html[data-ui=parent] .res .card{padding:var(--s5)!important;border:0!important;box-shadow:none!important;background:#fff!important;color:#111!important}
-html[data-ui=parent] .res .card :is(h3,b,.nm,.name){font:700 23px/1.4 var(--font)!important;color:#111!important}
-html[data-ui=parent] .res .card :is(p,span,.meta,.small,.pill){font-size:17px!important;line-height:1.6!important}
-html[data-ui=parent] .res .card .pill{padding:4px 12px!important;min-height:0!important}
-/* 레시피 상세: 큰 글씨 조리 순서 · 계량 토글 */
-html[data-ui=parent] .detail{background:#fff!important;color:#111!important;border:0!important;box-shadow:none!important;padding:var(--s5)!important}
-html[data-ui=parent] .detail h2{font:700 28px/1.35 var(--font)!important}
-html[data-ui=parent] .detail .db{grid-template-columns:1fr!important;gap:var(--s5)!important}
-html[data-ui=parent] .detail .steps li{font-size:20px!important;line-height:1.8!important;margin-bottom:var(--s4)!important}
-html[data-ui=parent] .detail .box{font-size:19px!important;line-height:1.7!important;background:color-mix(in srgb,var(--accent-point) 8%,#fff)!important;border:0!important;color:#111!important}
-html[data-ui=parent] .detail .box b{display:block;font-size:20px!important;margin-bottom:6px}
-html[data-ui=parent] .measure-tg .chip{min-height:52px!important;font-size:18px!important}
-html[data-ui=parent] .tlink{font-size:20px!important;padding:4px 10px!important}
-/* 타이머: 크게 */
-html[data-ui=parent] .timer-fab{min-height:64px!important;padding:0 24px!important;font:700 20px/1 var(--font)!important;bottom:calc(104px + env(safe-area-inset-bottom))!important;border:0!important}
-html[data-ui=parent] .timer-panel{font-size:19px!important}
-html[data-ui=parent] .timer-panel :is(input,button){min-height:52px!important;font-size:18px!important}
-html[data-ui=parent] .timer-panel .tm-t{font-size:30px!important}
-/* 하단 탭: 냉장고 · 메뉴추천 두 개를 크게 */
-html[data-ui=parent] .tabbar{grid-template-columns:repeat(2,1fr)!important;padding-left:max(var(--s4),calc(50% - 200px))!important;padding-right:max(var(--s4),calc(50% - 200px))!important}
-html[data-ui=parent] .tabbar button,html[data-ui=parent] .tab-ind{height:72px!important}
-html[data-ui=parent] .tabbar .pxi{width:30px!important;height:30px!important}
-html[data-ui=parent] .tabbar .tl{font:700 18px/1.2 var(--font)!important}
-html[data-ui=parent] body{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
-html[data-ui=parent] .toast{font-size:18px!important;padding:14px 20px!important}
-/* 부모님 모드 다듬기: 메뉴는 몇 개만, 어두운 덩어리 없이 밝게 */
-html[data-ui=parent] .ui-sw{max-width:calc(100% - 64px)}
-html[data-ui=parent] .ui-sw .chip{white-space:nowrap;padding:0 14px!important;font-size:17px!important}
-html[data-ui=parent] .res .card .fav,html[data-ui=parent] #ready .fav,html[data-ui=parent] #up .fav,html[data-ui=parent] #srg .fav{display:none!important}
-html[data-ui=parent] #ready>.card:nth-child(n+6),html[data-ui=parent] #up>.card:nth-child(n+4){display:none!important}
-html[data-ui=parent] #ready~.more,html[data-ui=parent] #up~.more{display:none!important}
-html[data-ui=parent] .fr-main{display:grid!important;grid-template-columns:1fr!important;gap:var(--s4)!important}
-html[data-ui=parent] .fr-main .shelf{border:0!important;padding:0!important}
-html[data-ui=parent] .fr-top{font-size:17px!important}
-html[data-ui=parent] .tabbar{background:var(--bg-main)!important;border-top:2px solid color-mix(in srgb,var(--surface-sub) 18%,transparent)!important;box-shadow:none!important}
-html[data-ui=parent] .tabbar .tl{color:var(--surface-sub)!important}
-html[data-ui=parent] .tabbar .pxi{filter:none!important;color:var(--surface-sub)}
-html[data-ui=parent] .tab-ind{background:var(--accent-point)!important;border-radius:14px!important}
-html[data-ui=parent] .tabbar button[aria-current=page] .tl{color:var(--on-accent)!important}
-html[data-ui=parent] .tabbar button[aria-current=page] .pxi rect{fill:var(--on-accent)!important}
-html[data-ui=parent] .timer-fab{background:var(--accent-point)!important;color:var(--on-accent)!important;box-shadow:0 2px 10px rgba(0,0,0,.15)!important}
-html[data-ui=parent] .fridge .fr{grid-template-columns:1fr!important;gap:var(--s4)!important}
-html[data-ui=parent] .fridge .fr>*{border-left:0!important;border-right:0!important;padding-left:0!important}
-html[data-ui=parent] .tabbar button[aria-current=page]{background:var(--accent-point)!important;border-radius:14px}
+/* ════ v37 레시피 사진 (원본 색 그대로 · 16:10 통일) ════ */
+.rph{position:relative;margin:0;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:#F1E9DD;border:0!important;box-shadow:none!important}
+.rph img{width:100%;height:100%;object-fit:cover;display:block;filter:none!important;mix-blend-mode:normal!important;image-rendering:auto!important}
+.card .rph-card{margin:0 0 var(--s3);width:100%}
+.card{position:relative}
+.card .fav{z-index:2;background:rgba(255,255,255,.92)!important;border-radius:999px!important;top:calc(var(--s2) + 2px)!important;right:var(--s2)!important}
+.rph-cam{position:absolute;left:8px;bottom:8px;width:32px;height:32px;border-radius:999px;border:0;background:rgba(255,255,255,.92);display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .15s}
+.rph-cam:active{transform:scale(1.12)}
+.rph-tag{position:absolute;right:8px;bottom:8px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.92);color:#222;font-size:11px;font-weight:700}
+.rph-detail{margin:0 0 var(--s4)}
+.rph-edit{position:absolute;left:10px;bottom:10px;border:0!important;background:rgba(255,255,255,.94)!important;color:#222!important}
+.rph-detail .rph-tag{bottom:12px;right:12px}
+.rp-field{display:grid;grid-template-columns:120px 1fr;gap:var(--s3);align-items:center}
+.rph-form{width:120px}
+.rp-field .chip{justify-self:start;border:0!important}
+.rp-sheet{display:grid;gap:var(--s3);width:min(440px,100%);padding:var(--s4)!important;margin:auto}
+.rp-sheet h2{margin:0}
+.rp-sheet #rpName{margin:-8px 0 0}
+.rp-acts{display:flex;gap:var(--gap-inline);flex-wrap:wrap}
+.rp-acts .chip{border:0!important}
+.rp-stk{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2);max-height:34vh;overflow:auto;padding:var(--s2);border-radius:var(--r1);background:#FFF7EC}
+.rp-stk .stk-t span{font-size:10px}
+#rpOv{z-index:60!important}
+.ig-ph img{filter:none!important}
+/* v37.1 목록 카드: 왼쪽 정사각형 사진 + 오른쪽 메뉴명 (요리 앱 목록 비율), 재료 줄은 아래 전체 폭 */
+.res .card{display:grid!important;grid-template-columns:minmax(104px,32%) 1fr;grid-template-areas:"ph hd" "mo mo";align-items:start;gap:0;padding:0!important;overflow:hidden}
+.res .card .rph-card{grid-area:ph;width:100%;aspect-ratio:1/1;margin:0;border-radius:0;align-self:stretch;min-height:100%}
+.res .card .cbody{grid-area:hd;min-width:0;position:relative;padding:var(--s3) var(--s3) var(--s2);align-self:center}
+.res .card .cmore{grid-area:mo;padding:var(--s2) var(--s3) var(--s3);border-top:1px dashed color-mix(in srgb,var(--surface-sub) 12%,transparent)}
+.res .card .cmore:empty{display:none}
+.res .card .cbody .fav{top:var(--s2)!important;right:var(--s2)!important}
+.res .card .cbody .meta{padding-right:40px}
+.res .card .cbody h3{margin-top:var(--s2)!important}
+.res .card .rph-tag{display:none}
+.res .card.sel{padding-left:0!important;box-shadow:inset 0 0 0 2px var(--accent-point)!important}
+.res .card .rph-cam{width:28px;height:28px;left:6px;bottom:6px}
+/* 기본 그림은 잘리지 않게 통째로, 실제 사진은 꽉 채워서 */
+.rph.is-basic{background:var(--rp-bg,#F1E9DD)}
+.rph.is-basic img{object-fit:contain}
+.rph-detail{aspect-ratio:4/3}
+.ig-post{grid-template-columns:96px 1fr}
+.ig-ph{width:96px;height:96px}
+/* v39 명예의 전당 원문 사진: 출처 표시는 카드에서도 작게 보여요 */
+.res .card .rph.is-hall .rph-tag{display:block;left:4px;right:auto;bottom:auto;top:4px;font-size:9px;padding:1px 6px;background:rgba(255,255,255,.88)}
+.res .card .rph.is-hall .rph-cam{left:auto;right:6px}

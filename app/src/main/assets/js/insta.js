@@ -4,12 +4,15 @@
    웹에서 브라우저가 막는(CORS) 피드는 앱(APK)에서는 안드로이드가 대신 받아요(FridgeBridge.fetchText).
    「새글 등록」으로 붙여 넣은 글도 같은 저장소(localStorage)에 들어가고, 다른 탭은 storage 이벤트로 바로 갱신돼요.
    저장: fridge-chef-ig-accts [{h,feed,ok,err}] · fridge-chef-ig-posts [{id,a,url,cap,img,ts,seen,saved}] · fridge-chef-ig-set {iv,auto,last} */
+// 내용이 같으면 다시 그리지 않아요(누르는 중에 버튼이 바뀌어 터치가 사라지지 않게)
+const igHTML=(el,h)=>{if(el&&el.__h!==h){el.innerHTML=h;el.__h=h}};
+const IG_DIAG={};let IG_POOLSIG='';
 const IGK={a:'fridge-chef-ig-accts',p:'fridge-chef-ig-posts',s:'fridge-chef-ig-set'},IG_MAXP=200,IG_MAXA=20;
 const igJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
 const igW=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){playSfx('error');toast('폰 저장 공간이 부족해요');return false}};
 const igAccts=()=>{const L=igJ(IGK.a,[]);return Array.isArray(L)?L.filter(a=>a&&/^[\w.]{1,30}$/.test(a.h)):[]};
 const igPosts=()=>{const L=igJ(IGK.p,[]);return Array.isArray(L)?L.filter(p=>p&&p.id&&p.a&&typeof p.cap==='string'):[]};
-const igSet=()=>{const s=igJ(IGK.s,{});return {iv:5,auto:false,last:0,...(s&&typeof s==='object'?s:{})}};
+const igSet=()=>{const s=igJ(IGK.s,{});return {iv:5,auto:false,last:0,relay:true,...(s&&typeof s==='object'?s:{})}};
 const igSetPut=o=>igW(IGK.s,{...igSet(),...o});
 const igHandle=v=>{let s=String(v||'').trim();const m=s.match(/instagram\.com\/([\w.]{1,30})/i);if(m)s=m[1];s=s.replace(/^@/,'').replace(/\/.*$/,'');return /^[\w.]{1,30}$/.test(s)?s.toLowerCase():''};
 const igHttps=u=>{u=String(u||'').trim();return /^https:\/\/[^\s"'<>]{4,600}$/.test(u)?u:''};
@@ -26,13 +29,17 @@ window.__bridgeFetch=(id,ok,text)=>{const w=IG_WAIT[id];if(!w)return;delete IG_W
 function igNative(url){return new Promise((ok,no)=>{const id='f'+(++IG_FID);IG_WAIT[id]={ok,no};
   try{window.FridgeBridge.fetchText(id,url)}catch(e){delete IG_WAIT[id];no(e);return}
   setTimeout(()=>{if(IG_WAIT[id]){delete IG_WAIT[id];no(new Error('시간 초과'))}},25000)})}
-async function igFetch(url){if(typeof window.__IG_FETCH==='function')return window.__IG_FETCH(url);
-  const nat=window.FridgeBridge&&typeof window.FridgeBridge.fetchText==='function';
-  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);const r=await fetch(url,{signal:c.signal,cache:'no-store',credentials:'omit'});clearTimeout(t);
-    if(!r.ok)throw new Error('HTTP '+r.status);return await r.text()}
-  catch(e){if(nat)return igNative(url);throw e}}
+// 읽는 순서: ① 직접(피드가 CORS 허용) ② 앱(APK)이 대신 ③ 공개 중계 서버(웹에서 CORS로 막힐 때, 설정에서 끌 수 있어요)
+const IG_RELAYS=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+async function igGet(url,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||12000);
+  try{const r=await fetch(url,{signal:c.signal,cache:'no-store',credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text()}finally{clearTimeout(t)}}
+async function igFetch(url,log){const L=log||[];if(typeof window.__IG_FETCH==='function'){const t=await window.__IG_FETCH(url);L.push(['직접 읽기',true]);return t}
+  try{const t=await igGet(url);L.push(['직접 읽기',true]);return t}catch(e){L.push(['직접 읽기',false,igErr(e)])}
+  if(window.FridgeBridge&&typeof window.FridgeBridge.fetchText==='function'){try{const t=await igNative(url);L.push(['앱이 대신 읽기',true]);return t}catch(e){L.push(['앱이 대신 읽기',false,igErr(e)])}}
+  if(igSet().relay){for(const [i,f] of IG_RELAYS.entries()){try{const t=await igGet(f(url),15000);if(!t.trim())throw new Error('빈 응답');L.push([`중계 서버 ${i+1}`,true]);return t}catch(e){L.push([`중계 서버 ${i+1}`,false,igErr(e)])}}}
+  const err=new Error(L.map(x=>x[2]).filter(Boolean).pop()||'못 읽었어요');err.log=L;throw err}
 const igText=html=>{const s=String(html||'');if(!/[<&]/.test(s))return s;const d=new DOMParser().parseFromString(s.replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li)>/gi,'\n'),'text/html');return (d.body&&d.body.textContent)||''};
-function igParse(txt){txt=String(txt||'').replace(/^﻿/,'').trim();
+function igParse(txt){txt=String(txt||'').replace(/^\uFEFF/,'').trim();if(/^<!doctype html|^<html/i.test(txt))throw new Error('웹페이지예요(피드 형식 아님)');
   if(/^[\[{]/.test(txt)){const j=JSON.parse(txt);
     const arr=Array.isArray(j)?j:(j.items||j.posts||j.data||j.media||j.entries||[]);if(!Array.isArray(arr))throw new Error('형식');
     return arr.map(o=>{if(!o||typeof o!=='object')return null;const cap=o.caption&&typeof o.caption==='object'?o.caption.text:(o.caption||o.content_text||igText(o.content_html)||o.summary||o.description||o.title||'');
@@ -83,7 +90,7 @@ function igRecipe(p){if(p.__r!==undefined)return p.__r;const lines=String(p.cap|
   const time=Math.min(120,Math.max(5,mins||20));
   const amounts=toks.join(', ');if(amounts&&st.length)st.unshift(('재료 준비: '+amounts).slice(0,200));
   const draft={name:title||(p.a==='me'?'인스타 레시피':`@${p.a} 레시피`),time,diff:st.length>6?'중':'하',tools,tags:time<=15?['quick']:[],req:req.slice(0,30),opt:opt.slice(0,30),
-    point:p.a==='me'?'인스타에서 가져온 레시피':`@${p.a} 인스타 레시피`,steps:st.slice(0,15),tip:tips.join(' ').slice(0,140),src:p.url,from:p.a==='me'?'':p.a};
+    point:p.a==='me'?'인스타에서 가져온 레시피':`@${p.a} 인스타 레시피`,steps:st.slice(0,15),tip:tips.join(' ').slice(0,140),src:p.url,img:p.img||'',from:p.a==='me'?'':p.a};
   const real=st.length-(amounts&&st.length?1:0);const r=req.length>=1&&real>=1?norm({...draft,id:'my-ig-'+igHash(p.id)},0):null;
   Object.defineProperty(p,'__r',{value:{r,draft},enumerable:false,configurable:true});return p.__r}
 const igPct=r=>{try{const e=ev(r),t=r.req.length;return t?Math.round((t-e.reqMiss.length)/t*100):100}catch(e){return 0}};
@@ -100,7 +107,7 @@ function igOpenRecipe(id){go('recipe');st.sel=id;render();setTimeout(()=>{const 
 
 /* ── 확인 파이프라인 ── */
 let IG_BUSY=false,IG_FRESH=new Set();
-const igErr=e=>{const m=String(e&&e.message||e);return /HTTP 4/.test(m)?'주소가 맞지 않아요('+m+')':/형식/.test(m)?'피드 형식이 아니에요':/Failed to fetch|NetworkError|Load failed|abort|시간/.test(m)?'못 읽었어요(인터넷·주소 확인, 웹에선 앱으로 열기)':m.slice(0,40)};
+const igErr=e=>{const m=String(e&&e.message||e);return /HTTP 40[13]/.test(m)?'접근이 막혔어요('+m+')':/HTTP 404/.test(m)?'없는 주소예요(HTTP 404)':/HTTP/.test(m)?m:/웹페이지/.test(m)?m:/형식|parsererror|JSON/.test(m)?'피드 형식이 아니에요':/Failed to fetch|NetworkError|Load failed|TypeError/.test(m)?'브라우저가 막았어요(CORS)':/abort|시간/.test(m)?'시간 초과':m.slice(0,40)};
 async function igCheck(why){if(IG_BUSY)return 0;const A=igAccts().filter(a=>igHttps(a.feed));igSetPut({last:Date.now()});igRender();if(!A.length)return 0;
   IG_BUSY=true;igSpin(true);const added=[],state={};
   await Promise.all(A.map(async a=>{try{const items=igParse(await igFetch(a.feed));added.push(...igMerge(a.h,items,!a.ok,'feed'));state[a.h]={ok:Date.now(),err:''}}catch(e){state[a.h]={err:igErr(e)}}}));
@@ -117,16 +124,21 @@ IG_SEC.innerHTML=`<div class="ig-head"><h3 class="t-title" id="igT">팔로우 �
   <p class="t-caption" id="igStat"></p><div class="ig-feed" id="igFeed"></div>
   <div class="ig-cfg" id="igCfg" hidden>
     <form class="ig-add" id="igAddA"><input type="text" id="igH" maxlength="80" placeholder="@계정 이름" aria-label="인스타 계정"><input type="url" id="igF" placeholder="피드 주소 https://… (RSS·JSON)" aria-label="피드 주소"><button type="submit" class="chat-send">팔로우</button></form>
-    <p class="t-caption">인스타는 앱이 글을 직접 읽어 오는 걸 막아요. 계정마다 <b>피드 주소</b>(인스타 → RSS/JSON 변환 서비스나 직접 만든 프록시 주소)를 넣으면 자동으로 확인해요. 피드가 없으면 아래 「새글 등록」에 캡션을 붙여 넣어도 돼요.</p>
+    <div class="ig-guide" id="igGuide"><p><b>피드 주소 만드는 법</b> (인스타는 다른 사람 글을 앱이 직접 읽지 못하게 막아서, 인스타 글을 RSS로 바꿔 주는 서비스 주소가 필요해요)</p>
+      <ol><li>위에 @계정을 적고 아래 버튼을 누르면 <b>프로필 주소가 복사</b>되고 RSS.app 인스타 피드 만들기 화면이 열려요.</li>
+        <li>그 화면 칸에 붙여 넣고 <b>Generate</b>를 눌러요 (무료 플랜은 피드 개수·새로고침 횟수 제한이 있어요).</li>
+        <li>나온 피드 주소(<b>https://rss.app/feeds/….xml</b>)를 복사해서 「피드 주소」 칸에 붙여 넣고 팔로우를 눌러요.</li></ol>
+      <div class="row"><button type="button" class="chip" id="igMake">프로필 주소 복사 + RSS.app 열기 ↗</button></div>
+      <p class="t-caption">인스타 프로필 주소(instagram.com/…)는 피드가 아니라서 그대로는 읽을 수 없어요. 피드가 없으면 아래 「새글 등록」에 캡션을 붙여 넣어도 돼요.</p></div>
     <ul class="ig-accts" id="igAccts"></ul>
     <div class="ig-opts"><label>자동 확인 <select id="igIv"><option value="1">1분마다</option><option value="3">3분마다</option><option value="5">5분마다</option><option value="15">15분마다</option><option value="0">끄기</option></select></label>
-      <label class="ig-ck"><input type="checkbox" id="igAuto"> 새 레시피는 자동으로 '내 레시피'에 저장</label></div>
+      <label class="ig-ck"><input type="checkbox" id="igAuto"> 새 레시피는 자동으로 '내 레시피'에 저장</label>
+      <label class="ig-ck ig-relay"><input type="checkbox" id="igRelay"> 웹에서 막히면 공개 중계 서버(allorigins·corsproxy)를 거쳐 읽기</label></div>
     <details class="ig-man"><summary>새글 등록 · 가져오기</summary>
       <form id="igManual"><select id="igMA" aria-label="계정"></select><input type="url" id="igMU" placeholder="게시물 주소 (선택)" aria-label="게시물 주소">
         <textarea id="igMC" rows="5" maxlength="2200" placeholder="캡션을 붙여 넣으세요. 재료·만드는 법이 있으면 레시피로 읽어요." aria-label="캡션"></textarea><button type="submit" class="chat-send">등록</button></form></details>
   </div>`;
-{const ph=document.querySelector('.res>.phead');ph?ph.after(IG_SEC):document.querySelector('.res').prepend(IG_SEC)}// 메뉴추천 제목 바로 아래 (nav.js 다음에 불러와요)
-(function(){const b=document.querySelector('#tabbar [data-go="recipe"]');if(b)b.insertAdjacentHTML('beforeend','<em class="newb" id="igTabNew" hidden></em>')})();
+$('#pgInsta').appendChild(IG_SEC);// 하단 '인스타' 탭 화면
 let IG_MORE=false,IG_LASTN=-1;
 function igRender(){const P=igPosts(),A=igAccts(),S=igSet();const un=P.filter(p=>!p.seen).length;
   for(const [sel,txt] of [['#igNew',`새글 ${un}`],['#igTabNew',String(un>99?'99+':un)]]){const e=$(sel);if(!e)continue;e.hidden=!un;e.textContent=txt}
@@ -134,39 +146,46 @@ function igRender(){const P=igPosts(),A=igAccts(),S=igSet();const un=P.filter(p=
   $('#igStat').textContent=!A.length?'좋아하는 요리 계정을 팔로우하면 새 레시피가 올라올 때마다 여기로 모여요.'
     :`${A.length}개 계정 팔로우 중 · ${S.last?`마지막 확인 ${igAgo(S.last)}`:'아직 확인 전'}${S.iv?` · ${S.iv}분마다 자동 확인`:' · 자동 확인 꺼짐'}`;
   const L=P.slice(0,IG_MORE?30:5);
-  $('#igFeed').innerHTML=L.length?L.map(p=>{const {r}=igRecipe(p),nw=!p.seen||IG_FRESH.has(p.id),sv=igIsSaved(p),pc=r?igPct(r):0;
-    return `<article class="ig-post${nw?' is-new':''}" data-igp="${esc(p.id)}"><div class="ig-ph">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="pxi" data-px="camera"></span>'}</div>
+  igHTML($('#igFeed'),L.length?L.map(p=>{const {r}=igRecipe(p),nw=!p.seen||IG_FRESH.has(p.id),sv=igIsSaved(p),pc=r?igPct(r):0;
+    return `<article class="ig-post${nw?' is-new':''}" data-igp="${esc(p.id)}"><div class="ig-ph">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"${typeof rpFallback==='function'?` data-fb="${esc(rpFallback(r||{name:''}))}" onerror="this.onerror=null;this.src=this.dataset.fb"`:' onerror="this.remove()"'}>`:(typeof rpFallback==='function'?`<img src="${esc(rpFallback(r||{name:p.cap.slice(0,40)}))}" alt="">`:'<span class="pxi" data-px="camera"></span>')}</div>
       <div class="ig-b"><p class="ig-meta"><b>${p.a==='me'?'직접 등록':'@'+esc(p.a)}</b><span class="t-caption">${igAgo(p.ts)}</span>${nw?'<em class="newb">NEW</em>':''}</p>
       <p class="ig-cap">${esc(p.cap.replace(/\s*\n\s*/g,' ').slice(0,120))}${p.cap.length>120?'…':''}</p>
       ${r?`<p class="ig-rc"><button type="button" class="pill mt" style="--p:${pc}%" data-igview="${esc(p.id)}">재료 ${pc}%</button><span class="t-caption">${esc(r.name)} · 재료 ${r.req.length}개 · ${r.time}분</span></p>`:'<p class="t-caption">레시피 형식이 아닌 글이에요</p>'}
       <div class="ig-acts">${sv?`<button type="button" class="chip" aria-pressed="true" data-igopen="${esc(p.saved)}">저장됨 · 보기</button>`:`<button type="button" class="chip" data-igsave="${esc(p.id)}">${r?'내 레시피로 저장':'다듬어서 저장'}</button>`}
         ${p.url?`<a class="btn--text" href="${esc(p.url)}" target="_blank" rel="noopener">원문 ↗</a>`:''}<button type="button" class="btn--text" data-ighide="${esc(p.id)}">숨기기</button></div></div></article>`}).join('')
     +(P.length>5?`<button type="button" class="btn--text ig-more" id="igMore">${IG_MORE?'접기':`이전 글 더 보기 (${Math.min(30,P.length)-5})`}</button>`:'')
-    :`<p class="t-caption ig-empty">${A.length?'아직 가져온 글이 없어요. 「지금 업데이트」를 눌러 보세요.':'「계정·설정」에서 요리 계정을 팔로우해 보세요.'}</p>`;
+    :`<p class="t-caption ig-empty">${A.length?'아직 가져온 글이 없어요. 「지금 업데이트」를 눌러 보세요.':'「계정·설정」에서 요리 계정을 팔로우해 보세요.'}</p>`);
   pxPaint(IG_SEC);
-  $('#igAccts').innerHTML=A.map(a=>`<li><a href="https://www.instagram.com/${esc(a.h)}/" target="_blank" rel="noopener">@${esc(a.h)}</a>
-    <span class="t-caption">${!a.feed?'피드 없음 · 새글 등록으로 넣어요':a.err?'⚠ '+esc(a.err):a.ok?'✓ '+igAgo(a.ok):'확인 전'}</span><button type="button" class="btn--text" data-igunf="${esc(a.h)}">언팔로우</button></li>`).join('')||'<li class="t-caption">팔로우한 계정이 없어요.</li>';
-  $('#igIv').value=String(S.iv);$('#igAuto').checked=!!S.auto;
+  igHTML($('#igAccts'),A.map(a=>`<li><a href="https://www.instagram.com/${esc(a.h)}/" target="_blank" rel="noopener">@${esc(a.h)}</a>
+    <span class="t-caption">${!a.feed?'⚠ 피드 주소 없음 · 위 안내대로 만들어 넣어 주세요':a.err?'⚠ '+esc(a.err):a.ok?'✓ 연결됨 · '+igAgo(a.ok):'확인 전'}${a.feed?`<span class="ig-feedurl">${esc(a.feed)}</span>`:''}</span>
+    <span class="ig-ab">${a.feed?`<button type="button" class="btn--text" data-igtest="${esc(a.h)}">연결 테스트</button>`:''}<button type="button" class="btn--text" data-igedit="${esc(a.h)}">${a.feed?'주소 바꾸기':'피드 주소 넣기'}</button><button type="button" class="btn--text" data-igunf="${esc(a.h)}">언팔로우</button></span>
+    ${IG_DIAG[a.h]?`<ul class="ig-diag">${IG_DIAG[a.h]}</ul>`:''}</li>`).join('')||'<li class="t-caption">팔로우한 계정이 없어요.</li>');
+  $('#igIv').value=String(S.iv);$('#igAuto').checked=!!S.auto;$('#igRelay').checked=S.relay!==false;igPool();
   const keep=$('#igMA').value;$('#igMA').innerHTML=A.map(a=>`<option value="${esc(a.h)}">@${esc(a.h)}</option>`).join('')+'<option value="">직접 입력한 글</option>';if(keep!==undefined)$('#igMA').value=keep||(A[0]?A[0].h:'')}
-igSub(why=>{igRender();if(/new|storage:fridge-chef-ig-posts/.test(why)&&TAB==='recipe')igWatch()});
+igSub(why=>{igRender();if(/new|storage:fridge-chef-ig-posts/.test(why)&&TAB==='insta')igWatch()});
 
-/* 보고 있으면 '읽음': 메뉴추천 화면에서 카드가 2초 보이면 새글 뱃지를 지워요(이번에 본 글은 NEW 표시 유지) */
+/* 보고 있으면 '읽음': 인스타 화면에서 카드가 2초 보이면 새글 뱃지를 지워요(이번에 본 글은 NEW 표시 유지) */
 let IG_SEEN_T=0;const IG_IO='IntersectionObserver' in window?new IntersectionObserver(es=>{const on=es.some(e=>e.isIntersecting);clearTimeout(IG_SEEN_T);
-  if(on&&TAB==='recipe'&&!document.hidden)IG_SEEN_T=setTimeout(igSeenAll,2000)},{threshold:.35}):null;
+  if(on&&TAB==='insta'&&!document.hidden)IG_SEEN_T=setTimeout(igSeenAll,2000)},{threshold:.35}):null;
 function igWatch(){if(IG_IO){IG_IO.unobserve(IG_SEC);IG_IO.observe(IG_SEC)}}
 function igSeenAll(){const P=igPosts();let n=0;for(const p of P)if(!p.seen){p.seen=true;IG_FRESH.add(p.id);n++}if(n){igW(IGK.p,P);igRender()}}
 igWatch();
-const _goIg=go;go=function(t){const was=TAB;_goIg.apply(this,arguments);if(was==='recipe'&&t!=='recipe'){IG_FRESH=new Set();igRender()}if(t==='recipe')igWatch()};
+const _goIg=go;go=function(t){const was=TAB;_goIg.apply(this,arguments);if(was==='insta'&&t!=='insta'){IG_FRESH=new Set();igRender()}if(t==='insta')igWatch()};
 
 /* 조작 */
 $('#igNow').addEventListener('click',e=>{playSfx('tap');fxPop(e.currentTarget);if(!igAccts().some(a=>igHttps(a.feed))){toast('피드 주소가 있는 계정이 없어요. 「계정·설정」에서 넣어 주세요');return}igCheck('manual')});
 $('#igCfgBtn').addEventListener('click',e=>{const c=$('#igCfg');c.hidden=!c.hidden;e.currentTarget.setAttribute('aria-expanded',String(!c.hidden));e.currentTarget.setAttribute('aria-pressed',String(!c.hidden));playSfx('select');if(!c.hidden)fxPop(c)});
-$('#igAddA').addEventListener('submit',e=>{e.preventDefault();const h=igHandle($('#igH').value),fRaw=$('#igF').value.trim(),f=igHttps(fRaw);
+$('#igAddA').addEventListener('submit',e=>{e.preventDefault();let fRaw=$('#igF').value.trim();
+  if(/instagram\.com\//i.test(fRaw)){if(!$('#igH').value.trim())$('#igH').value=igHandle(fRaw);fRaw='';$('#igF').value='';playSfx('error');toast('인스타 프로필 주소는 피드가 아니에요. 아래 안내대로 피드 주소를 만들어 주세요');const g=$('#igGuide');g&&fxShake(g)}
+  const h=igHandle($('#igH').value),f=igHttps(fRaw);
   if(!h){fxShake($('#igH'));playSfx('error');toast('계정 이름을 확인해 주세요 (예: @drrk_chair)');return}
   if(fRaw&&!f){fxShake($('#igF'));playSfx('error');toast('피드 주소는 https:// 로 시작해야 해요');return}
   const A=igAccts();const o=A.find(a=>a.h===h);if(!o&&A.length>=IG_MAXA){toast(`계정은 ${IG_MAXA}개까지 팔로우할 수 있어요`);return}
-  if(o){o.feed=f||o.feed;o.err=''}else A.push({h,feed:f,ok:0,err:''});igW(IGK.a,A);$('#igH').value='';$('#igF').value='';playSfx('success');toast(`@${h} 팔로우했어요`);igRender();if(f)igCheck('follow')});
+  if(o){o.feed=f||o.feed;o.err='';if(f)o.ok=0}else A.push({h,feed:f,ok:0,err:''});delete IG_DIAG[h];igW(IGK.a,A);$('#igH').value='';$('#igF').value='';playSfx('success');toast(`@${h} 팔로우했어요`);igRender();if(f)igCheck('follow')});
 $('#igIv').addEventListener('change',e=>{igSetPut({iv:+e.target.value});playSfx('select');igRender()});
+$('#igRelay').addEventListener('change',e=>{igSetPut({relay:e.target.checked});playSfx('select')});
+$('#igMake').addEventListener('click',async()=>{const h=igHandle($('#igH').value)||(igAccts().find(a=>!a.feed)||{}).h;const u=h?`https://www.instagram.com/${h}/`:'';
+  if(u){try{await copyText(u)}catch(e){}toast(`${u} 를 복사했어요. 열린 화면에 붙여 넣어 주세요`)}else toast('먼저 위에 @계정을 적어 주세요');playSfx('copy');window.open('https://rss.app/rss-feed/create-instagram-rss-feed','_blank','noopener')});
 $('#igAuto').addEventListener('change',e=>{igSetPut({auto:e.target.checked});playSfx('select');toast(e.target.checked?'새 레시피를 자동으로 저장할게요':'자동 저장을 껐어요')});
 $('#igManual').addEventListener('submit',e=>{e.preventDefault();const cap=$('#igMC').value.trim(),url=$('#igMU').value.trim();
   if(!cap){fxShake($('#igMC'));playSfx('error');return}if(url&&!igHttps(url)){fxShake($('#igMU'));toast('게시물 주소는 https:// 로 시작해야 해요');return}
@@ -178,6 +197,8 @@ IG_SEC.addEventListener('click',e=>{const P=()=>igPosts();
   const v=e.target.closest('[data-igview]');if(v){const p=P().find(x=>x.id===v.dataset.igview);if(!p)return;if(igIsSaved(p)){igOpenRecipe(p.saved);return}playSfx('select');
     const {r}=igRecipe(p);const e2=ev(r);toast(e2.reqMiss.length?`없는 재료: ${e2.reqMiss.map(nm).join(', ')}`:'지금 냉장고 재료로 다 만들 수 있어요!');fxPop(v);return}
   const hd=e.target.closest('[data-ighide]');if(hd){igW(IGK.p,P().filter(x=>x.id!==hd.dataset.ighide));playSfx('reject');igRender();return}
+  const te=e.target.closest('[data-igtest]');if(te){igTest(te.dataset.igtest);return}
+  const ed=e.target.closest('[data-igedit]');if(ed){const a=igAccts().find(x=>x.h===ed.dataset.igedit);$('#igH').value=a?a.h:'';$('#igF').value=a&&a.feed||'';$('#igF').focus();$('#igAddA').scrollIntoView({block:'center'});playSfx('select');return}
   const u=e.target.closest('[data-igunf]');if(u){const h=u.dataset.igunf;igW(IGK.a,igAccts().filter(a=>a.h!==h));igW(IGK.p,P().filter(p=>p.a!==h||igIsSaved(p)));playSfx('reject');toast(`@${h} 언팔로우했어요`);igRender();return}
   if(e.target.closest('#igMore')){IG_MORE=!IG_MORE;playSfx('select');igRender()}});
 
@@ -195,3 +216,26 @@ const _rdIg=renderDetail;renderDetail=function(e){_rdIg.apply(this,arguments);co
   for(const n of ns){if(n.parentElement.closest('button,a,.eye'))continue;const t=n.nodeValue;if(!/\d\s*분/.test(t))continue;
     const sp=document.createElement('span');sp.innerHTML=esc(t).replace(/(\d{1,3})\s*분(?:\s*(\d{1,2})\s*초)?/g,(m,a,b)=>`<button type="button" class="tlink" data-tsec="${(+a)*60+(+b||0)}" data-tname="${esc(nm0+' '+a+'분')}" aria-label="${esc(m)} 타이머 시작">⏱ ${esc(m)}</button>`);n.replaceWith(sp)}};
 document.addEventListener('click',e=>{const b=e.target.closest('.tlink[data-tsec]');if(!b)return;const s=+b.dataset.tsec;if(!(s>0&&s<=180*60))return;tAdd(b.dataset.tname,s);timerOpen(true);fxPop(b);toast(`${b.dataset.tname} 타이머를 시작했어요`)});
+
+/* ── 연결 테스트: 어느 단계에서 막히는지 보여 줘요 ── */
+async function igTest(h){const a=igAccts().find(x=>x.h===h);if(!a||!a.feed)return;playSfx('tap');IG_DIAG[h]='<li>확인 중…</li>';igRender();
+  const log=[],row=(t,ok,m)=>`<li>${ok?'✓':'✗'} ${esc(t)}${m?' — '+esc(m):''}</li>`;let out='',n=0,k=0,okAll=false;
+  out+=row('주소 형식',!!igHttps(a.feed),igHttps(a.feed)?'':'https:// 로 시작해야 해요');
+  let shown=false;try{const txt=await igFetch(a.feed,log);out+=log.map(x=>row(x[0],x[1],x[2])).join('');shown=true;
+    const items=igParse(txt);n=items.length;k=items.filter(it=>igRecipe({id:'t'+Math.random(),a:h,cap:String(it.cap||''),url:''}).r).length;
+    out+=row('피드 읽기',n>0,n?`글 ${n}개 · 그중 레시피 ${k}개`:'글이 없어요');okAll=n>0;
+    if(n){const add=igMerge(h,items,!a.ok,'feed');igW(IGK.a,igAccts().map(x=>x.h===h?{...x,ok:Date.now(),err:''}:x));if(add.length)igAfter(add,'test')}}
+  catch(e){out+=(shown?'':(e.log||log).map(x=>row(x[0],x[1],x[2])).join(''))+row('피드 읽기',false,igErr(e));
+    if(!window.FridgeBridge&&!igSet().relay)out+='<li>→ 「공개 중계 서버」를 켜거나 앱(APK)에서 열어 보세요</li>';
+    igW(IGK.a,igAccts().map(x=>x.h===h?{...x,err:igErr(e)}:x))}
+  IG_DIAG[h]=out;playSfx(okAll?'success':'error');toast(okAll?`@${h} 연결됐어요`:`@${h} 연결 실패 · 단계별 결과를 확인해 주세요`);igRender()}
+
+/* ── 인스타 레시피를 메뉴추천에도: 읽어 온 레시피 글을 추천 목록(ALL)에 같이 넣어요 ── */
+function igPool(){const L=[];for(const p of igPosts()){if(igIsSaved(p))continue;const {r}=igRecipe(p);if(!r)continue;
+    L.push({...r,id:'ig-'+igHash(p.id),mine:false,ig:true,igp:p.id})}
+  const sig=L.map(r=>r.id).join(',');if(sig===IG_POOLSIG)return;IG_POOLSIG=sig;IGR=L;ALLING=null;
+  if(st.sel&&String(st.sel).startsWith('ig-')&&!L.some(r=>r.id===st.sel))st.sel=null;
+  if(TAB==='recipe'||TAB==='fridge'){renderCats();render()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-igkeep]');if(!b)return;const p=igPosts().find(x=>x.id===b.dataset.igkeep);if(!p)return;
+  if(igSave(p,false)){const {r}=igRecipe(p);igPool();st.sel=r.id;render();const d=$('#detail');d&&d.scrollIntoView({block:'start'})}});
+igPool();

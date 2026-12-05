@@ -79,13 +79,14 @@ function norm(o,i){
     tags:(Array.isArray(o.tags)?o.tags:[]).filter(t=>TAGS[t]),point:str(o.point,80),
     steps:(Array.isArray(o.steps)?o.steps:[]).map(s=>str(s,200)).filter(Boolean).slice(0,15),tip:str(o.tip,140),keep:str(o.keep,40),pair:str(o.pair,40)};
   // 인스타 등에서 가져온 레시피: 원문 주소(https)와 계정 이름을 함께 기억
-  if(/^https:\/\/[^\s"'<>]{4,300}$/.test(String(o.src||'')))r.src=String(o.src);const fr=str(o.from,30).replace(/[^\w.]/g,'');if(fr)r.from=fr;
+  if(/^https:\/\/[^\s"'<>]{4,300}$/.test(String(o.src||'')))r.src=String(o.src);if(/^https:\/\/[^\s"'<>]{4,600}$/.test(String(o.img||'')))r.img=String(o.img);const fr=str(o.from,30).replace(/[^\w.]/g,'');if(fr)r.from=fr;
   return r.name&&r.req.length&&r.steps.length?r:null;
 }
 let MY=[];
 try{MY=(JSON.parse(localStorage.getItem('fridge-chef-my')||'[]')||[]).map(norm).filter(Boolean)}catch(e){MY=[]}
 const saveMy=()=>{try{localStorage.setItem('fridge-chef-my',JSON.stringify(MY))}catch(e){}};
-const ALL=()=>[...MY,...R,...HALL];
+let IGR=[];// 인스타 피드에서 읽은 레시피(insta.js가 채워요)
+const ALL=()=>[...MY,...R,...HALL,...IGR];
 const extraIngs=()=>[...new Set(MY.flatMap(r=>[...r.req,...r.opt]).flatMap(g=>g.split('|')))].filter(x=>!KNOWN.has(x)&&!BASIC.includes(x));
 let ALLING=null;
 const allIngs=()=>ALLING||(ALLING=(()=>{const c=new Map();for(const r of ALL())for(const g of [...r.req,...r.opt])for(const x of g.split('|'))if(!BASIC.includes(x))c.set(x,(c.get(x)||0)+1);for(const x of KNOWN)c.set(x,(c.get(x)||0)+1000);return [...c.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0])})());
@@ -203,12 +204,12 @@ function card(e,kind,top){
   const fv=FAV.has(r.id);
   const tot=r.req.length,pct=tot?Math.round((tot-e.reqMiss.length)/tot*100):100;
   return `<div class="card${st.sel===r.id?' sel':''}" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 상세 보기">
-    <button type="button" class="fav" data-fav="${esc(r.id)}" aria-pressed="${fv}" aria-label="${esc(r.name)} 즐겨찾기${fv?' 해제':''}">${starSvg(fv)}</button>
-    <div class="meta"><span class="pill mt" style="--p:${pct}%">재료 ${pct}%</span>${top?'<span class="pill hot">대표 추천</span>':''}${e.urg?'<span class="pill urg">임박 재료 사용</span>':''}${(fb=>fb.length?`<span class="pill pf">★ ${esc(fb.join('·'))}</span>`:'')(favBy(r.id))}${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span>${extra}</div>
-    <h3>${esc(r.name)}</h3>${r.point?`<p class="pt">${esc(r.point)}</p>`:''}
+    ${typeof rphotoHTML==='function'?rphotoHTML(r,'card'):''}<div class="cbody"><button type="button" class="fav" data-fav="${esc(r.id)}" aria-pressed="${fv}" aria-label="${esc(r.name)} 즐겨찾기${fv?' 해제':''}">${starSvg(fv)}</button>
+    <div class="meta"><span class="pill mt" style="--p:${pct}%">재료 ${pct}%</span>${top?'<span class="pill hot">대표 추천</span>':''}${e.urg?'<span class="pill urg">임박 재료 사용</span>':''}${(fb=>fb.length?`<span class="pill pf">★ ${esc(fb.join('·'))}</span>`:'')(favBy(r.id))}${r.mine?'<span class="pill my">내 레시피</span>':''}${r.ig?'<span class="pill ig">인스타</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span>${extra}</div>
+    <h3>${esc(r.name)}</h3>${r.point?`<p class="pt">${esc(r.point)}</p>`:''}</div><div class="cmore">
     ${ingRow('보유 재료',e.used,'own')}${miss}
     ${sub?`<p class="subt"><b>대체 팁</b> ${esc(sub)}</p>`:''}
-  </div>`;
+  </div></div>`;
 }
 
 let note='',rdN=24,srN=12;
@@ -281,12 +282,14 @@ function renderSearch(){
   $('#srg').innerHTML=list.slice(0,srN).map(e=>card(e,e.reqMiss.length?'up':'ready',false)).join('');
   $('#srmore').hidden=list.length<=srN;
 }
+// 인스타에서 온 레시피(새로 읽은 것·저장한 것)는 최대 3개까지 앞쪽에 보여 줘요
+const igFront=a=>{const ig=a.filter(e=>e.r.ig||e.r.from).slice(0,3);return ig.length?[...ig,...a.filter(e=>!ig.includes(e))]:a};
 function render(){
   URG=urgSet();
   const fm=st.mode==='fav';
   const pool=ALL().filter(r=>(fm||timeOk(r))&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r)).map(ev);
-  const ready=diversify(pool.filter(e=>!e.reqMiss.length&&(fm||e.used.length)));
-  const up=FULL_ONLY?[]:diversify(pool.filter(e=>fm?e.reqMiss.length>=1:(e.reqMiss.length>=1&&e.reqMiss.length<=2&&e.used.length))).slice(0,fm?200:12);
+  const ready=igFront(diversify(pool.filter(e=>!e.reqMiss.length&&(fm||e.used.length))));
+  const up=FULL_ONLY?[]:igFront(diversify(pool.filter(e=>fm?e.reqMiss.length>=1:(e.reqMiss.length>=1&&e.reqMiss.length<=2&&e.used.length)))).slice(0,fm?200:12);
   {const fo=$('#fullOnly');if(fo)fo.setAttribute('aria-pressed',FULL_ONLY);const us=$('#up');const sec=us&&us.closest('.sec');if(sec)sec.hidden=FULL_ONLY}
   $('#h1t').textContent={all:'바로 만들 수 있는 요리',meal:'바로 만들 수 있는 밀프랩·반찬',drink:'바로 만들 수 있는 술안주',fav:PARTY.id?'우리 파티 즐겨찾기 · 바로 만들 수 있어요':'즐겨찾기 · 바로 만들 수 있어요'}[st.mode];
   $('#h2t').textContent=fm?'즐겨찾기 · 재료가 더 필요해요':'조금만 더하면 업그레이드';
@@ -315,8 +318,8 @@ function renderDetail(e){
   const r=e.r;
   const need=e.reqMiss.length?`<div class="box"><b>먼저 준비할 재료</b>${esc(e.reqMiss.map(nm).join(', '))}${subTxt(e.reqMiss)?`<br><span class="small">대체: ${esc(subTxt(e.reqMiss))}</span>`:''}</div>`:'';
   const hidden=r.mine&&!(timeOk(r)&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r))?'<div class="box"><b>참고</b>지금 필터(시간·도구·난이도·모드) 조건에는 맞지 않아 추천 목록에는 안 보이는 메뉴예요.</div>':'';
-  d.innerHTML=`<div class="dh"><div class="meta" style="margin-bottom:6px">${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span></div><h2>${esc(r.name)}</h2>${r.point?`<p style="margin:4px 0 0">${esc(r.point)}</p>`:''}<button type="button" class="favbig" data-fav="${esc(r.id)}" aria-pressed="${FAV.has(r.id)}">${starSvg(FAV.has(r.id))}<span>${FAV.has(r.id)?'즐겨찾기됨':'즐겨찾기'}</span></button><button type="button" class="planbtn" data-planopen="1">📅 식단에 넣기</button>${planPick?`<div class="pick7 meals">${MEALS.map(([m,n])=>`<button type="button" data-planmeal="${m}" aria-pressed="${planMealSel===m}">${n}</button>`).join('')}</div><div class="pick7">${days7().map((d,i)=>`<button type="button" data-planday="${ymd(d)}">${i===0?'오늘':i===1?'내일':WD[d.getDay()]} ${d.getMonth()+1}.${d.getDate()}</button>`).join('')}</div>`:''}</div>
-  <div class="db"><div><h3 class="t-title" style="margin-bottom:8px">조리 순서</h3>${r.src&&!r.steps.length?`<a class="srcbtn" href="${esc(r.src)}" target="_blank" rel="noopener"><span>만개의레시피에서 조리 순서 보기</span><span aria-hidden="true">↗</span></a><p class="srcnote">만개의레시피${r.hall?' 명예의 전당':''} 레시피예요. 조리 순서와 사진의 저작권은 원문 작성자에게 있어요.${r.rev?` 후기 ${r.rev.toLocaleString()}개.`:''}</p>`:''}<ol class="steps">${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>${r.mine&&r.src?`<a class="srcbtn ig-src" href="${esc(r.src)}" target="_blank" rel="noopener"><span>${r.from?'@'+esc(r.from)+' ':''}원문 게시물 보기</span><span aria-hidden="true">↗</span></a>`:''}
+  d.innerHTML=`<div class="dh">${typeof rphotoHTML==='function'?rphotoHTML(r,'detail'):''}<div class="meta" style="margin-bottom:6px">${r.mine?'<span class="pill my">내 레시피</span>':''}${r.ig?'<span class="pill ig">인스타</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span></div><h2>${esc(r.name)}</h2>${r.point?`<p style="margin:4px 0 0">${esc(r.point)}</p>`:''}<button type="button" class="favbig" data-fav="${esc(r.id)}" aria-pressed="${FAV.has(r.id)}">${starSvg(FAV.has(r.id))}<span>${FAV.has(r.id)?'즐겨찾기됨':'즐겨찾기'}</span></button><button type="button" class="planbtn" data-planopen="1">📅 식단에 넣기</button>${planPick?`<div class="pick7 meals">${MEALS.map(([m,n])=>`<button type="button" data-planmeal="${m}" aria-pressed="${planMealSel===m}">${n}</button>`).join('')}</div><div class="pick7">${days7().map((d,i)=>`<button type="button" data-planday="${ymd(d)}">${i===0?'오늘':i===1?'내일':WD[d.getDay()]} ${d.getMonth()+1}.${d.getDate()}</button>`).join('')}</div>`:''}</div>
+  <div class="db"><div><h3 class="t-title" style="margin-bottom:8px">조리 순서</h3>${r.src&&!r.steps.length?`<a class="srcbtn" href="${esc(r.src)}" target="_blank" rel="noopener"><span>만개의레시피에서 조리 순서 보기</span><span aria-hidden="true">↗</span></a><p class="srcnote">만개의레시피${r.hall?' 명예의 전당':''} 레시피예요. 조리 순서와 사진의 저작권은 원문 작성자에게 있어요.${r.rev?` 후기 ${r.rev.toLocaleString()}개.`:''}</p>`:''}<ol class="steps">${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>${r.ig?`<button type="button" class="btn2 ig-keep" data-igkeep="${esc(r.igp)}">내 레시피로 저장</button>`:''}${(r.mine||r.ig)&&r.src?`<a class="srcbtn ig-src" href="${esc(r.src)}" target="_blank" rel="noopener"><span>${r.from?'@'+esc(r.from)+' ':''}원문 게시물 보기</span><span aria-hidden="true">↗</span></a>`:''}
     ${r.mine?`<div class="btns" style="justify-content:flex-start;margin-top:16px"><button class="btn2" data-act="edit" data-id="${esc(r.id)}">수정</button><button class="btn2 del" data-act="del" data-id="${esc(r.id)}">삭제</button></div>`:''}</div>
   <div style="display:grid;gap:10px;align-content:start">
     ${hidden}
@@ -358,7 +361,7 @@ $('#form').addEventListener('submit',e=>{
     tools:[...document.querySelectorAll('#f-tools input:checked')].map(i=>i.value),tags:[...document.querySelectorAll('#f-tags input:checked')].map(i=>i.value),
     req:parseIng($('#f-req').value),opt:parseIng($('#f-opt').value),point:$('#f-point').value,steps:$('#f-steps').value.split('\n'),
     tip:$('#f-tip').value,keep:$('#f-keep').value,pair:$('#f-pair').value};
-  {const o=formSrc||MY.find(x=>x.id===editId)||{};if(o.src)raw.src=o.src;if(o.from)raw.from=o.from}
+  {const o=formSrc||MY.find(x=>x.id===editId)||{};if(o.src)raw.src=o.src;if(o.from)raw.from=o.from;if(o.img)raw.img=o.img}
   const miss=[!str(raw.name,40)&&'메뉴 이름',!raw.req.length&&'필수 재료',!raw.steps.some(s=>s.trim())&&'조리 순서'].filter(Boolean);
   if(miss.length){$('#f-err').textContent=`${miss.join(', ')}을(를) 입력해 주세요.`;return}
   const r=norm(raw,0);
