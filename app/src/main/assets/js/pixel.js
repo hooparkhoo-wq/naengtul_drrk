@@ -2,6 +2,7 @@
 // ---- 픽셀 아이콘 (오리지널) ----
 const PXC={K:'#111',Y:'#f5c518',O:'#c98a12',W:'#fff',G:'#8fdc6a',g:'#2e8b2e',B:'#8fc6f2',b:'#1f6fd1',R:'#e05555',S:'#e9d2ab',N:'#5a3416',L:'#d4d4d4',D:'#555',P:'#f2a3b8',T:'#cfeef5'};
 const PXM={
+ heart:['................','................','..KKKK....KKKK..','.KWWWWK..KWWWWK.','KWWWWWWKKWWWWWWK','KWWWWWWWWWWWWWWK','KWWWWWWWWWWWWWWK','KWWWWWWWWWWWWWWK','.KWWWWWWWWWWWWK.','..KWWWWWWWWWWK..','...KWWWWWWWWK...','....KWWWWWWK....','.....KWWWWK.....','......KWWK......','.......KK.......','................'],
  trophy:['................','..KKKKKKKKKKKK..','.KYYYYYYYYYYYOK.','KKYWYYYYYYYYYOKK','K.KYWYYYYYYYOK.K','K.KYYYYYYYYYOK.K','.KKYYYYYYYYYOKK.','...KYYYYYYYOK...','....KKYYYYKK....','......KYOK......','......KYOK......','.....KYYYOK.....','....KKKKKKKK....','....KOOOOOOK....','...KKKKKKKKKK...','................'],
  shirt:['................','....KKK..KKK....','..KKWWWKKWWWKK..','.KWWWWWWWWWWWWK.','KWWWWWWWWWWWWWWK','KWWKWWWWWWWWKWWK','.KK.KWWWWWWK.KK.','....KWWYYWWK....','....KWYYYYWK....','....KWWYYWWK....','....KWWWWWWK....','....KWWWWWWK....','....KKKKKKKK....','................','................','................'],
  coin:['................','.....KKKKKK.....','...KKYYYYYYKK...','..KYYWWYYYYYOK..','.KYWYYYYYYYYYOK.','.KYYYYKKKKYYYOK.','KYYYYKYYYYKYYYOK','KYYYYKYYYYYYYYOK','KYYYYKYYYYYYYYOK','KYYYYKYYYYKYYYOK','.KYYYYKKKKYYYOK.','.KYYYYYYYYYYOOK.','..KOYYYYYYOOOK..','...KKOOOOOOKK...','.....KKKKKK.....','................'],
@@ -56,7 +57,6 @@ Object.assign(PXM,{
 // 미니멀 탭 아이콘 (12×12)
 Object.assign(PXM,{
  tChar:['............','....KKKK....','...K....K...','...K.K.KK...','...K....K...','....KKKK....','..KKKKKKKK..','.K..K..K..K.','....K..K....','....KKKK....','....K..K....','...KK..KK...'],
- tLuck:['............','....KKKK....','...K....K...','..K..KK..K..','..K.K....K..','..K......K..','...K....K...','....KKKK....','...KKKKKK...','..K......K..','..KKKKKKKK..','............'],
  noteOn:['............','......KKKK..','......K..K..','......KKKK..','......K..K..','......K..K..','...KKKK..K..','..KKKKK..K..','..KKKK.KKK..','.......KKK..','............','............'],
  noteOff:['............','.K....KKKK..','..K...K..K..','...K..KKKK..','....K.K..K..','.....KK..K..','...KKKK..K..','..KKKKKK.K..','..KKKK.KKK..','.......KKKK.','...........K','............'],
  tShop:['............','...KKKKKK...','..K......K..','.KKKKKKKKKK.','.K........K.','.K..K..K..K.','.K........K.','.K........K.','.K........K.','.KKKKKKKKKK.','............','............'],
@@ -77,7 +77,6 @@ Object.assign(PXM,{
 /* ── 검정 픽셀 덩어리 (레퍼런스 아래쪽 같은 '땅 + 흩어진 도트') ──
    SVG를 한 번 만들어 CSS 변수로 넣어요 → CSS 어디서든 background:var(--px-ground) 로 사용.
    --px-ground : 가로로 이어지는 픽셀 땅 (120×12칸, 좌우가 자연스럽게 이어짐)
-   --px-halo   : 가운데가 빈 도트 고리 (운세 구슬 주변)
    --px-dither : 체크무늬 50% (빈 슬롯 실루엣) */
 (function(){
   let s=20261204;const rnd=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff;
@@ -93,12 +92,10 @@ Object.assign(PXM,{
   }
   // 땅 위에 떠 있는 작은 덩어리 몇 개
   for(let i=0;i<7;i++){const x=Math.floor(rnd()*(C-3)),y=Math.floor(rnd()*4)+2;g+=r(x,y,2,1)+(rnd()<.5?r(x+1,y-1):'')}
-  // 도트 고리
-  const N=38,c=(N-1)/2;let h='';
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=Math.hypot(x-c,y-c);if(d<10.5||d>18.5)continue;const p=d<12.5?.75:.55*Math.pow(1-(d-12.5)/6,1.6);if(rnd()<p)h+=r(x,y)}
+  // (예전 도트 고리 자리) 아래 그림들의 모양이 그대로 나오도록 난수 순서만 맞춰 둬요
+  for(let y=0;y<38;y++)for(let x=0;x<38;x++){const d=Math.hypot(x-18.5,y-18.5);if(d>=10.5&&d<=18.5)rnd()}
   const root=document.documentElement.style;
   root.setProperty('--px-ground',svg(C,R,g));
-  root.setProperty('--px-halo',svg(N,N,h));
   root.setProperty('--px-dither',svg(2,2,r(0,0)+r(1,1)));
 })();
 /* --px-mass : 하단 블랙 매스용 두꺼운 픽셀 실루엣 (120×22칸, 아래 절반 이상이 꽉 찬 검정) */
@@ -140,7 +137,7 @@ Object.assign(PXM,{
    잉크 #0E0E0E → --surface-sub, 노랑 #EAE84E → --bg-main
    html의 data-theme 값이 바뀌면(어디서 바꾸든) 자동으로 다시 칠해요. */
 const PX_TPL={};
-['--px-ground','--px-halo','--px-dither','--px-mass','--px-kitchen'].forEach(n=>{const v=document.documentElement.style.getPropertyValue(n);const m=v&&v.match(/^url\("data:image\/svg\+xml,(.*)"\)$/);if(m)PX_TPL[n]=decodeURIComponent(m[1])});
+['--px-ground','--px-dither','--px-mass','--px-kitchen'].forEach(n=>{const v=document.documentElement.style.getPropertyValue(n);const m=v&&v.match(/^url\("data:image\/svg\+xml,(.*)"\)$/);if(m)PX_TPL[n]=decodeURIComponent(m[1])});
 function pxRecolor(){const cs=getComputedStyle(document.documentElement);const ink=cs.getPropertyValue('--surface-sub').trim()||'#0E0E0E',bg=cs.getPropertyValue('--bg-main').trim()||'#EAE84E';
   for(const n in PX_TPL)document.documentElement.style.setProperty(n,'url("data:image/svg+xml,'+encodeURIComponent(PX_TPL[n].split('#0E0E0E').join(ink).split('#EAE84E').join(bg))+'")');
   const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.setAttribute('content',bg)}

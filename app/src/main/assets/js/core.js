@@ -78,6 +78,8 @@ function norm(o,i){
     tools:(Array.isArray(o.tools)?o.tools:[]).filter(t=>TOOLS[t]),req:ingList(o.req),opt:ingList(o.opt),
     tags:(Array.isArray(o.tags)?o.tags:[]).filter(t=>TAGS[t]),point:str(o.point,80),
     steps:(Array.isArray(o.steps)?o.steps:[]).map(s=>str(s,200)).filter(Boolean).slice(0,15),tip:str(o.tip,140),keep:str(o.keep,40),pair:str(o.pair,40)};
+  // 인스타 등에서 가져온 레시피: 원문 주소(https)와 계정 이름을 함께 기억
+  if(/^https:\/\/[^\s"'<>]{4,300}$/.test(String(o.src||'')))r.src=String(o.src);const fr=str(o.from,30).replace(/[^\w.]/g,'');if(fr)r.from=fr;
   return r.name&&r.req.length&&r.steps.length?r:null;
 }
 let MY=[];
@@ -314,7 +316,7 @@ function renderDetail(e){
   const need=e.reqMiss.length?`<div class="box"><b>먼저 준비할 재료</b>${esc(e.reqMiss.map(nm).join(', '))}${subTxt(e.reqMiss)?`<br><span class="small">대체: ${esc(subTxt(e.reqMiss))}</span>`:''}</div>`:'';
   const hidden=r.mine&&!(timeOk(r)&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r))?'<div class="box"><b>참고</b>지금 필터(시간·도구·난이도·모드) 조건에는 맞지 않아 추천 목록에는 안 보이는 메뉴예요.</div>':'';
   d.innerHTML=`<div class="dh"><div class="meta" style="margin-bottom:6px">${r.mine?'<span class="pill my">내 레시피</span>':''}${r.hall?'<span class="pill hall">명예의 전당</span>':''}<span class="pill">${r.time}분</span><span class="pill">난이도 ${r.diff}</span><span class="pill">${toolTxt(r)}</span></div><h2>${esc(r.name)}</h2>${r.point?`<p style="margin:4px 0 0">${esc(r.point)}</p>`:''}<button type="button" class="favbig" data-fav="${esc(r.id)}" aria-pressed="${FAV.has(r.id)}">${starSvg(FAV.has(r.id))}<span>${FAV.has(r.id)?'즐겨찾기됨':'즐겨찾기'}</span></button><button type="button" class="planbtn" data-planopen="1">📅 식단에 넣기</button>${planPick?`<div class="pick7 meals">${MEALS.map(([m,n])=>`<button type="button" data-planmeal="${m}" aria-pressed="${planMealSel===m}">${n}</button>`).join('')}</div><div class="pick7">${days7().map((d,i)=>`<button type="button" data-planday="${ymd(d)}">${i===0?'오늘':i===1?'내일':WD[d.getDay()]} ${d.getMonth()+1}.${d.getDate()}</button>`).join('')}</div>`:''}</div>
-  <div class="db"><div><h3 class="t-title" style="margin-bottom:8px">조리 순서</h3>${r.src&&!r.steps.length?`<a class="srcbtn" href="${esc(r.src)}" target="_blank" rel="noopener"><span>만개의레시피에서 조리 순서 보기</span><span aria-hidden="true">↗</span></a><p class="srcnote">만개의레시피${r.hall?' 명예의 전당':''} 레시피예요. 조리 순서와 사진의 저작권은 원문 작성자에게 있어요.${r.rev?` 후기 ${r.rev.toLocaleString()}개.`:''}</p>`:''}<ol class="steps">${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>
+  <div class="db"><div><h3 class="t-title" style="margin-bottom:8px">조리 순서</h3>${r.src&&!r.steps.length?`<a class="srcbtn" href="${esc(r.src)}" target="_blank" rel="noopener"><span>만개의레시피에서 조리 순서 보기</span><span aria-hidden="true">↗</span></a><p class="srcnote">만개의레시피${r.hall?' 명예의 전당':''} 레시피예요. 조리 순서와 사진의 저작권은 원문 작성자에게 있어요.${r.rev?` 후기 ${r.rev.toLocaleString()}개.`:''}</p>`:''}<ol class="steps">${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>${r.mine&&r.src?`<a class="srcbtn ig-src" href="${esc(r.src)}" target="_blank" rel="noopener"><span>${r.from?'@'+esc(r.from)+' ':''}원문 게시물 보기</span><span aria-hidden="true">↗</span></a>`:''}
     ${r.mine?`<div class="btns" style="justify-content:flex-start;margin-top:16px"><button class="btn2" data-act="edit" data-id="${esc(r.id)}">수정</button><button class="btn2 del" data-act="del" data-id="${esc(r.id)}">삭제</button></div>`:''}</div>
   <div style="display:grid;gap:10px;align-content:start">
     ${hidden}
@@ -327,14 +329,14 @@ function renderDetail(e){
 }
 
 // ---- 레시피 추가/수정 폼 ----
-let editId=null,lastFocus=null;
+let editId=null,lastFocus=null,formSrc=null;
 let cookPick=false;
 $('#f-tools').innerHTML=Object.entries(TOOLS).map(([k,v])=>`<label class="tool"><input type="checkbox" value="${k}">${v}</label>`).join('');
 $('#f-tags').innerHTML=Object.entries(TAGS).map(([k,v])=>`<label class="tool"><input type="checkbox" value="${k}">${v}</label>`).join('');
 const parseIng=s=>s.split(/[,，、\n]/).map(t=>t.replace(/\|/g,'').split('/').map(x=>x.trim()).filter(Boolean).join('|')).filter(Boolean);
 const setChecks=(sel,vals)=>document.querySelectorAll(sel+' input').forEach(i=>i.checked=vals.includes(i.value));
 function openForm(r){
-  editId=r?r.id:null;lastFocus=document.activeElement;
+  editId=r?r.id:null;formSrc=null;lastFocus=document.activeElement;
   $('#mt').textContent=r?'내 레시피 수정':'내 레시피 추가';
   $('#f-name').value=r?r.name:'';$('#f-time').value=r?r.time:15;$('#f-diff').value=r?r.diff:'하';
   setChecks('#f-tools',r?r.tools:['pan']);setChecks('#f-tags',r?r.tags:(st.mode==='all'?[]:[st.mode]));
@@ -356,6 +358,7 @@ $('#form').addEventListener('submit',e=>{
     tools:[...document.querySelectorAll('#f-tools input:checked')].map(i=>i.value),tags:[...document.querySelectorAll('#f-tags input:checked')].map(i=>i.value),
     req:parseIng($('#f-req').value),opt:parseIng($('#f-opt').value),point:$('#f-point').value,steps:$('#f-steps').value.split('\n'),
     tip:$('#f-tip').value,keep:$('#f-keep').value,pair:$('#f-pair').value};
+  {const o=formSrc||MY.find(x=>x.id===editId)||{};if(o.src)raw.src=o.src;if(o.from)raw.from=o.from}
   const miss=[!str(raw.name,40)&&'메뉴 이름',!raw.req.length&&'필수 재료',!raw.steps.some(s=>s.trim())&&'조리 순서'].filter(Boolean);
   if(miss.length){$('#f-err').textContent=`${miss.join(', ')}을(를) 입력해 주세요.`;return}
   const r=norm(raw,0);
@@ -601,7 +604,7 @@ function applyRemote(d){
   R0={favs:d.favs&&typeof d.favs==='object'?d.favs:{},ing:Array.isArray(d.ing)?d.ing.slice(0,300):[],exp:d.exp&&typeof d.exp==='object'?d.exp:{},added:d.added&&typeof d.added==='object'?d.added:{},qty:d.qty&&typeof d.qty==='object'?d.qty:{},loc:d.loc&&typeof d.loc==='object'?d.loc:{},plan:d.plan&&typeof d.plan==='object'?d.plan:{},updatedBy:d.updatedBy};
   st.ing=new Set(R0.ing.map(x=>String(x).slice(0,20)));st.exp={...R0.exp};st.added={...R0.added};st.qty={...R0.qty};st.loc={...R0.loc};
   const t=ymd(today());PLAN={};for(const [k,v] of Object.entries(R0.plan)){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&k>=t&&Array.isArray(v))PLAN[k]=v.filter(x=>typeof x==='string').slice(0,6)}
-  PARTY.favs=R0.favs;PARTY.avatars=d.avatars&&typeof d.avatars==='object'?d.avatars:{};R0.avatars=PARTY.avatars;PARTY.name=String(d.name||'').slice(0,30);PARTY.names=d.names&&typeof d.names==='object'?d.names:{};PARTY.status=d.status&&typeof d.status==='object'?d.status:{};PARTY.today=d.today&&typeof d.today==='object'?d.today:{};PARTY.intro=String(d.intro||'').slice(0,60);PARTY.room=typeof d.room==='string'?d.room:'';PARTY.rooms=d.rooms&&typeof d.rooms==='object'?d.rooms:{};PARTY.bubble=d.bubble&&typeof d.bubble==='object'?d.bubble:{};PARTY.members=Array.isArray(d.members)?d.members.length:0;
+  PARTY.favs=R0.favs;PARTY.avatars=d.avatars&&typeof d.avatars==='object'?d.avatars:{};R0.avatars=PARTY.avatars;PARTY.name=String(d.name||'').slice(0,30);PARTY.names=d.names&&typeof d.names==='object'?d.names:{};PARTY.status=d.status&&typeof d.status==='object'?d.status:{};PARTY.today=d.today&&typeof d.today==='object'?d.today:{};PARTY.intro=String(d.intro||'').slice(0,60);PARTY.room=typeof d.room==='string'?d.room:'';PARTY.rooms=d.rooms&&typeof d.rooms==='object'?d.rooms:{};PARTY.bubble=d.bubble&&typeof d.bubble==='object'?d.bubble:{};PARTY.wish=d.wish&&typeof d.wish==='object'?d.wish:{};PARTY.members=Array.isArray(d.members)?d.members.length:0;
   if(BE&&d.updatedBy&&d.updatedBy!==BE.uid&&prevBy!==undefined){const who=PARTY.names[d.updatedBy];$('#putmsg').textContent=`${who?String(who).slice(0,12)+'님이':'다른 멤버가'} 냉장고·식단을 바꿨어요.`}
   try{localStorage.setItem('fridge-chef-plan',JSON.stringify(PLAN))}catch(e){}
   renderCats();render();renderParty();

@@ -3,14 +3,14 @@
    · 오른쪽 위 ♪ 버튼 → 싸이월드 BGM 플레이어(제목 흐름 · ▶/❚❚ · ■ · ◀◀ · ▶▶ · 볼륨 · LIST 곡 목록)
    · 음악 파일: assets/music/ 에 원래 이름 그대로 (encodeURI 로 불러와요)
    · 자동재생 제한 때문에 첫 터치(손을 뗄 때)·클릭·키 입력 때 재생을 시작해요.
-   · 효과음은 파일 없이 Web Audio 8비트 신스: playSfx('tap'|'select'|'success'|'copy'|'error'|'reject'|'alarm'|'fortune') */
+   · 효과음은 파일 없이 Web Audio 8비트 신스: playSfx('tap'|'select'|'success'|'copy'|'error'|'reject'|'alarm') */
 const MUSIC_DIR='music/';
 // 기본 목록(폴더 목록을 못 읽을 때만 사용). 평소에는 music 폴더 안 파일을 그대로 읽어 와요.
 const BGM_DEFAULT=['02. Home Menu.mp3','1-01. Opening Theme.mp3','1-02. 1200 AM (Sunny).mp3','1-03. 100 AM (Sunny).mp3','2-32. 700 AM (Snowy).mp3','2-24. 1100 PM (Rainy).mp3',
   '01. Initial Setup.mp3','03. Theme Shop.mp3','03. Welcome to the New World!.mp3','02. Running Through the New World.mp3','01. Ready to Go!.mp3',"01. 'Puzzles ~ Professor Layton's Theme' ~from PRESS START 2008~.mp3"];
 // 예전 버전에서 저장한 곡 이름 → 파일 이름
 const BGM_LEGACY={home:'02. Home Menu.mp3',intro:'1-01. Opening Theme.mp3',h0000:'1-02. 1200 AM (Sunny).mp3',h0100:'1-03. 100 AM (Sunny).mp3',h0700:'2-32. 700 AM (Snowy).mp3',h2300:'2-24. 1100 PM (Rainy).mp3',
-  charSetup:'01. Initial Setup.mp3',charShop:'03. Theme Shop.mp3',partyWelcome:'03. Welcome to the New World!.mp3',partyRun:'02. Running Through the New World.mp3',recipe:'01. Ready to Go!.mp3',luck:"01. 'Puzzles ~ Professor Layton's Theme' ~from PRESS START 2008~.mp3"};
+  charSetup:'01. Initial Setup.mp3',charShop:'03. Theme Shop.mp3',partyWelcome:'03. Welcome to the New World!.mp3',partyRun:'02. Running Through the New World.mp3',recipe:'01. Ready to Go!.mp3'};
 const AUDIO_EXT=/\.(mp3|m4a|aac|ogg|oga|wav)$/i;
 // 파일 이름 → 보기 좋은 제목: 확장자·앞 번호(01. / 1-02.) 떼고, 1200 AM → 12:00 AM
 function cleanTitle(f){let t=f.replace(AUDIO_EXT,'').replace(/^\s*\d+(-\d+)?\s*[.)_-]\s*/,'').trim();
@@ -96,7 +96,6 @@ const SFX={
   error:()=>{tone(196,0,.12,'sawtooth',.07);tone(147,.1,.16,'sawtooth',.07)},
   reject:()=>tone(330,0,.12,'square',.06,165),
   alarm:()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,i*.09,.1,'square',.07));[1568,1175,1568].forEach((f,i)=>tone(f,.42+i*.11,.1,'square',.06))},
-  fortune:()=>{for(let i=0;i<8;i++)tone(400+i*90,i*.07,.06,'triangle',.06);tone(1568,.62,.25,'square',.06);tone(2093,.72,.3,'square',.05)}
 };
 function playSfx(k){if(!BGM.sfx||!SFX[k])return;try{SFX[k]()}catch(e){}}
 

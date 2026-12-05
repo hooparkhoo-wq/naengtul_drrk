@@ -1,7 +1,7 @@
-/* 냉털 셰프 — 하단 5탭 이동 · 화면 배치 · 앱 시작
-   탭: char(캐릭터 만들기) · party(파티 커뮤니티) · fridge(냉장고 채우기, 첫 화면) · recipe(메뉴추천) · luck(오늘의 운세) */
+/* 냉털 셰프 — 하단 4탭 이동 · 화면 배치 · 앱 시작
+   탭: char(캐릭터 만들기) · party(파티 커뮤니티) · fridge(냉장고 채우기, 첫 화면) · recipe(메뉴추천) */
 var TAB='fridge';
-const TABS=['char','party','fridge','recipe','luck'];
+const TABS=['char','party','fridge','recipe'];
 // 기존 화면 조각을 탭에 맞는 자리로 옮겨요 (요소 자체를 옮기므로 기존 기능은 그대로)
 (function place(){
   const res=document.querySelector('.res');
@@ -22,7 +22,6 @@ function go(t,keep){if(!TABS.includes(t))t='fridge';const same=TAB===t;TAB=t;doc
   if(!same){const cur=document.querySelector('#tabbar [aria-current=page]');if(cur&&typeof fxPop==='function'){fxPop(cur.querySelector('.pxi'));fxPop(cur.querySelector('.tl'))}}
   if(t==='party'){if(!partyUI)partyUI='open';renderParty();setSub(pSub)}
   if(t==='char')renderChar();
-  if(t==='luck'&&!same)renderLuck();
   if(t==='recipe'||t==='fridge')render();
   if(typeof bgmPlay==='function'){bgmPlay(trackFor(t));bgmUI()}
   if(keep&&t==='recipe'){const d=$('#detail');if(d)d.scrollIntoView({block:'start'})}else if(!same)window.scrollTo(0,0)}

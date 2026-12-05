@@ -73,7 +73,7 @@ const dLabel=k=>{const d=new Date(k+'T00:00:00');const t=ymd(new Date());const d
 (function(){const pg=$('#pgParty'),sub=$('#pSub');
   const body=document.createElement('div');body.className='mh-body';const main=document.createElement('div');main.className='mh-main';main.id='mhMain';pg.insertBefore(body,sub);body.appendChild(main);
   sub.className='mh-rail';sub.setAttribute('aria-orientation','vertical');
-  sub.innerHTML=[['home','홈','tParty'],['plan','식단일정','cal'],['post','게시물','photo'],['guest','방명록','chat'],['set','설정','tChar']]
+  sub.innerHTML=[['home','홈','tParty'],['plan','식단일정','cal'],['post','게시물','photo'],['wish','위시','heart'],['guest','방명록','chat'],['set','설정','tChar']]
     .map(([k,n,ic])=>`<button type="button" role="tab" data-sub="${k}" aria-selected="${k==='home'}">${pxi(ic)}<span>${n}</span></button>`).join('')+'<em class="dot" id="chatDot2" hidden></em>';
   body.appendChild(sub);
   const mk=(id,html)=>{const d=document.createElement('div');d.className='pane';d.id=id;d.hidden=id!=='pHome';d.innerHTML=html;main.appendChild(d);return d};
@@ -88,6 +88,10 @@ const dLabel=k=>{const d=new Date(k+'T00:00:00');const t=ymd(new Date());const d
       <input type="file" id="mhPh" accept="image/*" hidden><button type="button" class="upl-pick" id="mhPhPick"><span class="pxi" data-px="camera"></span><span id="mhPhT">사진 고르기</span></button><div class="upl-prev" id="mhPhPrev" hidden></div>
       <div class="chat-in"><input type="text" id="mhPostTx" maxlength="200" placeholder="한마디 (예: 냉털 김치찌개 성공!)" aria-label="게시물 내용"><button type="submit" class="chat-send">올리기</button></div></form>
     <div class="mh-feed" id="mhFeed"></div>`);
+  // 위시리스트
+  mk('pWish',`<section class="mh-wish"><p class="t-caption">먹고 싶은 음식을 담아 두면 파티원끼리 함께 보고, 지금 냉장고 재료로 얼마나 되는지 알려줘요.</p>
+      <form class="chat-in" id="wishForm"><input type="text" maxlength="30" placeholder="먹고 싶은 음식 (예: 김치찌개, 마라탕)" aria-label="먹고 싶은 음식"><button type="submit" class="chat-send">담기</button></form>
+      <div class="wish-quick" id="wishQuick"></div><div id="wishTop"></div><div class="wish-groups" id="wishList"></div></section>`);
   // 방명록
   mk('pGuest',`<p class="t-caption" id="gbRoom"></p><form class="chat-in" id="gbForm"><input type="text" id="gbName" maxlength="10" placeholder="이름" aria-label="작성자" class="gb-name"><input type="text" id="gbText" maxlength="60" placeholder="한 줄 방명록" aria-label="방명록"><button type="submit" class="chat-send">남기기</button></form><ul class="mh-gb" id="gbList"></ul>`);
   // 설정
@@ -240,10 +244,10 @@ $('#roomCopy').onclick=async()=>{const t=roomPromptFilled();$('#roomPrompt').tex
 $('#roomGpt').addEventListener('click',()=>{copyText(roomPromptFilled());playSfx('copy');toast('프롬프트를 복사했어요. ChatGPT에 붙여넣어 주세요')});
 
 /* ── 패널 전환 ── */
-const PANES={home:'#pHome',plan:'#pPlan',post:'#pPost',guest:'#pGuest',set:'#pSet'};
+const PANES={home:'#pHome',plan:'#pPlan',post:'#pPost',wish:'#pWish',guest:'#pGuest',set:'#pSet'};
 setSub=function(k){if(!PANES[k])k='home';pSub=k;document.querySelectorAll('#pSub [data-sub]').forEach(b=>b.setAttribute('aria-selected',b.dataset.sub===k));
   for(const [n,q] of Object.entries(PANES)){const el=$(q);if(el)el.hidden=n!==k}['#pPhoto','#pChat'].forEach(q=>{const el=$(q);if(el)el.hidden=true});
-  if(k==='home')renderTown();if(k==='plan'){render();renderSchedule()}if(k==='post')renderPosts();if(k==='guest')renderGuest();if(k==='set')renderRooms();
+  if(k==='home')renderTown();if(k==='plan'){render();renderSchedule()}if(k==='post')renderPosts();if(k==='wish')renderWish();if(k==='guest')renderGuest();if(k==='set')renderRooms();
   const t=document.querySelector(`#pSub [data-sub="${k}"]`);t&&fxPop(t);const m=$('#mhMain');m&&fxPop(m)};
 // 글이 새로 들어오면(파티 실시간) 지금 패널도 갱신
 const _rdtM=renderDayTalk;renderDayTalk=function(){_rdtM.apply(this,arguments);try{renderRecent();if(pSub==='plan')renderSchedule();if(pSub==='post')renderPosts()}catch(e){}};
@@ -293,3 +297,48 @@ function publishMyRoom(){clearTimeout(pubTimer);pubTimer=setTimeout(async()=>{co
   try{await be.roomPut(code,d);pubSig=sig;startMyGuest(be,code)}catch(e){/* 규칙이 아직 없으면 조용히 넘어가요 */}},1500)}
 function startMyGuest(be,code){if(unMyG)return;try{unMyG=be.watchGuest(code,L=>{MYGUEST=L;if(!VISIT){if(pSub==='guest')renderGuest();renderRecent()}},()=>{MYGUEST=null})}catch(e){}}
 const _rtPub=renderTown;renderTown=function(){_rtPub.apply(this,arguments);if(!VISIT)publishMyRoom()};
+
+/* ── 위시리스트: 파티원마다 먹고 싶은 음식 ──
+   파티 중이면 파티 문서 wish.{uid} = [{id,t,r(레시피 id),l:[좋아요 uid],d(먹었음),ts}] (최대 20개) · 혼자면 이 폰
+   같은 레시피를 여러 명이 담거나 '나도'를 누르면 맨 위 '같이 먹고 싶은 메뉴'에 모여요. */
+const WISH_MAX=20;
+function wishOf(u){const w=PARTY.id?(PARTY.wish||{})[u]:(u==='me'?lsJ('fridge-chef-wish',[]):[]);return Array.isArray(w)?w.filter(x=>x&&x.t&&x.id).slice(0,WISH_MAX):[]}
+async function wishSave(u,list){list=list.slice(0,WISH_MAX);if(PARTY.id){(PARTY.wish=PARTY.wish||{})[u]=list;try{const be=await backend();await be.setFields(PARTY.id,[[['wish',u],list]])}catch(e){playSfx('error');toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요')}}else ls('fridge-chef-wish',JSON.stringify(list));renderWish()}
+const wnorm=x=>String(x||'').replace(/\s+/g,'').toLowerCase();
+function wishRecipe(t){const k=wnorm(t);if(k.length<2)return null;let part=null;for(const r of ALL()){const rn=wnorm(r.name);if(rn===k)return r;if(!part&&rn.length>=2&&(rn.includes(k)||k.includes(rn)))part=r}return part}
+function wishPct(r){try{const e=ev(r),tot=r.req.length;return tot?Math.round((tot-e.reqMiss.length)/tot*100):100}catch(e){return null}}
+function wishPeople(){if(VISIT)return [];return PARTY.id?Object.entries(PARTY.names||{}).map(([u,n])=>({u,n:String(n).slice(0,10),a:avaOf(u)})):[{u:'me',n:NICK||'나',a:MYAVA}]}
+function renderWish(){const L=$('#wishList');if(!L)return;const me=PARTY.id?me_():'me';
+  if(VISIT){$('#wishForm').hidden=true;$('#wishQuick').innerHTML='';$('#wishTop').innerHTML='';L.innerHTML='<p class="t-caption">위시리스트는 같은 파티원끼리만 볼 수 있어요. 「← 내 파티룸」으로 돌아가면 보여요.</p>';return}
+  $('#wishForm').hidden=false;const P=wishPeople();const mine=wishOf(me);
+  // 즐겨찾기 메뉴 빠른 담기
+  const has=new Set(mine.map(w=>w.r||wnorm(w.t)));const favs=[...FAV].map(id=>findR(id)).filter(r=>r&&!has.has(r.id)).slice(0,6);
+  $('#wishQuick').innerHTML=favs.length?`<span class="t-caption">★ 즐겨찾기에서 담기</span>${favs.map(r=>`<button type="button" class="chip" data-wquick="${esc(r.id)}">+ ${esc(r.name)}</button>`).join('')}`:'';
+  // 같이 먹고 싶은 메뉴: 같은 음식을 2명 이상이 원하는 것
+  const tally={};for(const p of P)for(const w of wishOf(p.u)){if(w.d)continue;const rr=w.r||(wishRecipe(w.t)||{}).id||'';const k=rr||wnorm(w.t);const o=tally[k]=tally[k]||{t:w.t,r:rr,who:new Set()};o.who.add(p.n);(w.l||[]).forEach(u=>{const q=P.find(x=>x.u===u);if(q)o.who.add(q.n)})}
+  const top=Object.values(tally).filter(o=>o.who.size>=2).sort((a,b)=>b.who.size-a.who.size).slice(0,5);
+  $('#wishTop').innerHTML=top.length?`<p class="mh-sh"><b>같이 먹고 싶은 메뉴</b></p><ul class="wish-top">${top.map(o=>{const r=o.r&&findR(o.r);const pc=r?wishPct(r):null;
+      return `<li><b>${esc(o.t)}</b><span class="t-caption">${[...o.who].map(esc).join(' · ')} (${o.who.size}명)</span>${r?`<button type="button" class="pill mt" style="--p:${pc}%" data-wopen="${esc(r.id)}">재료 ${pc}%</button>`:''}</li>`}).join('')}</ul>`:'';
+  L.innerHTML=P.map(p=>{const W=wishOf(p.u).map(w=>w.r?w:{...w,r:(wishRecipe(w.t)||{}).id||''});const own=p.u===me;
+    return `<section class="wish-g"><p class="wish-h">${AVATAR.svg(p.a,28,p.n)}<b>${esc(p.n)}${own&&p.n!=='나'?' <span class="t-caption">(나)</span>':''}</b><span class="t-caption">${W.filter(w=>!w.d).length}개</span></p>
+      ${W.length?`<ul class="wish-ul">${W.map(w=>{const r=w.r&&findR(w.r);const pc=r?wishPct(r):null;const likes=(w.l||[]).length;const iLike=(w.l||[]).includes(me);
+        return `<li class="wi${w.d?' is-done':''}"><span class="wi-t">${esc(w.t)}</span>
+          ${r?`<button type="button" class="pill mt" style="--p:${pc}%" data-wopen="${esc(r.id)}" aria-label="${esc(r.name)} 레시피 보기">재료 ${pc}%</button>`:''}
+          <span class="wi-b">${own?`<button type="button" class="btn--text" data-wdone="${esc(w.id)}">${w.d?'다시 담기':'먹었어요 ✓'}</button><button type="button" class="btn--text" data-wdel="${esc(w.id)}">삭제</button>${likes?`<span class="t-caption">♥ ${likes}</span>`:''}`
+            :`<button type="button" class="chip wi-like" data-wlike="${esc(p.u)}|${esc(w.id)}" aria-pressed="${iLike}">♥ 나도${likes?' '+likes:''}</button>`}</span></li>`}).join('')}</ul>`
+      :`<p class="t-caption">${own?'아직 담은 음식이 없어요. 위에서 먹고 싶은 음식을 담아 보세요.':'아직 담은 음식이 없어요.'}</p>`}</section>`}).join('')}
+async function wishAdd(t,rid){const me=PARTY.id?me_():'me';t=String(t||'').replace(/\s+/g,' ').trim().slice(0,30);if(!t)return false;const r=rid?findR(rid):wishRecipe(t);
+  const W=wishOf(me);const key=r?r.id:wnorm(t);if(W.some(w=>(w.r||wnorm(w.t))===key&&!w.d)){toast('이미 담겨 있어요');return false}
+  if(W.length>=WISH_MAX){toast(`위시는 ${WISH_MAX}개까지 담을 수 있어요`);return false}
+  W.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,4),t:r&&rid?r.name:t,r:r?r.id:'',l:[],d:false,ts:Date.now()});await wishSave(me,W);playSfx('success');
+  toast(r?`'${r.name}' 레시피와 연결했어요`:'위시에 담았어요');return true}
+$('#wishForm').addEventListener('submit',async e=>{e.preventDefault();const i=e.target.querySelector('input');const t=i.value;if(!t.trim()){fxShake(i);playSfx('error');return}if(await wishAdd(t))i.value='';const f=$('#wishList .wi');f&&fxPop(f)});
+$('#pWish').addEventListener('click',async e=>{const me=PARTY.id?me_():'me';
+  const q=e.target.closest('[data-wquick]');if(q){await wishAdd(findR(q.dataset.wquick).name,q.dataset.wquick);return}
+  const o=e.target.closest('[data-wopen]');if(o){go('recipe');st.sel=o.dataset.wopen;render();setTimeout(()=>{const d=$('#detail');d&&d.scrollIntoView({block:'start'})},60);return}
+  const d=e.target.closest('[data-wdone]');if(d){const W=wishOf(me);const w=W.find(x=>x.id===d.dataset.wdone);if(w){w.d=!w.d;await wishSave(me,W);playSfx(w.d?'success':'tap');if(w.d)toast('먹었어요! 맛있었길 바라요')}return}
+  const x=e.target.closest('[data-wdel]');if(x){await wishSave(me,wishOf(me).filter(w=>w.id!==x.dataset.wdel));playSfx('reject');return}
+  const l=e.target.closest('[data-wlike]');if(l){const [u,id]=l.dataset.wlike.split('|');const W=wishOf(u);const w=W.find(z=>z.id===id);if(!w)return;const set=new Set(w.l||[]);set.has(me)?set.delete(me):set.add(me);w.l=[...set].slice(0,20);
+    fxPop(l);await wishSave(u,W);playSfx('select')}});
+// 파티 문서가 바뀌면(실시간) 위시도 갱신
+const _rpW=renderParty;renderParty=function(){_rpW.apply(this,arguments);if(pSub==='wish')renderWish()};

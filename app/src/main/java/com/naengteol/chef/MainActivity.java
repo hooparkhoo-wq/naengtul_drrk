@@ -69,6 +69,83 @@ public class MainActivity extends Activity {
                 });
             }
 
+            // 스티커·컬렉션 이미지 저장: 안드로이드 10 이상은 사진첩(Pictures/NaengteolChef), 그 아래는 공유 창
+            @JavascriptInterface
+            public String saveImage(String b64, String name) {
+                try {
+                    byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                    String base = (name == null || name.isEmpty()) ? "sticker" : name.replaceAll("[^0-9A-Za-z\uAC00-\uD7A3_-]", "_");
+                    String fn = base + "_" + System.currentTimeMillis() + ".png";
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        android.content.ContentValues cv = new android.content.ContentValues();
+                        cv.put(MediaStore.Images.Media.DISPLAY_NAME, fn);
+                        cv.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                        cv.put(MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/NaengteolChef");
+                        Uri saved = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                        if (saved != null) {
+                            try (java.io.OutputStream os = getContentResolver().openOutputStream(saved)) {
+                                if (os != null) { os.write(bytes); return "saved"; }
+                            }
+                        }
+                    }
+                    File dir = new File(getCacheDir(), "photos");
+                    dir.mkdirs();
+                    File f = new File(dir, fn);
+                    try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) { os.write(bytes); }
+                    final Uri share = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                    runOnUiThread(() -> {
+                        try {
+                            Intent send = new Intent(Intent.ACTION_SEND);
+                            send.setType("image/png");
+                            send.putExtra(Intent.EXTRA_STREAM, share);
+                            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(Intent.createChooser(send, "이미지 저장·보내기"));
+                        } catch (Exception ignored) {}
+                    });
+                    return "shared";
+                } catch (Exception e) {
+                    return "";
+                }
+            }
+
+            // 인스타 요리계정 피드(RSS·JSON) 읽기: 웹에서 막히는(CORS) 주소를 앱이 대신 받아서 돌려줘요 (https만)
+            @JavascriptInterface
+            public void fetchText(final String id, final String url) {
+                new Thread(() -> {
+                    String out = "";
+                    boolean ok = false;
+                    java.net.HttpURLConnection c = null;
+                    try {
+                        if (url == null || !url.startsWith("https://")) throw new Exception("https 주소만 읽을 수 있어요");
+                        c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                        c.setConnectTimeout(10000);
+                        c.setReadTimeout(12000);
+                        c.setInstanceFollowRedirects(true);
+                        c.setRequestProperty("Accept", "application/rss+xml, application/atom+xml, application/feed+json, application/json, text/xml, */*");
+                        int code = c.getResponseCode();
+                        if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        try (java.io.InputStream in = c.getInputStream()) {
+                            byte[] buf = new byte[8192];
+                            int n, total = 0;
+                            while ((n = in.read(buf)) > 0) {
+                                total += n;
+                                if (total > 2000000) throw new Exception("피드가 너무 커요");
+                                bo.write(buf, 0, n);
+                            }
+                        }
+                        out = bo.toString("UTF-8");
+                        ok = true;
+                    } catch (Exception e) {
+                        out = String.valueOf(e.getMessage());
+                    } finally {
+                        if (c != null) c.disconnect();
+                    }
+                    final String js = "window.__bridgeFetch&&window.__bridgeFetch(" + org.json.JSONObject.quote(id == null ? "" : id) + "," + ok + "," + org.json.JSONObject.quote(out) + ")";
+                    runOnUiThread(() -> web.evaluateJavascript(js, null));
+                }).start();
+            }
+
             @JavascriptInterface
             public String readClipboard() {
                 final String[] out = {""};
