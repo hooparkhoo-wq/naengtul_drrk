@@ -1,0 +1,37 @@
+name: Web App (iPhone)
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make music list (music 폴더 곡 목록 자동 생성)
+        run: |
+          python3 - <<'PY'
+          import os, json, glob
+          for d in glob.glob('**/src/main/assets/music', recursive=True):
+              fs = sorted(f for f in os.listdir(d) if f.lower().endswith(('.mp3', '.m4a', '.aac', '.ogg', '.oga', '.wav')))
+              with open(os.path.join(d, 'list.json'), 'w', encoding='utf-8') as fp:
+                  json.dump(fs, fp, ensure_ascii=False)
+              print(d, len(fs), 'tracks')
+          PY
+      - uses: actions/cache@v4
+        with: { path: .hall-img-cache.json, key: 'hall-img-${{ github.run_id }}', restore-keys: 'hall-img-' }
+      - name: Make hall photo list (명예의 전당 원문 사진 주소 모으기)
+        continue-on-error: true
+        run: python3 .github/hall_photos.py
+      - name: Find app folder
+        run: echo "SITE=$(dirname "$(find . -path '*/src/main/assets/index.html' -not -path './.git/*' | head -1)")" >> "$GITHUB_ENV"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: '${{ env.SITE }}' }
+      - id: d
+        uses: actions/deploy-pages@v4
