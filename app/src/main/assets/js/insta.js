@@ -11,6 +11,33 @@ const IGK={a:'fridge-chef-ig-accts',p:'fridge-chef-ig-posts',s:'fridge-chef-ig-s
 const igJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
 const igW=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){playSfx('error');toast('폰 저장 공간이 부족해요');return false}};
 const igAccts=()=>{const L=igJ(IGK.a,[]);return Array.isArray(L)?L.filter(a=>a&&/^[\w.]{1,30}$/.test(a.h)):[]};
+/* ── 인스타 게시물 사진 ──
+   인스타 사진 서버(cdninstagram·fbcdn)는 다른 사이트에서 사진을 바로 띄우지 못하게 막고, 사진 주소도 며칠 뒤 만료돼요.
+   그래서 ① 처음 받을 때 작은 사진(320px)으로 이 폰에 저장해 두고 'fridge-chef-ig-thumb' (최근 40장)
+   ② 아직 없으면 이미지 중계(wsrv.nl)를 거쳐 띄우고 ③ 그래도 안 되면 원본 주소 → 그래도 안 되면 기본 그림이에요 */
+const IG_TH='fridge-chef-ig-thumb',IG_TH_MAX=40;
+const igIsCdn=u=>/(cdninstagram\.com|fbcdn\.net)/i.test(u||'');
+const igProxy=u=>`https://wsrv.nl/?url=${encodeURIComponent(u)}&w=640&h=640&fit=cover&output=jpg&q=80`;
+const igThKey=u=>String(u||'').split('?')[0];
+function igThumbs(){try{const m=JSON.parse(localStorage.getItem(IG_TH)||'{}');return m&&typeof m==='object'?m:{}}catch(e){return {}}}
+function igImgSrcs(u){if(!u||!/^https:\/\//.test(u))return [];const t=igThumbs()[igThKey(u)],L=[];if(t&&t.d)L.push(t.d);if(igIsCdn(u))L.push(igProxy(u));L.push(u);return [...new Set(L)]}
+function igImgTag(u,fb,extra){const L=igImgSrcs(u);if(!L.length)return '';return `<img src="${esc(L[0])}" data-alt="${esc(L.slice(1).join('|'))}" data-fb="${esc(fb||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="window.rpImgErr&&rpImgErr(this)"${extra||''}>`}
+let IG_TH_RUN=false;
+async function igThumbRun(){if(IG_TH_RUN)return;IG_TH_RUN=true;let got=0;
+  try{const L=igPosts().filter(p=>p.img).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,IG_TH_MAX);
+    for(const p of L){const k=igThKey(p.img),M=igThumbs();if(M[k]&&(M[k].d||Date.now()-(M[k].f||0)<6*3600e3))continue;
+      let d='';for(const u of [...(igIsCdn(p.img)?[igProxy(p.img)]:[]),p.img]){try{d=await igThumbMake(u);if(d)break}catch(e){}}
+      const N=igThumbs();N[k]=d?{d,t:Date.now()}:{f:Date.now()};
+      const keys=Object.keys(N).filter(x=>N[x].d).sort((a,b)=>N[b].t-N[a].t);keys.slice(IG_TH_MAX).forEach(x=>delete N[x]);
+      try{localStorage.setItem(IG_TH,JSON.stringify(N))}catch(e){break}if(d)got++;await new Promise(ok=>setTimeout(ok,150))}}
+  finally{IG_TH_RUN=false}
+  if(got){typeof igRender==='function'&&TAB==='insta'&&igRender();typeof render==='function'&&render()}}
+async function igThumbMake(u){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);
+  try{const res=await fetch(u,{mode:'cors',signal:ctl.signal,referrerPolicy:'no-referrer'});if(!res.ok)throw 0;const b=await res.blob();if(!/^image\//.test(b.type||'image/'))throw 0;
+    const url=URL.createObjectURL(b);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+      const S=320,c=document.createElement('canvas');c.width=c.height=S;const k=Math.max(S/im.width,S/im.height),w=im.width*k,h=im.height*k;
+      c.getContext('2d').drawImage(im,(S-w)/2,(S-h)/2,w,h);const d=c.toDataURL('image/jpeg',.74);return d.length<90000?d:''}finally{URL.revokeObjectURL(url)}}
+  finally{clearTimeout(tm)}}
 const igPosts=()=>{const L=igJ(IGK.p,[]);return Array.isArray(L)?L.filter(p=>p&&p.id&&p.a&&typeof p.cap==='string'):[]};
 const igSet=()=>{const s=igJ(IGK.s,{});return {iv:5,auto:false,last:0,relay:true,...(s&&typeof s==='object'?s:{})}};
 const igSetPut=o=>igW(IGK.s,{...igSet(),...o});
@@ -149,7 +176,7 @@ function igRender(){const P=igPosts(),A=igAccts(),S=igSet();const un=P.filter(p=
     :`${A.length}개 계정 팔로우 중 · ${S.last?`마지막 확인 ${igAgo(S.last)}`:'아직 확인 전'}${S.iv?` · ${S.iv}분마다 자동 확인`:' · 자동 확인 꺼짐'}`;
   const L=P.slice(0,IG_MORE?30:5);
   igHTML($('#igFeed'),L.length?L.map(p=>{const {r}=igRecipe(p),nw=!p.seen||IG_FRESH.has(p.id),sv=igIsSaved(p),pc=r?igPct(r):0;
-    return `<article class="ig-post${nw?' is-new':''}" data-igp="${esc(p.id)}"><div class="ig-ph">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"${typeof rpFallback==='function'?` data-fb="${esc(rpFallback(r||{name:''}))}" onerror="this.onerror=null;this.src=this.dataset.fb"`:' onerror="this.remove()"'}>`:(typeof rpFallback==='function'?`<img src="${esc(rpFallback(r||{name:p.cap.slice(0,40)}))}" alt="">`:'<span class="pxi" data-px="camera"></span>')}</div>
+    return `<article class="ig-post${nw?' is-new':''}" data-igp="${esc(p.id)}"><div class="ig-ph">${p.img&&igImgSrcs(p.img).length?igImgTag(p.img,typeof rpFallback==='function'?rpFallback(r||{name:p.cap.slice(0,40)}):''):(typeof rpFallback==='function'?`<img src="${esc(rpFallback(r||{name:p.cap.slice(0,40)}))}" alt="">`:'<span class="pxi" data-px="camera"></span>')}</div>
       <div class="ig-b"><p class="ig-meta"><b>${p.a==='me'?'직접 등록':'@'+esc(p.a)}</b><span class="t-caption">${igAgo(p.ts)}</span>${nw?'<em class="newb">NEW</em>':''}</p>
       <p class="ig-cap">${esc(p.cap.replace(/\s*\n\s*/g,' ').slice(0,120))}${p.cap.length>120?'…':''}</p>
       ${r?`<p class="ig-rc"><button type="button" class="pill mt" style="--p:${pc}%" data-igview="${esc(p.id)}">재료 ${pc}%</button><span class="t-caption">${esc(r.name)} · 재료 ${r.req.length}개 · ${r.time}분</span></p>${igIngs(r)}`:'<p class="t-caption">레시피 형식이 아닌 글이에요</p>'}
@@ -313,3 +340,5 @@ function igRecRender(){const G=$('#igRecG');if(!G)return;const L=[...IGR,...MY.f
 IGREC.addEventListener('click',e=>{if(e.target.closest('#igRecMore,#igRecGo')){playSfx('select');go('insta');setTimeout(()=>{const p=$('#igPaste');p&&p.focus({preventScroll:true});$('#igQuick').scrollIntoView({block:'center'})},80)}});
 const _renderIg=render;render=function(){_renderIg.apply(this,arguments);igRecRender();if(TAB==='insta')igRender()};// 냉장고가 바뀌면 인스타 탭의 있는/없는 재료도 다시
 igRecRender();
+
+setTimeout(igThumbRun,2500);setInterval(()=>{if(!document.hidden)igThumbRun()},10*60*1000);
