@@ -110,14 +110,17 @@ $('#f-name').addEventListener('input',()=>{if(!RP_PENDING)rpFormPaint()});
 $('#form').addEventListener('submit',()=>{if(!RP_PENDING)return;if($('#ov').classList.contains('on'))return;const id=st.sel;if(!id)return;
   rpSet(id,RP_PENDING==='reset'?null:RP_PENDING);RP_PENDING=null;rpRefresh()});
 
-/* ── 명예의 전당: 만개의레시피 원문 페이지의 대표 사진(og:image)을 불러와요 ──
-   화면에 보이는 카드만 차례로(0.25초 간격, 한 번 켤 때 최대 80개) 읽고, 사진 주소는 이 폰에 기억해요: 'fridge-chef-hallimg' {id:{u,t}}
-   읽는 길은 인스타와 같아요: 직접 → 앱(APK)이 대신 → 공개 중계 서버(인스타 탭 설정에서 끌 수 있어요). 못 찾으면 3일 뒤에 다시 시도.
+/* ── 명예의 전당: 만개의레시피 원문 대표 사진(og:image) ──
+   ① 기본: GitHub Actions가 배포할 때 원문 페이지들을 읽어 만든 hall-img.json(같은 사이트 안 파일)을 읽어요 → 아이폰 웹에서도 차단 없이 동작
+   ② 목록에 없는 레시피만 폰에서 직접 찾아봐요(앱(APK)이 대신 읽기 → 공개 중계 서버). 찾은 주소는 'fridge-chef-hallimg2'에 기억, 못 찾으면 3일 뒤 다시.
    사진의 저작권은 각 원문 작성자에게 있어서, 사진 위에 출처를 표시하고 상세에 원문 링크가 함께 있어요. */
-const HP_KEY='fridge-chef-hallimg',HP_Q=[],HP_ING=new Set();let HP_RUN=false,HP_N=0;
+const HP_KEY='fridge-chef-hallimg2',HP_Q=[],HP_ING=new Set();let HP_RUN=false,HP_N=0,HP_LIST=null;
+try{localStorage.removeItem('fridge-chef-hallimg')}catch(e){}// 예전 실패 기록은 지워요
+fetch('hall-img.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{HP_LIST=j&&typeof j==='object'&&!Array.isArray(j)?j:{};rpRefresh()});
 const hpMap=()=>{const m=lsJ(HP_KEY,{});return m&&typeof m==='object'&&!Array.isArray(m)?m:{}};
-function hpGet(r){const v=hpMap()[r.id];return v&&v.u&&/^https:\/\//.test(v.u)?v.u:''}
-function hpWant(r){if(!r||!r.hall||!/^https:\/\/m\.10000recipe\.com\/recipe\/\d+$/.test(r.src||''))return;const v=hpMap()[r.id];
+function hpGet(r){const b=HP_LIST&&HP_LIST[String(r.id).replace(/^h/,'')];if(typeof b==='string'&&/^https:\/\/[^\s"'<>]+$/.test(b))return b;const v=hpMap()[r.id];return v&&v.u&&/^https:\/\//.test(v.u)?v.u:''}
+function hpWant(r){if(!HP_LIST)return;// 목록 파일을 먼저 읽고 나서
+  if(!r||!r.hall||!/^https:\/\/m\.10000recipe\.com\/recipe\/\d+$/.test(r.src||''))return;const v=hpMap()[r.id];
   if(v&&(v.u||Date.now()-(v.t||0)<3*864e5))return;if(HP_ING.has(r.id)||HP_N>=80||typeof igFetch!=='function')return;HP_ING.add(r.id);HP_Q.push(r);setTimeout(hpPump,0)}
 function hpParse(h){h=String(h||'');const m=h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']/i)||h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i)||h.match(/id=["']main_thumbs["'][^>]*src=["']([^"']+)["']/i);
   if(!m)return '';let u=m[1].replace(/&amp;/g,'&').trim();if(u.startsWith('//'))u='https:'+u;u=u.replace(/^http:\/\//i,'https://');return /^https:\/\/[^\s"'<>]{4,600}$/.test(u)?u:''}

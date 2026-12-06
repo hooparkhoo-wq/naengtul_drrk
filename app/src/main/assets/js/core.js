@@ -282,8 +282,8 @@ function renderSearch(){
   $('#srg').innerHTML=list.slice(0,srN).map(e=>card(e,e.reqMiss.length?'up':'ready',false)).join('');
   $('#srmore').hidden=list.length<=srN;
 }
-// 인스타에서 온 레시피(새로 읽은 것·저장한 것)는 최대 3개까지 앞쪽에 보여 줘요
-const igFront=a=>{const ig=a.filter(e=>e.r.ig||e.r.from).slice(0,3);return ig.length?[...ig,...a.filter(e=>!ig.includes(e))]:a};
+// 인스타 레시피는 메뉴추천 맨 위 「팔로우한 계정 레시피」 칸(insta.js)에 따로 모아 보여 줘요. 아래 목록에선 재료 기준 그대로
+const igFront=a=>a;
 function render(){
   URG=urgSet();
   const fm=st.mode==='fav';
@@ -583,18 +583,30 @@ async function fbBackend(){
     addIng:(pid,a)=>F.updateDoc(ref(pid),{ing:F.arrayUnion(...a),updatedBy:uid}),
     delIng:(pid,a)=>F.updateDoc(ref(pid),{ing:F.arrayRemove(...a),updatedBy:uid}),
     send:(pid,m)=>F.addDoc(F.collection(db,'parties',pid,'msgs'),{uid,name:NICK||'멤버',text:String(m.text||'').slice(0,300),img:m.img||'',ts:F.serverTimestamp()}),
-    watchChat:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'msgs'),F.orderBy('ts','desc'),F.limit(80)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,img:v.img,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}}).reverse()),err),
-    addPost:(pid,p)=>F.addDoc(F.collection(db,'parties',pid,'posts'),{uid,name:NICK||'멤버',kind:p.kind==='photo'?'photo':'note',day:/^\d{4}-\d{2}-\d{2}$/.test(p.day||'')||p.day==='guestbook'||/^rm:[A-Za-z0-9_-]{1,7}$/.test(p.day||'')?p.day:'',text:String(p.text||'').slice(0,200),img:p.img||'',ts:F.serverTimestamp()}),
+    watchChat:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'msgs'),F.orderBy('ts','desc'),F.limit(80)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,img:v.img,rc:typeof v.rc==='string'?v.rc:'',ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}}).reverse()),err),
+    addPost:(pid,p)=>F.addDoc(F.collection(db,'parties',pid,'posts'),{uid,name:NICK||'멤버',kind:p.kind==='photo'?'photo':p.kind==='recipe'?'recipe':'note',day:/^\d{4}-\d{2}-\d{2}$/.test(p.day||'')||p.day==='guestbook'||/^rm:[A-Za-z0-9_-]{1,7}$/.test(p.day||'')?p.day:'',text:String(p.text||'').slice(0,200),img:p.img||'',...(p.kind==='recipe'&&typeof p.rc==='string'?{rc:p.rc.slice(0,4000)}:{}),ts:F.serverTimestamp()}),
     delPost:(pid,id)=>F.deleteDoc(F.doc(db,'parties',pid,'posts',id)),
+    // 모두의 갤러리: 사람들이 만든 캐릭터·미니룸 배경 (모든 사용자가 볼 수 있어요)
+    galWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'gallery'),F.orderBy('ts','desc'),F.limit(90)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],ts:F.serverTimestamp()}),
+    galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
+    galLike:(id,on)=>F.updateDoc(F.doc(db,'gallery',id),{likes:on?F.arrayUnion(uid):F.arrayRemove(uid)}),
     watchPosts:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,kind:v.kind,day:v.day,text:v.text,img:v.img,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     addComment:(pid,post,text)=>F.addDoc(F.collection(db,'parties',pid,'posts',post,'comments'),{uid,name:NICK||'멤버',text:String(text).slice(0,200),ts:F.serverTimestamp()}),
     watchComments:(pid,post,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts',post,'comments'),F.orderBy('ts','asc'),F.limit(100)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     // 접속코드 파티룸 (rooms/{코드}): 주인만 고치고, 로그인한 누구나 구경 · 방명록(guest) 쓰기
+    // 지금 같은 미니홈피에 들어와 있는 사람 (rooms/{코드}/here/{uid}): 위치·점프만 작게 주고받아요
+    hereWatch:(code,cb,err)=>F.onSnapshot(F.query(F.collection(db,'rooms',code,'here'),F.orderBy('ts','desc'),F.limit(30)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {uid:d.id,nick:String(v.nick||''),from:typeof v.from==='string'?v.from:'',x:+v.x||50,y:+v.y||20,j:+v.j||0,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    herePut:(code,d)=>F.setDoc(F.doc(db,'rooms',code,'here',uid),{nick:String(d.nick||'').slice(0,10),from:/^[A-Z0-9-]{3,16}$/.test(d.from||'')?d.from:'',x:Math.round((+d.x||50)*10)/10,y:Math.round((+d.y||20)*10)/10,j:Math.max(0,Math.floor(+d.j||0)),ts:F.serverTimestamp()}),
+    hereDel:code=>F.deleteDoc(F.doc(db,'rooms',code,'here',uid)),
     roomGet:code=>F.getDoc(F.doc(db,'rooms',code)).then(x=>x.exists()?x.data():null),
-    roomPut:(code,d)=>F.setDoc(F.doc(db,'rooms',code),{...d,owner:uid,updatedAt:F.serverTimestamp()}),
+    roomPut:(code,d)=>F.setDoc(F.doc(db,'rooms',code),{...d,pub:!!d.pub,owner:uid,updatedAt:F.serverTimestamp()}),
+    // 랜덤 미니홈피: 공개(pub:true)한 방만 (이름·닉네임만 가져와요)
+    roomList:()=>F.getDocs(F.query(F.collection(db,'rooms'),F.where('pub','==',true),F.limit(100))).then(qs=>qs.docs.map(d=>{const v=d.data();return {code:d.id,name:String(v.name||'').slice(0,20),nick:String(v.nick||'').slice(0,10)}})),
     watchRoom:(code,cb,err)=>F.onSnapshot(F.doc(db,'rooms',code),x=>cb(x.exists()?x.data():null),err),
-    watchGuest:(code,cb,err)=>F.onSnapshot(F.query(F.collection(db,'rooms',code,'guest'),F.orderBy('ts','desc'),F.limit(100)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
-    addGuest:(code,name,text)=>F.addDoc(F.collection(db,'rooms',code,'guest'),{uid,name:String(name||'익명').slice(0,10),text:String(text).slice(0,60),ts:F.serverTimestamp()}),
+    watchGuest:(code,cb,err)=>F.onSnapshot(F.query(F.collection(db,'rooms',code,'guest'),F.orderBy('ts','desc'),F.limit(100)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,from:typeof v.from==='string'?v.from:'',ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    // from: 남긴 사람의 파티룸 접속코드(이름을 누르면 그 사람 미니홈피로)
+    addGuest:(code,name,text,from)=>F.addDoc(F.collection(db,'rooms',code,'guest'),{uid,name:String(name||'익명').slice(0,10),text:String(text).slice(0,60),...(/^[A-Z0-9-]{3,16}$/.test(from||'')?{from}:{}),ts:F.serverTimestamp()}),
     delGuest:(code,id)=>F.deleteDoc(F.doc(db,'rooms',code,'guest',id)),
     setFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}args.push('updatedBy',uid,'updatedAt',F.serverTimestamp());return F.updateDoc(ref(pid),...args)}};
 }

@@ -4,8 +4,8 @@ const THEMES=[['preset-01','레몬 민트'],['preset-02','버터 코랄'],['pres
   ['preset-06','라벤더 라임'],['preset-07','스카이 체리'],['preset-08','샌드 바이올렛'],['preset-09','민트 핑크'],['preset-10','멜론 골드'],
   ['white-01','화이트 & 민트'],['white-02','화이트 & 코발트 블루'],['white-03','화이트 & 토마토 코랄'],['white-04','화이트 & 라임 옐로우'],['white-05','화이트 & 일렉트릭 바이올렛'],
   ['white-06','화이트 & 체리 레드'],['white-07','화이트 & 스카이 시안'],['white-08','화이트 & 핫 핑크'],['white-09','화이트 & 포레스트 그린'],['white-10','화이트 & 탠저린 오렌지']];
-const curTheme=()=>document.documentElement.dataset.theme||'preset-02';
-function setTheme(t){if(!THEMES.some(x=>x[0]===t))t='preset-02';document.documentElement.dataset.theme=t;try{localStorage.setItem('fridge-chef-theme',t)}catch(e){}themeUI()}
+const curTheme=()=>document.documentElement.dataset.theme||'white-04';
+function setTheme(t){if(!THEMES.some(x=>x[0]===t))t='white-04';document.documentElement.dataset.theme=t;try{localStorage.setItem('fridge-chef-theme',t)}catch(e){}themeUI()}
 function themeUI(){const t=curTheme();const sel=$('#themeSel');if(sel)sel.value=t;document.querySelectorAll('.theme-sw [data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===t))}
 (function(){const side=document.querySelector('.side');if(!side)return;const d=document.createElement('details');d.className='mine theme-pick';
   // 견본 칸: 버튼마다 자기 data-theme가 있어서 그 테마의 색으로 칠해져요 (ui.css)
