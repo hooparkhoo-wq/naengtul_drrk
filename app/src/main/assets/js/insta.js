@@ -20,11 +20,18 @@ const igIsCdn=u=>/(cdninstagram\.com|fbcdn\.net)/i.test(u||'');
 const igProxy=u=>`https://wsrv.nl/?url=${encodeURIComponent(u)}&w=640&h=640&fit=cover&output=jpg&q=80`;
 const igThKey=u=>String(u||'').split('?')[0];
 function igThumbs(){try{const m=JSON.parse(localStorage.getItem(IG_TH)||'{}');return m&&typeof m==='object'?m:{}}catch(e){return {}}}
-function igImgSrcs(u){if(!u||!/^https:\/\//.test(u))return [];const t=igThumbs()[igThKey(u)],L=[];if(t&&t.d)L.push(t.d);if(igIsCdn(u))L.push(igProxy(u));L.push(u);return [...new Set(L)]}
+function igImgSrcs(u){if(!igIsImg(u))return [];const t=igThumbs()[igThKey(u)],L=[];if(t&&t.d)L.push(t.d);if(igIsCdn(u))L.push(igProxy(u));L.push(u);return [...new Set(L)]}
 function igImgTag(u,fb,extra){const L=igImgSrcs(u);if(!L.length)return '';return `<img src="${esc(L[0])}" data-alt="${esc(L.slice(1).join('|'))}" data-fb="${esc(fb||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="window.rpImgErr&&rpImgErr(this)"${extra||''}>`}
 let IG_TH_RUN=false;
+// 피드에 사진이 안 온 글(릴스 등): 인스타 게시물 페이지의 대표 이미지(og:image)를 찾아 넣어요. 글마다 하루 한 번만 시도
+const IG_CV='fridge-chef-ig-cover';
+async function igCoverFind(){if(typeof igFetch!=='function')return;const tried=(()=>{try{return JSON.parse(localStorage.getItem(IG_CV)||'{}')}catch(e){return {}}})();let n=0,ch=0;
+  for(const p of igPosts().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,IG_TH_MAX)){if(igIsImg(p.img)||!/instagram\.com\/(p|reel|tv)\//i.test(p.url||''))continue;if(Date.now()-(tried[p.id]||0)<864e5)continue;if(++n>8)break;
+    tried[p.id]=Date.now();let u='';try{const h=String(await igFetch(p.url.split('?')[0]));const m=h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i)||h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image/i);if(m)u=m[1].replace(/&amp;/g,'&')}catch(e){}
+    if(igIsImg(u)){const P=igPosts(),o=P.find(x=>x.id===p.id);if(o){o.img=u;igW(IGK.p,P);ch++}}}
+  try{localStorage.setItem(IG_CV,JSON.stringify(tried))}catch(e){}return ch}
 async function igThumbRun(){if(IG_TH_RUN)return;IG_TH_RUN=true;let got=0;
-  try{const L=igPosts().filter(p=>p.img).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,IG_TH_MAX);
+  try{await igCoverFind();const L=igPosts().filter(p=>igIsImg(p.img)).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,IG_TH_MAX);
     for(const p of L){const k=igThKey(p.img),M=igThumbs();if(M[k]&&(M[k].d||Date.now()-(M[k].f||0)<6*3600e3))continue;
       let d='';for(const u of [...(igIsCdn(p.img)?[igProxy(p.img)]:[]),p.img]){try{d=await igThumbMake(u);if(d)break}catch(e){}}
       const N=igThumbs();N[k]=d?{d,t:Date.now()}:{f:Date.now()};
@@ -38,6 +45,14 @@ async function igThumbMake(u){const ctl=new AbortController(),tm=setTimeout(()=>
       const S=320,c=document.createElement('canvas');c.width=c.height=S;const k=Math.max(S/im.width,S/im.height),w=im.width*k,h=im.height*k;
       c.getContext('2d').drawImage(im,(S-w)/2,(S-h)/2,w,h);const d=c.toDataURL('image/jpeg',.74);return d.length<90000?d:''}finally{URL.revokeObjectURL(url)}}
   finally{clearTimeout(tm)}}
+// 사진 후보 중 '이미지'만 골라요 (릴스·동영상 mp4는 빼고 표지 사진으로)
+const igIsVid=u=>/\.(mp4|mov|m3u8|webm|m4v)(\?|#|$)/i.test(String(u||''))||/[?&](?:bytestart|efg=[^&]*video)/i.test(String(u||''));
+const igIsImg=u=>/^https:\/\//i.test(String(u||''))&&!igIsVid(u);
+function igPickImg(L){for(const u of L){const v=typeof u==='string'?u.trim().replace(/&amp;/g,'&'):'';if(igIsImg(v))return v}return ''}
+function igHtmlImgs(h){h=String(h||'');const o=[];for(const m of h.matchAll(/<(?:img[^>]+src|video[^>]+poster)=["']([^"']+)/gi))o.push(m[1]);return o}
+// 유튜브 채널은 계정 이름이 'yt_…'이고, 화면에는 ▶ 채널 이름으로 보여요
+const igIsYt=h=>/^yt_/.test(String(h||''));
+function igWho(h){if(h==='me')return '직접 등록';if(igIsYt(h)){const a=igAccts().find(x=>x.h===h);return '▶ '+((a&&a.name)||'유튜브')}return '@'+h}
 const igPosts=()=>{const L=igJ(IGK.p,[]);return Array.isArray(L)?L.filter(p=>p&&p.id&&p.a&&typeof p.cap==='string'):[]};
 const igSet=()=>{const s=igJ(IGK.s,{});return {iv:5,auto:false,last:0,relay:true,...(s&&typeof s==='object'?s:{})}};
 const igSetPut=o=>igW(IGK.s,{...igSet(),...o});
@@ -70,21 +85,28 @@ function igParse(txt){txt=String(txt||'').replace(/^\uFEFF/,'').trim();if(/^<!do
   if(/^[\[{]/.test(txt)){const j=JSON.parse(txt);
     const arr=Array.isArray(j)?j:(j.items||j.posts||j.data||j.media||j.entries||[]);if(!Array.isArray(arr))throw new Error('형식');
     return arr.map(o=>{if(!o||typeof o!=='object')return null;const cap=o.caption&&typeof o.caption==='object'?o.caption.text:(o.caption||o.content_text||igText(o.content_html)||o.summary||o.description||o.title||'');
-      const im=o.media_url||o.mediaUrl||o.thumbnail_url||o.thumbnailUrl||o.image||o.banner_image||(o.sizes&&o.sizes.medium&&o.sizes.medium.mediaUrl)||(Array.isArray(o.attachments)&&o.attachments[0]&&o.attachments[0].url)||'';
+      const vid=/video|reel|clip/i.test(String(o.media_type||o.mediaType||o.type||o.product_type||''));
+      const att=Array.isArray(o.attachments)?o.attachments.filter(a=>a&&!/video/i.test(a.mime_type||a.type||'')).map(a=>a.url):[];
+      const kids=Array.isArray(o.children&&o.children.data||o.children)?(o.children.data||o.children).map(c=>c&&(c.thumbnail_url||c.media_url)):[];
+      const im=igPickImg([o.thumbnail_url,o.thumbnailUrl,o.display_url,o.cover_url,o.cover,o.image,o.banner_image,vid?'':o.media_url,vid?'':o.mediaUrl,
+        o.sizes&&o.sizes.medium&&o.sizes.medium.mediaUrl,...att,...kids,...igHtmlImgs(o.content_html||o.description||'')]);
       return {id:String(o.id||o.guid||o.permalink||o.url||''),url:o.permalink||o.url||o.link||o.external_url||'',cap:String(cap),img:typeof im==='string'?im:'',ts:Date.parse(o.timestamp||o.date_published||o.date_modified||o.pubDate||o.date||o.created_time||'')||0}}).filter(Boolean)}
   const x=new DOMParser().parseFromString(txt,'text/xml');if(x.getElementsByTagName('parsererror').length)throw new Error('피드 형식이 아니에요');
   const nodes=[...x.getElementsByTagName('item'),...x.getElementsByTagName('entry')];
   return nodes.map(n=>{const g=t=>{const e=n.getElementsByTagName(t)[0];return e?e.textContent.trim():''};const ln=n.getElementsByTagName('link')[0];
-    const link=(ln&&(ln.getAttribute('href')||ln.textContent.trim()))||'';const desc=g('content:encoded')||g('description')||g('content')||g('summary');
-    let img='';for(const t of ['media:content','media:thumbnail','enclosure']){const e=n.getElementsByTagName(t)[0];if(e&&e.getAttribute('url')&&!/video/.test(e.getAttribute('type')||'')){img=e.getAttribute('url');break}}
-    if(!img){const m=desc.match(/<img[^>]+src=["']([^"']+)/i);if(m)img=m[1].replace(/&amp;/g,'&')}
+    const link=(ln&&(ln.getAttribute('href')||ln.textContent.trim()))||'';const desc=g('content:encoded')||g('description')||g('content')||g('summary')||g('media:description');const yt=/youtube\.com|youtu\.be/i.test(link)||!!g('yt:videoId');
+    const c=[];for(const t of ['media:thumbnail','media:content','enclosure','itunes:image','image'])for(const e of n.getElementsByTagName(t)){const u=e.getAttribute('url')||e.getAttribute('href')||(t==='image'?e.textContent.trim():'');
+      if(u&&!/video/i.test((e.getAttribute('type')||'')+(e.getAttribute('medium')||'')))c.push(u)}
+    const img=igPickImg([...c,...igHtmlImgs(desc)]);
+    if(yt){const vid=g('yt:videoId');return {id:g('id')||link,url:link,cap:(g('title')+'\n'+igText(desc)).trim(),img:img||(vid?`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`:''),ts:Date.parse(g('published')||g('updated'))||0}}
     return {id:g('guid')||g('id')||link,url:link,cap:igText(desc)||g('title'),img,ts:Date.parse(g('pubDate')||g('published')||g('updated')||g('dc:date'))||0}})}
 // 새 글만 골라 저장소에 넣어요. 처음 연결한 계정은 최근 3개만 '새글'로 표시
-function igMerge(h,items,first,via){const P=igPosts(),have=new Set(P.map(p=>p.id)),add=[];
+function igMerge(h,items,first,via){const P=igPosts(),have=new Set(P.map(p=>p.id)),add=[];let fixed=0;
   const L=items.map(it=>({...it,cap:String(it.cap||'').slice(0,2200)})).filter(it=>it.cap.trim()||it.url).sort((a,b)=>(b.ts||0)-(a.ts||0));
-  L.forEach((it,i)=>{const id=h+':'+igHash(it.id||it.url||it.cap.slice(0,120));if(have.has(id))return;have.add(id);
+  L.forEach((it,i)=>{const id=h+':'+igHash(it.id||it.url||it.cap.slice(0,120));
+    if(have.has(id)){const o=P.find(x=>x.id===id),ni=igHttps(it.img);if(o&&ni&&ni!==o.img&&(!igIsImg(o.img)||igIsCdn(o.img))){o.img=ni;fixed++}return}have.add(id);
     const p={id,a:h,url:igHttps(it.url),cap:it.cap,img:igHttps(it.img),ts:it.ts||Date.now(),got:Date.now(),seen:!!(first&&i>=3),saved:'',via:via||'feed'};P.push(p);if(!p.seen)add.push(p)});
-  if(add.length||L.length){P.sort((a,b)=>(b.ts||0)-(a.ts||0));igW(IGK.p,P.slice(0,IG_MAXP))}return add}
+  if(add.length||L.length||fixed){P.sort((a,b)=>(b.ts||0)-(a.ts||0));igW(IGK.p,P.slice(0,IG_MAXP))}return add}
 
 /* ── 캡션 → 레시피 ── */
 const IG_EMO=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}️‍]/gu;
@@ -116,8 +138,8 @@ function igRecipe(p){if(p.__r!==undefined)return p.__r;const lines=String(p.cap|
   const tools=[];if(/에어\s*프라이어/.test(p.cap))tools.push('air');if(/전자\s*레인지/.test(p.cap))tools.push('micro');if(/끓|냄비|삶/.test(all))tools.push('pot');if(/팬|볶|굽|부치/.test(all))tools.push('pan');
   const time=Math.min(120,Math.max(5,mins||20));
   const amounts=toks.join(', ');if(amounts&&st.length)st.unshift(('재료 준비: '+amounts).slice(0,200));
-  const draft={name:title||(p.a==='me'?'인스타 레시피':`@${p.a} 레시피`),time,diff:st.length>6?'중':'하',tools,tags:time<=15?['quick']:[],req:req.slice(0,30),opt:opt.slice(0,30),
-    point:p.a==='me'?'인스타에서 가져온 레시피':`@${p.a} 인스타 레시피`,steps:st.slice(0,15),tip:tips.join(' ').slice(0,140),src:p.url,img:p.img||'',from:p.a==='me'?'':p.a};
+  const draft={name:title||(p.a==='me'?'인스타 레시피':`${igWho(p.a)} 레시피`),time,diff:st.length>6?'중':'하',tools,tags:time<=15?['quick']:[],req:req.slice(0,30),opt:opt.slice(0,30),
+    point:p.a==='me'?'인스타에서 가져온 레시피':igIsYt(p.a)?`${igWho(p.a)} 유튜브 레시피`:`@${p.a} 인스타 레시피`,steps:st.slice(0,15),tip:tips.join(' ').slice(0,140),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':p.a};
   const real=st.length-(amounts&&st.length?1:0);const r=req.length>=1&&real>=1?norm({...draft,id:'my-ig-'+igHash(p.id)},0):null;
   Object.defineProperty(p,'__r',{value:{r,draft},enumerable:false,configurable:true});return p.__r}
 const igPct=r=>{try{const e=ev(r),t=r.req.length;return t?Math.round((t-e.reqMiss.length)/t*100):100}catch(e){return 0}};
@@ -177,7 +199,7 @@ function igRender(){const P=igPosts(),A=igAccts(),S=igSet();const un=P.filter(p=
   const L=P.slice(0,IG_MORE?30:5);
   igHTML($('#igFeed'),L.length?L.map(p=>{const {r}=igRecipe(p),nw=!p.seen||IG_FRESH.has(p.id),sv=igIsSaved(p),pc=r?igPct(r):0;
     return `<article class="ig-post${nw?' is-new':''}" data-igp="${esc(p.id)}"><div class="ig-ph">${p.img&&igImgSrcs(p.img).length?igImgTag(p.img,typeof rpFallback==='function'?rpFallback(r||{name:p.cap.slice(0,40)}):''):(typeof rpFallback==='function'?`<img src="${esc(rpFallback(r||{name:p.cap.slice(0,40)}))}" alt="">`:'<span class="pxi" data-px="camera"></span>')}</div>
-      <div class="ig-b"><p class="ig-meta"><b>${p.a==='me'?'직접 등록':'@'+esc(p.a)}</b><span class="t-caption">${igAgo(p.ts)}</span>${nw?'<em class="newb">NEW</em>':''}</p>
+      <div class="ig-b"><p class="ig-meta"><b>${esc(igWho(p.a))}</b><span class="t-caption">${igAgo(p.ts)}</span>${nw?'<em class="newb">NEW</em>':''}</p>
       <p class="ig-cap">${esc(p.cap.replace(/\s*\n\s*/g,' ').slice(0,120))}${p.cap.length>120?'…':''}</p>
       ${r?`<p class="ig-rc"><button type="button" class="pill mt" style="--p:${pc}%" data-igview="${esc(p.id)}">재료 ${pc}%</button><span class="t-caption">${esc(r.name)} · 재료 ${r.req.length}개 · ${r.time}분</span></p>${igIngs(r)}`:'<p class="t-caption">레시피 형식이 아닌 글이에요</p>'}
       <div class="ig-acts">${sv?`<button type="button" class="chip" aria-pressed="true" data-igopen="${esc(p.saved)}">저장됨 · 보기</button>`:`<button type="button" class="chip" data-igsave="${esc(p.id)}">${r?'내 레시피로 저장':'다듬어서 저장'}</button>`}
@@ -185,12 +207,12 @@ function igRender(){const P=igPosts(),A=igAccts(),S=igSet();const un=P.filter(p=
     +(P.length>5?`<button type="button" class="btn--text ig-more" id="igMore">${IG_MORE?'접기':`이전 글 더 보기 (${Math.min(30,P.length)-5})`}</button>`:'')
     :`<p class="t-caption ig-empty">${A.length?'아직 가져온 글이 없어요. 「지금 업데이트」를 눌러 보세요.':'「계정·설정」에서 요리 계정을 팔로우해 보세요.'}</p>`);
   pxPaint(IG_SEC);
-  igHTML($('#igAccts'),A.map(a=>`<li><a href="https://www.instagram.com/${esc(a.h)}/" target="_blank" rel="noopener">@${esc(a.h)}</a>
+  igHTML($('#igAccts'),A.map(a=>`<li><a href="${igIsYt(a.h)?esc(a.home||'https://www.youtube.com/'):`https://www.instagram.com/${esc(a.h)}/`}" target="_blank" rel="noopener">${esc(igWho(a.h))}</a>
     <span class="t-caption">${!a.feed?'⚠ 피드 주소 없음 · 위 안내대로 만들어 넣어 주세요':a.err?'⚠ '+esc(a.err):a.ok?'✓ 연결됨 · '+igAgo(a.ok):'확인 전'}${a.feed?`<span class="ig-feedurl">${esc(a.feed)}</span>`:''}</span>
     <span class="ig-ab">${a.feed?`<button type="button" class="btn--text" data-igtest="${esc(a.h)}">연결 테스트</button>`:''}<button type="button" class="btn--text" data-igedit="${esc(a.h)}">${a.feed?'주소 바꾸기':'피드 주소 넣기'}</button><button type="button" class="btn--text" data-igunf="${esc(a.h)}">언팔로우</button></span>
     ${IG_DIAG[a.h]?`<ul class="ig-diag">${IG_DIAG[a.h]}</ul>`:''}</li>`).join('')||'<li class="t-caption">팔로우한 계정이 없어요.</li>');
   $('#igIv').value=String(S.iv);$('#igAuto').checked=!!S.auto;$('#igRelay').checked=S.relay!==false;igPool();
-  const keep=$('#igMA').value;$('#igMA').innerHTML=A.map(a=>`<option value="${esc(a.h)}">@${esc(a.h)}</option>`).join('')+'<option value="">직접 입력한 글</option>';if(keep!==undefined)$('#igMA').value=keep||(A[0]?A[0].h:'')}
+  const keep=$('#igMA').value;$('#igMA').innerHTML=A.map(a=>`<option value="${esc(a.h)}">${esc(igWho(a.h))}</option>`).join('')+'<option value="">직접 입력한 글</option>';if(keep!==undefined)$('#igMA').value=keep||(A[0]?A[0].h:'')}
 igSub(why=>{igRender();if(/new|storage:fridge-chef-ig-posts/.test(why)&&TAB==='insta')igWatch()});
 
 /* 보고 있으면 '읽음': 인스타 화면에서 카드가 2초 보이면 새글 뱃지를 지워요(이번에 본 글은 NEW 표시 유지) */
@@ -278,7 +300,7 @@ igPool();
 let IG_PEND='';
 IG_SEC.querySelector('.ig-head').insertAdjacentHTML('afterend',`<div class="ig-quick" id="igQuick">
   <p class="ig-qt"><b>붙여넣기 한 번으로 연결</b><span class="t-caption">인스타 프로필 주소 · 게시물 캡션 · 피드 주소 아무거나</span></p>
-  <textarea id="igPaste" rows="3" maxlength="2400" placeholder="예) https://www.instagram.com/요리계정/&#10;또는 인스타 게시물 캡션(재료·만드는 법)을 그대로 붙여 넣기&#10;또는 https://rss.app/feeds/….xml" aria-label="붙여 넣을 내용"></textarea>
+  <textarea id="igPaste" rows="3" maxlength="2400" placeholder="예) https://www.instagram.com/요리계정/&#10;https://www.youtube.com/@요리채널  (유튜브 채널·영상 주소도 돼요)&#10;또는 인스타 캡션을 그대로 붙여 넣기 · https://rss.app/feeds/….xml" aria-label="붙여 넣을 내용"></textarea>
   <div class="ig-qrow"><button type="button" class="chip" id="igClip">클립보드에서 붙여넣기</button><button type="button" class="chat-send" id="igGo">연결하기</button></div>
   <div class="ig-qmsg" id="igQMsg" role="status" aria-live="polite"></div></div>`);
 const igMsg=(h,ok)=>{const e=$('#igQMsg');e.innerHTML=h;e.dataset.ok=ok?'1':'0';h&&fxPop(e)};
@@ -289,6 +311,9 @@ async function igSmart(raw){const t=String(raw||'').trim();
   if(!t){fxShake($('#igPaste'));playSfx('error');igMsg('붙여 넣은 내용이 없어요.');return}
   const urls=t.match(/https?:\/\/[^\s<>"']+/g)||[],igu=urls.find(u=>/instagram\.com|instagr\.am/i.test(u)),feed=urls.find(u=>!/instagram\.com|instagr\.am/i.test(u));
   const rest=t.replace(/https?:\/\/[^\s<>"']+/g,'').trim();
+  // ⓪ 유튜브: 채널 주소면 팔로우, 영상 주소면 그 영상 레시피를 바로 가져와요
+  const ytu=urls.find(u=>/(?:youtube\.com|youtu\.be)\//i.test(u));
+  if(ytu){$('#igGo').disabled=true;try{await ytSmart(ytu)}finally{$('#igGo').disabled=false}return}
   // ① 피드 주소
   if(feed&&rest.length<30){const f=igHttps(feed.replace(/^http:/i,'https:'));if(!f){igMsg('주소를 확인해 주세요.');playSfx('error');return}
     igMsg('피드를 확인하는 중…',1);$('#igGo').disabled=true;
@@ -341,4 +366,39 @@ IGREC.addEventListener('click',e=>{if(e.target.closest('#igRecMore,#igRecGo')){p
 const _renderIg=render;render=function(){_renderIg.apply(this,arguments);igRecRender();if(TAB==='insta')igRender()};// 냉장고가 바뀌면 인스타 탭의 있는/없는 재료도 다시
 igRecRender();
 
+// v68: 이미 받아 둔 글도 피드·릴스 표지 사진으로 바꾸려고, 업데이트 후 한 번은 바로 피드를 다시 읽어요
+if(!localStorage.getItem('fridge-chef-ig-cover-v1')&&igAccts().some(a=>igHttps(a.feed)))setTimeout(async()=>{try{await igCheck('cover')}catch(e){}try{localStorage.setItem('fridge-chef-ig-cover-v1','1')}catch(e){}igThumbRun()},3000);
 setTimeout(igThumbRun,2500);setInterval(()=>{if(!document.hidden)igThumbRun()},10*60*1000);
+
+/* ── 유튜브 레시피 연동 ──
+   · 채널 주소(youtube.com/@이름, /channel/UC…)를 붙여 넣으면 → 채널 번호를 찾아 유튜브 공식 피드(videos.xml)로 팔로우해요.
+     새 영상의 제목·설명(재료·만드는 법)을 읽어 레시피로 넣고, 영상 대표 이미지(썸네일)가 사진이 돼요.
+   · 영상 주소(watch?v=, youtu.be/, shorts/)를 붙여 넣으면 → 그 영상 하나를 바로 레시피로 가져오고, 채널도 함께 팔로우해요.
+   · 인스타처럼 RSS.app이 필요 없어요. */
+const ytVid=u=>{const m=String(u).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/);return m?m[1]:''};
+const ytFeedOf=id=>`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`;
+function ytUnesc(s){try{return JSON.parse('"'+s+'"')}catch(e){return String(s||'').replace(/\\n/g,'\n').replace(/\\"/g,'"')}}
+function ytChanFromHtml(h){const m=h.match(/"(?:channelId|externalId|browseId)":"(UC[\w-]{22})"/)||h.match(/youtube\.com\/channel\/(UC[\w-]{22})/);return m?m[1]:''}
+function ytNameFromHtml(h){const m=h.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i)||h.match(/"ownerChannelName":"([^"]+)"/)||h.match(/"author":"([^"]+)"/);return m?ytUnesc(m[1]).replace(/&amp;/g,'&').slice(0,40):''}
+async function ytFollow(chan,name,home){const h='yt_'+chan.slice(2,14).toLowerCase(),f=ytFeedOf(chan);let A=igAccts();const o=A.find(a=>a.h===h);
+  const items=igParse(await igFetch(f));
+  if(o){o.feed=f;o.err='';o.name=name||o.name;o.home=home||o.home}else{if(A.length>=IG_MAXA)throw new Error(`계정은 ${IG_MAXA}개까지예요`);A.push({h,feed:f,ok:0,err:'',name:name||'유튜브 채널',home:home||`https://www.youtube.com/channel/${chan}`,yt:1})}
+  igW(IGK.a,A);const add=igMerge(h,items,!(o&&o.ok),'feed');igW(IGK.a,igAccts().map(a=>a.h===h?{...a,ok:Date.now(),err:''}:a));return {h,items,add}}
+async function ytSmart(u){const vid=ytVid(u);
+  if(vid){igMsg('유튜브 영상을 읽는 중…',1);
+    let html='';try{html=String(await igFetch(`https://www.youtube.com/watch?v=${vid}`))}catch(e){}
+    const tm=html.match(/"title":"((?:[^"\\]|\\.)*)","lengthSeconds"/)||html.match(/<meta[^>]+name=["']title["'][^>]*content=["']([^"']+)/i),dm=html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
+    const title=tm?ytUnesc(tm[1]).replace(/&amp;/g,'&'):'',desc=dm?ytUnesc(dm[1]):'',chan=ytChanFromHtml(html),name=ytNameFromHtml(html.replace(/<meta[^>]+property=["']og:title["'][^>]*>/i,''));
+    if(!title&&!desc){igMsg('영상 내용을 읽지 못했어요(유튜브가 잠시 막았을 수 있어요). 영상 <b>설명란을 복사</b>해서 주소와 함께 붙여 넣어 주세요.');playSfx('error');return}
+    let h='me';if(chan){try{h=(await ytFollow(chan,name)).h}catch(e){}}
+    const add=igMerge(h,[{id:'yt:video:'+vid,url:`https://www.youtube.com/watch?v=${vid}`,cap:(title+'\n'+desc).trim(),img:`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,ts:Date.now()}],false,'manual');
+    $('#igPaste').value='';const p=add[0]||igPosts().find(x=>x.id.endsWith(':'+igHash('yt:video:'+vid)));const r=p&&igRecipe(p).r;
+    if(add.length)igAfter(add,'manual');else igRender();
+    igMsg(r?`✓ 유튜브 레시피로 읽었어요: <b>${esc(r.name)}</b> (재료 ${r.req.length}개)${h!=='me'?` · <b>${esc(igWho(h))}</b> 채널도 팔로우했어요`:''}`:'✓ 영상을 가져왔어요. 다만 설명란에 재료·만드는 법이 없어서 레시피로는 읽지 못했어요.',1);playSfx('success');return}
+  // 채널 주소
+  igMsg('유튜브 채널을 찾는 중…',1);let chan=(String(u).match(/\/channel\/(UC[\w-]{22})/)||[])[1]||'',name='',home=String(u).split(/[?#]/)[0];
+  try{const html=String(await igFetch(home));if(!chan)chan=ytChanFromHtml(html);name=ytNameFromHtml(html)}catch(e){}
+  if(!chan){igMsg('채널을 찾지 못했어요. 채널 주소(예: https://www.youtube.com/@채널이름)가 맞는지 확인해 주세요.');playSfx('error');return}
+  try{const {h,items}=await ytFollow(chan,name,home);$('#igPaste').value='';const rc=igPosts().filter(p=>p.a===h&&igRecipe(p).r).length;
+    igMsg(`✓ <b>${esc(igWho(h))}</b> 유튜브 채널 연결 완료! 최근 영상 ${items.length}개 중 레시피 <b>${rc}개</b>가 메뉴추천에 들어갔어요. 새 영상은 자동으로 확인해요.`,1);playSfx('success');igRender();typeof render==='function'&&render()}
+  catch(e){igMsg(`✗ 채널 영상 목록을 읽지 못했어요 (${esc(igErr(e))}). 잠시 뒤 다시 해 주세요.`);playSfx('error')}}

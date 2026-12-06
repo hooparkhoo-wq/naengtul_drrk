@@ -52,12 +52,12 @@ const RP_SVG={};
 function rpFallback(r){const k=rpKind(r);if(RP_SVG[k])return RP_SVG[k];
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><rect width="160" height="100" fill="${RP_BG[k]}"/><rect y="88" width="160" height="12" fill="#000" opacity=".03"/><g transform="translate(0 -6)">${RP_ART[k]}</g></svg>`;
   return RP_SVG[k]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
-function rpSrc(r){const u=rpGet(r.id);if(u)return {src:u.img,by:u.from};if(r.img&&/^https:\/\//.test(r.img)){const L=typeof igImgSrcs==='function'?igImgSrcs(r.img):[r.img];return {src:L[0],alt:L.slice(1).join('|'),by:'insta'}}
+function rpSrc(r){const u=rpGet(r.id);if(u)return {src:u.img,by:u.from};if(r.img&&/^https:\/\//.test(r.img)){const L=typeof igImgSrcs==='function'?igImgSrcs(r.img):[r.img];if(L.length)return {src:L[0],alt:L.slice(1).join('|'),by:'insta'}}
   if(r.hall){const h=hpGet(r);if(h)return {src:h,by:'hall'};hpWant(r)}return {src:rpFallback(r),by:'basic'}}
 const RP_CAM='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 3h6l1 2h2v8H2V5h2z" fill="none" stroke="#222" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8" cy="9" r="2.4" fill="none" stroke="#222" stroke-width="1.6"/></svg>';
 function rphotoHTML(r,where){const s=rpSrc(r),fb=rpFallback(r);
   return `<figure class="rph rph-${where}${s.by==='basic'?' is-basic':''}${s.by==='hall'?' is-hall':''}" data-rid="${esc(r.id)}" style="--rp-bg:${RP_BG[rpKind(r)]}"><img src="${esc(s.src)}" alt="${esc(r.name)} 사진" loading="lazy" referrerpolicy="no-referrer" data-alt="${esc(s.alt||'')}" data-fb="${esc(fb)}" onerror="window.rpImgErr&&rpImgErr(this)">${
-    where==='detail'?`<button type="button" class="chip rph-edit" data-rphoto="${esc(r.id)}">사진 변경</button>`:`<button type="button" class="rph-cam" data-rphoto="${esc(r.id)}" aria-label="${esc(r.name)} 사진 변경">${RP_CAM}</button>`}${s.by==='insta'?'<span class="rph-tag">인스타</span>':s.by==='sticker'?'<span class="rph-tag">내 스티커</span>':s.by==='hall'?'<span class="rph-tag">사진 · 만개의레시피</span>':''}</figure>`}
+    where==='detail'?`<button type="button" class="chip rph-edit" data-rphoto="${esc(r.id)}">사진 변경</button>`:`<button type="button" class="rph-cam" data-rphoto="${esc(r.id)}" aria-label="${esc(r.name)} 사진 변경">${RP_CAM}</button>`}${s.by==='insta'?`<span class="rph-tag">${/youtu/i.test(r.src||'')?'유튜브':'인스타'}</span>`:s.by==='sticker'?'<span class="rph-tag">내 스티커</span>':s.by==='hall'?'<span class="rph-tag">사진 · 만개의레시피</span>':''}</figure>`}
 
 /* ── 사진 고르는 창 ── */
 document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="rpOv"><div class="modal rp-sheet" role="dialog" aria-modal="true" aria-labelledby="rpT">
