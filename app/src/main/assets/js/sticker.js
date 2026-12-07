@@ -134,7 +134,7 @@ const _rrStk=renderRecent;renderRecent=function(){_rrStk.apply(this,arguments);c
   box.insertAdjacentHTML('beforeend',`<div class="stk-strip"><p class="mh-sh"><b>음식 스티커</b><button type="button" class="btn--text" data-stkgo="">${L.length?`모아보기 ${L.length}개`:'만들러 가기'}</button></p>
     ${L.length?`<div class="stk-sr">${L.slice(0,4).map(s=>`<button type="button" class="stk-t" data-stkgo="${esc(s.id)}" style="--rot:${stkRot(s.id)}deg"><img src="${s.img}" alt="${esc(s.name||'음식 스티커')}"></button>`).join('')}</div>`:''}</div>`)};
 $('#mhRecent').addEventListener('click',e=>{const g=e.target.closest('[data-stkgo]');if(!g)return;playSfx('select');setSub('post');
-  setTimeout(()=>{const s=$('#stkSec');s&&s.scrollIntoView({block:'start'});if(g.dataset.stkgo)stkOpenView(g.dataset.stkgo)},60)});
+  setTimeout(()=>{const s=$('#stkSec');s&&s.scrollIntoView({block:'start'});if(g.dataset.stkgo){const t=document.querySelector(`#stkBoard [data-stk="${g.dataset.stkgo}"]`);t&&fxPop(t)}},60)});
 
 /* 만들기 */
 const stkOvOpen=id=>{$(id).classList.add('on');document.body.style.overflow='hidden'};

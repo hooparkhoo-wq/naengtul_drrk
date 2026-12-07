@@ -2073,3 +2073,10 @@ html[data-ui=big] #blogOv{display:none!important}
 #blogOv .blg-airow input{flex:1 1 160px;min-width:0}
 #blogOv .blg-ai textarea{width:100%;margin-top:6px}
 #blogOv .bs-ai{grid-column:1/-1;margin:2px 0 0}
+/* v90 소셜: 명예의 전당 조리 순서 정리 */
+.soc-org{display:grid;gap:6px;margin:4px 0 10px}
+.soc-org .chat-send{justify-self:start}
+.soc-org .t-caption.bad{color:#c0392b}
+.soc-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.soc-pastebox{width:100%;margin-top:6px}
+.soc-hsrc{margin-top:8px}

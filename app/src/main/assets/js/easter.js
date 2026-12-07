@@ -1,8 +1,8 @@
 /* ── 이스터에그 4가지: 화면은 그대로, 눌렀을 때만 소소한 재미 ──
    ① 방치된 재료의 '조용한 항의' 말풍선   (냉장고 탭 · 방치 뱃지 붙은 재료)
    ② 미니룸 숨은 자리 연타 → 도트 파티클 + 고양이가 쳐다봐요
-   ③ 음식 스티커 개수별 칭호 칩 (단계가 오르면 반짝 + 축하)
-   ④ 음식 스티커 톡톡 → 통통 튀고 반짝 + 「이 메뉴 레시피 보기」
+   ③ (v90에서 뺌) 음식 스티커 칭호 칩
+   ④ 음식 스티커 톡톡 → 통통 튀고 반짝 (팝업 없음) · 5번 연타 숨은 블로그 · 길게 누르면 크게 보기
    누른 횟수·시간은 화면에만 잠깐 기억하고, 칭호 단계만 방마다 'fridge-chef-stktitle'에 저장해요. */
 const EG_BIG=()=>document.documentElement.dataset.ui==='big';
 const egPick=a=>a[Math.floor(Math.random()*a.length)];
@@ -42,34 +42,23 @@ document.addEventListener('pointerdown',e=>{const room=e.target.closest('#townRo
   if(EG_SP.k===sp.k&&now-EG_SP.t<900)EG_SP.n++;else EG_SP={k:sp.k,t:now,n:1};EG_SP.t=now;
   if(EG_SP.n>=3){EG_SP.n=0;egBurst(room,px,py);egCatLook(px,100-py)}},true);
 
-/* ③ 음식 스티커 칭호 */
-const EG_TITLES=[[0,'첫 요리 스티커를 붙여보세요'],[1,'집밥 기록 시작!'],[3,'오늘도 냉장고 털기 성공!'],[6,'자취방 요리 연구가'],[10,'야식 장인 등극']];
-const egTitleLv=n=>{let l=0;EG_TITLES.forEach((t,i)=>{if(n>=t[0])l=i});return l};
-function egTitlePaint(){const head=document.querySelector('#stkSec .stk-head');if(!head||typeof stkList!=='function')return;let el=$('#stkTitle');
-  if(!el){head.insertAdjacentHTML('afterend','<p class="stk-title"><span class="chip eg-title" id="stkTitle"></span></p>');el=$('#stkTitle')}
-  const n=stkList().length,lv=egTitleLv(n),txt=EG_TITLES[lv][1];if(el.textContent!==txt)el.textContent=txt;el.dataset.lv=lv;
-  const k=typeof roomKey==='function'?roomKey():'me',M=lsJ('fridge-chef-stktitle',{})||{},was=M[k];
-  if(was!==lv){M[k]=lv;try{localStorage.setItem('fridge-chef-stktitle',JSON.stringify(M))}catch(x){}
-    if(was!=null&&lv>was){el.classList.remove('eg-shine');void el.offsetWidth;el.classList.add('eg-shine');playSfx('success');toast(`🎉 칭호 업! 「${txt}」`);setTimeout(()=>el.classList.remove('eg-shine'),1600)}}}
-if(typeof renderStk==='function'){const _rsEg=renderStk;renderStk=function(){const r=_rsEg.apply(this,arguments);egTitlePaint();return r}}
+/* ③ 음식 스티커 칭호 칩은 v90에서 뺐어요 (스티커 위 글자 없이 깔끔하게) */
+document.querySelectorAll('#stkSec .stk-title').forEach(x=>x.remove());
 
-/* ④ 음식 스티커 톡톡 → 통통 + 반짝 + 미니 말풍선 */
-let EG_STK={id:'',t:0,n:0};
+/* ④ 음식 스티커 톡톡 → 통통 튀고 반짝 (팝업 없음) · 5번 연타 = 숨은 블로그 초안 작성기 · 길게 누르면 크게 보기(삭제·저장) */
+let EG_STK={id:'',t:0,n:0},EG_LP={t:0,id:'',x:0,y:0,done:false};
 function egTipClose(){document.querySelectorAll('.eg-tip').forEach(t=>t.remove())}
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('#stkBoard [data-stk]');if(!t)return;clearTimeout(EG_LP.t);EG_LP={id:t.dataset.stk,x:e.clientX,y:e.clientY,done:false,
+  t:setTimeout(()=>{EG_LP.done=true;playSfx('select');if(typeof stkOpenView==='function')stkOpenView(EG_LP.id)},650)}},true);
+document.addEventListener('pointermove',e=>{if(EG_LP.t&&Math.hypot(e.clientX-EG_LP.x,e.clientY-EG_LP.y)>10){clearTimeout(EG_LP.t);EG_LP.t=0}},true);
+['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{clearTimeout(EG_LP.t);EG_LP.t=0},true));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#stkBoard [data-stk]'))e.preventDefault()},true);
 document.addEventListener('click',e=>{
-  const gr=e.target.closest('.eg-tip [data-egrec]'),view=e.target.closest('.eg-tip [data-egview]');
-  if(gr){const q=gr.dataset.egrec;egTipClose();playSfx('select');go('recipe');const i=$('#rq');if(i){i.value=q;onRQ()}setTimeout(()=>{const s=$('#srch');s&&s.scrollIntoView({block:'start'})},80);return}
-  if(view){const id=view.dataset.egview;egTipClose();playSfx('select');stkOpenView(id);return}
-  const t=e.target.closest('#stkBoard [data-stk]');if(!t){if(!e.target.closest('.eg-tip'))egTipClose();return}
-  e.preventDefault();e.stopImmediatePropagation();const id=t.dataset.stk,s=stkList().find(x=>x.id===id);if(!s)return;
+  const t=e.target.closest('#stkBoard [data-stk]');if(!t)return;
+  e.preventDefault();e.stopImmediatePropagation();if(EG_LP.done){EG_LP.done=false;return}const id=t.dataset.stk;if(!stkList().some(x=>x.id===id))return;
   // 같은 스티커를 1.2초 간격 안으로 5번 연달아 누르면 숨은 블로그 초안 작성기 (부모님 모드 제외)
   const now2=Date.now();if(EG_STK.id===id&&now2-EG_STK.t<1200)EG_STK.n++;else EG_STK={id,t:now2,n:1};EG_STK.t=now2;
-  if(EG_STK.n>=5&&!EG_BIG()&&typeof blogOpen==='function'){EG_STK.n=0;egTipClose();t.classList.remove('eg-boing');void t.offsetWidth;t.classList.add('eg-boing');blogOpen(id);return}
+  if(EG_STK.n>=5&&!EG_BIG()&&typeof blogOpen==='function'){EG_STK.n=0;t.classList.remove('eg-boing');void t.offsetWidth;t.classList.add('eg-boing');blogOpen(id);return}
   if(EG_STK.n>=2){t.classList.add('eg-spark');setTimeout(()=>t.classList.remove('eg-spark'),600)}
-  t.classList.remove('eg-boing');void t.offsetWidth;t.classList.add('eg-boing');setTimeout(()=>t.classList.remove('eg-boing'),700);playSfx('tap');
-  const name=String(s.name||'').trim(),r=t.getBoundingClientRect();egTipClose();
-  const tip=document.createElement('div');tip.className='eg-tip';tip.innerHTML=`${name?`<b>${esc(name)}</b>`:''}<button type="button" class="chip" data-egview="${esc(id)}">크게 보기</button>${name?`<button type="button" class="chip eg-go" data-egrec="${esc(name)}">이 메뉴 레시피 보기</button>`:''}`;
-  document.body.appendChild(tip);const w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
-  const top=r.top-tip.offsetHeight-8;tip.style.top=(top>8?top:r.bottom+8)+'px';clearTimeout(window.__egTip);window.__egTip=setTimeout(egTipClose,5000)},true);
+  t.classList.remove('eg-boing');void t.offsetWidth;t.classList.add('eg-boing');setTimeout(()=>t.classList.remove('eg-boing'),700);playSfx('tap')},true);
 addEventListener('scroll',egTipClose,{passive:true});
-egTitlePaint();
