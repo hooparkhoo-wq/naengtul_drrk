@@ -1891,3 +1891,22 @@ html:not([data-ui=big]) #setBtn{display:none!important}
 .eg-tip .chip{border:0;font-size:11px}
 .eg-tip .eg-go{background:var(--accent-point);color:var(--on-accent)}
 @media (prefers-reduced-motion:reduce){.eg-bub,.eg-tip,.mroom .eg-pt,#stkBoard .stk-t.eg-boing,.eg-title.eg-shine{animation:none!important}}
+
+/* ════ v75 친구 방 설정 잠금 · 방명록 이름 팝오버 ════ */
+#pSet .set-lock{display:none}
+#pSet.is-locked>*:not(.set-lock){display:none!important}
+#pSet.is-locked .set-lock{display:grid;gap:8px;justify-items:start;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--accent-point) 12%,#fff)}
+#pSet.is-locked .set-lock .chip{border:0;background:var(--accent-point);color:var(--on-accent)}
+.gb .gb-pop{position:relative;margin:6px 0 4px;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:0 8px 22px rgba(0,0,0,.14);display:grid;gap:8px;animation:egIn .25s cubic-bezier(.3,1.6,.5,1)}
+.gb .gb-pop .gp-h{display:flex;gap:8px;align-items:baseline;margin:0}
+.gb .gb-pop .gp-acts,.gb .gb-pop .gp-menus{display:flex;flex-wrap:wrap;gap:6px}
+.gb .gb-pop .chip{border:0;font-size:11px}
+.gb .gb-pop .chip[aria-pressed="true"],.gb .gb-pop .gp-rec{background:var(--accent-point);color:var(--on-accent)}
+.gb .gb-pop .chip:disabled{opacity:.5}
+.gb .gb-pop .gp-form{display:grid;gap:6px}
+.gb .gb-pop .gp-form[hidden]{display:none}
+.gb .gb-pop input{width:100%;min-width:0;border:0;border-bottom:1.5px solid currentColor;background:transparent;padding:6px 2px;font:inherit;font-size:12px}
+.gb .gb-pop .gp-b{display:flex;gap:10px;align-items:center}
+.gb .gb-pop.gp-sent{background:color-mix(in srgb,var(--accent-point) 22%,#fff)}
+.gb .gb-pop .gp-done{margin:0;font-weight:700}
+.gb .gb-recgo{border:0;font-size:10px;padding:2px 8px;margin-left:4px;background:color-mix(in srgb,var(--accent-point) 25%,#fff)}
