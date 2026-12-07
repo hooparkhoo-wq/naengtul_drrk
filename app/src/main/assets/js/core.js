@@ -634,6 +634,10 @@ async function fbBackend(){
     stkWatch:(bid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'boards',bid,'stk'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,img:String(v.img||''),name:String(v.name||''),day:String(v.day||''),ts:+v.ts||0,uid:String(v.uid||'')}})),err),
     stkPut:(bid,s)=>F.setDoc(F.doc(db,'boards',bid,'stk',s.id),{img:s.img,name:String(s.name||'').slice(0,20),day:s.day,ts:Math.floor(+s.ts||Date.now()),uid}),
     stkDel:(bid,id)=>F.deleteDoc(F.doc(db,'boards',bid,'stk',id)),
+    // 소셜 팔로우 레시피 함께 보기 (parties/{pid}/soc): 파티원만 보고 올리고 지워요
+    socWatch:(pid,cb,err)=>F.onSnapshot(F.collection(db,'parties',pid,'soc'),{includeMetadataChanges:true},qs=>cb(qs.docs.map(d=>({...d.data(),id:d.id})),qs.metadata.fromCache),err),
+    socPut:(pid,id,d)=>F.setDoc(F.doc(db,'parties',pid,'soc',id),{...d,uid,by:String(NICK||'멤버').slice(0,12),ts:Date.now()}),
+    socDel:(pid,id)=>F.deleteDoc(F.doc(db,'parties',pid,'soc',id)),
     setFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}args.push('updatedBy',uid,'updatedAt',F.serverTimestamp());return F.updateDoc(ref(pid),...args)}};
 }
 async function backend(){if(BE)return BE;BE=await (window.__PARTY_BACKEND?window.__PARTY_BACKEND():fbBackend());return BE}

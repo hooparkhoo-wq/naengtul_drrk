@@ -1,0 +1,79 @@
+/* ── 소셜 팔로우 레시피를 파티원끼리 같이 보기 (v99) ──
+   · 파티에 들어가 있으면 소셜 탭의 「팔로우한 계정」과 「가져온 레시피 글」(인스타 · 유튜브 · 블로그)을
+     Firebase 'parties/{파티}/soc'에 올려서 파티원 모두의 소셜 탭 · 메뉴추천에 똑같이 보여요. 파티원만 보고 올리고 지울 수 있어요(firestore.rules).
+   · 팔로우: 누가 팔로우하면 모두에게 팔로우가 생기고, 누가 언팔로우하면 모두에게서 빠져요(내 레시피로 저장한 글은 남아요).
+   · 가져온 글: 레시피로 읽힌 글을 최근 80개까지 같이 봐요. 「이 글 숨기기」는 내 폰에서만 숨겨요.
+   · 「레시피 형식으로 정리」(Claude 정리) 결과도 같이 봐요 → 한 사람이 정리하면 모두 정리된 모양으로 보여요.
+   · 문서 이름: 'a_'+계정 해시 · 'p_'+글 해시. 이미 맞춰 본 문서는 'fridge-chef-socsh'에 기억해서
+     (내가 지운 것 / 남이 지운 것)을 구별해요. 인터넷이 없을 때 바뀐 건 다음에 연결되면 맞춰요. */
+const SSH_K='fridge-chef-socsh',SSH_MAXP=80;
+let SSH={pid:'',un:null,R:new Map(),ready:false,cached:true,busy:false,again:false,warn:false,rawA:'',rawP:'',pend:new Set()};
+const sshAid=h=>'a_'+igHash('a:'+h),sshPid=id=>'p_'+igHash('p:'+id);
+const sshRxs=rx=>rx?JSON.stringify(rx).slice(0,8000):'';
+function sshHave(pid){const o=igJ(SSH_K,{});return new Set(o&&o.pid===pid&&Array.isArray(o.ids)?o.ids:[])}
+function sshHaveSave(pid,set){try{localStorage.setItem(SSH_K,JSON.stringify({pid,ids:[...set].slice(-800)}))}catch(e){}}
+function sshErr(e){const m=String(e&&(e.code||e.message)||'');if(SSH.warn)return;SSH.warn=true;setTimeout(()=>SSH.warn=false,/permission/i.test(m)?600000:20000);
+  toast(/permission/i.test(m)?'소셜 레시피를 파티원과 같이 보려면 Firebase 규칙을 새로 올려 주세요 (지금은 이 폰에만 있어요)':'소셜 레시피 공유가 잠시 안 돼요. 인터넷이 연결되면 다시 맞춰요')}
+const sshShareable=p=>!!(p&&p.id&&p.a&&(p.rx||igRecipe(p).r));
+function sshAcctDoc(a){return {t:'a',h:a.h,feed:igHttps(a.feed)||'',nm:String(a.name||a.nm||'').slice(0,40)}}
+function sshPostDoc(p){const bn=socIsBlog(p.a)?String((igJ(SOC_BLOGS,{})||{})[p.a]||'').slice(0,30):'';
+  return {t:'p',pid:String(p.id).slice(0,90),a:p.a,url:igHttps(p.url)||'',cap:String(p.cap||'').slice(0,8000),
+    img:igIsImg(p.img)&&/^https:/.test(p.img)?String(p.img).slice(0,1500):'',imgs:(Array.isArray(p.imgs)?p.imgs:[]).filter(u=>/^https:\/\//.test(u)).slice(0,6).map(u=>u.slice(0,1500)),
+    rx:sshRxs(p.rx),bn,pts:Math.floor(+p.ts||Date.now())}}
+function sshRaw(){return [localStorage.getItem(IGK.a)||'',localStorage.getItem(IGK.p)||'']}
+
+async function sshSync(){if(!SSH.pid||!SSH.ready||!BE||!BE.socPut)return;if(SSH.busy){SSH.again=true;return}SSH.busy=true;
+  try{const pid=SSH.pid,R=SSH.R,have=sshHave(pid),me=BE.uid,cached=SSH.cached,put=(id,d)=>{SSH.pend.add(id);BE.socPut(pid,id,d).catch(e=>{SSH.pend.delete(id);sshErr(e)})};
+    let A=igAccts(),P=igPosts(),chA=false,chP=false;const who=new Set(),newA=[],rxNew=[];let got=0;
+    for(const id of [...SSH.pend])if(R.has(id))SSH.pend.delete(id);
+    /* ── 팔로우 계정 ── */
+    const LA=new Map(A.map(a=>[sshAid(a.h),a]));
+    for(const [id,d] of R){if(d.t!=='a'||!/^[\w.]{1,30}$/.test(d.h||''))continue;
+      if(LA.has(id)){have.add(id);const a=LA.get(id);if(!a.feed&&igHttps(d.feed)){a.feed=d.feed;chA=true}continue}
+      if(have.has(id)){/* 내가 언팔로우했어요 → 모두에게서 빼요 */BE.socDel(pid,id).catch(sshErr);for(const [i2,d2] of R)if(d2.t==='p'&&d2.a===d.h)BE.socDel(pid,i2).catch(()=>{});have.delete(id);continue}
+      if(A.length>=IG_MAXA)continue;A.push({h:d.h,feed:igHttps(d.feed)||'',ok:0,err:'',...(d.nm?{name:d.nm}:{})});LA.set(id,A[A.length-1]);chA=true;have.add(id);if(d.uid!==me){newA.push(d.h);who.add(d.by)}}
+    for(const [id,a] of LA){if(R.has(id)||SSH.pend.has(id))continue;
+      if(have.has(id)){if(cached)continue;/* 파티원이 언팔로우했어요 */A=A.filter(x=>x.h!==a.h);P=P.filter(p=>p.a!==a.h||igIsSaved(p));chA=chP=true;have.delete(id);continue}
+      put(id,sshAcctDoc(a));have.add(id)}
+    /* ── 가져온 글 ── */
+    const LP=new Map(P.map(p=>[sshPid(p.id),p]));
+    for(const [id,d] of R){if(d.t!=='p')continue;const lp=LP.get(id);
+      if(lp){have.add(id);const ls=sshRxs(lp.rx);
+        if(d.rx&&d.rx!==ls&&(!lp.rx||lp.rxs===ls)){try{lp.rx=JSON.parse(d.rx);lp.rxs=d.rx;chP=true;rxNew.push(lp.id)}catch(e){}}
+        else if(ls&&ls!==d.rx&&lp.rxs!==ls){put(id,sshPostDoc(lp));lp.rxs=ls;chP=true}
+        if(String(d.cap||'').length>String(lp.cap||'').length+200){lp.cap=String(d.cap);lp.full=1;chP=true}
+        if(d.uid!==me&&d.by&&!lp.by&&lp.via==='party'){lp.by=d.by;chP=true}continue}
+      if(have.has(id))continue;/* 내 폰에서 숨긴 글 */
+      if(!d.pid||!/^[\w.]{1,30}$/.test(d.a||'')||typeof d.cap!=='string')continue;
+      const np={id:String(d.pid),a:d.a,url:igHttps(d.url),cap:d.cap,img:igIsImg(d.img)?d.img:'',imgs:Array.isArray(d.imgs)?d.imgs.filter(u=>/^https:\/\//.test(u)):[],
+        ts:+d.pts||+d.ts||Date.now(),got:Date.now(),seen:true,saved:'',via:'party',full:1,...(d.uid!==me&&d.by?{by:String(d.by).slice(0,12)}:{})};
+      if(d.rx){try{np.rx=JSON.parse(d.rx);np.rxs=d.rx}catch(e){}}
+      if(d.bn&&socIsBlog(d.a)){const M=igJ(SOC_BLOGS,{})||{};if(!M[d.a]){M[d.a]=String(d.bn).slice(0,30);igW(SOC_BLOGS,M)}}
+      P.push(np);LP.set(id,np);chP=true;have.add(id);if(d.uid!==me){got++;who.add(d.by)}}
+    if(!cached)for(const [id,p] of LP){if(R.has(id)||SSH.pend.has(id)||!have.has(id))continue;/* 파티원이 지웠어요(언팔로우) */if(!igIsSaved(p)){P=P.filter(x=>x.id!==p.id);chP=true}have.delete(id)}
+    /* 내가 가져온 레시피 글 중 아직 안 올린 것 (최근 것부터, 한 번에 20개씩) */
+    const upN=[...R.values()].filter(d=>d.t==='p').length;
+    const mine=P.filter(p=>{const id=sshPid(p.id);return !R.has(id)&&!have.has(id)&&!SSH.pend.has(id)&&p.a&&/^[\w.]{1,30}$/.test(p.a)&&sshShareable(p)}).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,Math.max(0,Math.min(20,SSH_MAXP-upN)));
+    for(const p of mine){const id=sshPid(p.id);put(id,sshPostDoc(p));have.add(id);p.rxs=sshRxs(p.rx);chP=true}
+    if(chA)igW(IGK.a,A);if(chP){P.sort((a,b)=>(b.ts||0)-(a.ts||0));igW(IGK.p,P.slice(0,IG_MAXP))}sshHaveSave(pid,have);[SSH.rawA,SSH.rawP]=sshRaw();
+    if(rxNew.length){const Q=igPosts();let m=0;for(const pid2 of rxNew){const q=Q.find(x=>x.id===pid2),nr=q&&igRecipe(q).r;if(!nr)continue;const i=MY.findIndex(x=>(q.saved&&x.id===q.saved)||(q.url&&x.src===q.url));if(i>=0){MY[i]={...nr,id:MY[i].id,img:MY[i].img||nr.img};m++}}if(m){saveMy();ALLING=null}}
+    if(chA||chP){IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender();typeof render==='function'&&(TAB==='recipe'||TAB==='insta')&&render();sshHead()}
+    const by=[...who].filter(Boolean).map(x=>String(x).slice(0,8)).slice(0,2).join('·');
+    if(newA.length||got)toast(`🤝 ${by||'파티원'}님이 ${newA.length?`요리 계정 ${newA.length}개를 팔로우`:''}${newA.length&&got?'하고 ':''}${got?`레시피 ${got}개를 공유`:''}했어요`)}
+  catch(e){}finally{SSH.busy=false;if(SSH.again){SSH.again=false;setTimeout(sshSync,300)}}}
+
+async function sshStart(){const pid=PARTY.id||'';if(pid===SSH.pid)return;try{SSH.un&&SSH.un()}catch(e){}
+  SSH={...SSH,pid,un:null,R:new Map(),ready:false,cached:true,pend:new Set()};sshHead();if(!pid)return;
+  let be=null;try{be=await backend()}catch(e){}if(!be||!be.socWatch||SSH.pid!==pid)return;
+  SSH.un=be.socWatch(pid,(L,fromCache)=>{if(SSH.pid!==pid)return;SSH.R=new Map(L.map(d=>[d.id,d]));SSH.cached=!!fromCache;SSH.ready=true;sshSync()},sshErr)}
+/* 내 폰에서 팔로우·글이 바뀌면 맞춰요 (4초마다 살짝 확인) */
+setInterval(()=>{if((PARTY.id||'')!==SSH.pid){sshStart();return}if(!SSH.ready||document.hidden)return;const [a,p]=sshRaw();if(a!==SSH.rawA||p!==SSH.rawP){SSH.rawA=a;SSH.rawP=p;sshSync()}},4000);
+setTimeout(sshStart,1800);
+
+/* 소셜 탭 위 안내 · 상세에 「파티원 ○○님이 가져온 레시피」 */
+function sshHead(){const ph=document.querySelector('#pgInsta .phead');if(!ph)return;let el=$('#sshNote');
+  if(!PARTY.id){el&&el.remove();return}if(!el){ph.insertAdjacentHTML('beforeend','<p class="t-caption ssh-note" id="sshNote"></p>');el=$('#sshNote')}
+  el.textContent=`🤝 ${PARTY.name?`'${PARTY.name}' `:''}파티원과 같이 봐요 · 팔로우한 계정과 가져온 레시피가 파티원 모두에게 보여요 (숨기기는 내 폰에서만)`}
+{const _rds=renderDetail;renderDetail=function(e){_rds.apply(this,arguments);const r=e&&e.r,d=$('#detail');if(!r||!d||d.querySelector('.ssh-by'))return;
+  const p=(r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||socIsBlog(r.from))?igPostOf(r):null;if(!p||!p.by)return;
+  const a=d.querySelector('.ig-dacts');a&&a.insertAdjacentHTML('afterend',`<p class="t-caption ssh-by">🤝 파티원 <b>${esc(p.by)}</b>님이 가져온 레시피예요</p>`)}}

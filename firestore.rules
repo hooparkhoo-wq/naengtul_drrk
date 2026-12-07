@@ -40,6 +40,31 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // 소셜 팔로우 레시피 함께 보기 (v99): 팔로우한 요리 계정(t:'a') · 가져온 레시피 글(t:'p')
+      // 파티원만 보고 · 올리고 · 고치고 · 지울 수 있어요 (언팔로우하면 모두에게서 빠져요)
+      match /soc/{sid} {
+        allow read, delete: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members;
+        allow create, update: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members
+          && sid.matches('^[ap]_[0-9a-z]{1,16}$')
+          && request.resource.data.keys().hasOnly(['t', 'h', 'feed', 'nm', 'pid', 'a', 'url', 'cap', 'img', 'imgs', 'rx', 'bn', 'pts', 'uid', 'by', 'ts'])
+          && request.resource.data.t in ['a', 'p']
+          && request.resource.data.uid == request.auth.uid
+          && (!('h' in request.resource.data) || (request.resource.data.h is string && request.resource.data.h.size() <= 30))
+          && (!('feed' in request.resource.data) || (request.resource.data.feed is string && request.resource.data.feed.size() <= 600))
+          && (!('nm' in request.resource.data) || (request.resource.data.nm is string && request.resource.data.nm.size() <= 40))
+          && (!('pid' in request.resource.data) || (request.resource.data.pid is string && request.resource.data.pid.size() <= 90))
+          && (!('a' in request.resource.data) || (request.resource.data.a is string && request.resource.data.a.size() <= 30))
+          && (!('url' in request.resource.data) || (request.resource.data.url is string && request.resource.data.url.size() <= 600))
+          && (!('cap' in request.resource.data) || (request.resource.data.cap is string && request.resource.data.cap.size() <= 8000))
+          && (!('img' in request.resource.data) || (request.resource.data.img is string && request.resource.data.img.size() <= 1500))
+          && (!('imgs' in request.resource.data) || (request.resource.data.imgs is list && request.resource.data.imgs.size() <= 6))
+          && (!('rx' in request.resource.data) || (request.resource.data.rx is string && request.resource.data.rx.size() <= 8000))
+          && (!('bn' in request.resource.data) || (request.resource.data.bn is string && request.resource.data.bn.size() <= 30))
+          && (!('by' in request.resource.data) || (request.resource.data.by is string && request.resource.data.by.size() <= 12));
+      }
+
       // 사진 인증 · 날짜별 식단 이야기 (kind: 'photo' | 'note')
       match /posts/{postId} {
         allow read: if request.auth != null
