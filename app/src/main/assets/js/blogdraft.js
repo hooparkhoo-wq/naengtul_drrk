@@ -170,6 +170,7 @@ function bApollo(html){const t=String(html||''),k=t.indexOf('__APOLLO_STATE__');
 async function bNvState(kind,id){for(const h of [{'X-Return-Format':'html'},{'X-Return-Format':'html','X-No-Cache':'true'}]){try{const S=bApollo(await bGet(`https://r.jina.ai/https://m.place.naver.com/${kind}/${id}/menu/list`,h,25000));
   const V=S?Object.values(S):[],base=V.find(v=>v&&v.__typename==='PlaceDetailBase'&&String(v.id)===String(id))||V.find(v=>v&&v.__typename==='PlaceDetailBase');if(!base)continue;
   const seen=new Set(),menu=[];for(const v of V){if(!v||v.__typename!=='PlaceMenuItem'||!v.name)continue;const pr=v.price&&v.price.displayText?String(v.price.displayText):'';const m=(String(v.name).trim()+(pr?' '+pr:'')).replace(/\s+/g,' ');if(seen.has(m))continue;seen.add(m);menu.push({m,r:Array.isArray(v.badges)&&v.badges.includes('repr')})}
+  menu.sort((x,y)=>(y.r?1:0)-(x.r?1:0));/* 대표 메뉴 먼저 */
   return {id:String(id),kind,name:String(base.name||''),road:String(base.roadAddress||''),jibun:String(base.address||''),tel:String(base.phone||base.virtualPhone||''),conv:Array.isArray(base.conveniences)?base.conveniences.map(String):[],menu}}catch(x){}}return null}
 async function bNaver(pl,shop){const Bs=[...new Set([bSplit(shop).brand,bSplit(pl.name).brand].map(bNorm).filter(Boolean))],kr=bAddrKey(pl.road),kj=bJibunKey(pl.jibun),tried=new Set();
   for(const q of [...new Set([shop,pl.name].map(x=>String(x||'').trim()).filter(Boolean))]){let md='';
