@@ -241,13 +241,14 @@ const findR=id=>{id=planRid(id);return ALL().find(x=>x.id===id)};
 const planIsTxt=x=>String(x).startsWith('t:');const planTxt=x=>String(x).slice(2).split('@')[0];
 let planMealSel='d';
 function addPlan(k,id,meal){const v=meal?id+'@'+meal:id;PLAN[k]=PLAN[k]||[];if(PLAN[k].includes(v))return 'dup';if(PLAN[k].length>=6)return 'full';PLAN[k].push(v);const o=MEALS.map(m=>m[0]);PLAN[k].sort((a,b)=>o.indexOf(planMeal(a)||'z')-o.indexOf(planMeal(b)||'z'));savePlan();return 'ok'}
-function renderPlan(){
-  const ds=days7(),t=ymd(today());
-  $('#plan').innerHTML=ds.map((d,i)=>{const k=ymd(d);const ids=(PLAN[k]||[]).filter(x=>planIsTxt(x)||findR(x));
+function planDayHTML(k,d,i){const ids=(PLAN[k]||[]).filter(x=>planIsTxt(x)||findR(x));
     const row=id=>{const tx=planIsTxt(id),r=tx?null:findR(id),e=r?ev(r):null,ml=mealName(planMeal(id)),name=tx?planTxt(id):r.name;
       return `<div class="pm ${tx?'memo':e.reqMiss.length?'need':'ok'}"><button type="button" class="po" data-pedit="${esc(k)}|${esc(id)}" title="${tx?'눌러서 고치기':e.reqMiss.length?'부족: '+esc(e.reqMiss.map(nm).join(', '))+' · 눌러서 고치기':'지금 재료로 가능 · 눌러서 고치기'}">${ml?`<span class="ml ml-${planMeal(id)}">${ml}</span>`:''}<span class="pn">${esc(name)}</span></button><button type="button" class="px" data-unplan="${esc(k)}|${esc(id)}" aria-label="${esc(name)} 식단에서 빼기">✕</button></div>`};
     return `<div class="day${i?'':' today'}"><button type="button" class="dl" data-padd="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일에 메뉴 쓰기">${WD[d.getDay()]}${i===0?' · 오늘':i===1?' · 내일':''}<b>${d.getMonth()+1}.${d.getDate()}</b></button>
-      <div class="pis">${ids.map(row).join('')}${ids.length?'':`<button type="button" class="pe" data-padd="${k}">비어 있음</button>`}</div></div>`}).join('');
+      <div class="pis">${ids.map(row).join('')}${ids.length?'':`<button type="button" class="pe" data-padd="${k}">비어 있음</button>`}</div></div>`}
+function renderPlan(){
+  const ds=days7(),t=ymd(today());
+  $('#plan').innerHTML=ds.map((d,i)=>planDayHTML(ymd(d),d,i)).join('');
   const need=new Map();
   for(const d of ds){for(const id of (PLAN[ymd(d)]||[])){const r=findR(id);if(!r)continue;for(const g of ev(r).reqMiss){const n=nm(g);need.set(n,(need.get(n)||0)+1)}}}
   $('#shop').innerHTML=need.size?`<b>이번 주 장볼 재료</b> ${[...need.keys()].map(esc).join(', ')}`:'';
@@ -629,7 +630,7 @@ async function fbBackend(){
     setFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}args.push('updatedBy',uid,'updatedAt',F.serverTimestamp());return F.updateDoc(ref(pid),...args)}};
 }
 async function backend(){if(BE)return BE;BE=await (window.__PARTY_BACKEND?window.__PARTY_BACKEND():fbBackend());return BE}
-const planWin=()=>{const o={};for(const d of days7()){const k=ymd(d);if(PLAN[k]&&PLAN[k].length)o[k]=PLAN[k]}return o};
+const planWin=()=>{const o={},t=ymd(today());Object.keys(PLAN).sort().filter(k=>k>=t).slice(0,45).forEach(k=>{if(PLAN[k]&&PLAN[k].length)o[k]=PLAN[k]});return o};
 function applyRemote(d){
   if(!d){partyMsg('파티를 찾을 수 없어요. 파티가 없어졌거나 내보내졌어요.');stopParty(true);return}
   applying=true;
@@ -812,20 +813,20 @@ function planEditHTML(k,old){const m=old?planMeal(old):'d',tx=old?(planIsTxt(old
   return `<form class="pwf" data-pwk="${k}" data-pwold="${esc(old||'')}"><div class="pwm" role="group" aria-label="끼니">${MEALS.map(([v,n])=>`<button type="button" class="chip" data-pwm="${v}" aria-pressed="${v===(m||'d')}">${n}</button>`).join('')}</div>
     <input type="text" maxlength="30" value="${esc(tx)}" placeholder="메뉴 이름 (예: 김치찌개, 외식)" aria-label="메뉴 이름" enterkeyhint="done">
     <div class="pwb"><button type="submit" class="chat-send">저장</button><button type="button" class="btn--text" data-pwx>취소</button>${rid?`<button type="button" class="btn--text" data-open="${esc(rid)}">레시피 보기</button>`:''}</div></form>`}
-function planEditClose(){document.querySelectorAll('#plan .pwf').forEach(f=>{const h=f.previousElementSibling;if(h&&h.dataset.pwhid)h.hidden=false;f.remove()})}
+function planEditClose(){document.querySelectorAll('.pl-scope .pwf').forEach(f=>{const h=f.previousElementSibling;if(h&&h.dataset.pwhid)h.hidden=false;f.remove()})}
 document.addEventListener('click',e=>{
-  const ed=e.target.closest('#plan [data-pedit]'),ad=e.target.closest('#plan [data-padd]');
+  const ed=e.target.closest('.pl-scope [data-pedit]'),ad=e.target.closest('.pl-scope [data-padd]');
   if(ed||ad){e.preventDefault();e.stopPropagation();planEditClose();playSfx('tap');
     if(ed){const [k,...rest]=ed.dataset.pedit.split('|'),id=rest.join('|'),pm=ed.closest('.pm');pm.hidden=true;pm.dataset.pwhid='1';pm.insertAdjacentHTML('afterend',planEditHTML(k,id))}
     else{const k=ad.dataset.padd,box=ad.closest('.day').querySelector('.pis'),pe=box.querySelector('.pe');if(pe){pe.hidden=true;pe.dataset.pwhid='1';pe.insertAdjacentHTML('afterend',planEditHTML(k,''))}else box.insertAdjacentHTML('beforeend',planEditHTML(k,''))}
-    const i=document.querySelector('#plan .pwf input');if(i){i.focus();i.select()}return}
-  const m=e.target.closest('#plan [data-pwm]');if(m){m.parentNode.querySelectorAll('[data-pwm]').forEach(b=>b.setAttribute('aria-pressed',String(b===m)));playSfx('select');return}
-  if(e.target.closest('#plan [data-pwx]')){planEditClose();return}},true);
-document.addEventListener('submit',e=>{const f=e.target.closest('#plan .pwf');if(!f)return;e.preventDefault();const k=f.dataset.pwk,old=f.dataset.pwold,i=f.querySelector('input');
+    const i=document.querySelector('.pl-scope .pwf input');if(i){i.focus();i.select()}return}
+  const m=e.target.closest('.pl-scope [data-pwm]');if(m){m.parentNode.querySelectorAll('[data-pwm]').forEach(b=>b.setAttribute('aria-pressed',String(b===m)));playSfx('select');return}
+  if(e.target.closest('.pl-scope [data-pwx]')){planEditClose();return}},true);
+document.addEventListener('submit',e=>{const f=e.target.closest('.pl-scope .pwf');if(!f)return;e.preventDefault();const k=f.dataset.pwk,old=f.dataset.pwold,i=f.querySelector('input');
   const t=i.value.replace(/[@|]/g,' ').replace(/\s+/g,' ').trim().slice(0,30),mm=(f.querySelector('[data-pwm][aria-pressed="true"]')||{dataset:{}}).dataset.pwm||'';
   const L=PLAN[k]=PLAN[k]||[],at=old?L.indexOf(old):-1;
-  if(!t){if(at>=0){L.splice(at,1);if(!L.length)delete PLAN[k];savePlan();playSfx('reject');renderPlan()}else planEditClose();return}
+  if(!t){if(at>=0){L.splice(at,1);if(!L.length)delete PLAN[k];savePlan();playSfx('reject');renderPlan();typeof mcalRender==='function'&&mcalRender()}else planEditClose();return}
   const r=old&&!planIsTxt(old)?findR(old):null;const base=r&&r.name===t?planRid(old):'t:'+t;const v=mm?base+'@'+mm:base;
   if(L.includes(v)&&v!==old){playSfx('tap');toast('이미 적혀 있어요');return}
   if(at>=0)L[at]=v;else{if(L.length>=6){playSfx('error');toast('하루에 6개까지 적을 수 있어요');return}L.push(v)}
-  const o=MEALS.map(x=>x[0]);L.sort((a,b)=>o.indexOf(planMeal(a)||'z')-o.indexOf(planMeal(b)||'z'));savePlan();playSfx('success');renderPlan()});
+  const o=MEALS.map(x=>x[0]);L.sort((a,b)=>o.indexOf(planMeal(a)||'z')-o.indexOf(planMeal(b)||'z'));savePlan();playSfx('success');renderPlan();typeof mcalRender==='function'&&mcalRender()});
