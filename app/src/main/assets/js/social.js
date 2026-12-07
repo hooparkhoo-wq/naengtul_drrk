@@ -92,8 +92,10 @@ const SOC_FEED=/(rss|feed|atom|\.xml|\.json)(\b|$)|rss\.app|feeds\./i;
 /* ── 상세 화면 ── */
 let HALLRX=igJ(SOC_HALL,{})||{};
 function hallApply(id,o){const h=HALL.find(x=>x.id===id);if(!h||!o)return false;Object.assign(h,{steps:o.steps.slice(0,10),tip:o.tip||h.tip,keep:o.keep||h.keep||'',pair:o.pair||h.pair||'',point:h.point||o.point||''});h.organized=true;h.cheffy=false;return true}
-/* 인기 100개는 냉털셰프가 쓴 조리 순서를 먼저 넣어 둬요 (Claude로 원문을 정리하면 그걸로 바뀌어요) */
+/* 명예의 전당 653개 모두 냉털셰프가 쓴 조리 순서를 먼저 넣어 둬요 (Claude로 원문을 정리하면 그걸로 바뀌어요) */
 if(window.HALL_STEPS)for(const h of HALL){const o=window.HALL_STEPS[String(h.id).slice(1)];if(o&&Array.isArray(o.s)&&o.s.length&&!h.steps.length){h.steps=o.s.slice(0,10);h.tip=h.tip||o.t||'';h.cheffy=true}}
+/* 같은 이름의 다른 명예의 전당 레시피(재료만 조금 다른 버전)는 같은 순서를 빌려 써요 */
+{const byName={},nk=n=>String(n||'').replace(/\s/g,'');for(const h of HALL)if(h.cheffy&&!byName[nk(h.name)])byName[nk(h.name)]=h;for(const h of HALL){if(h.steps.length)continue;const o=byName[nk(h.name)];if(o){h.steps=o.steps.slice();h.tip=h.tip||o.tip||'';h.cheffy=true}}}
 for(const [id,o] of Object.entries(HALLRX))if(o&&Array.isArray(o.steps)&&o.steps.length)hallApply(id,o);
 function hallSave(id,o){const rx=socRx({...o,name:o.name||(HALL.find(x=>x.id===id)||{}).name,req:o.req&&o.req.length?o.req:(HALL.find(x=>x.id===id)||{}).req});HALLRX[id]={steps:rx.steps,tip:rx.tip,keep:rx.keep,pair:rx.pair,point:rx.point};igW(SOC_HALL,HALLRX);hallApply(id,HALLRX[id])}
 {const _rd=renderDetail;renderDetail=function(e){_rd.apply(this,arguments);const r=e&&e.r,d=$('#detail');if(!r||!d)return;
@@ -132,3 +134,20 @@ document.addEventListener('input',e=>{const b=e.target.closest&&e.target.closest
   const go=$('#igGo');if(go)go.textContent='가져오기';const rm=$('#igRecMore');if(rm)rm.textContent='소셜 탭 ›';const t=$('#igT');if(t)t.textContent='팔로우 · 가져온 레시피'}
 /* 앞에서 이미 만들어 둔 소셜 레시피 목록도 새 형식으로 다시 */
 IG_POOLSIG='';igPool();
+
+/* ── 인스타 표지 사진: 피드에 사진이 안 온 글(릴스·캐러셀)은 게시물 페이지를 읽기 도우미로 읽어 대표 사진을 가져와요 (v94)
+   찾은 사진은 igThumbRun이 이 폰에 작은 사진으로 저장해 둬서, 인스타 사진 주소가 만료돼도 계속 보여요.
+   내 레시피로 저장해 둔 글도 사진이 없으면 같이 채워요. */
+const IG_CV2='fridge-chef-ig-cover2';
+async function socIgCover(url){const u=String(url||'').split('?')[0];let img='';
+  try{const r=await fetch('https://r.jina.ai/'+u);if(r.ok){const t=await r.text();const m=[...t.matchAll(/!\[[^\]]*\]\((https:\/\/[^)\s]*(?:cdninstagram\.com|fbcdn\.net)[^)\s]*)\)/g)].map(x=>x[1]).find(x=>/scontent|fbcdn/i.test(x)&&!/static\.cdninstagram|rsrc\.php|\/rsrc\/|s150x150|s320x320|profile|_s\.jpg/i.test(x));if(m)img=m}}catch(e){}
+  if(!img){try{const h=String(await igFetch(u));const m=h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i)||h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image/i);if(m)img=m[1].replace(/&amp;/g,'&')}catch(e){}}
+  return igIsImg(img)?img:''}
+igCoverFind=async function(){const tried=igJ(IG_CV2,{})||{};let n=0,ch=0;
+  for(const p of igPosts().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,IG_TH_MAX)){if(igIsImg(p.img)||!/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\//i.test(p.url||''))continue;if(Date.now()-(tried[p.id]||0)<6*3600e3)continue;if(++n>12)break;
+    tried[p.id]=Date.now();const u=await socIgCover(p.url);
+    if(u){const P=igPosts(),o=P.find(x=>x.id===p.id);if(o){o.img=u;igW(IGK.p,P);ch++;if(o.saved){const i=MY.findIndex(x=>x.id===o.saved);if(i>=0&&!MY[i].img){MY[i]={...MY[i],img:u};saveMy();ALLING=null}}}}}
+  igW(IG_CV2,tried);if(ch){IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender();typeof render==='function'&&render()}return ch};
+/* 내 레시피로 저장된 인스타 레시피 중 사진 없는 것: 원문 글 사진으로 채우기 */
+(function(){const P=igPosts();let c=0;MY.forEach((r,i)=>{if(r.img||!r.src)return;const p=P.find(x=>x.url&&x.url===r.src&&igIsImg(x.img));if(p){MY[i]={...r,img:p.img};c++}});if(c){saveMy();ALLING=null;render()}})();
+setTimeout(()=>{try{igThumbRun()}catch(e){}},2500);
