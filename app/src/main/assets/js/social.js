@@ -91,7 +91,9 @@ const SOC_FEED=/(rss|feed|atom|\.xml|\.json)(\b|$)|rss\.app|feeds\./i;
 
 /* ── 상세 화면 ── */
 let HALLRX=igJ(SOC_HALL,{})||{};
-function hallApply(id,o){const h=HALL.find(x=>x.id===id);if(!h||!o)return false;Object.assign(h,{steps:o.steps.slice(0,10),tip:o.tip||h.tip,keep:o.keep||h.keep||'',pair:o.pair||h.pair||'',point:h.point||o.point||''});h.organized=true;return true}
+function hallApply(id,o){const h=HALL.find(x=>x.id===id);if(!h||!o)return false;Object.assign(h,{steps:o.steps.slice(0,10),tip:o.tip||h.tip,keep:o.keep||h.keep||'',pair:o.pair||h.pair||'',point:h.point||o.point||''});h.organized=true;h.cheffy=false;return true}
+/* 인기 100개는 냉털셰프가 쓴 조리 순서를 먼저 넣어 둬요 (Claude로 원문을 정리하면 그걸로 바뀌어요) */
+if(window.HALL_STEPS)for(const h of HALL){const o=window.HALL_STEPS[String(h.id).slice(1)];if(o&&Array.isArray(o.s)&&o.s.length&&!h.steps.length){h.steps=o.s.slice(0,10);h.tip=h.tip||o.t||'';h.cheffy=true}}
 for(const [id,o] of Object.entries(HALLRX))if(o&&Array.isArray(o.steps)&&o.steps.length)hallApply(id,o);
 function hallSave(id,o){const rx=socRx({...o,name:o.name||(HALL.find(x=>x.id===id)||{}).name,req:o.req&&o.req.length?o.req:(HALL.find(x=>x.id===id)||{}).req});HALLRX[id]={steps:rx.steps,tip:rx.tip,keep:rx.keep,pair:rx.pair,point:rx.point};igW(SOC_HALL,HALLRX);hallApply(id,HALLRX[id])}
 {const _rd=renderDetail;renderDetail=function(e){_rd.apply(this,arguments);const r=e&&e.r,d=$('#detail');if(!r||!d)return;
@@ -102,7 +104,7 @@ function hallSave(id,o){const rx=socRx({...o,name:o.name||(HALL.find(x=>x.id===i
       ${getKey()?'':`<details class="soc-free"><summary class="t-caption">키 없이 무료로: Claude 앱에서 정리하기</summary><p class="t-caption">① 버튼을 누르면 부탁할 글이 복사되고 Claude가 열려요 ② 보내고 답의 코드 블록을 복사 ③ 돌아와서 ③을 눌러요.</p>
         <div class="soc-row"><a class="chip" href="https://claude.ai/new" target="_blank" rel="noopener" data-hallopen="${esc(r.id)}">① 복사하고 Claude 열기 ↗</a><button type="button" class="chip" data-hallpaste="${esc(r.id)}">③ 복사한 답으로 채우기</button></div>
         <textarea class="soc-pastebox" data-hallbox="${esc(r.id)}" rows="3" hidden placeholder="Claude 답을 여기에 붙여 넣어 주세요"></textarea></details>`}</div>`)}
-    else if(r.steps.length&&r.src){const ol=d.querySelector('.db ol,.db .steps')||d.querySelector('.db h3');if(ol&&!d.querySelector('.soc-hsrc'))(ol.closest('ol')||ol).insertAdjacentHTML('afterend',`<p class="t-caption soc-hsrc">만개의레시피 원문을 앱 형식으로 정리한 순서예요 · <a class="btn--text" href="${esc(r.src)}" target="_blank" rel="noopener">원문 보기 ↗</a></p>`)}}
+    else if(r.steps.length&&r.src){const ol=d.querySelector('.db ol,.db .steps')||d.querySelector('.db h3');if(ol&&!d.querySelector('.soc-hsrc'))(ol.closest('ol')||ol).insertAdjacentHTML('afterend',r.cheffy?`<p class="t-caption soc-hsrc">🍳 냉털셰프 정리 · 앱에 적힌 재료로 직접 쓴 조리 순서라 원문 레시피와 양념 비율·순서가 다를 수 있어요 · <a class="btn--text" href="${esc(r.src)}" target="_blank" rel="noopener">원문 보기 ↗</a>${getKey()?` · <button type="button" class="btn--text" data-hallorg="${esc(r.id)}">원문 기준으로 다시 정리</button>`:''}</p><p class="t-caption" id="hallMsg"></p>`:`<p class="t-caption soc-hsrc">만개의레시피 원문을 앱 형식으로 정리한 순서예요 · <a class="btn--text" href="${esc(r.src)}" target="_blank" rel="noopener">원문 보기 ↗</a></p>`)}}
   /* 소셜 레시피: 키가 있으면 앱 형식으로 다시 정리 */
   const p=(r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||socIsBlog(r.from))?igPostOf(r):null;
   if(p&&!p.rx&&getKey()){const a=d.querySelector('.ig-dacts');a&&a.insertAdjacentHTML('beforeend',`<button type="button" class="chip" data-socorg="${esc(p.id)}">✨ 레시피 형식으로 정리</button>`)}}}
