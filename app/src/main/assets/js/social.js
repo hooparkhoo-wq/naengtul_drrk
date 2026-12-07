@@ -301,7 +301,11 @@ function socVis(f,on){f.dataset.socvis=on?'1':'';const v=f.querySelector('video.
   if(!on){if(v&&!v.controls)try{v.pause()}catch(e){}if(y)y.remove();if(!v||!v.controls)f.classList.remove('is-playing');return}
   if(!socAPOn())return;if(v){v.play().catch(()=>{});return}
   const src=f.dataset.socsrc||'',yt=/youtu/i.test(src)&&typeof ytVid==='function'?ytVid(src):'';
-  if(yt){if(!y){f.insertAdjacentHTML('beforeend',`<iframe class="soc-av" src="https://www.youtube-nocookie.com/embed/${esc(yt)}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${esc(yt)}&rel=0&modestbranding=1&disablekb=1" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media" title="영상 미리보기"></iframe>`);f.classList.add('is-playing')}return}
+  if(yt){if(!y){f.insertAdjacentHTML('beforeend',`<iframe class="soc-av" src="https://www.youtube.com/embed/${esc(yt)}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${esc(yt)}&rel=0&modestbranding=1&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="영상 미리보기"></iframe>`);
+      /* 아이폰은 iframe 자동재생을 막을 때가 있어서, 불러온 뒤 「소리 끄고 재생」을 한 번 더 보내요 (유튜브 iframe API) */
+      const ifr=f.querySelector('iframe.soc-av:last-of-type');if(ifr){const send=c=>{try{ifr.contentWindow.postMessage(JSON.stringify({event:'command',func:c,args:[]}),'*')}catch(e){}};
+        ifr.addEventListener('load',()=>{[0,400,1200,2500].forEach(t=>setTimeout(()=>{send('mute');send('playVideo')},t))})}
+      f.classList.add('is-playing')}return}
   const code=socIgCode(src);if(!code||f.dataset.socq)return;f.dataset.socq='1';
   socQ(async()=>{let u='';try{u=await socIgMp4(code)}catch(e){}delete f.dataset.socq;if(u&&f.isConnected&&socAPOn())socAttach(f,u,code)})}
 const SOC_IO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)socVis(e.target,e.isIntersecting&&e.intersectionRatio>=.5)},{threshold:[0,.5,.9]}):null;

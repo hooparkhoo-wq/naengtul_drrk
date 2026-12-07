@@ -2164,3 +2164,18 @@ figure.sh-ph[data-socsrc]{position:relative;overflow:hidden;isolation:isolate;cu
 #detail .sc-i .sc-del{margin-left:auto}
 #detail .sc-f{display:flex;gap:8px;margin-top:6px}
 #detail .sc-in{flex:1;min-width:0;border:1px solid color-mix(in srgb,var(--surface-sub) 20%,transparent);border-radius:12px;padding:10px 12px;font:inherit;background:var(--bg-main);color:inherit}
+
+/* ═══ v108 파도타기 · 파티 레시피 펼치기 ═══ */
+.ig-wave{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 6px}
+.ig-wave .wv-l{display:flex;align-items:center;gap:6px;flex:1 1 100%;padding:6px 8px;border:1px solid color-mix(in srgb,var(--surface-sub) 22%,transparent);border-radius:12px;background:var(--bg-main)}
+.ig-wave .wv-t{font-weight:700;white-space:nowrap}
+.ig-wave select{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:inherit;padding:6px 2px}
+.ig-wave .wv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+.ig-wave .wv-bar:empty{display:none}
+#igFeed .card.wv-hide{display:none!important}
+#igFeed.is-wave .ig-more{display:none!important}
+.sh-rc[data-shk]{cursor:pointer}
+.sh-steps{margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent-point) 14%,transparent);line-height:1.6}
+.sh-steps .sh-ol{margin:6px 0 0;padding-left:22px}
+.sh-steps .sh-ol li{margin:3px 0}
+#detail .dl-close{touch-action:manipulation;min-height:44px}
