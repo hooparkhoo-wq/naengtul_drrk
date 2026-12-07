@@ -69,3 +69,15 @@ document.addEventListener('keydown',e=>{if((e.key!=='Enter'&&e.key!==' ')||!e.ta
   const st=$('#igStat');st&&st.classList.add('ig-stat-min')})();
 /* 연결 결과 안내가 뜨면(공유하기로 보낸 글 · 붙여 넣기 결과) 계정·설정 칸을 열어서 보이게 해요 */
 (function(){const m=$('#igQMsg'),c=$('#igCfg'),b=$('#igCfgBtn');if(!m||!c)return;new MutationObserver(()=>{if(m.textContent.trim()&&c.hidden){c.hidden=false;b&&(b.setAttribute('aria-expanded','true'),b.setAttribute('aria-pressed','true'))}}).observe(m,{childList:true,subtree:true,characterData:true})})();
+
+/* ── v113: 소셜 레시피 카드를 메뉴추천 카드와 같은 모양으로 ──
+   소셜 카드에만 「@계정 인스타 레시피」 같은 한 줄 설명(.pt)이 제목 아래 큰 글씨로 붙어 있어서 달라 보였어요.
+   → 그 줄은 빼고, 출처는 다른 칩(명예의 전당 · 내 레시피)처럼 작은 칩 「인스타 · @계정」으로 보여 줘요.
+   글에서 뽑은 진짜 설명(직접 쓴 한 줄 포인트)은 메뉴추천 카드처럼 그대로 둬요. */
+{const _cdU=card;card=function(e){let h=_cdU.apply(this,arguments);const r=e&&e.r;if(!r)return h;
+  const soc=r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||(typeof socIsBlog==='function'&&socIsBlog(r.from));if(!soc)return h;
+  const who=r.from?String(igWho(r.from)||'').replace(/^[✎▶]\s*/,''):'';
+  h=h.replace(/<p class="pt">[^<]*(인스타|유튜브|블로그)(에서 가져온)?\s*레시피<\/p>/,'');
+  if(who)h=h.replace(/(<span class="pill ig">)([^<]*)(<\/span>)/,(m,a,b,c)=>`${a}${b} · ${esc(who.slice(0,16))}${c}`);
+  return h}}
+if(typeof igRender==='function')igRender();if(typeof render==='function')render();

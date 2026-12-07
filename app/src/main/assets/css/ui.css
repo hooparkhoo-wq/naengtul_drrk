@@ -2233,7 +2233,7 @@ html:not([data-ui=big]) body :is(input,textarea)::placeholder{font-family:"Prete
 .ig-wave{margin:4px 0 8px!important;justify-content:flex-end}
 .ig-wave .wv-l{flex:0 0 auto!important;min-height:0!important;padding:0!important;border:1px solid color-mix(in srgb,var(--surface-sub) 30%,transparent)!important;border-radius:4px!important;background:var(--bg-main)!important}
 .ig-wave .wv-l::after{right:6px!important;font-size:10px!important}
-html:not([data-ui=big]) body .ig-wave select{font-size:12px!important;min-height:26px!important;height:26px;padding:2px 20px 2px 8px!important;max-width:220px;width:auto!important;line-height:1.2!important}
+html:not([data-ui=big]) body #igWave #igWaveSel{font-size:12px!important;min-height:26px!important;height:26px;padding:2px 20px 2px 8px!important;max-width:220px;width:auto!important;line-height:1.2!important}
 .ig-wave .wv-bar{flex:1 1 100%;justify-content:flex-end;font-size:12px}
 .ig-wave .wv-bar .chip{font-size:11px;padding:3px 8px;min-height:0}
 .mh-deco-pane{display:flex;flex-direction:column;gap:10px}
@@ -2245,3 +2245,4 @@ html:not([data-ui=big]) body .ig-wave select{font-size:12px!important;min-height
 .mh-deco-pane .dc-body>section,.mh-deco-pane .dc-body>.mh-charin{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important}
 .mh-deco-pane .dc-body .mh-charin{display:block!important;max-width:none}
 .mh-deco-pane .dc-body .mh-charin>.phead{display:none}
+.card .pill.ig{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
