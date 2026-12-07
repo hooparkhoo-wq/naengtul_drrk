@@ -113,6 +113,9 @@ const IG_EMO=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}️‍]/gu;
 const IG_HING=/^[^\w가-힣]*(재료|준비물|준비\s*재료|주\s*재료|ingredients?)\s*(\([^)]*\))?\s*[:：]?\s*(.*)$/i;
 const IG_HSTEP=/^[^\w가-힣]*(만드는\s*(법|방법)|조리\s*(법|방법|순서)|레시피|만들기|how\s*to|steps?|directions?|method|recipe)\s*[:：]?\s*$/i;
 const IG_AMT=/(\d|½|¼|¾|⅓|⅔|약간|적당량|적당히|조금|한\s*(줌|꼬집|컵|큰술|스푼)|반\s*(개|컵|모|봉))/;
+// '준비', '양념', '소스' 같은 묶음 이름(머리말)은 재료가 아니에요
+const IG_SECT=/^(준비|준비물|양념|양념장|양념재료|소스|소스재료|재료|주재료|부재료|기본재료|필수|필수재료|선택|선택재료|기본|육수|토핑|고명|드레싱|반죽|밑간|기타|옵션|베이스|인분|계량|재료준비)$/;
+const IG_SECT_LEAD=/^[\[【(<]?\s*(준비|양념장?|소스|재료|주재료|부재료|육수|토핑|고명|드레싱|밑간|반죽)\s*[\]】)>]?\s+(?=[가-힣A-Za-z])/;
 function igIngName(t){let s=t.replace(/\([^)]*\)/g,' ').replace(IG_EMO,'');const k=s.search(IG_AMT);if(k>0)s=s.slice(0,k);
   s=s.replace(/^(다진|채\s*썬|송송\s*썬|깐|삶은|데친|냉동|생|잘게\s*썬)\s*/,'').replace(/[^가-힣A-Za-z]/g,'');return s.length>=1&&s.length<=12?canon(s):''}
 function igRecipe(p){if(p.__r!==undefined)return p.__r;const lines=String(p.cap||'').split(/\r?\n/).map(l=>l.replace(/[​]/g,'').trim());
@@ -126,11 +129,11 @@ function igRecipe(p){if(p.__r!==undefined)return p.__r;const lines=String(p.cap|
     if(num){mode='step';steps.push(num[1]);continue}
     if(mode==='ing'){ingT.push(l);continue}if(mode==='step'){steps.push(l);continue}other.push(l)}
   // 재료: 쉼표·가운뎃점 등으로 나누고, '양념:' 같은 머리말은 떼요
-  const toks=[];for(const t of ingT)for(let x of t.split(/[,，、·•|]|\s{2,}|(?<!\d)\/|\/(?!\d)/)){x=x.trim();if(!x)continue;const c=x.indexOf(':')>=0?x.indexOf(':'):x.indexOf('：');if(c>=0&&c<10)x=x.slice(c+1).trim();
+  const toks=[];for(const t of ingT)for(let x of t.split(/[,，、·•|]|\s{2,}|(?<!\d)\/|\/(?!\d)/)){x=x.trim();if(!x)continue;const c=x.indexOf(':')>=0?x.indexOf(':'):x.indexOf('：');if(c>=0&&c<10)x=x.slice(c+1).trim();x=x.replace(IG_SECT_LEAD,'').trim();
     if(!x)continue;const pairs=[...x.matchAll(/([가-힣A-Za-z][가-힣A-Za-z ]{0,10}?)\s*(\d[\d.\/~]*\s*[A-Za-z가-힣]{0,4}|약간|적당량|조금)(?=\s|$)/g)];
     if(pairs.length>=2)pairs.forEach(q=>toks.push(q[0].trim()));else toks.push(x)}
   const req=[],opt=[],seen=new Set();
-  for(const t of toks){const n=igIngName(t);if(!n||seen.has(n)||/^(물|얼음|찬물|냉수|뜨거운물|따뜻한물|끓는물|미지근한물)$/.test(n))continue;seen.add(n);if(BASIC.includes(n))continue;(/선택|옵션|생략|기호|취향/.test(t)?opt:req).push(n)}
+  for(const t of toks){const n=igIngName(t);if(!n||seen.has(n)||IG_SECT.test(n)||/^(물|얼음|찬물|냉수|뜨거운물|따뜻한물|끓는물|미지근한물)$/.test(n))continue;seen.add(n);if(BASIC.includes(n))continue;(/선택|옵션|생략|기호|취향/.test(t)?opt:req).push(n)}
   let st=steps.map(s=>s.replace(IG_EMO,'').trim()).filter(s=>s.length>1);
   if(!st.length&&req.length>=2)st=other.slice(1).filter(l=>!IG_HING.test(l)&&/[가-힣]{2}/.test(l)&&!/^@|팔로우|좋아요|저장|댓글/.test(l)).map(s=>s.replace(IG_EMO,'').trim()).slice(0,8);
   const title=(other[0]||lines.find(Boolean)||'').replace(IG_EMO,'').replace(/#[^\s#]+/g,'').replace(/\[[^\]]*\]|【[^】]*】/g,'').replace(/(초간단|간단|자취|황금)?\s*레시피\s*$/,'').replace(/[!~.\s]+$/,'').trim().slice(0,40);

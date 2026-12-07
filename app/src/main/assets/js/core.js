@@ -599,7 +599,7 @@ async function fbBackend(){
     galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],ts:F.serverTimestamp()}),
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
     galLike:(id,on)=>F.updateDoc(F.doc(db,'gallery',id),{likes:on?F.arrayUnion(uid):F.arrayRemove(uid)}),
-    watchPosts:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,kind:v.kind,day:v.day,text:v.text,img:v.img,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    watchPosts:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,kind:v.kind,day:v.day,text:v.text,img:v.img,...(typeof v.rc==='string'&&v.rc?{rc:v.rc}:{}),ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     addComment:(pid,post,text)=>F.addDoc(F.collection(db,'parties',pid,'posts',post,'comments'),{uid,name:NICK||'멤버',text:String(text).slice(0,200),ts:F.serverTimestamp()}),
     watchComments:(pid,post,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts',post,'comments'),F.orderBy('ts','asc'),F.limit(100)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     // 접속코드 파티룸 (rooms/{코드}): 주인만 고치고, 로그인한 누구나 구경 · 방명록(guest) 쓰기
