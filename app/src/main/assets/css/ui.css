@@ -2186,3 +2186,35 @@ figure.sh-ph[data-socsrc]{position:relative;overflow:hidden;isolation:isolate;cu
 .ac-sec .ac-f input[hidden]{display:none}
 .ac-sec .ac-me{margin:6px 0 2px;font-size:16px}
 .ac-sec #acMsg.bad{color:#c0392b}
+
+/* ═══ v110 ═══
+   · 위쪽 띠와 소리 · 음악 버튼은 화면을 따라오지 않고 맨 위에 붙어 있어요(스크롤하면 같이 올라가요).
+   · 파도타기: 손가락으로 누르기 쉽게 크게, 글씨 16px(아이폰이 확대하지 않게).
+   · 유튜브: 재생이 시작되기 전까지 영상 칸을 숨겨서 빨간 재생 마크가 안 보여요.
+   · 계정·설정: 미니멀하게 */
+html body::before{position:absolute!important}
+html body .bgm-btn{position:absolute!important}
+iframe.soc-yt:not(.yt-on){opacity:0!important}
+iframe.soc-yt.yt-on{opacity:1!important}
+.soc-flip{object-fit:cover;opacity:1!important;transition:none}
+.ig-wave .wv-l{min-height:48px;padding:0 12px!important;position:relative}
+.ig-wave select{font-size:16px!important;min-height:46px;width:100%;-webkit-appearance:none;appearance:none;padding-right:26px!important;cursor:pointer}
+.ig-wave .wv-l::after{content:'▾';position:absolute;right:14px;pointer-events:none;font-size:14px}
+.ig-cfg{margin:10px 0 14px;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--surface-sub) 16%,transparent);background:var(--bg-main);display:flex;flex-direction:column;gap:12px}
+.ig-cfg .ig-quick{margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.ig-cfg .ig-quick textarea{min-height:64px;font-size:16px}
+.ig-cfg .cfg-h{margin:4px 0 -4px;font-size:15px}
+.ig-cfg .ig-accts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.ig-cfg .ig-accts li{padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--surface-sub) 5%,transparent)}
+.ig-cfg .ig-feedurl{display:none!important}
+.ig-cfg .cfg-more{border-top:1px solid color-mix(in srgb,var(--surface-sub) 12%,transparent);padding-top:8px}
+.ig-cfg .cfg-more>summary{cursor:pointer;font-size:14px;color:color-mix(in srgb,var(--surface-sub) 70%,transparent);padding:6px 0;list-style:none}
+.ig-cfg .cfg-more>summary::before{content:'＋ '}
+.ig-cfg .cfg-more[open]>summary::before{content:'－ '}
+.ig-cfg .cfg-more>*:not(summary){margin-top:8px}
+.ig-stat-min{font-size:12px!important;opacity:.7;margin:2px 0 8px!important}
+#igCfgBtn[aria-expanded=true]{background:color-mix(in srgb,var(--accent-point) 55%,transparent)}
+.ig-cfg .ig-accts [data-igtest],.ig-cfg .ig-accts [data-igedit]{display:none!important}
+.ig-cfg .ig-accts li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.ig-cfg .ig-accts .ig-ab{margin-left:auto}
+.ig-cfg .cfg-h b{font:inherit;font-weight:700;font-size:14px}

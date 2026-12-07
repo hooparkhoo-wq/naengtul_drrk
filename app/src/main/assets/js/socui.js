@@ -49,3 +49,23 @@ function shToggle(card){const p=SH_RC[card.dataset.shk];if(!p)return;const nx=ca
   card.insertAdjacentHTML('afterend',shStepsHTML(p));card.setAttribute('aria-expanded','true');playSfx('select')}
 tapFix('.sh-rc[data-shk]',(card,e)=>{if(e.target.closest('button,a,input,select,figure.sh-ph[data-socsrc]'))return false;shToggle(card)});
 document.addEventListener('keydown',e=>{if((e.key!=='Enter'&&e.key!==' ')||!e.target.matches||!e.target.matches('.sh-rc[data-shk]'))return;e.preventDefault();shToggle(e.target)});
+
+/* ── v110: 계정·설정을 미니멀하게 ──
+   · 소셜 탭에는 제목 · 「지금 업데이트」 · 「계정·설정」 · 파도타기 · 레시피 목록만 보여요.
+   · 「계정·설정」을 눌러야 그 자리에서 열려요:
+       ① 연결하기(인스타 · 유튜브 · 블로그 주소나 캡션 붙여 넣기) ② 팔로우 중인 계정 목록
+       ③ 접어 둔 칸: 인스타 피드 주소 직접 넣기 · 자동 확인 설정 · 캡션 직접 등록 */
+(function(){const cfg=$('#igCfg'),q=$('#igQuick');if(!cfg)return;
+  if(q&&q.parentElement!==cfg)cfg.prepend(q);
+  const qt=q&&q.querySelector('.ig-qt');if(qt)qt.innerHTML='<b>연결하기</b><span class="t-caption">인스타 · 유튜브 · 블로그 주소나 게시물 캡션을 붙여 넣어요</span>';
+  const go=$('#igGo');if(go)go.textContent='연결';
+  const acc=$('#igAccts');if(acc&&!acc.previousElementSibling?.classList?.contains('cfg-h'))acc.insertAdjacentHTML('beforebegin','<p class="cfg-h"><b>팔로우 중</b></p>');
+  if(acc&&q)q.after(acc.previousElementSibling,acc);
+  const add=$('#igAddA'),guide=$('#igGuide');if(add&&guide&&!$('#cfgFeed')){const d=document.createElement('details');d.className='cfg-more';d.id='cfgFeed';d.innerHTML='<summary>인스타 피드 주소 직접 넣기</summary>';d.append(add,guide);acc?acc.after(d):cfg.append(d)}
+  const opts=cfg.querySelector('.ig-opts');if(opts&&!$('#cfgOpts')){const d=document.createElement('details');d.className='cfg-more';d.id='cfgOpts';d.innerHTML='<summary>자동 확인 · 자동 저장</summary>';opts.before(d);d.append(opts)}
+  const relay=cfg.querySelector('.ig-relay');relay&&(relay.hidden=true);
+  const man=cfg.querySelector('.ig-man');if(man)man.classList.add('cfg-more');
+  const cap=document.querySelector('#pgInsta .phead .t-caption');cap&&(cap.hidden=true);
+  const st=$('#igStat');st&&st.classList.add('ig-stat-min')})();
+/* 연결 결과 안내가 뜨면(공유하기로 보낸 글 · 붙여 넣기 결과) 계정·설정 칸을 열어서 보이게 해요 */
+(function(){const m=$('#igQMsg'),c=$('#igCfg'),b=$('#igCfgBtn');if(!m||!c)return;new MutationObserver(()=>{if(m.textContent.trim()&&c.hidden){c.hidden=false;b&&(b.setAttribute('aria-expanded','true'),b.setAttribute('aria-pressed','true'))}}).observe(m,{childList:true,subtree:true,characterData:true})})();

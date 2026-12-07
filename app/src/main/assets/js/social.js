@@ -298,14 +298,10 @@ function socAttach(f,u,code,tries){if(f.querySelector('video.soc-av'))return;con
   v.addEventListener('error',async()=>{v.remove();f.classList.remove('is-playing');if((tries||0)>=1)return;const n=await socIgMp4(code,true);if(n&&n!==u&&f.isConnected)socAttach(f,n,code,1)},{once:true});
   v.src=u;f.appendChild(v);if(f.dataset.socvis==='1')v.play().catch(()=>{});else v.pause()}
 function socVis(f,on){f.dataset.socvis=on?'1':'';const v=f.querySelector('video.soc-av'),y=f.querySelector('iframe.soc-av');
-  if(!on){if(v&&!v.controls)try{v.pause()}catch(e){}if(y)y.remove();if(!v||!v.controls)f.classList.remove('is-playing');return}
+  if(!on){if(v&&!v.controls)try{v.pause()}catch(e){}if(y)y.remove();f.querySelectorAll('.soc-flip').forEach(x=>{clearInterval(x._t);x.remove()});if(!v||!v.controls)f.classList.remove('is-playing');return}
   if(!socAPOn())return;if(v){v.play().catch(()=>{});return}
   const src=f.dataset.socsrc||'',yt=/youtu/i.test(src)&&typeof ytVid==='function'?ytVid(src):'';
-  if(yt){if(!y){f.insertAdjacentHTML('beforeend',`<iframe class="soc-av" src="https://www.youtube.com/embed/${esc(yt)}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${esc(yt)}&rel=0&modestbranding=1&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="영상 미리보기"></iframe>`);
-      /* 아이폰은 iframe 자동재생을 막을 때가 있어서, 불러온 뒤 「소리 끄고 재생」을 한 번 더 보내요 (유튜브 iframe API) */
-      const ifr=f.querySelector('iframe.soc-av:last-of-type');if(ifr){const send=c=>{try{ifr.contentWindow.postMessage(JSON.stringify({event:'command',func:c,args:[]}),'*')}catch(e){}};
-        ifr.addEventListener('load',()=>{[0,400,1200,2500].forEach(t=>setTimeout(()=>{send('mute');send('playVideo')},t))})}
-      f.classList.add('is-playing')}return}
+  if(yt){if(!y&&!f.querySelector('.soc-flip'))ytPreview(f,yt);return}
   const code=socIgCode(src);if(!code||f.dataset.socq)return;f.dataset.socq='1';
   socQ(async()=>{let u='';try{u=await socIgMp4(code)}catch(e){}delete f.dataset.socq;if(u&&f.isConnected&&socAPOn())socAttach(f,u,code)})}
 const SOC_IO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)socVis(e.target,e.isIntersecting&&e.intersectionRatio>=.5)},{threshold:[0,.5,.9]}):null;
@@ -386,3 +382,21 @@ document.addEventListener('click',e=>{const f=e.target.closest('figure.sh-ph[dat
 {const _ytI=ytVideoInfo;ytVideoInfo=async function(vid){let o={title:'',desc:'',chan:'',name:''};try{o=await _ytI.apply(this,arguments)}catch(e){}
   if(!o.title){try{const r=await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent('https://www.youtube.com/watch?v='+vid)}&format=json`);if(r.ok){const j=await r.json();o={...o,title:String(j.title||''),name:o.name||String(j.author_name||'')}}}catch(e){}}
   return o}}
+
+/* ── v110: 유튜브 미리보기 ──
+   유튜브 영상을 소리 없이 틀어 보고, 실제로 재생이 시작되면(유튜브가 알려 주는 재생 상태 = 1) 그때 영상을 보여 줘요.
+   그 전까지는 빨간 유튜브 재생 마크가 보이지 않게 영상 칸을 숨겨 둬요.
+   3.5초 안에 재생이 안 되면(아이폰 저전력 모드 등 자동재생이 막힌 경우) 영상 칸을 치우고,
+   유튜브가 만들어 둔 장면 사진 4장(hqdefault · hq1 · hq2 · hq3)을 0.9초마다 넘겨서 움직이는 미리보기로 보여 줘요. */
+const YT_FR=new Map();
+window.addEventListener('message',e=>{if(!/youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https:\/\/(www\.)?/,'')))return;let d=e.data;try{d=typeof d==='string'?JSON.parse(d):d}catch(x){return}
+  const info=d&&d.info;const st=info&&typeof info==='object'?info.playerState:(d&&d.event==='onStateChange'?d.info:undefined);if(st!==1)return;
+  for(const [ifr,f] of YT_FR){if(ifr.contentWindow===e.source){ifr.classList.add('yt-on');f.classList.add('is-playing');f.querySelectorAll('.soc-flip').forEach(x=>{clearInterval(x._t);x.remove()});YT_FR.delete(ifr)}}});
+function ytFlip(f,yt){if(f.querySelector('.soc-flip'))return;const im=document.createElement('img');im.className='soc-av soc-flip';im.alt='';im.setAttribute('aria-hidden','true');im.referrerPolicy='no-referrer';
+  const L=['hqdefault','hq1','hq2','hq3'].map(n=>`https://i.ytimg.com/vi/${yt}/${n}.jpg`);let i=0;im.src=L[0];f.appendChild(im);f.classList.add('is-playing');
+  im._t=setInterval(()=>{if(!im.isConnected){clearInterval(im._t);return}i=(i+1)%L.length;im.src=L[i]},900)}
+function ytPreview(f,yt){f.insertAdjacentHTML('beforeend',`<iframe class="soc-av soc-yt" src="https://www.youtube.com/embed/${esc(yt)}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${esc(yt)}&rel=0&modestbranding=1&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media; picture-in-picture" title="영상 미리보기"></iframe>`);
+  const ifr=f.querySelector('iframe.soc-yt:last-of-type');if(!ifr)return;YT_FR.set(ifr,f);
+  const send=o=>{try{ifr.contentWindow.postMessage(JSON.stringify(o),'*')}catch(e){}};
+  ifr.addEventListener('load',()=>{send({event:'listening',id:1,channel:'widget'});[0,400,1200,2500].forEach(t=>setTimeout(()=>{send({event:'command',func:'mute',args:[]});send({event:'command',func:'playVideo',args:[]})},t))});
+  setTimeout(()=>{if(!ifr.isConnected||ifr.classList.contains('yt-on'))return;YT_FR.delete(ifr);ifr.remove();if(f.dataset.socvis==='1'&&socAPOn())ytFlip(f,yt)},3500)}
