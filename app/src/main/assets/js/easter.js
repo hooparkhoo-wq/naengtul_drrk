@@ -54,6 +54,7 @@ function egTitlePaint(){const head=document.querySelector('#stkSec .stk-head');i
 if(typeof renderStk==='function'){const _rsEg=renderStk;renderStk=function(){const r=_rsEg.apply(this,arguments);egTitlePaint();return r}}
 
 /* ④ 음식 스티커 톡톡 → 통통 + 반짝 + 미니 말풍선 */
+let EG_STK={id:'',t:0,n:0};
 function egTipClose(){document.querySelectorAll('.eg-tip').forEach(t=>t.remove())}
 document.addEventListener('click',e=>{
   const gr=e.target.closest('.eg-tip [data-egrec]'),view=e.target.closest('.eg-tip [data-egview]');
@@ -61,6 +62,10 @@ document.addEventListener('click',e=>{
   if(view){const id=view.dataset.egview;egTipClose();playSfx('select');stkOpenView(id);return}
   const t=e.target.closest('#stkBoard [data-stk]');if(!t){if(!e.target.closest('.eg-tip'))egTipClose();return}
   e.preventDefault();e.stopImmediatePropagation();const id=t.dataset.stk,s=stkList().find(x=>x.id===id);if(!s)return;
+  // 같은 스티커를 1.2초 간격 안으로 5번 연달아 누르면 숨은 블로그 초안 작성기 (부모님 모드 제외)
+  const now2=Date.now();if(EG_STK.id===id&&now2-EG_STK.t<1200)EG_STK.n++;else EG_STK={id,t:now2,n:1};EG_STK.t=now2;
+  if(EG_STK.n>=5&&!EG_BIG()&&typeof blogOpen==='function'){EG_STK.n=0;egTipClose();t.classList.remove('eg-boing');void t.offsetWidth;t.classList.add('eg-boing');blogOpen(id);return}
+  if(EG_STK.n>=2){t.classList.add('eg-spark');setTimeout(()=>t.classList.remove('eg-spark'),600)}
   t.classList.remove('eg-boing');void t.offsetWidth;t.classList.add('eg-boing');setTimeout(()=>t.classList.remove('eg-boing'),700);playSfx('tap');
   const name=String(s.name||'').trim(),r=t.getBoundingClientRect();egTipClose();
   const tip=document.createElement('div');tip.className='eg-tip';tip.innerHTML=`${name?`<b>${esc(name)}</b>`:''}<button type="button" class="chip" data-egview="${esc(id)}">크게 보기</button>${name?`<button type="button" class="chip eg-go" data-egrec="${esc(name)}">이 메뉴 레시피 보기</button>`:''}`;

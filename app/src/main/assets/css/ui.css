@@ -1997,3 +1997,43 @@ html:not([data-ui=big]) #setBtn{display:none!important}
 #rtools .rfold .filters h3,#rtools .rfold .filters .lbl,#rtools .rfold .filters b{font-size:12px!important}
 #rtools .rfold .filters .tool,#rtools .rfold .filters .chip{font-size:11px!important;padding:3px 9px!important;min-height:0!important}
 #rtools{grid-template-areas:none!important;align-items:start}.res>#rtools{margin-top:10px!important}.res>#rtools+*{margin-top:14px!important}#rtools>*{grid-area:auto!important;grid-column:1/-1!important}
+
+/* ════ v79 숨은 블로그 초안 작성기 ════ */
+#blogOv{z-index:70!important;padding:2vh 8px 6vh}
+#blogOv .blog-ed{width:min(680px,100%);padding:16px;display:grid;gap:12px}
+#blogOv .blg-top{display:flex;align-items:center;justify-content:space-between}
+#blogOv .blg-chips{display:flex;flex-wrap:wrap;gap:6px}
+#blogOv .chip{border:0!important}
+#blogOv .chip[aria-pressed="true"]{background:var(--accent-point);color:var(--on-accent)}
+#blogOv .blg-tones .chip{font-size:11px;padding:4px 10px}
+#blogOv .blg-form{display:grid;gap:10px}
+#blogOv .blg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+#blogOv label{display:grid;gap:3px;font:var(--t-caption);font-size:11px;color:var(--c-text-2,#777)}
+#blogOv input,#blogOv textarea{width:100%;min-width:0;border:0;border-bottom:1.5px solid color-mix(in srgb,currentColor 35%,transparent);background:transparent;padding:6px 2px;font:inherit;font-size:13px;color:var(--c-text,#222);resize:vertical}
+#blogOv textarea{border:0;border-radius:10px;background:color-mix(in srgb,var(--accent-point) 7%,#fff);padding:8px 10px;line-height:1.55}
+#blogOv .blg-card{display:grid;gap:6px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent-point) 10%,#fff)}
+#blogOv .blg-find{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#blogOv .blg-paste,#blogOv .blg-memo{display:grid;gap:6px}
+#blogOv .blg-paste summary,#blogOv .blg-memo summary{cursor:pointer}
+#blogOv .blg-h{margin:4px 0 0;font-size:13px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+#blogOv .blg-shots{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#blogOv .blg-shot{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;padding:8px;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06);cursor:pointer}
+#blogOv .blg-shot.on{box-shadow:0 0 0 2px var(--accent-point),0 2px 8px rgba(0,0,0,.06)}
+#blogOv .bs-ph{width:64px;height:64px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--accent-point) 14%,#fff);font-weight:700}
+#blogOv .bs-ph img{width:100%;height:100%;object-fit:cover}
+#blogOv .bs-b{display:grid;gap:2px;min-width:0}
+#blogOv .bs-b b{font-size:12px}
+#blogOv .bs-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+#blogOv .bs-acts .chip{font-size:11px;padding:3px 9px}
+#blogOv .blg-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#blogOv .blg-out{display:grid;gap:8px}
+#blogOv .blg-titles{display:grid;gap:6px}
+#blogOv .blg-titles .chip{text-align:left;white-space:normal;font-size:12px}
+#blogOv .blg-prev{max-height:340px;overflow:auto;padding:12px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 8%,transparent);font-size:13px;line-height:1.6}
+#blogOv .blg-prev p{margin:0}
+#blogOv .blg-prev img{display:block;max-width:100%;border-radius:8px;margin:6px 0}
+#blogOv .blg-prev .bp-miss{color:var(--c-text-2,#999);font-size:12px;padding:6px 0}
+#blogOv .blg-loads{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+#blogOv .blg-fr{margin:0}
+#stkBoard .stk-t.eg-spark{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent-point) 80%,#fff)) brightness(1.08)}
+html[data-ui=big] #blogOv{display:none!important}
