@@ -2044,3 +2044,6 @@ html[data-ui=big] #blogOv{display:none!important}
 #blogOv .blg-pick .chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;height:auto;padding:8px 12px;white-space:normal}
 #blogOv .blg-pick .chip span{font-size:12px;opacity:.75}
 #blogOv .blg-pick a{margin-left:4px}
+/* v81 블로그: 카카오맵 가게 메뉴 골라 넣기 */
+#blogOv .blg-menus{display:flex;flex-wrap:wrap;gap:6px}
+#blogOv .blg-menus .chip.on{background:var(--accent-point);color:var(--on-accent)}
