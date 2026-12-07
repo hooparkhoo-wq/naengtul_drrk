@@ -137,7 +137,8 @@ function bParsePlace(md){const t=String(md||'').replace(/!\[[^\]]*\]\([^)]*\)/g,
   const mi=L.findIndex(x=>/메뉴 목록/.test(x));if(mi>=0){o.menu=[];for(let k=mi+1;k<L.length&&!/^\[메뉴|^#{3,}/.test(L[k]);k++){const m=L[k].match(/\*\*(.+?)\*\*\s*([\d,]+원|변동)?/);if(m)o.menu.push((m[1].replace(/\s*\(([^)]*)\)\s*/g,' $1 ').trim()+(m[2]?' '+m[2]:'')).replace(/\s+/g,' '))}o.menu=o.menu.slice(0,12)}
   if(!/장소|영업정보|주소/.test(t))throw new Error('빈 페이지');return o}
 async function bPlace(id){const u=`https://place.map.kakao.com/${id}`;let last;for(const fresh of [false,true]){try{const o=bParsePlace(await bJina(u,fresh));if(o.hours||o.walk||o.tel||o.menu)return o;last=o}catch(e){}}return last||null}
-let BLOG_PICK=[],BLOG_BUSY=0;
+let BLOG_PICK=[],BLOG_BUSY=0,BLOG_PICKWHY='';
+function bSplit(n){const T=String(n||'').trim().split(/\s+/);if(T.length>1&&/점$/.test(T[T.length-1]))return {brand:T.slice(0,-1).join(''),branch:T[T.length-1]};return {brand:T.join(''),branch:''}}
 function bAuto(){const F=BLOG.f;if(!F._auto||typeof F._auto!=='object')F._auto={};return F._auto}
 function bClearAuto(){const F=BLOG.f,A=bAuto();for(const k of Object.keys(A))if(String(F[k]||'')===String(A[k]))F[k]='';const PM=Array.isArray(F.placeMenu)?F.placeMenu:[];if(PM.length&&F.menus)F.menus=String(F.menus).split('\n').filter(x=>!PM.includes(x.trim())).join('\n');F._auto={};F.placeId='';F.placeName='';F.placeMenu=[]}
 function bPut(o){const F=BLOG.f,A=bAuto(),got=[];for(const k of Object.keys(o)){if(!o[k])continue;const cur=String(F[k]||'').trim();if(!cur||cur===String(A[k]||'').trim()){F[k]=o[k];A[k]=o[k];got.push(k)}}return got}
@@ -145,18 +146,22 @@ const BLOG_FN={addr:'주소',walk:'역 출구 거리',hours:'영업시간',tel:'
 async function blogFind(quiet){const F=BLOG.f,shop=(F.shop||'').trim();if(!shop){if(!quiet)toast('상호명을 먼저 적어 주세요');return}
   const my=++BLOG_BUSY,b=$('#blgFind');btnLoading(b,true);blogNote('카카오맵에서 찾는 중이에요…');let L=[];
   try{L=await bKakao(shop)}catch(e){if(my!==BLOG_BUSY)return;btnLoading(b,false);blogNote('');if(!quiet){playSfx('error');toast('지금은 카카오맵을 읽지 못했어요. 잠시 뒤 다시 눌러 주세요')}return}
-  if(my!==BLOG_BUSY)return;const Q=bNorm(shop),where=(F.where||'').replace(/역$/,'').trim();
+  if(my!==BLOG_BUSY)return;const Q=bNorm(shop),where=(F.where||'').replace(/역$/,'').trim(),me=bSplit(shop),reg=me.branch.replace(/(직영|본|분|지)?점$/,'');
+  const inArea=(p,w)=>!!w&&(p.road+' '+p.jibun+' '+p.name).includes(w);
   let C=L.filter(p=>bNorm(p.name)===Q);/* 1) 이름이 똑같은 곳 */
-  if(!C.length)C=L.filter(p=>bNorm(p.name).startsWith(Q)||Q.startsWith(bNorm(p.name)));/* 2) 지점명만 다른 곳 */
-  if(C.length>1&&where){const N=C.filter(p=>(p.road+' '+p.jibun+' '+p.name).includes(where));if(N.length)C=N}/* 동네로 좁히기 */
-  btnLoading(b,false);BLOG_PICK=C.slice(0,6);
-  if(!C.length){blogNote('');if(!quiet){playSfx('error');toast('이름이 정확히 맞는 가게를 찾지 못해서 아무것도 채우지 않았어요')}blogPickPaint();return}
+  const B=L.filter(p=>bNorm(bSplit(p.name).brand)===bNorm(me.brand));/* 같은 상호(지점명만 다를 수 있음) */
+  if(!C.length)C=me.branch?B.filter(p=>bNorm(bSplit(p.name).branch)===bNorm(me.branch)||(reg&&inArea(p,reg))):B;/* 2) 지점명은 달라도 그 동네에 있는 같은 상호 (예: 역삼본점 ↔ 역삼동의 본점) */
+  if(C.length>1&&where){const N=C.filter(p=>inArea(p,where));if(N.length)C=N}/* 동네로 좁히기 */
+  btnLoading(b,false);BLOG_PICK=C.slice(0,6);BLOG_PICKWHY='';
+  if(!C.length){blogNote('');const S=(B.length?B:L).slice(0,4);
+    if(S.length){BLOG_PICK=S;BLOG_PICKWHY='near';playSfx('tap');blogPickPaint();if(!quiet)toast('이름이 정확히 맞는 가게가 없어서 채우지 않았어요. 아래에 다녀온 곳이 있으면 골라 주세요');return}
+    if(!quiet){playSfx('error');toast('이름이 정확히 맞는 가게를 찾지 못해서 아무것도 채우지 않았어요')}blogPickPaint();return}
   if(C.length>1){playSfx('tap');blogPickPaint();if(!quiet)toast('같은 이름의 가게가 여러 곳이에요. 다녀온 곳을 골라 주세요');return}
   await blogUsePlace(C[0],quiet)}
 async function blogUsePlace(pl,quiet){const F=BLOG.f,my=++BLOG_BUSY;
   if(F.placeId&&F.placeId!==pl.id)bClearAuto();
-  if(bNorm(F.shop)!==bNorm(pl.name))F.shop=pl.name;/* 지점명까지 정확한 이름으로 */
-  F.placeId=pl.id;F.placeName=pl.name;BLOG_PICK=[];
+  if(bNorm(F.shop)!==bNorm(pl.name)&&(!bSplit(F.shop).branch||BLOG_PICKWHY==='near'))F.shop=pl.name;/* 지점명을 안 적었거나 비슷한 가게를 골랐으면 카카오맵 이름으로 (적어 둔 지점명은 그대로) */
+  F.placeId=pl.id;F.placeName=pl.name;BLOG_PICK=[];BLOG_PICKWHY='';
   const tp=[pl.book?'예약':'',pl.park?'주차':''].filter(Boolean);
   let got=bPut({addr:pl.road,tel:pl.tel,tips:tp.length?tp.join(' · ')+' 가능':''});blogStore();blogRender();blogNote('가게 상세 정보(영업시간·출구)를 읽는 중이에요…');
   const d=await bPlace(pl.id);if(my!==BLOG_BUSY)return;
@@ -168,7 +173,7 @@ async function blogUsePlace(pl,quiet){const F=BLOG.f,my=++BLOG_BUSY;
   toast(got.length?`카카오맵 「${pl.name}」 정보로 ${got.map(k=>BLOG_FN[k]).join(', ')}을(를) 채웠어요`:d?`「${pl.name}」을 찾았어요. 이미 적어 둔 칸은 그대로 뒀어요`:`「${pl.name}」 주소는 찾았는데 상세 정보는 지금 못 읽었어요. 다시 눌러 보세요`)}
 function blogNote(m){const n=$('#blgFindNote');if(n){n.textContent=m;n.hidden=!m}}
 function blogPickPaint(){const box=$('#blgPickList');if(!box)return;const F=BLOG.f,M=Array.isArray(F.placeMenu)?F.placeMenu:[],my=blines(F.menus);
-  box.innerHTML=BLOG_PICK.length>1?`<p class="t-caption">같은 이름이 여러 곳이에요. 다녀온 곳을 골라 주세요</p>${BLOG_PICK.map((p,i)=>`<button type="button" class="chip" data-bplace="${i}"><b>${esc(p.name)}</b> <span>${esc(p.road||p.jibun)}</span></button>`).join('')}`
+  box.innerHTML=BLOG_PICK.length>1||(BLOG_PICKWHY==='near'&&BLOG_PICK.length)?`<p class="t-caption">${BLOG_PICKWHY==='near'?'이름이 딱 맞는 곳은 없어요. 혹시 이 중에 다녀온 곳이 있나요? 고르면 그 가게 정보로 채워요':'같은 이름이 여러 곳이에요. 다녀온 곳을 골라 주세요'}</p>${BLOG_PICK.map((p,i)=>`<button type="button" class="chip" data-bplace="${i}"><b>${esc(p.name)}</b> <span>${esc(p.road||p.jibun)}</span></button>`).join('')}`
     :F.placeId?`<p class="t-caption">✓ 카카오맵 「${esc(F.placeName||'')}」 기준 · 영업시간은 바뀔 수 있어요 <a class="btn--text" href="https://place.map.kakao.com/${esc(F.placeId)}" target="_blank" rel="noopener">카카오맵에서 확인 ↗</a></p>${M.length?`<p class="t-caption">가게 메뉴 · 먹은 메뉴를 눌러 넣어요</p><div class="blg-menus">${M.map((m,i)=>`<button type="button" class="chip${my.includes(m)?' on':''}" data-bmenu="${i}">${esc(m)}</button>`).join('')}</div>`:''}`:''}
 function blogMerge(o){for(const k of Object.keys(o))if(!String(BLOG.f[k]||'').trim())BLOG.f[k]=o[k];blogStore();blogRender()}
 
@@ -266,7 +271,7 @@ $('#blogOv').addEventListener('input',e=>{const f=e.target.dataset&&e.target.dat
   if(e.target.id==='blgMemo'){BLOG.memo=e.target.value;blogStore();return}
   if(e.target.id==='blgBody'){BLOG.body=e.target.value;blogPrev();clearTimeout(window.__blgT);window.__blgT=setTimeout(blogStore,400);return}
   if(e.target.id==='blgTags'||e.target.id==='blgTitle'){BLOG.tags=$('#blgTags').value;BLOG.title=$('#blgTitle').value;blogStore()}});
-$('#blogOv').addEventListener('change',e=>{const bf=e.target.dataset&&e.target.dataset.bf;if(BLOG.mode==='visit'&&(bf==='shop'||bf==='where')&&(BLOG.f.shop||'').trim()){if(bf==='shop'&&bNorm(BLOG.f.shop)!==bNorm(BLOG.f.placeName))bClearAuto();clearTimeout(window.__blgF);window.__blgF=setTimeout(()=>blogFind(true),300)}if(e.target.dataset&&e.target.dataset.bf==='menus'&&BLOG.mode==='home')blogRender()});
+$('#blogOv').addEventListener('change',e=>{const bf=e.target.dataset&&e.target.dataset.bf;if(BLOG.mode==='visit'&&(bf==='shop'||bf==='where')&&(BLOG.f.shop||'').trim()){if(bf==='shop'&&(BLOG.f.placeId||Object.keys(bAuto()).length))bClearAuto();clearTimeout(window.__blgF);window.__blgF=setTimeout(()=>blogFind(true),300)}if(e.target.dataset&&e.target.dataset.bf==='menus'&&BLOG.mode==='home')blogRender()});
 for(const id of ['#blgCam','#blgPick'])$(id).addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;blogSetPhoto(BLOG_SLOT,await blogFileURL(f))});
 document.addEventListener('paste',async e=>{if(!$('#blogOv').classList.contains('on'))return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(x=>/^image\//.test(x.type));if(!it)return;e.preventDefault();
   let i=BLOG_SLOT;if(BLOG.photos[i]){const j=BLOG.photos.findIndex(p=>!p);if(j>=0)i=j}BLOG_SLOT=i;blogSetPhoto(i,await blogFileURL(it.getAsFile()))});
