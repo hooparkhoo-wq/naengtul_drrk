@@ -638,6 +638,8 @@ async function fbBackend(){
     socWatch:(pid,cb,err)=>F.onSnapshot(F.collection(db,'parties',pid,'soc'),{includeMetadataChanges:true},qs=>cb(qs.docs.map(d=>({...d.data(),id:d.id})),qs.metadata.fromCache),err),
     socPut:(pid,id,d)=>F.setDoc(F.doc(db,'parties',pid,'soc',id),{...d,uid,by:String(NICK||'멤버').slice(0,12),ts:Date.now()}),
     socDel:(pid,id)=>F.deleteDoc(F.doc(db,'parties',pid,'soc',id)),
+    // 소셜 공유(soc)는 '냉장고·식단을 바꿨어요' 알림이 뜨지 않게 updatedBy 없이 고쳐요
+    socFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}return F.updateDoc(ref(pid),...args)},
     setFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}args.push('updatedBy',uid,'updatedAt',F.serverTimestamp());return F.updateDoc(ref(pid),...args)}};
 }
 async function backend(){if(BE)return BE;BE=await (window.__PARTY_BACKEND?window.__PARTY_BACKEND():fbBackend());return BE}
