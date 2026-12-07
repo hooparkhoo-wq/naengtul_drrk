@@ -2218,3 +2218,11 @@ iframe.soc-yt.yt-on{opacity:1!important}
 .ig-cfg .ig-accts li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .ig-cfg .ig-accts .ig-ab{margin-left:auto}
 .ig-cfg .cfg-h b{font:inherit;font-weight:700;font-size:14px}
+
+/* ═══ v111 글자 통일 ═══
+   · 메뉴추천 · 소셜 목록에서 맨 첫 카드만 제목이 크고 나머지는 작던 것을, 모든 카드 같은 크기(첫 카드 크기)로
+   · 글을 적는 칸(아이디 · 비밀번호 · 검색 · 붙여넣기 · 방명록 · 댓글 …)은 모두 Pretendard 16px로 (아이폰이 누를 때 화면을 확대하지 않는 크기) */
+html body .grid>.card h3,html body .grid>.card:first-child h3{font:var(--t-display)!important}
+html:not([data-ui=big]) body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select),html:not([data-ui=big]) body :is(#q,#rq){font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif!important;font-size:16px!important;font-weight:400!important;line-height:1.45!important;letter-spacing:0!important}
+html:not([data-ui=big]) body :is(input,textarea)::placeholder{font-family:"Pretendard","Apple SD Gothic Neo",sans-serif!important;font-size:15px!important}
+.ac-sec .ac-f input{min-height:46px;padding:11px 14px!important;border-radius:12px!important;border:1px solid color-mix(in srgb,var(--surface-sub) 22%,transparent)!important;box-shadow:none!important;background:var(--bg-main)!important}
