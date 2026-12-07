@@ -2150,3 +2150,5 @@ html body::before{box-shadow:0 -160px 0 0 var(--bg-main)!important}
 #detail{scroll-margin-top:calc(env(safe-area-inset-top) + var(--top-h) + 12px)}
 .ssh-note{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ssh-note .t-caption{margin:0;flex:1 1 100%}
+figure.sh-ph[data-socsrc]{position:relative;overflow:hidden;isolation:isolate;cursor:pointer}
+#igFeed #igMore{position:relative;z-index:3;display:block!important;margin:12px auto 4px!important;padding:12px 22px!important;min-height:44px!important;min-width:180px;border-radius:999px!important;background:color-mix(in srgb,var(--accent-point) 35%,transparent)!important;text-decoration:none!important;font:inherit!important;font-size:15px!important;touch-action:manipulation}

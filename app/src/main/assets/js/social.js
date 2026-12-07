@@ -352,3 +352,20 @@ document.addEventListener('input',e=>{const b=e.target.closest&&e.target.closest
    예전에 받아 둔 레시피 아닌 글도 지워요. 내 레시피로 저장했거나 Claude로 정리한 글, 직접 붙여 넣은 글은 그대로 둬요. */
 {const _mg=igMerge;igMerge=function(h,items,first,via){if(via==='feed'&&Array.isArray(items))items=items.filter(it=>{try{return !!socParse({id:'t',a:h,url:String(it.url||''),cap:String(it.cap||'').slice(0,2200),img:''}).r}catch(e){return true}});return _mg.call(this,h,items,first,via)}}
 (function(){const P=igPosts(),K=P.filter(p=>p.via!=='feed'||p.rx||igIsSaved(p)||igRecipe(p).r);if(K.length!==P.length){igW(IGK.p,K);IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender()}})();
+
+/* ── v105: 「이전 글 더 보기」가 눌리지 않던 문제 ──
+   소셜 탭으로 옮기면서 글 목록(#igFeed)이 원래 묶음(IG_SEC) 밖으로 나가, 거기 걸린 클릭 처리가 닿지 않았어요 → 문서 전체에서 받아요. */
+/* 누르는 동안 화면이 살짝 움직이면 손을 뗄 때 버튼 밖으로 잡혀서 click이 안 생겨요 → 누른 버튼에서 손을 떼는 순간(pointerup)에 바로 처리해요 */
+let IGM_DOWN=null,IGM_T=0,IGM_PT={x:-99,y:-99};
+const igMoreGo=()=>{IG_MORE=!IG_MORE;IGM_T=Date.now();playSfx('select');igRender();if(!IG_MORE){const f=$('#igFeed');f&&f.scrollIntoView({block:'start',behavior:'smooth'})}};
+document.addEventListener('pointerdown',e=>{IGM_DOWN=e.target.closest&&e.target.closest('#igMore')?{x:e.clientX,y:e.clientY}:null},true);
+document.addEventListener('pointerup',e=>{const d=IGM_DOWN;IGM_DOWN=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>24)return;IGM_PT={x:e.clientX,y:e.clientY};igMoreGo()},true);
+document.addEventListener('click',e=>{if(Date.now()-IGM_T<600&&Math.hypot(e.clientX-IGM_PT.x,e.clientY-IGM_PT.y)<40){e.preventDefault();e.stopImmediatePropagation();return}/* 방금 처리한 터치 뒤에 따라오는 클릭(다른 카드로 잘못 들어가는 것)은 버려요 */
+  const m=e.target.closest('#igMore');if(!m)return;e.preventDefault();e.stopImmediatePropagation();igMoreGo()},true);
+
+/* ── v105: 파티 게시물에 올린 인스타·유튜브 레시피도 사진 자리에서 영상이 저절로 재생돼요 (소리 없이 · 누르면 소리) ── */
+if(typeof shRecipeHTML==='function'){const _shr=shRecipeHTML;shRecipeHTML=function(p){let h=_shr.apply(this,arguments);try{const u=shUnpack(p),src=u&&u.raw&&u.raw.src||'';
+  if(src&&socVideo({src}))h=h.replace('<figure class="rph sh-ph',`<figure data-socsrc="${esc(src)}" class="rph sh-ph`)}catch(e){}return h}}
+{const _scan=socScan;socScan=function(){_scan();if(!SOC_IO)return;document.querySelectorAll('figure.sh-ph[data-socsrc]:not([data-socio])').forEach(f=>{f.dataset.socio='1';SOC_IO.observe(f)})};socScan()}
+document.addEventListener('click',e=>{const f=e.target.closest('figure.sh-ph[data-socsrc]');if(!f)return;const v=f.querySelector('video.soc-av');if(!v)return;e.preventDefault();e.stopPropagation();
+  v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play().catch(()=>{})}playSfx('select');toast(v.muted?'소리를 껐어요':'소리를 켰어요')},true);
