@@ -346,3 +346,9 @@ document.addEventListener('click',async e=>{const T=e.target;
     try{t=await Promise.race([navigator.clipboard.readText(),new Promise(r=>setTimeout(()=>r(''),1500))])}catch(x){}
     if(!t&&box&&!box.value){box.focus();socFreeMsg('복사한 답을 아래 칸에 붙여 넣으면 바로 채워요.');return}socFreeFill(id,t||(box&&box.value)||'');return}});
 document.addEventListener('input',e=>{const b=e.target.closest&&e.target.closest('[data-socbox]');if(!b||!/\}\s*`*\s*$/.test(b.value))return;socFreeFill(b.dataset.socbox,b.value)});
+
+/* ── v101: 레시피가 아닌 글은 가져오지 않아요 ──
+   팔로우한 계정 피드에서 새 글을 받을 때, 재료·만드는 법이 읽히는 레시피 글만 저장해요(일상·광고·공지 글은 버려요).
+   예전에 받아 둔 레시피 아닌 글도 지워요. 내 레시피로 저장했거나 Claude로 정리한 글, 직접 붙여 넣은 글은 그대로 둬요. */
+{const _mg=igMerge;igMerge=function(h,items,first,via){if(via==='feed'&&Array.isArray(items))items=items.filter(it=>{try{return !!socParse({id:'t',a:h,url:String(it.url||''),cap:String(it.cap||'').slice(0,2200),img:''}).r}catch(e){return true}});return _mg.call(this,h,items,first,via)}}
+(function(){const P=igPosts(),K=P.filter(p=>p.via!=='feed'||p.rx||igIsSaved(p)||igRecipe(p).r);if(K.length!==P.length){igW(IGK.p,K);IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender()}})();

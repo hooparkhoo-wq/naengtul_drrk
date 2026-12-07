@@ -2138,3 +2138,13 @@ video.soc-av.is-full{pointer-events:auto;object-fit:contain;background:#000;z-in
 .soc-apbtn[aria-pressed=false]{opacity:.7}
 @media (prefers-reduced-motion:reduce){.soc-av{transition:none}}
 .soc-apbtn{display:inline-flex!important;width:auto!important;align-self:flex-start}
+
+/* ═══ v101 ═══
+   · 상단 띠: 아이폰에서 띠가 상태바 아래에서 시작해 버리는 경우가 있어서, 띠 위쪽(상태바 자리)도 같은 바탕색으로 칠해요(위로 그림자 한 겹).
+   · 레시피 상세가 카드 바로 아래에서 펼쳐질 때: 목록(그리드) 한 줄을 다 쓰고, 위에 「접기 ▲」 */
+html body::before{box-shadow:0 -160px 0 0 var(--bg-main)!important}
+.grid>.detail.dl-inline,#igFeed .detail.dl-inline{grid-column:1/-1;margin:4px 0 18px!important;padding-top:4px;border-top:2px solid var(--accent-point);scroll-margin-top:calc(env(safe-area-inset-top) + var(--top-h) + 12px)}
+.detail.dl-inline .dl-close{display:block;margin:6px 0 10px auto;border:0;border-radius:999px;padding:8px 14px;background:var(--surface-main,rgba(0,0,0,.06));color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.card.dl-open{outline:2px solid var(--accent-point);outline-offset:2px}
+.ig-other{display:none!important}
+#detail{scroll-margin-top:calc(env(safe-area-inset-top) + var(--top-h) + 12px)}
