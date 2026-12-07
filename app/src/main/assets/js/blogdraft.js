@@ -114,7 +114,7 @@ const BLOG_PF=['addr','walk','hours','tel','tips'];/* 가게 정보 칸(자동�
 async function bGet(u,h,ms){const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms||25000);try{const r=await fetch(u,{signal:c.signal,headers:h||{}});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text()}finally{clearTimeout(tm)}}
 const bJina=(u,fresh)=>bGet('https://r.jina.ai/'+u,fresh?{'X-No-Cache':'true','X-Timeout':'20'}:{},fresh?35000:20000);
 async function bKakao(q){const u=`https://search.map.kakao.com/mapsearch/map.daum?q=${encodeURIComponent(q)}&msFlag=A&sort=0`;let t='';
-  const tries=[];if(typeof window.__IG_FETCH==='function'||(window.FridgeBridge&&typeof window.FridgeBridge.fetchText==='function'))tries.push(()=>igFetch(u));tries.push(()=>bJina(u),()=>bJina(u,true));
+  const tries=[];if(typeof window.__IG_FETCH==='function'||(window.FridgeBridge&&typeof window.FridgeBridge.fetchText==='function'))tries.push(()=>igFetch(u));tries.push(()=>bJina(u),()=>bJina(u,true),()=>new Promise(r=>setTimeout(r,1500)).then(()=>bJina(u)));
   for(const f of tries){try{t=String(await f());if(t.includes('"place"'))break}catch(e){}}
   if(!t.includes('"place"'))throw new Error('못 읽었어요');const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
   return (Array.isArray(j.place)?j.place:[]).map(p=>({id:String(p.confirmid||''),name:String(p.name||''),road:String(p.new_address||''),jibun:String(p.address||''),tel:String(p.tel||''),
@@ -142,7 +142,7 @@ function bSplit(n){const T=String(n||'').trim().split(/\s+/);if(T.length>1&&/점
 function bAuto(){const F=BLOG.f;if(!F._auto||typeof F._auto!=='object')F._auto={};return F._auto}
 function bClearAuto(){const F=BLOG.f,A=bAuto();for(const k of Object.keys(A))if(String(F[k]||'')===String(A[k]))F[k]='';const PM=Array.isArray(F.placeMenu)?F.placeMenu:[];if(PM.length&&F.menus)F.menus=String(F.menus).split('\n').filter(x=>!PM.includes(x.trim())).join('\n');F._auto={};F.placeId='';F.placeName='';F.placeMenu=[]}
 function bPut(o){const F=BLOG.f,A=bAuto(),got=[];for(const k of Object.keys(o)){if(!o[k])continue;const cur=String(F[k]||'').trim();if(!cur||cur===String(A[k]||'').trim()){F[k]=o[k];A[k]=o[k];got.push(k)}}return got}
-const BLOG_FN={addr:'주소',walk:'역 출구 거리',hours:'영업시간',tel:'전화',tips:'예약·주차'};
+const BLOG_FN={addr:'주소',walk:'역 출구 거리',hours:'영업시간',tel:'전화',tips:'시설 정보'};
 async function blogFind(quiet){const F=BLOG.f,shop=(F.shop||'').trim();if(!shop){if(!quiet)toast('상호명을 먼저 적어 주세요');return}
   const my=++BLOG_BUSY,b=$('#blgFind');btnLoading(b,true);blogNote('카카오맵에서 찾는 중이에요…');let L=[];
   try{L=await bKakao(shop)}catch(e){if(my!==BLOG_BUSY)return;btnLoading(b,false);blogNote('');if(!quiet){playSfx('error');toast('지금은 카카오맵을 읽지 못했어요. 잠시 뒤 다시 눌러 주세요')}return}
@@ -170,7 +170,7 @@ async function blogUsePlace(pl,quiet){const F=BLOG.f,my=++BLOG_BUSY;
     got=got.concat(bPut({walk:d.walk,hours:d.hours,tel:d.tel,tips:tips.length?tips.join(' · ')+' 가능':''}));F.placeMenu=d.menu||[]}
   got=[...new Set(got)];blogStore();blogRender();blogNote('');
   playSfx(got.length?'success':'tap');
-  toast(got.length?`카카오맵 「${pl.name}」 정보로 ${got.map(k=>BLOG_FN[k]).join(', ')}을(를) 채웠어요`:d?`「${pl.name}」을 찾았어요. 이미 적어 둔 칸은 그대로 뒀어요`:`「${pl.name}」 주소는 찾았는데 상세 정보는 지금 못 읽었어요. 다시 눌러 보세요`)}
+  toast(got.length?`카카오맵 「${pl.name}」 정보로 ${josa(got.map(k=>BLOG_FN[k]).join(', '),'을','를')} 채웠어요`:d?`「${pl.name}」을 찾았어요. 이미 적어 둔 칸은 그대로 뒀어요`:`「${pl.name}」 주소는 찾았는데 상세 정보는 지금 못 읽었어요. 다시 눌러 보세요`)}
 function blogNote(m){const n=$('#blgFindNote');if(n){n.textContent=m;n.hidden=!m}}
 function blogPickPaint(){const box=$('#blgPickList');if(!box)return;const F=BLOG.f,M=Array.isArray(F.placeMenu)?F.placeMenu:[],my=blines(F.menus);
   box.innerHTML=BLOG_PICK.length>1||(BLOG_PICKWHY==='near'&&BLOG_PICK.length)?`<p class="t-caption">${BLOG_PICKWHY==='near'?'이름이 딱 맞는 곳은 없어요. 혹시 이 중에 다녀온 곳이 있나요? 고르면 그 가게 정보로 채워요':'같은 이름이 여러 곳이에요. 다녀온 곳을 골라 주세요'}</p>${BLOG_PICK.map((p,i)=>`<button type="button" class="chip" data-bplace="${i}"><b>${esc(p.name)}</b> <span>${esc(p.road||p.jibun)}</span></button>`).join('')}`
