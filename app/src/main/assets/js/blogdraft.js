@@ -143,7 +143,7 @@ async function bPlace(id){const u=`https://place.map.kakao.com/${id}`;let last;f
 let BLOG_PICK=[],BLOG_BUSY=0,BLOG_PICKWHY='';
 function bSplit(n){const T=String(n||'').trim().split(/\s+/);if(T.length>1&&/점$/.test(T[T.length-1]))return {brand:T.slice(0,-1).join(''),branch:T[T.length-1]};return {brand:T.join(''),branch:''}}
 function bAuto(){const F=BLOG.f;if(!F._auto||typeof F._auto!=='object')F._auto={};return F._auto}
-function bClearAuto(){const F=BLOG.f,A=bAuto();for(const k of Object.keys(A))if(String(F[k]||'')===String(A[k]))F[k]='';const PM=Array.isArray(F.placeMenu)?F.placeMenu:[];if(PM.length&&F.menus)F.menus=String(F.menus).split('\n').filter(x=>!PM.includes(x.trim())).join('\n');F._auto={};F.placeId='';F.placeName='';F.placeMenu=[]}
+function bClearAuto(){const F=BLOG.f,A=bAuto();for(const k of Object.keys(A))if(String(F[k]||'')===String(A[k]))F[k]='';const PM=Array.isArray(F.placeMenu)?F.placeMenu:[];if(PM.length&&F.menus)F.menus=String(F.menus).split('\n').filter(x=>!PM.includes(x.trim())).join('\n');F._auto={};F.placeId='';F.placeName='';F.placeMenu=[];F.placeMenuSrc='';F.placeMenuRepr=[];F.nv=null;F.kkFac=[]}
 function bPut(o){const F=BLOG.f,A=bAuto(),got=[];for(const k of Object.keys(o)){if(!o[k])continue;const cur=String(F[k]||'').trim();if(!cur||cur===String(A[k]||'').trim()){F[k]=o[k];A[k]=o[k];got.push(k)}}return got}
 const BLOG_FN={addr:'주소',walk:'역 출구 거리',hours:'영업시간',tel:'전화',tips:'시설 정보'};
 async function blogFind(quiet){const F=BLOG.f,shop=(F.shop||'').trim();if(!shop){if(!quiet)toast('상호명을 먼저 적어 주세요');return}
@@ -161,23 +161,54 @@ async function blogFind(quiet){const F=BLOG.f,shop=(F.shop||'').trim();if(!shop)
     if(!quiet){playSfx('error');toast('이름이 정확히 맞는 가게를 찾지 못해서 아무것도 채우지 않았어요')}blogPickPaint();return}
   if(C.length>1){playSfx('tap');blogPickPaint();if(!quiet)toast('같은 이름의 가게가 여러 곳이에요. 다녀온 곳을 골라 주세요');return}
   await blogUsePlace(C[0],quiet)}
+/* ── 네이버 플레이스: 같은 가게(주소 일치)일 때만 편의시설·전화·등록 메뉴를 가져와요 ── */
+const bAddrKey=s=>{const m=String(s||'').match(/([가-힣A-Za-z0-9.]+(?:로|길))\s*(\d+(?:-\d+)?)/);return m?bNorm(m[1]+m[2]):''};
+const bJibunKey=s=>{const m=String(s||'').match(/([가-힣0-9]+(?:동|리|가))\s*(\d+(?:-\d+)?)/);return m?bNorm(m[1]+m[2]):''};
+function bApollo(html){const t=String(html||''),k=t.indexOf('__APOLLO_STATE__');if(k<0)return null;const i=t.indexOf('{',k);let d=0,j=i,q=false,e=false;
+  for(;j<t.length;j++){const c=t[j];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;continue}if(c==='"')q=true;else if(c==='{')d++;else if(c==='}'){d--;if(!d)break}}
+  try{return JSON.parse(t.slice(i,j+1))}catch(x){return null}}
+async function bNvState(kind,id){for(const h of [{'X-Return-Format':'html'},{'X-Return-Format':'html','X-No-Cache':'true'}]){try{const S=bApollo(await bGet(`https://r.jina.ai/https://m.place.naver.com/${kind}/${id}/menu/list`,h,25000));
+  const V=S?Object.values(S):[],base=V.find(v=>v&&v.__typename==='PlaceDetailBase'&&String(v.id)===String(id))||V.find(v=>v&&v.__typename==='PlaceDetailBase');if(!base)continue;
+  const seen=new Set(),menu=[];for(const v of V){if(!v||v.__typename!=='PlaceMenuItem'||!v.name)continue;const pr=v.price&&v.price.displayText?String(v.price.displayText):'';const m=(String(v.name).trim()+(pr?' '+pr:'')).replace(/\s+/g,' ');if(seen.has(m))continue;seen.add(m);menu.push({m,r:Array.isArray(v.badges)&&v.badges.includes('repr')})}
+  return {id:String(id),kind,name:String(base.name||''),road:String(base.roadAddress||''),jibun:String(base.address||''),tel:String(base.phone||base.virtualPhone||''),conv:Array.isArray(base.conveniences)?base.conveniences.map(String):[],menu}}catch(x){}}return null}
+async function bNaver(pl,shop){const Bs=[...new Set([bSplit(shop).brand,bSplit(pl.name).brand].map(bNorm).filter(Boolean))],kr=bAddrKey(pl.road),kj=bJibunKey(pl.jibun),tried=new Set();
+  for(const q of [...new Set([shop,pl.name].map(x=>String(x||'').trim()).filter(Boolean))]){let md='';
+    for(const fresh of [false,true]){try{md=await bJina(`https://m.place.naver.com/restaurant/list?query=${encodeURIComponent(q)}`,fresh);if(/entry=ple/.test(md))break}catch(x){}}
+    const C=[];for(const m of md.matchAll(/\[([^\]]{1,80})\]\(https:\/\/m\.place\.naver\.com\/(restaurant|place|cafe)\/(\d+)\?entry=ple[^)]*\)/g)){const tx=bNorm(m[1]);if(!tx||tried.has(m[3])||C.some(c=>c.id===m[3]))continue;if(Bs.some(b=>tx.startsWith(b)))C.push({kind:m[2],id:m[3]})}
+    for(const c of C.slice(0,3)){tried.add(c.id);const st=await bNvState(c.kind,c.id);if(!st)continue;
+      if((kr&&bAddrKey(st.road)===kr)||(kj&&bJibunKey(st.jibun)===kj))return st}}/* 주소가 같은 곳만 같은 가게로 봐요 */
+  return null}
+const BLOG_FAC_OK=/예약|주차|발렛|단체|룸|포장|배달|콜키지\s*무료|무선|와이파이|유아|반려|대관|키즈/,BLOG_FAC_NO=/부과|불가|없음|유료|화장실|간편결제|결제/;
+const bFac=L=>(L||[]).map(x=>String(x).replace(/\s*가능$/,'').replace(/^단체 이용$/,'단체 이용').trim()).filter(x=>x&&!BLOG_FAC_NO.test(x)&&BLOG_FAC_OK.test(x));
 async function blogUsePlace(pl,quiet){const F=BLOG.f,my=++BLOG_BUSY;
   if(F.placeId&&F.placeId!==pl.id)bClearAuto();
+  const typed=F.shop;
   if(bNorm(F.shop)!==bNorm(pl.name)&&(!bSplit(F.shop).branch||BLOG_PICKWHY==='near'))F.shop=pl.name;/* 지점명을 안 적었거나 비슷한 가게를 골랐으면 카카오맵 이름으로 (적어 둔 지점명은 그대로) */
-  F.placeId=pl.id;F.placeName=pl.name;BLOG_PICK=[];BLOG_PICKWHY='';
+  F.placeId=pl.id;F.placeName=pl.name;BLOG_PICK=[];BLOG_PICKWHY='';F.nv=null;F.kkFac=[];F.placeMenu=[];F.placeMenuSrc='';F.placeMenuRepr=[];
   const tp=[pl.book?'예약':'',pl.park?'주차':''].filter(Boolean);
-  let got=bPut({addr:pl.road,tel:pl.tel,tips:tp.length?tp.join(' · ')+' 가능':''});blogStore();blogRender();blogNote('가게 상세 정보(영업시간·출구)를 읽는 중이에요…');
-  const d=await bPlace(pl.id);if(my!==BLOG_BUSY)return;
-  if(d){const fac=(d.fac||[]).map(x=>x.replace(/\s*가능$/,'')).filter(x=>!/부과|불가|없음|유료/.test(x)&&/예약|주차|단체|룸|포장|배달|콜키지\s*무료|무선|유아|반려|발렛|대관/.test(x));
-    const tips=[...new Set([...tp,...fac])];
-    got=got.concat(bPut({walk:d.walk,hours:d.hours,tel:d.tel,tips:tips.length?tips.join(' · ')+' 가능':''}));F.placeMenu=d.menu||[]}
+  let got=bPut({addr:pl.road,tel:pl.tel,tips:tp.length?tp.join(' · ')+' 가능':''});blogStore();blogRender();blogNote('카카오맵·네이버 플레이스에서 영업시간·편의시설·메뉴를 읽는 중이에요…');
+  const [d,nv]=await Promise.all([bPlace(pl.id),bNaver(pl,typed||pl.name).catch(()=>null)]);if(my!==BLOG_BUSY)return;
+  F.kkFac=d?bFac(d.fac):[];
+  if(nv)F.nv={id:nv.id,kind:nv.kind,name:nv.name,fac:bFac(nv.conv)};
+  const ORD=['예약','주차','발렛','단체석','프라이빗룸','룸','대관','포장','배달'],tips=[...new Set([...tp,...F.kkFac,...(nv?F.nv.fac:[])].map(x=>x==='단체 이용'?'단체석':x==='무선 인터넷'?'와이파이':x))].sort((x,y)=>{const i=ORD.findIndex(o=>x.includes(o)),j=ORD.findIndex(o=>y.includes(o));return (i<0?99:i)-(j<0?99:j)});
+  got=got.concat(bPut({walk:d&&d.walk,hours:d&&d.hours,tel:(d&&d.tel)||(nv&&nv.tel)||'',tips:tips.length?tips.join(' · ')+' 가능':''}));
+  if(nv&&nv.menu.length){F.placeMenu=nv.menu.map(x=>x.m);F.placeMenuRepr=nv.menu.filter(x=>x.r).map(x=>x.m);F.placeMenuSrc='naver'}
+  else if(d&&d.menu&&d.menu.length){F.placeMenu=d.menu;F.placeMenuSrc='kakao'}
   got=[...new Set(got)];blogStore();blogRender();blogNote('');
-  playSfx(got.length?'success':'tap');
-  toast(got.length?`카카오맵 「${pl.name}」 정보로 ${josa(got.map(k=>BLOG_FN[k]).join(', '),'을','를')} 채웠어요`:d?`「${pl.name}」을 찾았어요. 이미 적어 둔 칸은 그대로 뒀어요`:`「${pl.name}」 주소는 찾았는데 상세 정보는 지금 못 읽었어요. 다시 눌러 보세요`)}
+  playSfx(got.length?'success':'tap');const src=nv?'카카오맵·네이버':'카카오맵';
+  toast(got.length?`${src} 「${pl.name}」 정보로 ${josa(got.map(k=>BLOG_FN[k]).join(', '),'을','를')} 채웠어요`:d||nv?`「${pl.name}」을 찾았어요. 이미 적어 둔 칸은 그대로 뒀어요`:`「${pl.name}」 주소는 찾았는데 상세 정보는 지금 못 읽었어요. 다시 눌러 보세요`)}
 function blogNote(m){const n=$('#blgFindNote');if(n){n.textContent=m;n.hidden=!m}}
-function blogPickPaint(){const box=$('#blgPickList');if(!box)return;const F=BLOG.f,M=Array.isArray(F.placeMenu)?F.placeMenu:[],my=blines(F.menus);
-  box.innerHTML=BLOG_PICK.length>1||(BLOG_PICKWHY==='near'&&BLOG_PICK.length)?`<p class="t-caption">${BLOG_PICKWHY==='near'?'이름이 딱 맞는 곳은 없어요. 혹시 이 중에 다녀온 곳이 있나요? 고르면 그 가게 정보로 채워요':'같은 이름이 여러 곳이에요. 다녀온 곳을 골라 주세요'}</p>${BLOG_PICK.map((p,i)=>`<button type="button" class="chip" data-bplace="${i}"><b>${esc(p.name)}</b> <span>${esc(p.road||p.jibun)}</span></button>`).join('')}`
-    :F.placeId?`<p class="t-caption">✓ 카카오맵 「${esc(F.placeName||'')}」 기준 · 영업시간은 바뀔 수 있어요 <a class="btn--text" href="https://place.map.kakao.com/${esc(F.placeId)}" target="_blank" rel="noopener">카카오맵에서 확인 ↗</a></p>${M.length?`<p class="t-caption">가게 메뉴 · 먹은 메뉴를 눌러 넣어요</p><div class="blg-menus">${M.map((m,i)=>`<button type="button" class="chip${my.includes(m)?' on':''}" data-bmenu="${i}">${esc(m)}</button>`).join('')}</div>`:''}`:''}
+function blogPickPaint(){const box=$('#blgPickList');if(!box)return;const F=BLOG.f,M=Array.isArray(F.placeMenu)?F.placeMenu:[],R=Array.isArray(F.placeMenuRepr)?F.placeMenuRepr:[],my=blines(F.menus),nv=F.nv;
+  if(BLOG_PICK.length>1||(BLOG_PICKWHY==='near'&&BLOG_PICK.length)){box.innerHTML=`<p class="t-caption">${BLOG_PICKWHY==='near'?'이름이 딱 맞는 곳은 없어요. 혹시 이 중에 다녀온 곳이 있나요? 고르면 그 가게 정보로 채워요':'같은 이름이 여러 곳이에요. 다녀온 곳을 골라 주세요'}</p>${BLOG_PICK.map((p,i)=>`<button type="button" class="chip" data-bplace="${i}"><b>${esc(p.name)}</b> <span>${esc(p.road||p.jibun)}</span></button>`).join('')}`;return}
+  if(!F.placeId){box.innerHTML='';return}
+  const nvUrl=nv?`https://map.naver.com/p/entry/place/${esc(nv.id)}`:`https://map.naver.com/p/search/${encodeURIComponent(F.placeName||F.shop||'')}`;
+  const facs=[(F.kkFac||[]).length?`카카오맵: ${esc(F.kkFac.join(' · '))}`:'',nv&&nv.fac.length?`네이버: ${esc(nv.fac.join(' · '))}`:''].filter(Boolean);
+  const chip=(m,i)=>`<button type="button" class="chip${my.includes(m)?' on':''}" data-bmenu="${i}">${R.includes(m)?'★ ':''}${esc(m)}</button>`;
+  box.innerHTML=`<p class="t-caption">✓ 카카오맵 「${esc(F.placeName||'')}」${nv?` · 네이버 플레이스 「${esc(nv.name)}」`:''} 기준 · 영업시간·편의시설은 바뀔 수 있어요</p>
+    <div class="blg-links"><a class="btn--text" href="https://place.map.kakao.com/${esc(F.placeId)}" target="_blank" rel="noopener">카카오맵에서 확인 ↗</a><a class="btn--text" href="${nvUrl}" target="_blank" rel="noopener">네이버지도에서 확인 ↗</a></div>
+    ${facs.length?`<p class="t-caption blg-facs">주차·예약 등 편의시설 (가게가 등록한 정보) — ${facs.join(' / ')}</p>`:''}
+    ${M.length?`<p class="t-caption">${F.placeMenuSrc==='naver'?`네이버 플레이스에 가게가 등록한 메뉴 ${M.length}개`:`카카오맵에 등록된 메뉴 ${M.length}개 (네이버에서 못 찾아 카카오맵 기준)`} · 먹은 메뉴를 눌러 넣어요${R.length?' · ★ 대표 메뉴':''}</p>
+    <div class="blg-menus">${M.slice(0,12).map(chip).join('')}</div>${M.length>12?`<details class="blg-more"><summary class="t-caption">메뉴 ${M.length-12}개 더 보기</summary><div class="blg-menus">${M.slice(12).map((m,k)=>chip(m,k+12)).join('')}</div></details>`:''}`:''}`}
 function blogMerge(o){for(const k of Object.keys(o))if(!String(BLOG.f[k]||'').trim())BLOG.f[k]=o[k];blogStore();blogRender()}
 
 /* ── 사진: 줄여서 저장 ── */
