@@ -151,3 +151,19 @@ igCoverFind=async function(){const tried=igJ(IG_CV2,{})||{};let n=0,ch=0;
 /* 내 레시피로 저장된 인스타 레시피 중 사진 없는 것: 원문 글 사진으로 채우기 */
 (function(){const P=igPosts();let c=0;MY.forEach((r,i)=>{if(r.img||!r.src)return;const p=P.find(x=>x.url&&x.url===r.src&&igIsImg(x.img));if(p){MY[i]={...r,img:p.img};c++}});if(c){saveMy();ALLING=null;render()}})();
 setTimeout(()=>{try{igThumbRun()}catch(e){}},2500);
+
+/* ── 소셜 레시피를 영상으로 보기 (v95) ──
+   · 유튜브: youtube-nocookie 임베드 · 인스타: 게시물 공식 임베드(instagram.com/p|reel/코드/embed) — 앱이 영상 파일을 받아 오지 않고 원래 자리에서 재생해요.
+   · 카드에는 ▶ 표시만, 상세 화면에서 사진을 누르면(또는 「▶ 영상으로 보기」) 그 자리에서 영상이 재생돼요. 데이터를 아끼려고 누를 때만 불러와요. */
+function socVideo(r){const s=String(r&&r.src||'');const v=typeof ytVid==='function'?ytVid(s):'';
+  if(v&&/youtu/i.test(s))return {kind:'yt',tall:/\/shorts\//i.test(s),url:`https://www.youtube-nocookie.com/embed/${v}?playsinline=1&rel=0&autoplay=1`,label:'유튜브'};
+  const m=s.match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]{5,})/i);
+  if(m)return {kind:'ig',tall:true,reel:m[1]!=='p',url:`https://www.instagram.com/${m[1]==='p'?'p':'reel'}/${m[2]}/embed/`,label:'인스타'};return null}
+{const _card=card;card=function(e){let h=_card.apply(this,arguments);const r=e&&e.r,v=r&&(r.ig||r.from||/instagram|youtu/i.test(r.src||''))&&socVideo(r);
+  if(v&&(v.kind==='yt'||v.reel))h=h.replace('</figure>','<span class="rph-play" aria-label="영상">▶</span></figure>');return h}}
+{const _rdv=renderDetail;renderDetail=function(e){_rdv.apply(this,arguments);const r=e&&e.r,v=r&&socVideo(r),d=$('#detail');if(!v||!d)return;const f=d.querySelector('.rph-detail');if(!f)return;
+  f.classList.add('soc-vf');f.insertAdjacentHTML('beforeend',`<button type="button" class="soc-vbtn" data-socvid="1" aria-label="${v.label} 영상으로 보기">▶</button>`);
+  const m=d.querySelector('.dh .meta');m&&m.insertAdjacentHTML('beforeend',`<button type="button" class="pill soc-vpill" data-socvid="1">▶ ${v.kind==='yt'||v.reel?'영상으로 보기':'게시물로 보기'}</button>`)}}
+document.addEventListener('click',e=>{const b=e.target.closest('#detail [data-socvid],#detail .soc-vf');if(!b||e.target.closest('.rph-edit'))return;const r=findR(st.sel),v=r&&socVideo(r),f=$('#detail .rph-detail');if(!v||!f)return;
+  playSfx('select');f.outerHTML=`<div class="soc-video${v.tall?' is-tall':''}${v.kind==='ig'?' is-ig':''}"><iframe src="${esc(v.url)}" title="${esc(r.name)} ${v.label} 영상" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  document.querySelectorAll('#detail [data-socvid]').forEach(x=>x.remove())});
