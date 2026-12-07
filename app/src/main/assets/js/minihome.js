@@ -376,7 +376,7 @@ $('#gbList').addEventListener('click',async e=>{const b=e.target.closest('[data-
    다른 사람 홈피를 구경할 때는 그 사람 것을 보여 주기만 해요(추가·삭제·바꾸기 없음). 내 식단이 친구 홈피에 섞여 보이지도 않아요. */
 const _schPriv=schedules;schedules=function(){return VISIT?[]:_schPriv.apply(this,arguments)};
 function planPub(){const t=ymd(new Date()),m=[],s=[];
-  try{for(const k of Object.keys(PLAN).sort()){if(k<t||m.length>=14)continue;const x=(PLAN[k]||[]).map(v=>{const [id,ml]=String(v).split('@');const r=typeof findR==='function'?findR(id):null;return r?`${ml?mealName(ml)+' ':''}${r.name}`:''}).filter(Boolean).join(' · ').slice(0,160);if(x)m.push({d:k,x})}}catch(e){}
+  try{for(const k of Object.keys(PLAN).sort()){if(k<t||m.length>=14)continue;const x=(PLAN[k]||[]).map(v=>{const [id,ml]=String(v).split('@');const nmv=planIsTxt(v)?planTxt(v):((typeof findR==='function'?findR(id):null)||{}).name;return nmv?`${ml?mealName(ml)+' ':''}${nmv}`:''}).filter(Boolean).join(' · ').slice(0,160);if(x)m.push({d:k,x})}}catch(e){}
   try{_schPriv().filter(n=>n.day>=t).sort((a,b)=>a.day<b.day?-1:1).slice(0,20).forEach(n=>s.push({d:n.day,t:String(n.text||'').slice(0,60),n:String(n.name||'').slice(0,8)}))}catch(e){}
   return {m,s}}
 function planVisitHTML(){const V=visitRoom()||{},P=V.plan&&typeof V.plan==='object'?V.plan:{},m=Array.isArray(P.m)?P.m:[],s=Array.isArray(P.s)?P.s:[],t=ymd(new Date());

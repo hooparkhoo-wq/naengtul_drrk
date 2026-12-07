@@ -1836,3 +1836,13 @@ html:not([data-ui=big]) #setBtn{display:none!important}
 #planVisit h4{margin:8px 0 2px}
 #planVisit .pv-d{flex:none;min-width:64px}
 #planVisit .mh-it{display:flex;gap:8px;align-items:baseline}
+
+/* ════ v72 식단표에 직접 쓰기 ════ */
+#plan .pw{display:block;margin-top:6px;border:0;background:none;padding:4px 0;font:var(--t-caption);color:var(--accent-ink,#555);cursor:pointer;text-align:left}
+#plan .pw::before{content:"";}
+#plan .pwf{display:grid;gap:6px;margin-top:6px;padding:8px;border-radius:12px;background:color-mix(in srgb,var(--accent-point) 10%,#fff)}
+#plan .pwf .pwm{display:flex;flex-wrap:wrap;gap:4px}
+#plan .pwf .pwm .chip{padding:3px 9px;min-height:0;font-size:11px}
+#plan .pwf input{width:100%;min-width:0;border:0;border-bottom:1.5px solid currentColor;background:transparent;padding:6px 2px;font:inherit}
+#plan .pwf .pwb{display:flex;gap:10px;align-items:center}
+#plan .pm.memo .pt{cursor:default}
