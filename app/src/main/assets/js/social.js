@@ -60,10 +60,14 @@ const SOC_DATE=/^(\d{2,4}\s*[.\-/년]\s*\d{1,2}\s*[.\-/월]\s*\d{1,2}\.?\s*(일)
 const SOC_ING_HEAD=/^[\[【<(]?\s*(재료\s*준비|재료|준비물|준비\s*재료|주\s*재료|부\s*재료|필수\s*재료|선택\s*재료|양념\s*장?|양념\s*재료|소스|소스\s*재료|육수|토핑|고명|드레싱|밑간|반죽|ingredients?)\s*[\]】>)]?\s*(\([^)]*\))?\s*[:：]?\s*(.*)$/i;
 const SOC_STEP_HEAD=/^[\[【<]?\s*(만드는\s*(법|방법)|조리\s*(법|방법|순서)|레시피|만들기|순서|how\s*to|steps?|directions?|method|recipe|part\s*\d*|step\s*\d*)\s*[\]】>]?\s*[:：.]?\s*$/i;
 const SOC_UNIT=/^(g|kg|mg|ml|l|cc|T|t|Ts|ts|tbsp|tsp|개|컵|큰술|작은술|스푼|숟가락|토막|봉지|봉|팩|장|마리|모|대|줌|꼬집|약간|적당량|조금|약|반|중불|약불|센불|강불|불|분|초)$/i;
+/* v97: '추천상황 : 1월 제철 밑반찬…'처럼 글 정보 줄은 재료가 아니에요 · '제가 비교해 본…'처럼 글쓴이 이야기는 조리 순서가 아니에요 */
+const SOC_META=/^[\[【<(]?\s*(추천\s*상황|추천\s*(대상|메뉴|시기|포인트)?|난이도|소요\s*시간|조리\s*시간|총\s*시간|준비\s*시간|시간|분량|인분|양|보관(법|\s*기간|\s*방법)?|유통\s*기한|칼로리|열량|영양|키워드|태그|특징|포인트|맛|식감|맛\s*평가|주제|가격|비용|구매처|대상|요약|한\s*줄\s*(평|요약)|총평|후기|평가|별점|기간|계절|제철|날짜|장소|메뉴(명)?|요리\s*명?|종류|카테고리|분류|출처|참고|원본|비교|결론|장점|단점|추천\s*이유|이런\s*분)\s*[\]】>)]?\s*[:：]/;
+const SOC_NOTSTEP=/(제가|저는|저도|저희|우리\s*집|비교(하며|해\s*봤|해\s*본|해보|결과)|차이(입니다|가\s*있|예요|를)|확인해\s*보세요|소개(해|할|합)|알려\s*드|포스팅|오늘은|이번\s*(글|포스팅|에는)|후기|리뷰|구독|이웃|댓글|공감|1\s*등|순위|궁금|한눈에|정리해\s*(봤|보았|드)|알아보|살펴보|추천(해|합|드)|좋아하|맛있었|만들어\s*봤|만들어\s*본|해\s*먹어\s*봤|레시피(가|는|를|로)\s|영상에서|댓글|링크)/;
+const SOC_NOTUNIT=/\d\s*(월|일|주|년|분\s*컷|인분|명|kcal|칼로리|원|%|등|위|번째|가지|단계)(?![가-힣]*(g|ml|큰술|작은술|스푼|컵))/i;
 function socLine(l){return String(l||'').replace(/[​‌‍﻿]/g,'').replace(IG_EMO,'').replace(/\*\*|__|`/g,'').replace(/^\s*(>+|[-•·▪*✔✅👉◆◇■□▶▷►※]+)\s*/,'').replace(/#[^\s#]+/g,'').replace(/@[\w.]+/g,'').replace(/https?:\/\/\S+/g,'').replace(/\s{2,}/g,' ').trim()}
 const socIsNoise=l=>!l||l.length<2||SOC_NOISE.test(l)||SOC_DATE.test(l)||/님$|님\s*(레시피|글)|님이|님께/.test(l)&&l.length<30||/^\[\[/.test(l)||/^(by|출처|원문|via)\b/i.test(l);
 /* 재료·계량만 늘어놓은 줄: '간장: 1큰술', ': 0.5큰술', '김 3봉지, 물 900ml', '[재료] …' */
-function socIsIngLine(l){if(SOC_ING_HEAD.test(l))return true;if(/^[:：]/.test(l))return true;
+function socIsIngLine(l){if(SOC_META.test(l))return false;if(SOC_ING_HEAD.test(l))return true;if(/^[:：]/.test(l))return true;
   if(/^[^:：]{1,14}[:：]\s*[\d½¼¾⅓⅔약]/.test(l)&&!SOC_VERB.test(l.replace(/^[^:：]*[:：]/,'')))return true;
   const parts=l.split(/[,，、·•|]|\s\/\s/).filter(x=>x.trim());if(parts.length>=2&&parts.filter(x=>ING_AMT.test(x)).length>=Math.ceil(parts.length/2)&&!/(요|다|세요|줘|죠)[.!~]?$/.test(l))return true;
   if(/^[가-힣A-Za-z ]{1,12}\s*[\d½¼¾⅓⅔][\d./~\-]*\s*(g|kg|ml|l|T|t|개|컵|큰술|작은술|스푼|토막|봉지|대|줌|장|마리|모|팩)?$/i.test(l))return true;return false}
@@ -72,9 +76,11 @@ function socIngName(tok){let t=String(tok||'').replace(/^(양념\s*장?|소스|�
   if(SOC_VERB.test(t)&&t.length>8)return '';/* 조리 문장 조각 */
   let n=igIngName(t);n=String(n||'').replace(/^(g|kg|ml|l|T|t|cc)(?=[가-힣])/,'');
   if(!n||n.length>10||SOC_UNIT.test(n)||/^(part|step|tip)$/i.test(n)||/\d/.test(n)||/^약[\d가-힣]{0,3}토막/.test(n)||/^[A-Za-z]{1,3}$/.test(n)&&!igKnown(n)||/(에서|으로|에다|하고|해서|하면|까지|부터)$/.test(n)||IG_SECT.test(n)||ING_SECT.test(n))return '';
+  if(/(밀프렙|자취|제철|밑반찬|도시락|다이어트|캠핑|손님상|집들이|야식|안주|메뉴|레시피|요리|추천|상황|난이도|시간|분량|인분|보관|칼로리|후기|비교|순위|방식|식감)/.test(n)&&!igKnown(n))return '';
   if(n.length===1&&!igKnown(n))return '';return n}
 function socParse(p){const L=String(p.cap||'').split(/\r?\n/).map(socLine);let mode='',stepNext=false;const ingL=[],steps=[],other=[],tips=[];
   for(const l0 of L){let l=l0;if(socIsNoise(l)){if(/^(part|step)\s*\d*$/i.test(l)){mode='step';stepNext=true}continue}
+    if(SOC_META.test(l)){other.push(l.replace(/^[^:：]*[:：]\s*/,''));continue}
     if(/^(tip|팁|꿀팁)\s*[:：.!]/i.test(l)){tips.push(l.replace(/^(tip|팁|꿀팁)\s*[:：.!]\s*/i,''));continue}
     const h=l.match(SOC_ING_HEAD);if(h){mode='ing';if(h[3]&&h[3].trim())ingL.push(h[3].trim());continue}
     if(SOC_STEP_HEAD.test(l)){mode='step';continue}
@@ -85,16 +91,17 @@ function socParse(p){const L=String(p.cap||'').split(/\r?\n/).map(socLine);let m
     if((mode==='step'||stepNext)&&SOC_VERB.test(l)){steps.push(l);stepNext=false;continue}
     other.push(l)}
   /* 순서 헤더가 없어도, 재료가 있으면 조리 행위 문장은 순서로 */
-  if(!steps.length&&ingL.length)other.slice(1).forEach(l=>{if(SOC_VERB.test(l)&&l.length>=8&&!socIsIngLine(l))steps.push(l)});
+  if(!steps.filter(s=>!SOC_NOTSTEP.test(s)).length&&ingL.length)other.slice(1).forEach(l=>{if(SOC_VERB.test(l)&&l.length>=8&&!SOC_NOTSTEP.test(l)&&!socIsIngLine(l))steps.push(l)});
   /* 재료: 괄호·슬래시까지 나눠서 */
   const toks=[];for(let t of ingL){t=t.replace(/\(([^()]*?(선택|생략|취향|기호|옵션)[^()]*)\)/g,' 〔선택〕').replace(/[()（）\[\]【】<>{}]/g,',');
     for(let x of t.split(/[,，、·•|]|\s{2,}|\s\/\s|(?<!\d)\/|\/(?!\d)|\s+(?:및|그리고)\s+/)){x=x.trim();if(x)toks.push(x)}}
   const req=[],opt=[],seen=new Set(),amt=[];
-  for(const t of toks){const alts=ingAlts(t.replace(/〔선택〕/g,'')).map(socIngName).filter(Boolean);const ns=[...new Set(alts)].filter(n=>(ING_AMT.test(t)||igKnown(n))&&!ING_FREE.test(n));
+  for(const t of toks){if(SOC_NOTUNIT.test(t)||/(밀프렙|자취생|자취|제철|밑반찬|반찬|도시락|다이어트|캠핑|손님상|집들이|간식|야식|술안주|안주|메뉴|레시피|요리|비빔밥\s*재료)\s*$/.test(t.replace(/\s*(재료|용)\s*$/,''))&&!ING_AMT.test(t.replace(SOC_NOTUNIT,'')))continue;
+    const alts=ingAlts(t.replace(/〔선택〕/g,'')).map(socIngName).filter(Boolean);const ns=[...new Set(alts)].filter(n=>(ING_AMT.test(t)||igKnown(n))&&!ING_FREE.test(n));
     const shown=t.replace(/〔선택〕/g,'(선택)').replace(/\s+/g,' ').trim();{const bn=igIngName(t.replace(/〔선택〕/g,''));if(ns.length||ING_FREE.test(bn)||BASIC.includes(bn))if(ING_AMT.test(t)&&shown.length<=30)amt.push(shown)}
     if(!ns.length||ns.some(n=>seen.has(n)))continue;ns.forEach(n=>seen.add(n));if(ns.every(n=>BASIC.includes(n)))continue;
     (/〔선택〕|선택|옵션|생략|기호|취향/.test(t)?opt:req).push(ns.filter(n=>!BASIC.includes(n)).join('|'))}
-  const st=steps.map(s=>s.replace(/^\d{1,2}\s*[.)]\s*/,'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim()).filter(s=>s.length>=2&&SOC_VERB.test(s)&&!socIsIngLine(s)&&!/^(재료|양념|준비물)/.test(s)).slice(0,15);
+  const st=steps.map(s=>s.replace(/^\d{1,2}\s*[.)]\s*/,'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim()).filter(s=>s.length>=2&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!socIsIngLine(s)&&!/^(재료|양념|준비물)/.test(s)).slice(0,15);
   const tclean=l=>String(l||'').replace(/\[[^\]]*\]|【[^】]*】/g,'').replace(/(초간단|간단|자취|황금)?\s*레시피\s*$/,'').replace(/[!~.\s]+$/,'').trim().slice(0,40);
   const title=[...other.filter(l=>!SOC_VERB.test(l)||l.length<20),...other].map(tclean).find(l=>l.length>=2)||'';
   const all=[...st,...tips].join(' ');let mins=0;for(const q of all.matchAll(/(\d{1,3})\s*분/g))mins+=+q[1];
@@ -104,6 +111,11 @@ function socParse(p){const L=String(p.cap||'').split(/\r?\n/).map(socLine);let m
     point:p.a==='me'?`${kind}에서 가져온 레시피`:`${igWho(p.a)} ${kind} 레시피`,steps:st,tip:tips.join(' ').slice(0,140),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':p.a,amt:[...new Set(amt)].join(', ').slice(0,300)};
   const r=req.length>=1&&st.length>=1?norm({...draft,id:'my-ig-'+igHash(p.id)},0):null;return {r,draft}}
 
+/* 표로 적힌 재료(| 무 | 500g | 고춧가루 | 3큰술 |)는 '무 500g, 고춧가루 3큰술' 한 줄로 */
+function socTable(l){if(!/^\s*\|.*\|\s*$/.test(l))return l;if(/^\s*\|?[\s:|-]+\|?\s*$/.test(l))return '';
+  const c=l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim()).filter(Boolean);if(!c.length)return '';
+  if(c.length%2===0&&c.every((x,i)=>i%2===0||/[\d½¼¾⅓⅔]|약간|적당|조금|한\s*줌|꼬집/.test(x)))return c.reduce((a,x,i)=>i%2?a:a.concat(x+' '+c[i+1]),[]).join(', ');
+  return c.join(' ')}
 /* ── 블로그 글 읽기 ── */
 function socBlogUrl(u){u=String(u||'').trim();let m=u.match(/^https?:\/\/(?:m\.)?blog\.naver\.com\/([\w-]+)\/(\d+)/i);if(m)return `https://m.blog.naver.com/${m[1]}/${m[2]}`;
   m=u.match(/blog\.naver\.com\/PostView\.n[a-z]*\?[^#]*blogId=([\w-]+)[^#]*logNo=(\d+)/i)||u.match(/blog\.naver\.com\/PostView\.n[a-z]*\?[^#]*logNo=(\d+)[^#]*blogId=([\w-]+)/i);
@@ -117,7 +129,7 @@ async function socBlogRead(url){let t='';try{const r=await fetch('https://r.jina
   /* 블로그 화면 문구 걸러내기: 링크만 있는 줄(다른 글 제목·태그·메뉴), 링크가 2개 이상인 줄, 메뉴·버튼 문구, 날짜, 작성자 줄 */
   const text=body.replace(/\[?!\[[^\]]*\]\(https:\/\/\S+?\)(?=\]|\s|$)\]?(\([^)\s]*\))?/g,'').replace(/!\[[^\]]*\]\([^)]*\)/g,'').split('\n')
     .filter(l=>!/^\s*([*\-]\s*)?\[[^\]]*\]\([^)]*\)\s*$/.test(l)&&(l.match(/\]\(https?:/g)||[]).length<2&&!/BlogTagView|PostList|ProfileView|MyBlog|feedmaker|피드메이커/i.test(l))
-    .map(l=>l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^#{1,6}\s*/,'')).map(socLine).filter(l=>!socIsNoise(l)&&l.length<400)
+    .map(l=>l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^#{1,6}\s*/,'')).map(socTable).map(socLine).filter(l=>!socIsNoise(l)&&l.length<400)
     .filter((l,i,a)=>!(i<4&&l===title.replace(/\s*[:|]\s*네이버 블로그\s*$/,'').trim()&&a.indexOf(l)!==i)).join('\n').replace(/\n{2,}/g,'\n');
   title=title.replace(/\s*[:|]\s*네이버 블로그\s*$/,'').replace(/\s*-\s*티스토리\s*$/,'').trim();
   const name=(t.match(/^Title:.*?:\s*(.+?)\s*:\s*네이버 블로그/m)||[])[1]||'';
@@ -216,11 +228,13 @@ function socVideo(r){const s=String(r&&r.src||'');const v=typeof ytVid==='functi
   const m=s.match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]{5,})/i);
   if(m)return {kind:'ig',tall:true,reel:m[1]!=='p',url:`https://www.instagram.com/${m[1]==='p'?'p':'reel'}/${m[2]}/embed/`,label:'인스타'};return null}
 {const _card=card;card=function(e){let h=_card.apply(this,arguments);const r=e&&e.r,v=r&&(r.ig||r.from||/instagram|youtu/i.test(r.src||''))&&socVideo(r);
-  if(v&&(v.kind==='yt'||v.reel))h=h.replace('</figure>','<span class="rph-play" aria-label="영상">▶</span></figure>');return h}}
+  if(v&&(v.kind==='yt'||v.reel))h=h.replace('</figure>','<span class="rph-play" aria-label="영상">▶</span></figure>').replace(/<figure\b/,`<figure data-socsrc="${esc(r.src)}"`);return h}}
 {const _rdv=renderDetail;renderDetail=function(e){_rdv.apply(this,arguments);const r=e&&e.r,v=r&&socVideo(r),d=$('#detail');if(!v||!d)return;const f=d.querySelector('.rph-detail');if(!f)return;
-  f.classList.add('soc-vf');f.insertAdjacentHTML('beforeend',`<button type="button" class="soc-vbtn" data-socvid="1" aria-label="${v.label} 영상으로 보기">▶</button>`);
+  f.classList.add('soc-vf');if(v.kind==='yt'||v.reel)f.dataset.socsrc=r.src;f.insertAdjacentHTML('beforeend',`<button type="button" class="soc-vbtn" data-socvid="1" aria-label="${v.label} 영상으로 보기">▶</button>`);
   const m=d.querySelector('.dh .meta');m&&m.insertAdjacentHTML('beforeend',`<button type="button" class="pill soc-vpill" data-socvid="1">▶ ${v.kind==='yt'||v.reel?'영상으로 보기':'게시물로 보기'}</button>`)}}
 document.addEventListener('click',e=>{const b=e.target.closest('#detail [data-socvid],#detail .soc-vf');if(!b||e.target.closest('.rph-edit'))return;const r=findR(st.sel),v=r&&socVideo(r),f=$('#detail .rph-detail');if(!v||!f)return;
+  /* 자동 재생 중인 인스타 영상: 누르면 그 자리에서 소리 켜고 조작 막대 보이기 */
+  const av=f.querySelector('video.soc-av');if(av){playSfx('select');av.muted=false;av.controls=true;av.loop=false;av.classList.add('is-full');av.play().catch(()=>{});document.querySelectorAll('#detail [data-socvid]').forEach(x=>x.remove());f.classList.remove('soc-vf');return}
   playSfx('select');f.outerHTML=`<div class="soc-video${v.tall?' is-tall':''}${v.kind==='ig'?' is-ig':''}"><iframe src="${esc(v.url)}" title="${esc(r.name)} ${v.label} 영상" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   document.querySelectorAll('#detail [data-socvid]').forEach(x=>x.remove())});
 
@@ -230,8 +244,52 @@ document.addEventListener('click',e=>{const b=e.target.closest('#detail [data-so
 (function(){const P=igPosts();let ch=0;
   MY.forEach((r,i)=>{if(!(r.from||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||socIsBlog(r.from)))return;
     const p=P.find(x=>(x.saved&&x.saved===r.id)||(x.url&&x.url===r.src));if(p&&!p.rx){const n=igRecipe(p).r;if(n){MY[i]={...n,id:r.id,img:r.img||n.img};ch++;return}}
-    const st=(r.steps||[]).filter(s=>!/^(재료를 준비해요|재료 준비\s*[:：]|\[?재료\]?\s*[:：]?)/.test(s)&&!socIsIngLine(s)&&SOC_VERB.test(s));
+    const st=(r.steps||[]).filter(s=>!/^(재료를 준비해요|재료 준비\s*[:：]|\[?재료\]?\s*[:：]?)/.test(s)&&!socIsIngLine(s)&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s));
     const clean=a=>(a||[]).filter(g=>g.split('|').every(x=>socIngName(x)===x||igKnown(x)));
-    const req=clean(r.req),opt=clean(r.opt);
-    if(st.length&&req.length&&(st.length!==r.steps.length||req.length!==r.req.length||opt.length!==r.opt.length)){MY[i]={...r,steps:st,req,opt};ch++}});
+    const req=clean(r.req),opt=clean(r.opt),amt=String(r.amt||'').split(/,\s*/).filter(x=>x&&!SOC_NOTUNIT.test(x)&&!SOC_META.test(x)&&!/(추천\s*상황|밀프렙|자취)/.test(x)).join(', ');
+    if(amt!==String(r.amt||'')){MY[i]={...r,amt};r=MY[i];ch++}
+    if(req.length&&(st.length!==r.steps.length||req.length!==r.req.length||opt.length!==r.opt.length)){MY[i]={...r,steps:st,req,opt};ch++}});
   if(ch){saveMy();ALLING=null;IG_POOLSIG='';igPool();typeof render==='function'&&render()}})();
+
+/* ── v97: 소셜 탭 목록에서 영상이 저절로 재생돼요 ──
+   · 화면에 절반 이상 보이는 카드만 소리 없이 재생하고, 지나가면 멈춰요(데이터·배터리 절약).
+   · 유튜브: youtube-nocookie 임베드(음소거·반복) · 인스타 릴스: 게시물 임베드 페이지에서 영상 주소를 찾아 <video>로 재생해요.
+     인스타 영상 주소는 하루쯤 지나면 만료돼서, 이 폰에 주소만 잠깐 저장했다가 오래되거나 안 열리면 다시 찾아요.
+   · 상세 화면도 사진 자리에서 소리 없이 재생되고, 누르면 소리가 켜져요.
+   · 소셜 탭 위 「▶ 영상 자동재생」 버튼으로 끌 수 있어요. */
+const SOC_AP='fridge-chef-soc-autoplay',SOC_VC='fridge-chef-soc-vid';
+const socAPOn=()=>{try{return localStorage.getItem(SOC_AP)!=='0'}catch(e){return true}};
+let SOC_VCACHE=igJ(SOC_VC,{})||{};
+function socIgCode(s){const m=String(s||'').match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]{5,})/i);return m?m[2]:''}
+function socPickMp4(t){t=String(t||'').replace(/\\+\//g,'/').replace(/\\+u0026/gi,'&').replace(/\\+"/g,'"').replace(/&amp;/g,'&');
+  const m=t.match(/"video_url"\s*:\s*"(https:[^"]+)"/)||t.match(/"video_versions"\s*:\s*\[\s*\{[^\]]*?"url"\s*:\s*"(https:[^"]+)"/)||t.match(/<meta[^>]+property=["']og:video(?::secure_url)?["'][^>]*content=["'](https:[^"']+)/i)||t.match(/<video[^>]+src=["'](https:[^"']+)/i)||t.match(/(https:\/\/[^"'\s)<>]*(?:cdninstagram\.com|fbcdn\.net)[^"'\s)<>]*\.mp4[^"'\s)<>]*)/i);
+  const u=m?m[1]:'';return /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//i.test(u)?u:''}
+async function socIgMp4(code,force){const c=SOC_VCACHE[code],now=Date.now();
+  if(!force&&c){const age=now-c.ts;if(c.u&&age<18*3600e3)return c.u;if(!c.u&&age<6*3600e3)return ''}
+  let u='';for(const p of [`https://www.instagram.com/reel/${code}/embed/captioned/`,`https://www.instagram.com/p/${code}/embed/`,`https://www.instagram.com/reel/${code}/`]){
+    try{const r=await fetch('https://r.jina.ai/'+p,{headers:{'X-Return-Format':'html','X-Timeout':'20'}});if(r.ok){u=socPickMp4(await r.text());if(u)break}}catch(e){}}
+  if(!u){try{u=socPickMp4(await igFetch(`https://www.instagram.com/reel/${code}/embed/captioned/`))}catch(e){}}
+  SOC_VCACHE[code]={u,ts:now};const ks=Object.keys(SOC_VCACHE);if(ks.length>150)ks.sort((a,b)=>SOC_VCACHE[a].ts-SOC_VCACHE[b].ts).slice(0,ks.length-150).forEach(k=>delete SOC_VCACHE[k]);igW(SOC_VC,SOC_VCACHE);return u}
+let SOC_VQ=Promise.resolve();const socQ=f=>(SOC_VQ=SOC_VQ.then(f,f));
+function socAttach(f,u,code,tries){if(f.querySelector('video.soc-av'))return;const v=document.createElement('video');v.className='soc-av';
+  v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.autoplay=true;v.preload='auto';v.tabIndex=-1;['playsinline','webkit-playsinline','muted'].forEach(a=>v.setAttribute(a,''));v.setAttribute('aria-hidden','true');
+  v.addEventListener('playing',()=>f.classList.add('is-playing'));
+  v.addEventListener('error',async()=>{v.remove();f.classList.remove('is-playing');if((tries||0)>=1)return;const n=await socIgMp4(code,true);if(n&&n!==u&&f.isConnected)socAttach(f,n,code,1)},{once:true});
+  v.src=u;f.appendChild(v);if(f.dataset.socvis==='1')v.play().catch(()=>{});else v.pause()}
+function socVis(f,on){f.dataset.socvis=on?'1':'';const v=f.querySelector('video.soc-av'),y=f.querySelector('iframe.soc-av');
+  if(!on){if(v&&!v.controls)try{v.pause()}catch(e){}if(y)y.remove();if(!v||!v.controls)f.classList.remove('is-playing');return}
+  if(!socAPOn())return;if(v){v.play().catch(()=>{});return}
+  const src=f.dataset.socsrc||'',yt=/youtu/i.test(src)&&typeof ytVid==='function'?ytVid(src):'';
+  if(yt){if(!y){f.insertAdjacentHTML('beforeend',`<iframe class="soc-av" src="https://www.youtube-nocookie.com/embed/${esc(yt)}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${esc(yt)}&rel=0&modestbranding=1&disablekb=1" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media" title="영상 미리보기"></iframe>`);f.classList.add('is-playing')}return}
+  const code=socIgCode(src);if(!code||f.dataset.socq)return;f.dataset.socq='1';
+  socQ(async()=>{let u='';try{u=await socIgMp4(code)}catch(e){}delete f.dataset.socq;if(u&&f.isConnected&&socAPOn())socAttach(f,u,code)})}
+const SOC_IO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)socVis(e.target,e.isIntersecting&&e.intersectionRatio>=.5)},{threshold:[0,.5,.9]}):null;
+function socScan(){if(!SOC_IO)return;document.querySelectorAll('#pgInsta figure[data-socsrc]:not([data-socio]),#detail .rph-detail[data-socsrc]:not([data-socio])').forEach(f=>{f.dataset.socio='1';SOC_IO.observe(f)})}
+new MutationObserver(()=>{clearTimeout(socScan.t);socScan.t=setTimeout(socScan,150)}).observe(document.body,{childList:true,subtree:true});
+socScan();
+/* 켜고 끄는 버튼 */
+function socAPBtn(){const b=$('#socAP');if(b){b.textContent=socAPOn()?'▶ 영상 자동재생 켜짐':'■ 영상 자동재생 꺼짐';b.setAttribute('aria-pressed',socAPOn()?'true':'false')}}
+{const ph=document.querySelector('#pgInsta .phead');if(ph&&!$('#socAP')){ph.insertAdjacentHTML('beforeend','<button type="button" class="chip soc-apbtn" id="socAP"></button>');socAPBtn()}}
+document.addEventListener('click',e=>{if(!e.target.closest('#socAP'))return;try{localStorage.setItem(SOC_AP,socAPOn()?'0':'1')}catch(x){}playSfx('tap');socAPBtn();
+  document.querySelectorAll('[data-socio]').forEach(f=>{if(socAPOn()){if(f.dataset.socvis==='1')socVis(f,true)}else{f.querySelectorAll('.soc-av').forEach(x=>x.remove());f.classList.remove('is-playing')}});
+  toast(socAPOn()?'소셜 영상이 저절로 재생돼요 (소리 없이)':'영상 자동재생을 껐어요')});

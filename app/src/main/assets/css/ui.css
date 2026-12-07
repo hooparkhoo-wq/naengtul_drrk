@@ -2121,3 +2121,20 @@ html body .timer-fab{bottom:calc(var(--bar-h) + env(safe-area-inset-bottom) + 12
 #detail .soc-amt{display:inline-block;margin-top:4px;line-height:1.5}
 html[data-ui=big] body::before{display:none}
 html[data-ui=big] body{padding-top:env(safe-area-inset-top)!important}
+
+/* ═══ v97 ═══
+   · 상단 띠가 상태바(시간·배터리) 자리까지 덮도록 위치를 못박아요 — 스크롤한 글이 시계 뒤로 비치지 않게.
+   · 소셜 카드·상세 사진 자리에서 영상이 소리 없이 저절로 재생돼요. 사진 변경·▶ 같은 버튼은 영상 위에 그대로. */
+html body::before{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:auto!important;height:calc(env(safe-area-inset-top) + var(--top-h))!important;z-index:30!important;
+  background:color-mix(in srgb,var(--bg-main) 96%,transparent)!important;opacity:1!important;transform:none!important}
+#pgInsta figure[data-socsrc],#detail .rph-detail[data-socsrc]{position:relative;overflow:hidden;isolation:isolate}
+.soc-av{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;pointer-events:none;z-index:1;background:transparent;opacity:0;transition:opacity .35s}
+.is-playing>.soc-av{opacity:1}
+iframe.soc-av{background:#000}
+video.soc-av.is-full{pointer-events:auto;object-fit:contain;background:#000;z-index:3}
+[data-socsrc]>*:not(.soc-av):not(img):not(picture){z-index:2}
+[data-socsrc].is-playing>.rph-play,[data-socsrc].is-playing>.soc-vbtn{opacity:0;transition:opacity .3s}
+.soc-apbtn{margin-top:8px}
+.soc-apbtn[aria-pressed=false]{opacity:.7}
+@media (prefers-reduced-motion:reduce){.soc-av{transition:none}}
+.soc-apbtn{display:inline-flex!important;width:auto!important;align-self:flex-start}
