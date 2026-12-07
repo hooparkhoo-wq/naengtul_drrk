@@ -265,7 +265,8 @@ const rnd=k=>{let h=2166136261^seed;for(const ch of String(k)){h^=ch.charCodeAt(
 const nameKey=r=>r.name.replace(/^이건우\s*/,'').replace(/[\s·()]/g,'');
 const DISHK=/(볶음밥|덮밥|비빔밥|김밥|주먹밥|찌개|짜글이|전골|국밥|국|탕|볶음|조림|장조림|무침|겉절이|김치|장아찌|구이|전|부침개|찜|떡볶이|국수|면|파스타|우동|토스트|샌드위치|카레|죽|스테이크|강정|치킨|샐러드|말이)$/;
 const kindOf=r=>{const n=nameKey(r);const m=n.match(DISHK);return m?m[1]:n};
-const prio=r=>r.mine?3:String(r.id).startsWith('lgw-')?2:r.hall?0:1;
+const isSocR=r=>!!(r&&(r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')));/* 인스타·유튜브 레시피는 앞에 몰리지 않게 다른 메뉴와 섞어요 */
+const prio=r=>r.mine&&!isSocR(r)?3:String(r.id).startsWith('lgw-')?2:r.hall?0:1;
 function diversify(list){
   // 같은 이름은 하나만
   const best=new Map();
@@ -273,7 +274,7 @@ function diversify(list){
     if(!o||prio(e.r)>prio(o.r)||(prio(e.r)===prio(o.r)&&(e.r.rev||0)>(o.r.rev||0)))best.set(k,e)}
   const uniq=list.filter(e=>best.get(nameKey(e.r))===e);
   // 같은 단계(임박재료·보유재료 수) 안에서는 인기와 그날의 무작위를 섞어 순서 결정
-  const sc=e=>e.urg*100+e.used.length*3-e.reqMiss.length*12+Math.log10((e.r.rev||0)+10)*1.5+rnd(e.r.id)*9+(e.r.mine?4:0);
+  const sc=e=>e.urg*100+e.used.length*3-e.reqMiss.length*12+Math.log10((e.r.rev||0)+10)*1.5+rnd(e.r.id)*9+(e.r.mine&&!isSocR(e.r)?4:0);
   uniq.sort((a,b)=>sc(b)-sc(a));
   // 종류별로 번갈아 배치
   const out=[],used=new Map();
@@ -306,7 +307,7 @@ const igFront=a=>a;
 function render(){
   URG=urgSet();
   const fm=st.mode==='fav';
-  const pool=ALL().filter(r=>(fm||timeOk(r))&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r)).map(ev);
+  const pool=ALL().filter(r=>(fm||timeOk(r))&&toolOk(r)&&st.diff.has(r.diff)&&modeOk(r)&&(fm||typeof rpHas!=='function'||rpHas(r))).map(ev);/* 사진 없는 메뉴는 일단 숨겨요(즐겨찾기는 그대로) */
   const ready=igFront(diversify(pool.filter(e=>!e.reqMiss.length&&(fm||e.used.length))));
   const up=FULL_ONLY?[]:igFront(diversify(pool.filter(e=>fm?e.reqMiss.length>=1:(e.reqMiss.length>=1&&e.reqMiss.length<=2&&e.used.length)))).slice(0,fm?200:12);
   {const fo=$('#fullOnly');if(fo)fo.setAttribute('aria-pressed',FULL_ONLY);const us=$('#up');const sec=us&&us.closest('.sec');if(sec)sec.hidden=FULL_ONLY}

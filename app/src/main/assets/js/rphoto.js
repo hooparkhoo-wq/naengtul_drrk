@@ -90,6 +90,8 @@ function rpApply(v){// v: {img,from} | 'reset'
   if(RP_T==='__form'){RP_PENDING=v;rpFormPaint();$('#rpPrev').src=rpCurSrc();playSfx(v==='reset'?'reject':'success');fxPop($('#rpPrev'));toast(v==='reset'?'기본 그림으로 바꿨어요 (저장하면 적용돼요)':'사진을 골랐어요 (저장하면 적용돼요)');return}
   if(!rpSet(RP_T,v==='reset'?null:v))return;$('#rpPrev').src=rpCurSrc();rpRefresh();playSfx(v==='reset'?'reject':'success');fxPop($('#rpPrev'));
   toast(v==='reset'?'기본 그림으로 바꿨어요':'레시피 사진을 바꿨어요');const f=document.querySelector(`#detail .rph`);f&&fxPop(f)}
+// 진짜 음식 사진이 있는 메뉴인지 (내가 고른 사진 · 인스타/유튜브 사진 · 명예의 전당 원문 사진). 사진 목록을 아직 못 받았으면 숨기지 않아요
+function rpHas(r){if(!HP_LIST||!Object.keys(HP_LIST).length)return true;if(rpGet(r.id))return true;if(r.img&&/^https:\/\//.test(r.img)&&(typeof igIsImg!=='function'||igIsImg(r.img)))return true;return !!(r.hall&&hpGet(r))}
 function rpRefresh(){render();if(typeof igRender==='function')igRender()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rphoto]');if(!b)return;e.preventDefault();e.stopPropagation();rpOpen(b.dataset.rphoto)},true);
 $('#rpPick').addEventListener('click',()=>{playSfx('tap');$('#rpFile').click()});
