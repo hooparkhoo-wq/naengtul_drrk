@@ -29,8 +29,12 @@ ${String(text).slice(0,7000)}
 - tools: pan=프라이팬, pot=냄비, micro=전자레인지, air=에어프라이어. tags: meal=밀프랩·반찬, drink=술안주, quick=15분 이내.
 - 조리 순서는 3~10단계, 한 단계는 한두 문장으로 짧고 분명하게, 글쓴이 말투·이모지·해시태그·광고 문구는 빼고 앱 레시피처럼 담백하게 다시 써.
 - 글에 없는 재료나 단계는 지어내지 마. 레시피가 아니면 {"error":"레시피가 없는 글이에요"} 만 답해.`}
-async function socAI(text,src){const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':getKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:2500,messages:[{role:'user',content:socPrompt(text,src,false)}]})});
+async function socAI(text,src,imgs){const I=(imgs||[]).filter(u=>/^https:\/\//.test(u)).slice(0,4);
+  const body=c=>JSON.stringify({model:'claude-haiku-5-5',max_tokens:2500,messages:[{role:'user',content:c}]});
+  const call=c=>fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':getKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:body(c)});
+  /* 블로그 글은 레시피가 사진(레시피 카드)에만 있는 경우가 많아서, 글의 사진도 몇 장 같이 보여 줘요. 사진을 못 읽으면 글만으로 다시 */
+  let res=await call(I.length?[...I.map(u=>({type:'image',source:{type:'url',url:u}})),{type:'text',text:socPrompt(text,src,false)+'\n- 함께 보낸 사진(레시피 카드 등)에 적힌 재료·순서도 읽어서 써.'}]:socPrompt(text,src,false));
+  if(!res.ok&&I.length&&res.status===400)res=await call(socPrompt(text,src,false));
   const data=await res.json().catch(()=>({}));if(!res.ok){const m=(data.error&&data.error.message)||'';throw new Error('ERR:'+(res.status===401?'API 키가 올바르지 않아요.':/credit|balance/i.test(m)?'API 크레딧이 부족해요.':'Claude 연결 오류 ('+res.status+')'))}
   const o=parseOut((data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n'));if(o&&o.error)throw new Error('ERR:'+o.error);return socRx(o)}
 /* Claude 결과를 앱 형식으로 다듬어 저장할 모양 */
@@ -56,18 +60,18 @@ async function socBlogRead(url){let t='';try{const r=await fetch('https://r.jina
   if(!/Markdown Content:/.test(t)){try{const r=await fetch('https://r.jina.ai/'+url,{headers:{'X-No-Cache':'true','X-Timeout':'20'}});if(r.ok)t=await r.text()}catch(e){}}
   let title=(t.match(/^Title:\s*(.+)$/m)||[])[1]||'',body=t.includes('Markdown Content:')?t.slice(t.indexOf('Markdown Content:')+17):'';
   if(!body){try{const h=String(await igFetch(url));title=title||((h.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i)||[])[1]||'');body=igText(h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi,''))}catch(e){}}
-  const imgs=[...body.matchAll(/!\[[^\]]*\]\((https:\/\/[^)\s]+)\)/g)].map(m=>m[1]).filter(u=>!/(icon|logo|emoji|sticker|profile|static\/|blank|spacer|\.gif)/i.test(u));
-  const text=body.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^#{1,6}\s*/gm,'').replace(/^\s*[*\-]\s+$/gm,'').split('\n').map(l=>l.trim())
+  const imgs=[...new Set([...body.matchAll(/!\[[^\]]*\]\((https:\/\/\S+?)\)(?=\]|\s|$)/g)].map(m=>m[1]))].filter(u=>!/(icon|logo|emoji|sticker|profile|static\/|blank|spacer|\.gif|storep-phinf|ssl\.pstatic\.net\/static)/i.test(u));
+  const text=body.replace(/\[?!\[[^\]]*\]\(https:\/\/\S+?\)(?=\]|\s|$)\]?(\([^)\s]*\))?/g,'').replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^#{1,6}\s*/gm,'').replace(/^\s*[*\-]\s+$/gm,'').split('\n').map(l=>l.trim())
     .filter(l=>l&&!/^(공감|댓글|이웃추가|본문 바로가기|블로그 메뉴|URL 복사|신고|구독|로그인|카테고리|이 블로그|공유하기|저작자 명시|ⓒ|copyright)/i.test(l)&&l.length<400).join('\n').replace(/\n{2,}/g,'\n');
   title=title.replace(/\s*[:|]\s*네이버 블로그\s*$/,'').replace(/\s*-\s*티스토리\s*$/,'').trim();
   const name=(t.match(/^Title:.*?:\s*(.+?)\s*:\s*네이버 블로그/m)||[])[1]||'';
-  return {title,text:text.slice(0,9000),img:imgs[0]||'',blogName:name}}
+  return {title,text:text.slice(0,9000),img:imgs[0]||'',imgs:imgs.slice(0,6),blogName:name}}
 async function socBlog(url){const u=socBlogUrl(url);igMsg('<span class="spin"></span>블로그 글을 읽는 중이에요… (10~30초)',1);$('#igGo').disabled=true;
   try{const B=await socBlogRead(u);if(!B.text||B.text.length<40){igMsg('글을 읽지 못했어요. 비공개 글이거나 사이트가 막았을 수 있어요. 글 내용을 복사해서 붙여 넣어도 돼요.');playSfx('error');return}
     const h='blog_'+igHash(socBlogHost(u)).slice(0,10);const M=igJ(SOC_BLOGS,{})||{};M[h]=B.blogName||M[h]||socBlogHost(u).replace(/^naver\//,'').slice(0,20);igW(SOC_BLOGS,M);
-    let rx=null,why='';if(getKey()){igMsg('<span class="spin"></span>Claude가 레시피 형식으로 정리하는 중이에요…',1);try{rx=await socAI((B.title?B.title+'\n':'')+B.text,u)}catch(e){why=errText(e)}}
+    let rx=null,why='';if(getKey()){igMsg('<span class="spin"></span>Claude가 레시피 형식으로 정리하는 중이에요…',1);try{rx=await socAI((B.title?B.title+'\n':'')+B.text,u,B.imgs)}catch(e){why=errText(e)}}
     const add=igMerge(h,[{id:'blog:'+u,url:u,cap:((B.title?B.title+'\n':'')+B.text).slice(0,2200),img:B.img,ts:Date.now()}],false,'manual');
-    const id=h+':'+igHash('blog:'+u);if(rx)igPatch(id,{rx});IG_POOLSIG='';$('#igPaste').value='';if(add.length)igAfter(add,'manual');else{igPool();igRender()}
+    const id=h+':'+igHash('blog:'+u);igPatch(id,rx?{rx,imgs:B.imgs}:{imgs:B.imgs});IG_POOLSIG='';$('#igPaste').value='';if(add.length)igAfter(add,'manual');else{igPool();igRender()}
     const p=igPosts().find(x=>x.id===id),r=p&&igRecipe(p).r;
     igMsg(r?`✓ 블로그 레시피로 읽었어요: <b>${esc(r.name)}</b> (재료 ${r.req.length}개 · ${r.steps.length}단계)${rx?' · Claude가 앱 형식으로 정리했어요':''} → 메뉴추천에도 들어갔어요.`
       :`✓ 글을 가져왔어요. 다만 재료·만드는 법을 찾지 못해서 레시피로는 읽지 못했어요.${why?` (${esc(why)})`:getKey()?'':' Claude API 키가 있으면 더 잘 읽어요.'}`,1);playSfx(r?'success':'tap')}
@@ -113,7 +117,7 @@ document.addEventListener('click',async e=>{const T=e.target;
   const hp=T.closest('[data-hallpaste]');if(hp){const id=hp.dataset.hallpaste,box=document.querySelector(`[data-hallbox="${CSS.escape(id)}"]`);if(box&&box.hidden){box.hidden=false}let t='';try{t=await Promise.race([navigator.clipboard.readText(),new Promise(r=>setTimeout(()=>r(''),1500))])}catch(x){}
     if(!t&&box&&!box.value){box.focus();hallMsg('복사한 답을 아래 칸에 붙여 넣으면 바로 채워요.');return}t=t||(box&&box.value)||'';try{const o=parseOut(t);if(o.error)throw new Error('ERR:'+o.error);hallSave(id,o);playSfx('success');toast('조리 순서를 정리했어요');render()}catch(x){playSfx('error');hallMsg(esc(errText(x)==='결과를 읽지 못했어요. 다시 시도하거나 다른 주소로 해 보세요.'?'답을 읽지 못했어요. 코드 블록 전체를 복사했는지 확인해 주세요.':errText(x)),'bad')}return}
   const so=T.closest('[data-socorg]');if(so){const p=igPosts().find(x=>x.id===so.dataset.socorg);if(!p)return;btnLoading(so,true);
-    try{const rx=await socAI(p.cap,p.url);igPatch(p.id,{rx});IG_POOLSIG='';const np=igPosts().find(x=>x.id===p.id),nr=igRecipe(np).r;
+    try{const rx=await socAI(p.cap,p.url,p.imgs);igPatch(p.id,{rx});IG_POOLSIG='';const np=igPosts().find(x=>x.id===p.id),nr=igRecipe(np).r;
       if(np.saved){const i=MY.findIndex(x=>x.id===np.saved);if(i>=0){MY[i]={...nr,id:MY[i].id};saveMy();ALLING=null}}
       igPool();igRender();render();playSfx('success');toast(`'${nr.name}' — 메뉴추천 레시피 형식으로 정리했어요`)}
     catch(x){playSfx('error');toast(x instanceof TypeError?'인터넷 연결을 확인해 주세요':errText(x))}finally{btnLoading(so,false)}return}});
