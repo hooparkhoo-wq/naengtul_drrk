@@ -4,7 +4,7 @@
    · 문체: '드르륵의자' 블로그(담백한 ~했습니다/~했어요/~더라구요 기록체 + 짧은 한 줄 드립 + 착석 후기/오늘의 해먹는 밥 + 한 줄 평 + 해시태그).
      「말투 메모」 칸에 내 글 문장을 붙여 넣으면, 짧은 문장을 골라 드립 자리에 함께 섞어요.
    · 가게 정보: 카카오맵에서 이름이 정확히 맞는 한 곳일 때만 자동으로 채워요 (아래 blogFind 참고)
-   · 사진: 슬롯마다 촬영 / 앨범 / 붙여넣기(Ctrl+V). 긴 변 900px JPEG로 줄여 저장. 스티커 사진은 대표 음식 컷 슬롯에 자동으로 들어가요.
+   · 사진: 칸마다 여러 장(최대 10장, 촬영을 여러 번 · 앨범에서 여러 장 골라 넣기 · ‹로 순서 바꾸기). 슬롯마다 촬영 / 앨범 / 붙여넣기(Ctrl+V). 긴 변 900px JPEG로 줄여 저장. 스티커 사진은 대표 음식 컷 슬롯에 자동으로 들어가요.
    · 본문의 [사진 1: …] ~ [사진 5: …] 자리에 순서대로 맞춰 놓아요. 복사 · .md/.txt 저장 · 사진 저장 · 초안 저장/불러오기.
    · 저장: 'fridge-chef-blog' = {cur:지금 초안, saved:[최근 5개]} */
 
@@ -28,10 +28,13 @@ const BLOG_FOOD_SLOT={visit:2,home:0};// 스티커 사진이 들어갈 대표 �
 const BLOG_SAMPLE={shop:'고양꼬치 역삼본점',where:'역삼역',addr:'서울 강남구 테헤란로33길 23, 1층',walk:'역삼역 8번 출구에서 약 408m',hours:'월~금 17:00~익일 03:00\n토 17:00~24:00 · 일 17:00~23:00',tel:'0507-1477-0590',tips:'예약 · 단체 이용 가능',menus:'양꼬치 2인분\n연태고량주, 맥주',best:'양꼬치',taste:'겉은 바삭, 속은 촉촉'};
 
 const BLOG_KEY='fridge-chef-blog';
-const blogNew=()=>({mode:'visit',tone:'base',f:{},photos:['','','','',''],title:'',body:'',tags:'',memo:'',ts:Date.now()});
-let BLOG=(()=>{const d=lsJ(BLOG_KEY,{});return d&&d.cur&&typeof d.cur==='object'?{...blogNew(),...d.cur,photos:(Array.isArray(d.cur.photos)?d.cur.photos:[]).concat(['','','','','']).slice(0,5)}:blogNew()})();
+const BLOG_MAXPH=10;/* 한 칸에 넣을 수 있는 사진 수 */
+const bPhN=a=>(Array.isArray(a)?a:[]).concat([[],[],[],[],[]]).slice(0,5).map(x=>Array.isArray(x)?x.filter(Boolean).slice(0,BLOG_MAXPH):(x?[x]:[]));
+const bPh=i=>(BLOG.photos[i]=Array.isArray(BLOG.photos[i])?BLOG.photos[i]:(BLOG.photos[i]?[BLOG.photos[i]]:[]));
+const blogNew=()=>({mode:'visit',tone:'base',f:{},photos:[[],[],[],[],[]],title:'',body:'',tags:'',memo:'',ts:Date.now()});
+let BLOG=(()=>{const d=lsJ(BLOG_KEY,{});return d&&d.cur&&typeof d.cur==='object'?{...blogNew(),...d.cur,photos:bPhN(d.cur.photos)}:blogNew()})();
 let BLOG_SLOT=0;
-function blogStore(){const d=lsJ(BLOG_KEY,{})||{};d.cur=BLOG;try{localStorage.setItem(BLOG_KEY,JSON.stringify(d));return true}catch(e){d.cur={...BLOG,photos:['','','','','']};try{localStorage.setItem(BLOG_KEY,JSON.stringify(d))}catch(x){}toast('폰 저장 공간이 부족해 사진은 이 화면에서만 기억해요');return false}}
+function blogStore(){const d=lsJ(BLOG_KEY,{})||{};d.cur=BLOG;try{localStorage.setItem(BLOG_KEY,JSON.stringify(d));return true}catch(e){d.cur={...BLOG,photos:[[],[],[],[],[]]};try{localStorage.setItem(BLOG_KEY,JSON.stringify(d))}catch(x){}toast('폰 저장 공간이 부족해 사진은 이 화면에서만 기억해요');return false}}
 
 /* ── 글 조립 ── */
 const bp=(a)=>a[Math.floor(Math.random()*a.length)];
@@ -180,7 +183,10 @@ function blogMerge(o){for(const k of Object.keys(o))if(!String(BLOG.f[k]||'').tr
 /* ── 사진: 줄여서 저장 ── */
 function blogShrink(src,max=900){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};im.onerror=no;im.src=src})}
-async function blogSetPhoto(i,src){try{BLOG.photos[i]=await blogShrink(src);blogStore();playSfx('success');blogRender();const s=document.querySelector(`#blgShots [data-bslot="${i}"]`);s&&fxPop(s)}catch(e){playSfx('error');toast('사진을 열지 못했어요')}}
+async function blogAddPhotos(i,srcs){const A=bPh(i);let n=0,bad=0,full=0;for(const src of srcs){if(A.length>=BLOG_MAXPH){full++;continue}try{A.push(await blogShrink(src));n++}catch(e){bad++}}
+  if(n){blogStore();playSfx('success');blogRender();const s=document.querySelector(`#blgShots [data-bslot="${i}"]`);s&&fxPop(s)}
+  if(full)toast(`한 칸에는 사진을 ${BLOG_MAXPH}장까지 넣을 수 있어요`);else if(bad){playSfx('error');toast(n?`${bad}장은 열지 못했어요`:'사진을 열지 못했어요')}else if(n>1)toast(`사진 ${n}장을 넣었어요`)}
+const blogSetPhoto=(i,src)=>blogAddPhotos(i,[src]);
 const blogFileURL=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
 
 /* ── 화면 ── */
@@ -191,7 +197,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="blogOv"><div c
   <div class="blg-form" id="blgForm"></div>
   <h3 class="blg-h">찍어야 할 사진 5컷 <span class="t-caption">슬롯을 고르고 촬영 · 앨범 · 붙여넣기(Ctrl+V)</span></h3>
   <ol class="blg-shots" id="blgShots"></ol>
-  <input type="file" id="blgCam" accept="image/*" capture="environment" hidden><input type="file" id="blgPick" accept="image/*" hidden>
+  <input type="file" id="blgCam" accept="image/*" capture="environment" hidden><input type="file" id="blgPick" accept="image/*" multiple hidden>
   <details class="blg-memo"><summary class="t-caption">말투 메모 (내 블로그 문장을 붙여 넣으면 함께 섞어요)</summary><textarea id="blgMemo" rows="4" maxlength="3000" placeholder="예) 오늘도 점심값 방어에 나섰습니다."></textarea></details>
   <div class="blg-acts"><button type="button" class="chat-send" id="blgMake">초안 만들기</button><button type="button" class="chip" id="blgSave">초안 저장</button><button type="button" class="chip" id="blgLoad">불러오기</button><button type="button" class="btn--text" id="blgReset">새로 쓰기</button></div>
   <div class="blg-out" id="blgOut" hidden>
@@ -222,15 +228,15 @@ function blogRender(){const ov=$('#blogOv');if(!ov)return;
   ov.querySelectorAll('[data-bmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bmode===BLOG.mode)));
   $('#blgTones').innerHTML=BLOG_TONES[BLOG.mode].map(([k,n])=>`<button type="button" class="chip" data-btone="${k}" aria-pressed="${k===BLOG.tone}">${n}</button>`).join('');
   const fo=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.bf;$('#blgForm').innerHTML=blogFieldsHTML();if(fo){const e=$(`#blgForm [data-bf="${fo}"]`);e&&e.focus()}
-  $('#blgShots').innerHTML=BLOG_SHOTS[BLOG.mode].map(([t,d],i)=>`<li class="blg-shot${i===BLOG_SLOT?' on':''}" data-bslot="${i}" tabindex="0"><div class="bs-ph">${BLOG.photos[i]?`<img src="${BLOG.photos[i]}" alt="사진 ${i+1}">`:`<span>${i+1}</span>`}</div>
-    <div class="bs-b"><b>[${esc(t)}]</b><span class="t-caption">${esc(d)}</span><span class="bs-acts"><button type="button" class="chip" data-bcam="${i}">📷 촬영</button><button type="button" class="chip" data-bpick="${i}">앨범</button>${BLOG.photos[i]?`<button type="button" class="btn--text" data-bdel="${i}">지우기</button>`:''}</span></div></li>`).join('');
+  $('#blgShots').innerHTML=BLOG_SHOTS[BLOG.mode].map(([t,d],i)=>`<li class="blg-shot${i===BLOG_SLOT?' on':''}" data-bslot="${i}" tabindex="0"><div class="bs-ph">${bPh(i).length?`<img src="${bPh(i)[0]}" alt="사진 ${i+1}">${bPh(i).length>1?`<em>${bPh(i).length}장</em>`:''}`:`<span>${i+1}</span>`}</div>
+    <div class="bs-b"><b>[${esc(t)}]</b><span class="t-caption">${esc(d)}</span><span class="bs-acts"><button type="button" class="chip" data-bcam="${i}">📷 ${bPh(i).length?'더 찍기':'촬영'}</button><button type="button" class="chip" data-bpick="${i}">앨범${bPh(i).length?'에서 더':''}</button>${bPh(i).length>1?`<button type="button" class="btn--text" data-bdelall="${i}">모두 지우기</button>`:''}</span></div>${bPh(i).length?`<div class="bs-strip">${bPh(i).map((p,j)=>`<span class="bs-th"><img src="${p}" alt="사진 ${i+1}-${j+1}"><button type="button" data-bdel="${i}-${j}" aria-label="사진 ${i+1}-${j+1} 지우기">✕</button>${j?`<button type="button" class="bs-l" data-bleft="${i}-${j}" aria-label="앞으로">‹</button>`:''}</span>`).join('')}</div>`:''}</li>`).join('');
   blogPickPaint();
   $('#blgMemo').value=BLOG.memo||'';
   $('#blgTitles').innerHTML=(BLOG.titles||[]).map((t,i)=>`<button type="button" class="chip" data-btitle="${i}">${esc(t)}</button>`).join('');
   const has=!!BLOG.body;$('#blgOut').hidden=!has;if(has){$('#blgTitle').value=BLOG.title||'';if(document.activeElement!==$('#blgBody'))$('#blgBody').value=BLOG.body;if(document.activeElement!==$('#blgTags'))$('#blgTags').value=BLOG.tags||'';blogPrev()}}
-function blogPrev(){const body=$('#blgBody').value;$('#blgPrev').innerHTML=body.split('\n').map(l=>{const m=l.match(/^\[사진 (\d): ([^\]]+)\]$/);if(m){const p=BLOG.photos[+m[1]-1];return p?`<img src="${p}" alt="사진 ${m[1]}">`:`<p class="bp-miss">📷 사진 ${m[1]} · ${esc(m[2])} (아직 없어요)</p>`}return l?`<p>${esc(l)}</p>`:'<br>'}).join('')}
+function blogPrev(){const body=$('#blgBody').value;$('#blgPrev').innerHTML=body.split('\n').map(l=>{const m=l.match(/^\[사진 (\d): ([^\]]+)\]$/);if(m){const P=bPh(+m[1]-1);return P.length?P.map((p,j)=>`<img src="${p}" alt="사진 ${m[1]}-${j+1}">`).join(''):`<p class="bp-miss">📷 사진 ${m[1]} · ${esc(m[2])} (아직 없어요)</p>`}return l?`<p>${esc(l)}</p>`:'<br>'}).join('')}
 function blogOpen(stk){if(document.documentElement.dataset.ui==='big')return;
-  if(stk){const s=stkList().find(x=>x.id===stk);if(s){const slot=BLOG_FOOD_SLOT[BLOG.mode];if(!BLOG.photos[slot])blogSetPhoto(slot,s.img);if(s.name&&!blines(BLOG.f.menus).length)BLOG.f.menus=s.name}}
+  if(stk){const s=stkList().find(x=>x.id===stk);if(s){const slot=BLOG_FOOD_SLOT[BLOG.mode];if(!bPh(slot).length)blogSetPhoto(slot,s.img);if(s.name&&!blines(BLOG.f.menus).length)BLOG.f.menus=s.name}}
   blogStore();blogRender();$('#blogOv').classList.add('on');document.body.style.overflow='hidden';playSfx('purr');toast('비밀 에디터 소환! 블로그 초안 작성기가 열렸어요');fxPop($('#blogOv .modal'))}
 function blogClose(){$('#blogOv').classList.remove('on');document.body.style.overflow='';blogStore()}
 function blogFull(){return `${BLOG.title}\n\n${BLOG.body}\n\n${BLOG.tags}`.trim()}
@@ -239,13 +245,15 @@ const blogSafe=s=>String(s||'블로그 초안').replace(/[^\w가-힣 ._-]/g,'').
 
 $('#blogOv').addEventListener('click',async e=>{const T=e.target;
   if(T===$('#blogOv')||T.closest('[data-blgx]')){blogClose();return}
-  const md=T.closest('[data-bmode]');if(md){if(md.dataset.bmode!==BLOG.mode){const old=BLOG.mode,fs=BLOG.photos[BLOG_FOOD_SLOT[old]];BLOG.mode=md.dataset.bmode;BLOG.tone='base';
-      if(fs&&!BLOG.photos[BLOG_FOOD_SLOT[BLOG.mode]]){BLOG.photos[BLOG_FOOD_SLOT[BLOG.mode]]=fs;BLOG.photos[BLOG_FOOD_SLOT[old]]=''}BLOG.body='';blogStore();playSfx('select');blogRender()}return}
+  const md=T.closest('[data-bmode]');if(md){if(md.dataset.bmode!==BLOG.mode){const old=BLOG.mode,fs=bPh(BLOG_FOOD_SLOT[old]);BLOG.mode=md.dataset.bmode;BLOG.tone='base';
+      if(fs.length&&!bPh(BLOG_FOOD_SLOT[BLOG.mode]).length){BLOG.photos[BLOG_FOOD_SLOT[BLOG.mode]]=fs;BLOG.photos[BLOG_FOOD_SLOT[old]]=[]}BLOG.body='';blogStore();playSfx('select');blogRender()}return}
   const tn=T.closest('[data-btone]');if(tn){BLOG.tone=tn.dataset.btone;blogStore();playSfx('select');blogRender();return}
   const sl=T.closest('[data-bslot]');if(sl)BLOG_SLOT=+sl.dataset.bslot;
   const cm=T.closest('[data-bcam]');if(cm){BLOG_SLOT=+cm.dataset.bcam;playSfx('tap');$('#blgCam').click();return}
   const pk=T.closest('[data-bpick]');if(pk){BLOG_SLOT=+pk.dataset.bpick;playSfx('tap');$('#blgPick').click();return}
-  const dl=T.closest('[data-bdel]');if(dl){BLOG.photos[+dl.dataset.bdel]='';blogStore();playSfx('reject');blogRender();return}
+  const dl=T.closest('[data-bdel]');if(dl){const [a,b]=dl.dataset.bdel.split('-').map(Number);bPh(a).splice(b,1);blogStore();playSfx('reject');blogRender();return}
+  const da=T.closest('[data-bdelall]');if(da){BLOG.photos[+da.dataset.bdelall]=[];blogStore();playSfx('reject');blogRender();return}
+  const lf=T.closest('[data-bleft]');if(lf){const [a,b]=lf.dataset.bleft.split('-').map(Number),A=bPh(a);if(b>0){[A[b-1],A[b]]=[A[b],A[b-1]];blogStore();playSfx('tap');blogRender()}return}
   if(sl){document.querySelectorAll('#blgShots .blg-shot').forEach(x=>x.classList.toggle('on',x===sl));return}
   if(T.closest('#blgFind')){blogFind();return}
   const bm=T.closest('[data-bmenu]');if(bm){const m=(BLOG.f.placeMenu||[])[+bm.dataset.bmenu];if(m){const cur=String(BLOG.f.menus||''),L=blines(cur);if(L.includes(m))BLOG.f.menus=cur.split('\n').filter(x=>x.trim()!==m).join('\n');else BLOG.f.menus=(cur.trim()?cur.replace(/\s+$/,'')+'\n':'')+m;playSfx('select');blogStore();blogRender()}return}
@@ -256,23 +264,23 @@ $('#blogOv').addEventListener('click',async e=>{const T=e.target;
     $('#blgTitles').innerHTML=r.titles.map((t,i)=>`<button type="button" class="chip" data-btitle="${i}">${esc(t)}</button>`).join('');playSfx('success');fxPop($('#blgOut'));$('#blgOut').scrollIntoView({block:'start',behavior:'smooth'});return}
   const tt=T.closest('[data-btitle]');if(tt){BLOG.title=(BLOG.titles||[])[+tt.dataset.btitle]||'';$('#blgTitle').value=BLOG.title;blogStore();playSfx('select');fxPop(tt);return}
   if(T.closest('#blgCopy')){BLOG.body=$('#blgBody').value;BLOG.tags=$('#blgTags').value;BLOG.title=$('#blgTitle').value;blogStore();try{await copyText(blogFull());playSfx('copy');toast('복사했어요! 블로그 글쓰기에 붙여 넣고 [사진 n] 자리에 사진을 넣어 주세요');fxPop(T.closest('#blgCopy'))}catch(x){playSfx('error');toast('복사하지 못했어요')}return}
-  const dw=T.closest('[data-bdl]');if(dw){const md2=dw.dataset.bdl==='md';const body=$('#blgBody').value.replace(/^\[사진 (\d): ([^\]]+)\]$/gm,(m,n,t)=>md2?`![사진 ${n} · ${t}](사진${n}.jpg)`:m);
+  const dw=T.closest('[data-bdl]');if(dw){const md2=dw.dataset.bdl==='md';const body=$('#blgBody').value.replace(/^\[사진 (\d): ([^\]]+)\]$/gm,(m,n,t)=>{if(!md2)return m;const k=bPh(+n-1).length;return k>1?Array.from({length:k},(_,j)=>`![사진 ${n}-${j+1} · ${t}](사진${n}-${j+1}.jpg)`).join('\n'):`![사진 ${n} · ${t}](사진${n}.jpg)`});
     blogDownload(`${blogSafe($('#blgTitle').value)}.${md2?'md':'txt'}`,md2?`# ${$('#blgTitle').value}\n\n${body}\n\n${$('#blgTags').value}\n`:`${$('#blgTitle').value}\n\n${body}\n\n${$('#blgTags').value}\n`,md2?'text/markdown':'text/plain');playSfx('copy');fxPop(dw);return}
-  if(T.closest('#blgPhotos')){const L=BLOG.photos.map((p,i)=>[p,i]).filter(x=>x[0]);if(!L.length){toast('넣은 사진이 없어요');return}
-    for(const [p,i] of L){if(window.FridgeBridge||typeof stkSaveImage!=='function'){await stkSaveImage(p,`사진${i+1}`)}else{const a=document.createElement('a');a.href=p;a.download=`사진${i+1}_${BLOG_SHOTS[BLOG.mode][i][0].replace(/[^\w가-힣]/g,'')}.jpg`;document.body.appendChild(a);a.click();a.remove()}await new Promise(r=>setTimeout(r,250))}
+  if(T.closest('#blgPhotos')){const L=[];BLOG.photos.forEach((_,i)=>{const P=bPh(i);P.forEach((p,j)=>L.push([p,i,P.length>1?`사진${i+1}-${j+1}`:`사진${i+1}`]))});if(!L.length){toast('넣은 사진이 없어요');return}
+    for(const [p,i,nm] of L){if(window.FridgeBridge||typeof stkSaveImage!=='function'){await stkSaveImage(p,nm)}else{const a=document.createElement('a');a.href=p;a.download=`${nm}_${BLOG_SHOTS[BLOG.mode][i][0].replace(/[^\w가-힣]/g,'')}.jpg`;document.body.appendChild(a);a.click();a.remove()}await new Promise(r=>setTimeout(r,250))}
     playSfx('copy');toast(`사진 ${L.length}장을 순서대로 저장했어요`);return}
   if(T.closest('#blgSave')){const d=lsJ(BLOG_KEY,{})||{};const S=Array.isArray(d.saved)?d.saved:[];BLOG.ts=Date.now();S.unshift({...BLOG,id:Date.now().toString(36)});d.saved=S.slice(0,5);d.cur=BLOG;
-    try{localStorage.setItem(BLOG_KEY,JSON.stringify(d));playSfx('success');toast('초안을 저장했어요 (최근 5개까지)')}catch(x){d.saved=S.slice(0,5).map(s=>({...s,photos:['','','','','']}));try{localStorage.setItem(BLOG_KEY,JSON.stringify(d))}catch(y){}playSfx('error');toast('저장 공간이 부족해 사진은 빼고 저장했어요')}fxPop(T.closest('#blgSave'));return}
+    try{localStorage.setItem(BLOG_KEY,JSON.stringify(d));playSfx('success');toast('초안을 저장했어요 (최근 5개까지)')}catch(x){d.saved=S.slice(0,5).map(s=>({...s,photos:[[],[],[],[],[]]}));try{localStorage.setItem(BLOG_KEY,JSON.stringify(d))}catch(y){}playSfx('error');toast('저장 공간이 부족해 사진은 빼고 저장했어요')}fxPop(T.closest('#blgSave'));return}
   if(T.closest('#blgLoad')){const S=(lsJ(BLOG_KEY,{})||{}).saved||[];if(!S.length){toast('저장한 초안이 없어요');return}const box=$('#blgLoadList')||(()=>{T.closest('.blg-acts').insertAdjacentHTML('afterend','<ul class="blg-loads" id="blgLoadList"></ul>');return $('#blgLoadList')})();
     box.innerHTML=S.map((s,i)=>`<li><button type="button" class="btn--text" data-bload="${i}">${esc(s.title||blines(s.f&&s.f.menus)[0]||(s.f&&s.f.shop)||'제목 없는 초안')} <span class="t-caption">${new Date(s.ts).toLocaleDateString('ko-KR')} · ${s.mode==='home'?'집밥':'외식'}</span></button></li>`).join('');playSfx('tap');return}
-  const ld=T.closest('[data-bload]');if(ld){const s=((lsJ(BLOG_KEY,{})||{}).saved||[])[+ld.dataset.bload];if(s){BLOG={...blogNew(),...s,photos:(s.photos||[]).concat(['','','','','']).slice(0,5)};blogStore();const l=$('#blgLoadList');l&&l.remove();blogRender();if(BLOG.titles)$('#blgTitles').innerHTML=BLOG.titles.map((t,i)=>`<button type="button" class="chip" data-btitle="${i}">${esc(t)}</button>`).join('');playSfx('success');toast('초안을 불러왔어요')}return}
+  const ld=T.closest('[data-bload]');if(ld){const s=((lsJ(BLOG_KEY,{})||{}).saved||[])[+ld.dataset.bload];if(s){BLOG={...blogNew(),...s,photos:bPhN(s.photos)};blogStore();const l=$('#blgLoadList');l&&l.remove();blogRender();if(BLOG.titles)$('#blgTitles').innerHTML=BLOG.titles.map((t,i)=>`<button type="button" class="chip" data-btitle="${i}">${esc(t)}</button>`).join('');playSfx('success');toast('초안을 불러왔어요')}return}
   if(T.closest('#blgReset')){if(BLOG.body&&!confirm('지금 초안을 지우고 새로 쓸까요?'))return;BLOG=blogNew();blogStore();blogRender();playSfx('reject')}});
 $('#blogOv').addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.bf;if(f){BLOG.f[f]=e.target.value;clearTimeout(window.__blgT);window.__blgT=setTimeout(blogStore,400);return}
   if(e.target.id==='blgMemo'){BLOG.memo=e.target.value;blogStore();return}
   if(e.target.id==='blgBody'){BLOG.body=e.target.value;blogPrev();clearTimeout(window.__blgT);window.__blgT=setTimeout(blogStore,400);return}
   if(e.target.id==='blgTags'||e.target.id==='blgTitle'){BLOG.tags=$('#blgTags').value;BLOG.title=$('#blgTitle').value;blogStore()}});
 $('#blogOv').addEventListener('change',e=>{const bf=e.target.dataset&&e.target.dataset.bf;if(BLOG.mode==='visit'&&(bf==='shop'||bf==='where')&&(BLOG.f.shop||'').trim()){if(bf==='shop'&&(BLOG.f.placeId||Object.keys(bAuto()).length))bClearAuto();clearTimeout(window.__blgF);window.__blgF=setTimeout(()=>blogFind(true),300)}if(e.target.dataset&&e.target.dataset.bf==='menus'&&BLOG.mode==='home')blogRender()});
-for(const id of ['#blgCam','#blgPick'])$(id).addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;blogSetPhoto(BLOG_SLOT,await blogFileURL(f))});
-document.addEventListener('paste',async e=>{if(!$('#blogOv').classList.contains('on'))return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(x=>/^image\//.test(x.type));if(!it)return;e.preventDefault();
-  let i=BLOG_SLOT;if(BLOG.photos[i]){const j=BLOG.photos.findIndex(p=>!p);if(j>=0)i=j}BLOG_SLOT=i;blogSetPhoto(i,await blogFileURL(it.getAsFile()))});
+for(const id of ['#blgCam','#blgPick'])$(id).addEventListener('change',async e=>{const F=[...(e.target.files||[])].filter(f=>/^image\//.test(f.type)||!f.type);e.target.value='';if(!F.length)return;const U=[];for(const f of F){try{U.push(await blogFileURL(f))}catch(x){}}blogAddPhotos(BLOG_SLOT,U)});
+document.addEventListener('paste',async e=>{if(!$('#blogOv').classList.contains('on'))return;const I=[...(e.clipboardData&&e.clipboardData.items||[])].filter(x=>/^image\//.test(x.type));if(!I.length)return;e.preventDefault();
+  const U=[];for(const it of I){try{U.push(await blogFileURL(it.getAsFile()))}catch(x){}}blogAddPhotos(BLOG_SLOT,U)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#blogOv').classList.contains('on'))blogClose()});
