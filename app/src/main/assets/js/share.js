@@ -12,11 +12,11 @@ function shRecipeHTML(p){const u=shUnpack(p);if(!u)return '';const {raw,r}=u;con
   const fb=rpFallback(look),img=/^https:\/\//.test(raw.img||'')?raw.img:fb;let pc=null;if(r)try{const e=ev(r),t=r.req.length;pc=t?Math.round((t-e.reqMiss.length)/t*100):100}catch(e){}
   const saved=r&&MY.some(x=>x.id===r.id);
   return `<div class="sh-rc"><figure class="rph sh-ph${img===fb?' is-basic':''}" style="--rp-bg:${RP_BG[rpKind(look)]}"><img src="${esc(img)}" alt="${esc(raw.name)} 사진" loading="lazy" referrerpolicy="no-referrer" data-fb="${esc(fb)}" onerror="this.onerror=null;this.src=this.dataset.fb;this.parentNode.classList.add('is-basic')"></figure>
-    <div class="sh-b"><b class="sh-n">${esc(raw.name)}</b><span class="t-caption">재료 ${(look.req||[]).length}개${raw.time?` · ${esc(String(raw.time))}분`:''}${raw.from?` · @${esc(raw.from)}`:''}</span>
+    <div class="sh-b"><b class="sh-n">${esc(raw.name)}</b><span class="t-caption">재료 ${(look.req||[]).length}개${raw.time?` · ${esc(String(raw.time))}분`:''}${raw.from?` · ${esc(/^▶/.test(raw.from)?raw.from:'@'+raw.from)}`:''}</span>
     ${pc!=null?`<span class="pill mt" style="--p:${pc}%">내 냉장고 재료 ${pc}%</span>`:''}
-    <span class="sh-acts">${r?(saved?`<button type="button" class="chip" aria-pressed="true" data-shopen="${esc(r.id)}">저장됨 · 보기</button>`:`<button type="button" class="chip" data-shsave="${esc(p.id)}">${VISIT?'이 레시피 가져가기':'내 레시피로 저장'}</button>`):''}${raw.src?`<a class="btn--text" href="${esc(raw.src)}" target="_blank" rel="noopener">원문 ↗</a>`:''}</span></div></div>`}
+    <span class="sh-acts">${r?(saved?`<button type="button" class="chip" aria-pressed="true" data-shopen="${esc(r.id)}">저장됨 · 보기</button>`:`<button type="button" class="chip sh-take" data-shsave="${esc(p.id)}">${VISIT||(p.uid&&p.uid!=='me'&&!(typeof myUid==='function'&&p.uid===myUid()))?'레시피 가져가기':'내 레시피로 저장'}</button>`):''}${raw.src?`<a class="chip sh-src" href="${esc(raw.src)}" target="_blank" rel="noopener">${/youtu/i.test(raw.src)?'유튜브로 보기':/instagram\.com|instagr\.am/i.test(raw.src)?'인스타 원문 보기':'원문 보기'} ↗</a>`:''}</span></div></div>`}
 async function shShare(r,say){if(!r)return;const rc=shPack(r);if(!rc){playSfx('error');toast('레시피가 너무 길어서 공유하지 못했어요');return}
-  const post={kind:'recipe',day:roomTag('party'),text:(say||(`🍳 ${r.name} 레시피 공유해요`+(r.from?` (@${r.from})`:''))).slice(0,200),img:'',rc};
+  const post={kind:'recipe',day:roomTag('party'),text:(say||(`🍳 ${r.name} 레시피 공유해요`+(r.from?` (${/^▶/.test(r.from)?r.from:'@'+r.from})`:''))).slice(0,200),img:'',rc};
   try{if(PARTY.id){const be=await backend();await be.addPost(PARTY.id,post)}
     else{const L=localPosts();L.unshift({...post,id:Date.now().toString(36),uid:'me',name:NICK||'나',ts:Date.now()});ls('fridge-chef-posts',JSON.stringify(L.slice(0,30)))}
     playSfx('success');toast(`'${r.name}' 레시피를 게시물에 올렸어요. 내 홈피에 놀러 온 사람도 가져갈 수 있어요`);
@@ -104,9 +104,16 @@ function mhRcPaint(){const t=$('#mhRcTx'),i=$('#mhPostTx');if(!t||!i)return;cons
 const _rpRc=renderPosts;renderPosts=function(){_rpRc.apply(this,arguments);mhRcPaint()};
 document.addEventListener('submit',async e=>{if(e.target.id!=='mhPostForm'||mhKind!=='recipe')return;e.preventDefault();e.stopImmediatePropagation();
   const ta=$('#mhRcTx'),raw=ta.value.trim(),say=$('#mhPostTx').value.replace(/\s+/g,' ').trim().slice(0,200);
-  const urls=raw.match(/https?:\/\/[^\s<>"']+/g)||[],url=urls.find(u=>/instagram\.com|instagr\.am/i.test(u))||urls[0]||'';const cap=raw.replace(/https?:\/\/[^\s<>"']+/g,'').trim();
-  if(cap.length<10){fxShake(ta);playSfx('error');toast('인스타 게시물 캡션을 붙여 넣어 주세요');return}
-  const h=(typeof igFeedHandle==='function'&&igFeedHandle(cap))||'me';const {r}=igRecipe({id:'mh'+Date.now(),a:h,cap,url:igHttps(url.replace(/^http:/i,'https:'))});
+  const urls=raw.match(/https?:\/\/[^\s<>"']+/g)||[],url=urls.find(u=>/instagram\.com|instagr\.am/i.test(u))||urls[0]||'';let cap=raw.replace(/https?:\/\/[^\s<>"']+/g,'').trim();
+  // 유튜브 영상 주소: 제목·설명란을 읽어 레시피로 (원문 = 그 영상)
+  const vid=typeof ytVid==='function'?ytVid(urls.find(u=>/youtube\.com|youtu\.be/i.test(u))||''):'';let yt=null;
+  if(vid){const b=e.submitter||$('#mhPostForm .chat-send');btnLoading(b,true);try{yt=await ytVideoInfo(vid)}catch(x){}btnLoading(b,false);
+    if(yt&&(yt.title||yt.desc))cap=((yt.title||'')+'\n'+(yt.desc||'')+(cap?'\n'+cap:'')).trim();
+    else if(cap.length<10){fxShake(ta);playSfx('error');toast('영상 내용을 읽지 못했어요. 영상 설명란을 복사해서 주소와 함께 붙여 넣어 주세요');return}}
+  if(cap.length<10){fxShake(ta);playSfx('error');toast('유튜브 영상 주소나 인스타 게시물 캡션을 붙여 넣어 주세요');return}
+  const h=(!vid&&typeof igFeedHandle==='function'&&igFeedHandle(cap))||'me';
+  const {r}=igRecipe({id:'mh'+Date.now(),a:h,cap,url:vid?`https://www.youtube.com/watch?v=${vid}`:igHttps(url.replace(/^http:/i,'https:')),img:vid?`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`:''});
+  if(r&&vid){r.from=yt&&yt.name?'▶ '+yt.name:'';r.point=yt&&yt.name?`▶ ${yt.name} 유튜브 레시피`:'유튜브에서 가져온 레시피'}
   if(!r){fxShake(ta);playSfx('error');toast('재료와 만드는 법을 찾지 못했어요. 「재료:」, 「1.」처럼 적힌 캡션을 붙여 넣어 주세요');return}
   const b=e.submitter||$('#mhPostForm .chat-send');btnLoading(b,true);await shShare(r,say||`🍳 ${r.name} 레시피 올려요! 가져가세요`);btnLoading(b,false);ta.value='';$('#mhPostTx').value='';if(typeof publishMyRoom==='function')publishMyRoom()},true);
 mhRcPaint();

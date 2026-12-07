@@ -84,8 +84,8 @@ const dLabel=k=>{const d=new Date(k+'T00:00:00');const t=ymd(new Date());const d
     <form class="mh-schf" id="schForm"><select id="schDay" aria-label="날짜"></select><input type="text" maxlength="60" placeholder="예: 토 저녁 7시 냉털 파티" aria-label="약속이나 계획"><button type="submit" class="chat-send">등록</button></form>
     <ul class="mh-list" id="schList"></ul></section>`);
   // 게시물
-  mk('pPost',`<form class="mh-postf" id="mhPostForm"><div class="mh-kind" role="group" aria-label="글 종류"><button type="button" class="chip" data-kind="photo" aria-pressed="true">사진 인증</button><button type="button" class="chip" data-kind="memo" aria-pressed="false">메모</button><button type="button" class="chip" data-kind="recipe" aria-pressed="false">인스타 레시피</button></div>
-      <textarea id="mhRcTx" class="mh-rctx" rows="6" maxlength="2400" hidden placeholder="인스타 게시물 캡션을 그대로 붙여 넣으세요 (재료·만드는 법). 게시물 주소를 같이 붙이면 원문 링크도 남아요." aria-label="인스타 레시피 캡션"></textarea>
+  mk('pPost',`<form class="mh-postf" id="mhPostForm"><div class="mh-kind" role="group" aria-label="글 종류"><button type="button" class="chip" data-kind="photo" aria-pressed="true">사진 인증</button><button type="button" class="chip" data-kind="memo" aria-pressed="false">메모</button><button type="button" class="chip" data-kind="recipe" aria-pressed="false">인스타·유튜브 레시피</button></div>
+      <textarea id="mhRcTx" class="mh-rctx" rows="6" maxlength="2400" hidden placeholder="유튜브 영상 주소만 붙여 넣거나, 인스타 게시물 캡션(재료·만드는 법)을 붙여 넣으세요. 인스타 게시물 주소를 같이 붙이면 원문 링크도 남아요." aria-label="인스타·유튜브 레시피"></textarea>
       <input type="file" id="mhPh" accept="image/*" hidden><button type="button" class="upl-pick" id="mhPhPick"><span class="pxi" data-px="camera"></span><span id="mhPhT">사진 고르기</span></button><div class="upl-prev" id="mhPhPrev" hidden></div>
       <div class="chat-in"><input type="text" id="mhPostTx" maxlength="200" placeholder="한마디 (예: 냉털 김치찌개 성공!)" aria-label="게시물 내용"><button type="submit" class="chat-send">올리기</button></div></form>
     <div class="mh-feed" id="mhFeed"></div>`);

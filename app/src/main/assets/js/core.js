@@ -94,7 +94,7 @@ const allIngs=()=>ALLING||(ALLING=(()=>{const c=new Map();for(const r of ALL())f
 let st={ing:new Set(PRE1),exp:{},added:{},qty:{},loc:{},view:'all',mode:'all',time:30,tools:new Set(Object.keys(TOOLS)),diff:new Set(['하','중','상']),sel:null};
 let FAV=new Set();try{FAV=new Set((JSON.parse(localStorage.getItem('fridge-chef-fav')||'[]')||[]).filter(x=>typeof x==='string').slice(0,2000))}catch(e){}
 const saveFav=()=>{partyDirty();try{localStorage.setItem('fridge-chef-fav',JSON.stringify([...FAV]))}catch(e){}};
-try{const s=JSON.parse(localStorage.getItem('fridge-chef')||'null');if(s){st.ing=new Set(s.ing);st.exp=(s.exp&&typeof s.exp==='object')?s.exp:{};st.added=(s.added&&typeof s.added==='object')?s.added:{};st.qty=(s.qty&&typeof s.qty==='object')?s.qty:{};st.loc=(s.loc&&typeof s.loc==='object')?s.loc:{};st.mode=s.mode||'all';st.time=s.time||30;st.tools=new Set(s.tools);st.diff=new Set(s.diff)}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('fridge-chef')||'null');if(s){st.ing=new Set(s.ing);st.exp=(s.exp&&typeof s.exp==='object')?s.exp:{};st.added=(s.added&&typeof s.added==='object')?s.added:{};st.qty=(s.qty&&typeof s.qty==='object')?s.qty:{};st.loc=(s.loc&&typeof s.loc==='object')?s.loc:{};st.mode=s.mode==='meal'?'side':(s.mode||'all');st.time=s.time||30;st.tools=new Set(s.tools);st.diff=new Set(s.diff)}}catch(e){}
 const save=()=>{partyDirty();try{localStorage.setItem('fridge-chef',JSON.stringify({ing:[...st.ing],exp:st.exp,added:st.added,qty:st.qty,loc:st.loc,mode:st.mode,time:st.time,tools:[...st.tools],diff:[...st.diff]}))}catch(e){}};
 
 const okIng=x=>st.ing.has(x)&&!(dleft(x)<0);
@@ -110,7 +110,15 @@ const toolOk=r=>r.tools.every(t=>t.split('|').some(x=>st.tools.has(x)));
 const toolTxt=r=>r.tools.length?r.tools.map(t=>t.split('|').map(x=>TOOLS[x]).join('/')).join('+'):'불 필요';
 const timeOk=r=>st.time>=45||r.time<=st.time;
 let FULL_ONLY=false;try{FULL_ONLY=localStorage.getItem('fridge-chef-full')==='1'}catch(e){}
-const modeOk=r=>st.mode==='all'||(st.mode==='fav'?(FAV.has(r.id)||favBy(r.id).length>0):r.tags.includes(st.mode));
+/* 반찬 · 밀프랩 나누기: 이름과 'meal' 태그로 판단해요
+   반찬 = 볶음·무침·조림·나물·장아찌·전·김치·계란말이처럼 밥과 곁들이는 것 (볶음밥·떡볶이·국·찌개 같은 한 그릇 요리는 빼요)
+   밀프랩 = 미리 만들어 소분해 두는 한 끼 (덮밥·도시락·닭가슴살·카레·주먹밥·샐러드…) + 'meal' 태그인데 반찬이 아닌 것 */
+const SIDE_RE=/(볶음|무침|조림|나물|장아찌|절임|김치|겉절이|깍두기|부침|전$|동그랑땡|장조림|젓갈|멸치|진미채|계란말이|계란찜|마약계란|잡채|피클|냉채|숙주|콩자반|쌈장|불고기|오이소박이|두부구이|구이$)/;
+const MAIN_RE=/(밥$|덮밥|볶음밥|비빔밥|김밥|면$|국수|우동|라면|파스타|떡볶이|찌개|국$|탕$|전골|죽$|스프|수프|피자|토스트|샌드위치)/;
+const PREP_RE=/(도시락|밀프랩|덮밥|주먹밥|김밥|유부초밥|카레|짜장|닭가슴살|오트밀|오버나이트|브리또|부리또|또띠아|랩$|샐러드|포케|소보로|미트볼|스테이크|고구마|단호박|컵밥|볶음밥|에그|머핀|닭다리살)/;
+const recSide=r=>{const n=String(r.name||'');return SIDE_RE.test(n)&&!MAIN_RE.test(n)};
+const recPrep=r=>{const n=String(r.name||'');return (PREP_RE.test(n)||((r.tags||[]).includes('meal')&&!recSide(r)))&&!/(찌개|국$|탕$|라면|떡볶이)/.test(n)};
+const modeOk=r=>st.mode==='all'||(st.mode==='fav'?(FAV.has(r.id)||favBy(r.id).length>0):st.mode==='side'?recSide(r):st.mode==='prep'?recPrep(r):r.tags.includes(st.mode));
 // ---- 유통기한 ----
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -196,7 +204,7 @@ const subTxt=arr=>arr.flatMap(g=>g.split('|')).filter(x=>SUB[x]).slice(0,3).map(
 
 function card(e,kind,top){
   const r=e.r;
-  const extra=st.mode==='meal'&&r.keep?`<span class="pill">보관 ${esc(r.keep.split(' / ')[0])}</span>`:st.mode==='drink'&&r.pair?`<span class="pill">${esc(r.pair)}</span>`:'';
+  const extra=(st.mode==='prep'||st.mode==='side')&&r.keep?`<span class="pill">보관 ${esc(r.keep.split(' / ')[0])}</span>`:st.mode==='drink'&&r.pair?`<span class="pill">${esc(r.pair)}</span>`:'';
   const miss=kind==='ready'
     ?ingRow('추가 필요',['없음'],'opt')+ingRow('있으면 더 좋음',e.optMiss.map(nm).slice(0,4),'opt')
     :ingRow('없는 재료',e.reqMiss.map(nm),'miss');
@@ -291,7 +299,7 @@ function render(){
   const ready=igFront(diversify(pool.filter(e=>!e.reqMiss.length&&(fm||e.used.length))));
   const up=FULL_ONLY?[]:igFront(diversify(pool.filter(e=>fm?e.reqMiss.length>=1:(e.reqMiss.length>=1&&e.reqMiss.length<=2&&e.used.length)))).slice(0,fm?200:12);
   {const fo=$('#fullOnly');if(fo)fo.setAttribute('aria-pressed',FULL_ONLY);const us=$('#up');const sec=us&&us.closest('.sec');if(sec)sec.hidden=FULL_ONLY}
-  $('#h1t').textContent={all:'바로 만들 수 있는 요리',meal:'바로 만들 수 있는 밀프랩·반찬',drink:'바로 만들 수 있는 술안주',fav:PARTY.id?'우리 파티 즐겨찾기 · 바로 만들 수 있어요':'즐겨찾기 · 바로 만들 수 있어요'}[st.mode];
+  $('#h1t').textContent={all:'바로 만들 수 있는 요리',side:'바로 만들 수 있는 반찬',prep:'바로 만들 수 있는 밀프랩',drink:'바로 만들 수 있는 술안주',fav:PARTY.id?'우리 파티 즐겨찾기 · 바로 만들 수 있어요':'즐겨찾기 · 바로 만들 수 있어요'}[st.mode];
   $('#h2t').textContent=fm?'즐겨찾기 · 재료가 더 필요해요':'조금만 더하면 업그레이드';
   $('#h2s').textContent=fm?'장보기 전에 확인해 보세요. 없는 재료가 적은 순서예요.':'필수 재료 1~2가지만 추가하면 되는 메뉴예요. 유통기한 임박 재료를 쓰는 메뉴가 먼저 나와요.';
   $('#favn').textContent=FAV.size?String(FAV.size):'';
@@ -342,7 +350,7 @@ function openForm(r){
   editId=r?r.id:null;formSrc=null;lastFocus=document.activeElement;
   $('#mt').textContent=r?'내 레시피 수정':'내 레시피 추가';
   $('#f-name').value=r?r.name:'';$('#f-time').value=r?r.time:15;$('#f-diff').value=r?r.diff:'하';
-  setChecks('#f-tools',r?r.tools:['pan']);setChecks('#f-tags',r?r.tags:(st.mode==='all'?[]:[st.mode]));
+  setChecks('#f-tools',r?r.tools:['pan']);setChecks('#f-tags',r?r.tags:(st.mode==='prep'||st.mode==='side'?['meal']:st.mode==='all'||st.mode==='fav'?[]:[st.mode]));
   $('#f-req').value=r?r.req.map(g=>g.split('|').join('/')).join(', '):'';
   $('#f-opt').value=r?r.opt.map(g=>g.split('|').join('/')).join(', '):'';
   $('#f-point').value=r?r.point:'';$('#f-steps').value=r?r.steps.join('\n'):'';$('#f-tip').value=r?r.tip:'';

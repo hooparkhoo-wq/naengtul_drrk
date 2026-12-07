@@ -139,7 +139,7 @@ function igRecipe(p){if(p.__r!==undefined)return p.__r;const lines=String(p.cap|
   const time=Math.min(120,Math.max(5,mins||20));
   const amounts=toks.join(', ');if(amounts&&st.length)st.unshift(('재료 준비: '+amounts).slice(0,200));
   const draft={name:title||(p.a==='me'?'인스타 레시피':`${igWho(p.a)} 레시피`),time,diff:st.length>6?'중':'하',tools,tags:time<=15?['quick']:[],req:req.slice(0,30),opt:opt.slice(0,30),
-    point:p.a==='me'?'인스타에서 가져온 레시피':igIsYt(p.a)?`${igWho(p.a)} 유튜브 레시피`:`@${p.a} 인스타 레시피`,steps:st.slice(0,15),tip:tips.join(' ').slice(0,140),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':p.a};
+    point:p.a==='me'?'인스타에서 가져온 레시피':igIsYt(p.a)?`${igWho(p.a)} 유튜브 레시피`:`@${p.a} 인스타 레시피`,steps:st.slice(0,15),tip:tips.join(' ').slice(0,140),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':igIsYt(p.a)?igWho(p.a):p.a};
   const real=st.length-(amounts&&st.length?1:0);const r=req.length>=1&&real>=1?norm({...draft,id:'my-ig-'+igHash(p.id)},0):null;
   Object.defineProperty(p,'__r',{value:{r,draft},enumerable:false,configurable:true});return p.__r}
 const igPct=r=>{try{const e=ev(r),t=r.req.length;return t?Math.round((t-e.reqMiss.length)/t*100):100}catch(e){return 0}};
@@ -386,9 +386,7 @@ async function ytFollow(chan,name,home){const h='yt_'+chan.slice(2,14).toLowerCa
   igW(IGK.a,A);const add=igMerge(h,items,!(o&&o.ok),'feed');igW(IGK.a,igAccts().map(a=>a.h===h?{...a,ok:Date.now(),err:''}:a));return {h,items,add}}
 async function ytSmart(u){const vid=ytVid(u);
   if(vid){igMsg('유튜브 영상을 읽는 중…',1);
-    let html='';try{html=String(await igFetch(`https://www.youtube.com/watch?v=${vid}`))}catch(e){}
-    const tm=html.match(/"title":"((?:[^"\\]|\\.)*)","lengthSeconds"/)||html.match(/<meta[^>]+name=["']title["'][^>]*content=["']([^"']+)/i),dm=html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
-    const title=tm?ytUnesc(tm[1]).replace(/&amp;/g,'&'):'',desc=dm?ytUnesc(dm[1]):'',chan=ytChanFromHtml(html),name=ytNameFromHtml(html.replace(/<meta[^>]+property=["']og:title["'][^>]*>/i,''));
+    const {title,desc,chan,name}=await ytVideoInfo(vid);
     if(!title&&!desc){igMsg('영상 내용을 읽지 못했어요(유튜브가 잠시 막았을 수 있어요). 영상 <b>설명란을 복사</b>해서 주소와 함께 붙여 넣어 주세요.');playSfx('error');return}
     let h='me';if(chan){try{h=(await ytFollow(chan,name)).h}catch(e){}}
     const add=igMerge(h,[{id:'yt:video:'+vid,url:`https://www.youtube.com/watch?v=${vid}`,cap:(title+'\n'+desc).trim(),img:`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,ts:Date.now()}],false,'manual');
@@ -402,3 +400,8 @@ async function ytSmart(u){const vid=ytVid(u);
   try{const {h,items}=await ytFollow(chan,name,home);$('#igPaste').value='';const rc=igPosts().filter(p=>p.a===h&&igRecipe(p).r).length;
     igMsg(`✓ <b>${esc(igWho(h))}</b> 유튜브 채널 연결 완료! 최근 영상 ${items.length}개 중 레시피 <b>${rc}개</b>가 메뉴추천에 들어갔어요. 새 영상은 자동으로 확인해요.`,1);playSfx('success');igRender();typeof render==='function'&&render()}
   catch(e){igMsg(`✗ 채널 영상 목록을 읽지 못했어요 (${esc(igErr(e))}). 잠시 뒤 다시 해 주세요.`);playSfx('error')}}
+
+// 유튜브 영상 하나의 제목·설명·채널 (영상 페이지에서 읽어요)
+async function ytVideoInfo(vid){let html='';try{html=String(await igFetch(`https://www.youtube.com/watch?v=${vid}`))}catch(e){}
+  const tm=html.match(/"title":"((?:[^"\\]|\\.)*)","lengthSeconds"/)||html.match(/<meta[^>]+name=["']title["'][^>]*content=["']([^"']+)/i),dm=html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
+  return {title:tm?ytUnesc(tm[1]).replace(/&amp;/g,'&'):'',desc:dm?ytUnesc(dm[1]):'',chan:ytChanFromHtml(html),name:ytNameFromHtml(html.replace(/<meta[^>]+property=["']og:title["'][^>]*>/i,''))}}
