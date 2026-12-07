@@ -158,6 +158,7 @@ function igSave(p,quiet){const {r,draft}=igRecipe(p);
     toast('자동으로 다 못 읽었어요. 확인하고 저장해 주세요');return false}
   const i=MY.findIndex(x=>x.id===r.id);if(i<0)MY.unshift(r);saveMy();ALLING=null;igPatch(p.id,{saved:r.id,seen:true});
   if(!quiet){renderCats();render();playSfx('success');toast(`'${r.name}'을(를) 내 레시피에 저장했어요`)}return true}
+function igCardR(p){if(igIsSaved(p)){const m=findR(p.saved);if(m)return m}if(!igRecipe(p).r)return null;return IGR.find(x=>x.igp===p.id)||{...igRecipe(p).r,id:'ig-'+igHash(p.id),mine:false,ig:true,igp:p.id}}
 function igOpenRecipe(id){go('recipe');st.sel=id;render();setTimeout(()=>{const d=$('#detail');d&&d.scrollIntoView({block:'start'})},60)}
 
 /* ── 확인 파이프라인 ── */
@@ -203,13 +204,11 @@ function igRender(){const P=igPosts(),A=igAccts(),S=igSet();const un=P.filter(p=
   $('#igStat').textContent=!A.length?'좋아하는 요리 계정을 팔로우하면 새 레시피가 올라올 때마다 여기로 모여요.'
     :`${A.length}개 계정 팔로우 중 · ${S.last?`마지막 확인 ${igAgo(S.last)}`:'아직 확인 전'}${S.iv?` · ${S.iv}분마다 자동 확인`:' · 자동 확인 꺼짐'}`;
   const L=P.slice(0,IG_MORE?30:5);
-  igHTML($('#igFeed'),L.length?L.map(p=>{const {r}=igRecipe(p),nw=!p.seen||IG_FRESH.has(p.id),sv=igIsSaved(p),pc=r?igPct(r):0;
-    return `<article class="ig-post${nw?' is-new':''}" data-igp="${esc(p.id)}"><div class="ig-ph">${p.img&&igImgSrcs(p.img).length?igImgTag(p.img,typeof rpFallback==='function'?rpFallback(r||{name:p.cap.slice(0,40)}):''):(typeof rpFallback==='function'?`<img src="${esc(rpFallback(r||{name:p.cap.slice(0,40)}))}" alt="">`:'<span class="pxi" data-px="camera"></span>')}</div>
-      <div class="ig-b"><p class="ig-meta"><b>${esc(igWho(p.a))}</b><span class="t-caption">${igAgo(p.ts)}</span>${nw?'<em class="newb">NEW</em>':''}</p>
-      <p class="ig-cap">${esc(p.cap.replace(/\s*\n\s*/g,' ').slice(0,120))}${p.cap.length>120?'…':''}</p>
-      ${r?`<p class="ig-rc"><button type="button" class="pill mt" style="--p:${pc}%" data-igview="${esc(p.id)}">재료 ${pc}%</button><span class="t-caption">${esc(r.name)} · 재료 ${r.req.length}개 · ${r.time}분</span></p>${igIngs(r)}`:'<p class="t-caption">레시피 형식이 아닌 글이에요</p>'}
-      <div class="ig-acts">${sv?`<button type="button" class="chip" aria-pressed="true" data-igopen="${esc(p.saved)}">저장됨 · 보기</button>`:`<button type="button" class="chip" data-igsave="${esc(p.id)}">${r?'내 레시피로 저장':'다듬어서 저장'}</button>`}
-        ${r?`<button type="button" class="btn--text" data-igshare="${esc(p.id)}">파티에 공유</button>`:''}${p.url?`<a class="btn--text" href="${esc(p.url)}" target="_blank" rel="noopener">원문 ↗</a>`:''}<button type="button" class="btn--text" data-ighide="${esc(p.id)}">숨기기</button></div></div></article>`}).join('')
+  // 레시피 글은 메뉴추천과 똑같은 카드로 (사진 · 칩 · 메뉴명 · 한 줄 설명 · 보유 재료/추가 필요). 원문·공유·저장·숨기기는 상세 화면 안에서
+  const RC=L.map(p=>({p,r:igCardR(p)})).filter(x=>x.r),NR=L.filter(p=>!igRecipe(p).r);
+  igHTML($('#igFeed'),L.length?`<div class="grid ig-grid">${RC.map(({p,r})=>{const e=ev(r),nw=!p.seen||IG_FRESH.has(p.id);let h=card(e,e.reqMiss.length?'up':'ready',false);
+      if(nw)h=h.replace('<div class="meta">','<div class="meta"><span class="pill newp">NEW</span>');return h.replace('class="card','class="card ig-card')}).join('')}</div>`
+    +(NR.length?`<details class="ig-other"><summary class="t-caption">레시피가 아닌 글 ${NR.length}개</summary><ul>${NR.map(p=>`<li><b>${esc(igWho(p.a))}</b> <span class="t-caption">${igAgo(p.ts)}</span><p>${esc(p.cap.replace(/\s*\n\s*/g,' ').slice(0,90))}${p.cap.length>90?'…':''}</p><span class="ig-oa">${p.url?`<a class="btn--text" href="${esc(p.url)}" target="_blank" rel="noopener">원문 ↗</a>`:''}<button type="button" class="btn--text" data-ighide="${esc(p.id)}">숨기기</button></span></li>`).join('')}</ul></details>`:'')
     +(P.length>5?`<button type="button" class="btn--text ig-more" id="igMore">${IG_MORE?'접기':`이전 글 더 보기 (${Math.min(30,P.length)-5})`}</button>`:'')
     :`<p class="t-caption ig-empty">${A.length?'아직 가져온 글이 없어요. 「지금 업데이트」를 눌러 보세요.':'「계정·설정」에서 요리 계정을 팔로우해 보세요.'}</p>`);
   pxPaint(IG_SEC);
@@ -419,3 +418,21 @@ async function ytVideoInfo(vid){let html='';try{html=String(await igFetch(`https
     req=ingList(req).filter(g=>g.split('|').some(x=>igKnown(x)));opt=ingList(opt).filter(g=>g.split('|').some(x=>igKnown(x)));
     if(JSON.stringify(req)!==JSON.stringify(r.req)||JSON.stringify(opt)!==JSON.stringify(r.opt)){MY[i]={...r,req,opt};ch++}});
   if(ch){saveMy();ALLING=null;typeof render==='function'&&render()}})();
+
+/* ── 인스타 탭 카드 → 레시피 상세 ── */
+document.addEventListener('click',e=>{const c=e.target.closest('#igFeed .card[data-id]');if(!c)return;
+  const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav);igRender();return}
+  if(e.target.closest('input,select,label,button:not(.card)'))return;playSfx('select');fxPop(c);igOpenRecipe(c.dataset.id)});
+document.addEventListener('keydown',e=>{const c=e.target.closest('#igFeed .card[data-id]');if(!c||e.target!==c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();c.click()});
+
+/* ── 레시피 상세: 인스타·유튜브 레시피는 「원문 보기 · 공유하기 · 내 레시피로 저장 · 이 글 숨기기」를 상세 안에 모아요 ── */
+const igPostOf=r=>{if(!r)return null;const P=igPosts();return P.find(p=>p.id===r.igp)||P.find(p=>p.saved&&p.saved===r.id)||(r.src?P.find(p=>p.url&&p.url===r.src):null)||null};
+{const _rdIg=renderDetail;renderDetail=function(e){_rdIg.apply(this,arguments);const r=e&&e.r;const soc=!!r&&(r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||''));$('#detail').dataset.soc=soc?'1':'';if(!soc)return;
+  const d=$('#detail'),p=igPostOf(r),yt=/youtu/i.test(r.src||''),saved=!r.ig||(p&&igIsSaved(p));d.querySelectorAll('.sh-share').forEach(b=>b.remove());
+  const acts=`<div class="ig-dacts" role="group" aria-label="${yt?'유튜브':'인스타'} 레시피">${r.src?`<a class="chip ig-dsrc" href="${esc(r.src)}" target="_blank" rel="noopener" data-igdsrc>${yt?'유튜브로 보기':'원문 보기'} ↗</a>`:''}<button type="button" class="chip" data-igdshare="${esc(r.id)}">공유하기</button>${saved?'<span class="chip ig-dsaved" aria-disabled="true">✓ 내 레시피에 저장됨</span>':p?`<button type="button" class="chip" data-igdsave="${esc(p.id)}">내 레시피로 저장</button>`:''}${p?`<button type="button" class="btn--text" data-igdhide="${esc(p.id)}">이 글 숨기기</button>`:''}</div>`;
+  const h=d.querySelector('.dh .meta')||d.querySelector('.dh');if(h)h.insertAdjacentHTML('afterend',acts);else d.insertAdjacentHTML('afterbegin',acts)}}
+document.addEventListener('click',e=>{
+  const sh=e.target.closest('#detail [data-igdshare]');if(sh){const r=findR(sh.dataset.igdshare);fxPop(sh);playSfx('tap');r&&shShare(r);return}
+  const sv=e.target.closest('#detail [data-igdsave]');if(sv){const p=igPosts().find(x=>x.id===sv.dataset.igdsave);if(p&&igSave(p,false)){fxPop(sv);const q=igPosts().find(x=>x.id===p.id);igRender();typeof render==='function'&&render();if(q&&q.saved)setTimeout(()=>igOpenRecipe(q.saved),120)}return}
+  const hd=e.target.closest('#detail [data-igdhide]');if(hd){const id=hd.dataset.igdhide;igW(IGK.p,igPosts().filter(x=>x.id!==id));playSfx('reject');toast('이 글을 숨겼어요');st.sel=null;igRender();render();return}
+  if(e.target.closest('#detail [data-igdsrc]'))playSfx('select')});
