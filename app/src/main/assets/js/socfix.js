@@ -34,27 +34,44 @@ const socStepFix=s=>String(s||'').replace(/(세요|어요|아요|해요|워요|�
   if(ch){saveMy();ALLING=null}
   IG_POOLSIG='';igPool();igRender();typeof render==='function'&&render()})();
 
-/* ── ③ 음식 이름 찾기 ── */
-const DISH2=/(볶음밥|비빔밥|김밥|덮밥|솥밥|주먹밥|[가-힣]{2,}밥|칼국수|국수|라면|라볶이|우동|냉면|쫄면|짜장면?|짬뽕|파스타|스파게티|리조또|전골|찌개|국|탕|볶음|무침|나물|부침개|전|찜|조림|구이|죽|떡볶이|떡국|만두|샐러드|샌드위치|토스트|김치|깍두기|겉절이|생채|장아찌|절임|피클|카레|커리|스테이크|수프|스프|쌈|말이|튀김|강정|케이크|쿠키|머핀|빵|라떼|에이드|스무디|그라탕|덮죽|오믈렛|오므라이스|볶음면|비빔면|잡채|수육|보쌈|족발|제육|불고기|갈비|닭갈비|닭볶음탕|계란말이|계란찜|치킨|포테이토|감바스|타코|부리또|버거|피자|냉채|동그랑땡|탕수육|마라탕|크림|롤|(계란|달걀|메추리알|새우|연어|전복|꽃게|게|낙지|오징어|소고기|돼지고기|두부)장|장조림)$/;
+/* ── ③ 음식 이름 찾기 (v118: 앞말까지 · 더 긴 이름 우선) ──
+   「연말요리 초간단 단호박 그라탕」 + 글의 「단호박 크림 그라탕」 → 단호박 크림 그라탕
+   「…파스타」 + 글의 「김파스타」 → 김파스타 · 찜닭 · 부타동처럼 「~닭 · ~동」으로 끝나는 이름도 알아봐요. */
+const DISH2=/(찜닭|닭찜|안동찜닭|닭강정|백숙|삼계탕|(부타|규|텐|가츠|카츠|사케|오야코|에비|돈|차슈|우나|스테이크|연어|참치|명란|마파)동|볶음밥|비빔밥|김밥|덮밥|솥밥|주먹밥|[가-힣]{2,}밥|칼국수|국수|라면|라볶이|우동|냉면|쫄면|짜장면?|짬뽕|파스타|스파게티|리조또|전골|찌개|국|탕|볶음|무침|나물|부침개|전|찜|조림|구이|죽|떡볶이|떡국|만두|샐러드|샌드위치|토스트|김치|깍두기|겉절이|생채|장아찌|절임|피클|카레|커리|스테이크|수프|스프|쌈|말이|튀김|강정|케이크|쿠키|머핀|빵|라떼|에이드|스무디|그라탕|덮죽|오믈렛|오므라이스|볶음면|비빔면|잡채|수육|보쌈|족발|제육|불고기|갈비|닭갈비|닭볶음탕|계란말이|계란찜|치킨|포테이토|감바스|타코|부리또|버거|피자|냉채|동그랑땡|탕수육|마라탕|크림|롤|(계란|달걀|메추리알|새우|연어|전복|꽃게|게|낙지|오징어|소고기|돼지고기|두부)장|장조림)$/;
 const DISH_NO=/^(설탕|사탕|한국|중국|미국|전국|결국|약국|완전|안전|이전|예전|직전|사전|말이|간장|진간장|국간장|된장|고추장|쌈장|양조간장|맛간장|생크림|휘핑크림|사워크림|크림|밥|국|전|롤|빵|쌈|죽|찜|탕|구이|볶음|조림|무침|김치|오늘|요즘|이번|국물|육수|탕수|메인|전자|조금|게)$/;
 const DISH_P=/(까지|에서|으로|이랑|로|에|을|를|이|가|은|는|도|만|와|과|랑|의)$/;
-function socDishTok(w){w=String(w||'').replace(/(레시피|만들기|만드는법|황금레시피|요리)+$/,'');const ok=x=>x.length>=2&&x.length<=10&&DISH2.test(x)&&!DISH_NO.test(x)&&!/\d/.test(x)&&!(x.length<3&&/(국|탕|전|찜|죽|쌈|롤|빵|밥|이)$/.test(x)&&!/^(파전|육전|떡국|백숙)$/.test(x))&&!/(시간|분|일|직|발)전$/.test(x);
-  if(ok(w))return w;const s=w.replace(DISH_P,'');return s!==w&&ok(s)?s:''}
 const socToks=t=>String(t||'').replace(/\([^)]*\)|\[|\]|【|】|<|>/g,' ').replace(/[^\p{L}\p{N}\s#]/gu,' ').split(/\s+/).filter(Boolean);
 const SOC_HOOK=/(하는\s*법|먹게|만약|\?|pov|요즘|듯|진짜|ㅋ|ㅎ|할\s*때|싶다면|비법|이거|이렇게|안\s*먹|못\s*먹|미쳤|역대급|무조건|난리|중독|어울리는|최고|인생|필수|꼭|모르면|해\s*보세요|강추|모음|연말|파티|술안주|안주)/i;
-const SOC_SAUCE=/(간장|액|맛술|미림|소스|당|시럽|가루|오일|올리브유|식용유|참기름|들기름|청|식초|페스토|장|즙|깨|버터|크림|물|후추|소금|설탕|다시다|치킨스톡|스톡|마요네즈|케첩|와인|술)$/;
-function socBestDish(r){const sc=new Map(),add=(w,k)=>{const d=socDishTok(w);if(d)sc.set(d,(sc.get(d)||0)+k)};
-  socToks(r.name).forEach(w=>add(w,10));
+const DISH_PRE=/^(초간단|간단|초|황금|백종원|자취생|연말|원팬|꿀맛|존맛|대박|인생)/;
+const DISH_MOD=/^(크림|로제|토마토|오일|간장|매콤|매운|고추장|된장|치즈|버터|갈릭|마늘|김|명란|들기름|참치|스팸|베이컨|단호박|감자|고구마|닭|소고기|돼지|새우|오징어|두부|계란|달걀|김치|대패|차돌|우삼겹|어묵|버섯|시금치|양배추|애호박|가지|떡|순두부|바질|트러플|카레|크림치즈|로스트|오븐|허브|에그|햄|소시지|연어|굴|전복|낙지|쭈꾸미|주꾸미|불|숯불|양념|간장계란|마약)$/;
+function socDishTok(w){w=String(w||'').replace(DISH_PRE,'').replace(/(레시피|만들기|만드는법|황금레시피|요리)+$/,'');const ok=x=>x.length>=2&&x.length<=10&&DISH2.test(x)&&!DISH_NO.test(x)&&!/\d/.test(x)&&!(x.length<3&&/(국|탕|전|찜|죽|쌈|롤|빵|밥|이|동)$/.test(x)&&!/^(파전|육전|떡국|백숙|규동|텐동|돈동)$/.test(x))&&!/(시간|분|일|직|발)전$/.test(x);
+  if(ok(w))return w;const s=w.replace(DISH_P,'');return s!==w&&ok(s)?s:''}
+const socModOK=t=>t&&t.length<=6&&!DISH_P.test(t.replace(/^(김|떡|닭|불|햄|굴|가지|두부)$/,''))&&(DISH_MOD.test(t)||(typeof igKnown==='function'&&t.length>=2&&igKnown(t)&&!/(간장|소금|설탕|물|후추|식용유)$/.test(t)));
+/* 글 한 줄에서 음식 이름(앞말 포함)을 모두 뽑아요 */
+function socDishPhr(text){const T=socToks(text),out=[];for(let i=0;i<T.length;i++){const d=socDishTok(T[i]);if(!d)continue;const ph=[d];
+    for(let j=i-1;j>=Math.max(0,i-2);j--){const t=T[j].replace(DISH_PRE,'');if(!socModOK(t))break;ph.unshift(t)}
+    const s=ph.join(' ');out.push(s.length<=14?s:d)}return out}
+const SOC_SAUCE=/(간장|액|맛술|미림|소스|당|시럽|가루|오일|올리브유|식용유|참기름|들기름|청|식초|페스토|장|즙|깨|버터|크림|물|후추|소금|설탕|다시다|치킨스톡|스톡|마요네즈|케첩|와인|술|로스|올리고|물엿|꿀|조청|쯔유|마늘|생강|고추|파|양파)$/;
+function socBestDish(r){const sc=new Map(),add=(ph,k)=>{for(const d of ph)sc.set(d,(sc.get(d)||0)+k)};
+  add(socDishPhr(r.name),10);
   const p=typeof igPostOf==='function'?igPostOf(r):null,cap=p?socDeEn(p.cap):'';
-  for(const m of cap.matchAll(/#([^\s#]+)/g))add(m[1],5);
-  for(const l of cap.split(/\r?\n/)){const L=l.replace(/#[^\s#]+/g,'');const toks=socToks(L);
-    if(/(레시피|만들기|만드는\s*법|완성)|^\s*[\[【<]/.test(L))toks.forEach(w=>add(w,3));else toks.forEach(w=>add(w,1))}
-  const st=(r.steps||[]).join(' ');for(const m of st.matchAll(/(?:완성된|만든|구운|볶은|끓인)\s+([가-힣]+)/g))add(m[1],4);
-  socToks(st).forEach(w=>add(w,1));
-  let best='',bs=0;for(const [d,s] of sc)if(s>bs){best=d;bs=s}
-  /* '치킨'·'포테이토'가 같이 나오면 '로스트 치킨'처럼 앞말을 붙여요 */
-  if(best&&/^(치킨|포테이토|스테이크|파스타)$/.test(best)){const m=(r.name+' '+cap+' '+st).match(new RegExp('(로스트|크림|오븐|허브|버터|갈릭|마늘|간장|양념|토마토|로제|오일|바질)\\s*'+best));if(m)best=m[1]+' '+best}
-  return bs>=2||socToks(r.name).some(w=>socDishTok(w))?best:''}
+  for(const m of cap.matchAll(/#([^\s#]+)/g))add(socDishPhr(m[1]),5);
+  for(const l of cap.split(/\r?\n/)){const L=l.replace(/#[^\s#]+/g,'');add(socDishPhr(L),/(레시피|만들기|만드는\s*법|완성)|^\s*[\[【<]/.test(L)?3:1)}
+  const st=(r.steps||[]).join(' ');for(const m of st.matchAll(/(?:완성된|만든|구운|볶은|끓인)\s+([가-힣]+)/g))add(socDishPhr(m[1]),4);
+  add(socDishPhr(st),1);
+  /* 더 긴 이름이 짧은 이름을 품으면(김파스타 ⊃ 파스타, 단호박 크림 그라탕 ⊃ 단호박 그라탕) 점수를 몰아줘요 */
+  const C=[...sc.keys()],cp=x=>x.replace(/\s+/g,'');
+  const has=(a,b)=>{if(a===b)return false;const A=a.split(' '),B=b.split(' ');if(cp(a).endsWith(cp(b)))return true;return A[A.length-1]===B[B.length-1]&&B.every(t=>A.includes(t))};
+  const tot=new Map(C.map(a=>[a,sc.get(a)+C.filter(b=>has(a,b)).reduce((s,b)=>s+sc.get(b),0)]));
+  let best='',bs=0;for(const [d,s] of tot)if(s>bs||(s===bs&&d.length>best.length)){best=d;bs=s}
+  const g=socGuess(r,cap);
+  if(!best||bs<2&&!socDishPhr(r.name).length)return g||'';return best}
+/* 글에 음식 이름이 없을 때 재료로 짐작: 닭 + 간장 + 당면·감자 → 찜닭 */
+function socGuess(r,cap){const all=[...(r.req||[]),...(r.opt||[])].join(' ')+' '+(r.steps||[]).join(' ')+' '+(cap||'');const H=re=>re.test(all);
+  if(H(/닭/)&&H(/간장|쯔유/)&&H(/당면|감자|당근/)&&!H(/고추장|고춧가루/))return '찜닭';
+  if(H(/닭/)&&H(/고추장|고춧가루/)&&H(/감자|당근/))return '닭볶음탕';
+  if(H(/파스타|스파게티/))return H(/(^|\s)김(\s|$|가루|자반)/)?'김파스타':'파스타';
+  return ''}
 function socIngTitle(r){const L=(r.req||[]).map(g=>String(g).split('|')[0]).filter(x=>x&&!SOC_SAUCE.test(x));return L.length?L.slice(0,2).join(' · ')+' 요리':''}
 const socIsSocR=r=>!!(r&&(r.ig||/instagram\.com|instagr\.am|youtu|blog\.naver|tistory\.com/i.test(r.src||'')||(typeof socIsBlog==='function'&&socIsBlog(r.from))));
 function socShortName(r){const n=String(r&&r.name||'').trim();if(!socIsSocR(r))return '';
@@ -62,4 +79,23 @@ function socShortName(r){const n=String(r&&r.name||'').trim();if(!socIsSocR(r))r
   const d=socBestDish(r);if(d&&d!==n)return d;return hook?socIngTitle(r):''}
 {const _cdS=card;card=function(e){let h=_cdS.apply(this,arguments);const r=e&&e.r;if(!r)return h;let s='';try{s=socShortName(r)}catch(x){}
   if(!s)return h;return h.replace(/<h3[^>]*>[^<]*<\/h3>/,`<h3 title="${esc(r.name)}">${esc(s)}</h3>`)}}
+
+/* ── ④ 조리 순서에 나온 재료도 재료로 (v118) ──
+   「닭다리살 500g 먼저 구워 주고」 · 「대패 150g 잘 펴면서」 · 「양파 반 개 얇게 썰어」처럼 순서에만 적힌 재료를
+   재료 칸에 넣어서, 냉장고에 있으면 「보유 재료」로 보여요. */
+const SOC_STOPI=/^(껍질|반숙|정육|조각|국물|양념|소스|간|불|위|밥물|약불|중불|센불|강불|팬|냄비|그릇|접시|기름|육수|물기|한번|반|전체|겉면|속|색|윗면|아랫면)$/;
+function socStepIngs(steps){const out=[];const push=x=>{let n=ingClean(x);if(!n||n.length<2||SOC_STOPI.test(n)||BASIC.includes(n)||IG_SECT.test(n))return;if(!out.includes(n))out.push(n)};
+  for(const s0 of steps||[]){const s=String(s0);
+    for(const m of s.matchAll(/([가-힣]{2,8})\s*(?:\d+(?:[.\/]\d+)?|반|한|두|세|네)\s*(g|kg|ml|개|알|쪽|대|줌|모|장|컵|큰술|작은술|T|t|마리|팩|봉지|줄기|뿌리|토막|조각)(?![가-힣])/g))push(m[1].replace(DISH_P,''));
+    for(const w of s.split(/[\s,.()·/]+/)){const t=w.replace(/(이랑|에서|으로|하고|까지|부터|을|를|이|가|은|는|과|와|랑|에|로|도|만|의)$/,'');if(t.length>=2&&t.length<=8&&/^[가-힣]+$/.test(t)&&igKnown(t)&&!SOC_VERB.test(t))push(t)}}
+  return out}
+function socAddStepIngs(r){if(!r||!Array.isArray(r.steps))return false;const have=new Set([...(r.req||[]),...(r.opt||[])].flatMap(g=>String(g).split('|')));
+  const add=socStepIngs(r.steps).filter(n=>!have.has(n)&&![...have].some(h=>h.length>=2&&(h.endsWith(n)||n.endsWith(h))));if(!add.length)return false;
+  r.req=[...(r.req||[]),...add].slice(0,30);return true}
+{const _sp2=socParse;socParse=function(p){const o=_sp2.apply(this,arguments);if(!o)return o;
+  if(o.draft)socAddStepIngs(o.draft);if(o.r)socAddStepIngs(o.r);
+  else if(o.draft&&o.draft.req.length&&o.draft.steps.length){try{o.r=norm({...o.draft,id:'my-ig-'+igHash(p.id)},0)}catch(e){}}
+  return o}}
+(function(){let ch=0;for(const m of MY)if(socIsSocR(m)&&socAddStepIngs(m))ch++;if(ch){saveMy();ALLING=null}
+  IG_POOLSIG='';igPool()})();
 if(typeof igRender==='function')igRender();if(typeof render==='function')render();

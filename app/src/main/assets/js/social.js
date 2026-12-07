@@ -103,7 +103,7 @@ function socParse(p){const yt=igIsYt(p.a),chap=[];
     const h=l.match(SOC_ING_HEAD);if(h){mode='ing';if(h[3]&&h[3].trim())ingL.push(h[3].trim());continue}
     if(SOC_STEP_HEAD.test(l)){mode='step';continue}
     const num=l.match(/^(?:\d{1,2}\s*[.)]|\(\d{1,2}\)|[①-⑳]|step\s*\d+\s*[:.)-]?|\d{1,2}\s*단계\s*[:.)]?)\s*(.+)$/i);
-    if(num){const s=num[1].trim();if(socIsIngLine(s)){ingL.push(s);continue}if(socStepOK(s,true))numd.push(s);mode='step';continue}
+    if(num){const s=num[1].trim();if(socIsIngLine(s)){ingL.push(s);if(!(SOC_VERB.test(s)&&/(기|요|다|세요|줘|함|끝)[.!~]*$/.test(s)))continue;numd.push(s);mode='step';continue}if(socStepOK(s,true))numd.push(s);mode='step';continue}
     if(socIsIngLine(l)){ingL.push(l);continue}
     /* '오이 하루 절임 치트키: 전날 미리 절여…'처럼 '제목: 설명' 줄은 팁으로 */
     const lab=l.match(/^([^:：]{2,24})[:：]\s*(.{12,})$/);if(lab&&!/(요|다)$/.test(lab[1].trim())&&!(lab[1].length<=8&&socStepOK(lab[2]))){if(SOC_VERB.test(lab[2]))tips.push(lab[1].trim()+': '+lab[2].trim());else other.push(l);continue}
@@ -123,7 +123,7 @@ function socParse(p){const yt=igIsYt(p.a),chap=[];
     const shown=t.replace(/〔선택〕/g,'(선택)').replace(/\s+/g,' ').trim();{const bn=igIngName(t.replace(/〔선택〕/g,''));if(ns.length||ING_FREE.test(bn)||BASIC.includes(bn))if(ING_AMT.test(t)&&shown.length<=30)amt.push(shown)}
     if(!ns.length||ns.some(n=>seen.has(n)))continue;ns.forEach(n=>seen.add(n));if(ns.every(n=>BASIC.includes(n)))continue;
     (/〔선택〕|선택|옵션|생략|기호|취향/.test(t)?opt:req).push(ns.filter(n=>!BASIC.includes(n)).join('|'))}
-  const st=steps.map(s=>s.replace(/^\d{1,2}\s*[.)]\s*/,'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim()).filter(s=>s.length>=2&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!SOC_NARR.test(s)&&!socIsIngLine(s)&&!/^(재료|양념|준비물)/.test(s)).slice(0,15);
+  const st=steps.map(s=>s.replace(/^\d{1,2}\s*[.)]\s*/,'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim()).filter(s=>s.length>=2&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!SOC_NARR.test(s)&&(!socIsIngLine(s)||/(기|요|다|세요|줘|함|끝)[.!~]*$/.test(s))&&!/^(재료|양념|준비물)/.test(s)).slice(0,15);
   const tclean=l=>String(l||'').replace(/\[[^\]]*\]|【[^】]*】/g,'').replace(/(초간단|간단|자취|황금)?\s*레시피\s*$/,'').replace(/[!~.\s]+$/,'').trim().slice(0,40);
   const title=[...other.filter(l=>!SOC_VERB.test(l)||l.length<20),...other].map(tclean).find(l=>l.length>=2)||'';
   const all=[...st,...tips].join(' ');let mins=0;for(const q of all.matchAll(/(\d{1,3})\s*분/g))mins+=+q[1];
