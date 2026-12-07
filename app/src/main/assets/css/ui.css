@@ -2063,3 +2063,13 @@ html[data-ui=big] #blogOv{display:none!important}
 /* v87 블로그: 글 형식 칩 */
 #blogOv .blg-forms{align-items:center}
 #blogOv .blg-forms>.t-caption{margin-right:2px}
+/* v88 블로그: 사진 보고 Claude가 쓰기 */
+#blogOv .blg-ai{display:grid;gap:6px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--accent-point) 10%,#fff);margin:10px 0}
+#blogOv .blg-ai #blgAIMake{justify-self:start}
+#blogOv .blg-aimsg:empty{display:none}
+#blogOv .blg-aimsg.ok{color:#2a7a3b}
+#blogOv .blg-aimsg.bad{color:#c0392b}
+#blogOv .blg-airow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+#blogOv .blg-airow input{flex:1 1 160px;min-width:0}
+#blogOv .blg-ai textarea{width:100%;margin-top:6px}
+#blogOv .bs-ai{grid-column:1/-1;margin:2px 0 0}

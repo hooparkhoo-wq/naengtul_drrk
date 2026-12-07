@@ -69,46 +69,51 @@ function bwInfo(w,F,shop){const L=[w.p(BW_V.info)];if(F.addr)L.push(`📍 ${F.ad
 
 /* ── 외식 글 ── */
 function bwVisit(form){const F=BLOG.f,tone=BLOG.tone||'base',M=blines(F.menus),MN=M.map(bwClean).filter(Boolean);
-  const shop=(F.shop||'').trim()||'이번 가게',where=(F.where||'').trim(),gu=(String(F.addr||'').match(/([가-힣]+)구\s/)||[])[1]||'',area=where||(gu?gu+'구':'');
+  const shop=(F.shop||'').trim()||'이번 가게',where=(F.where||'').trim(),gu=(String(F.addr||'').match(/([가-힣]+)구\s/)||[])[1]||'',area=where||(gu?gu+'구':null);
   const m1=(F.best||'').trim()||MN[0]||'대표 메뉴',m2=MN.find(x=>x!==m1)||'',ms=(MN.slice(0,3).join(', ')+(MN.length>3?' 등':''));
-  const v={shop,where,area,m1,m2,ms:M.length?ms:'',when:(F.when||'').replace(/[.\s]+$/,''),taste:(F.taste||'').replace(/[.\s]+$/,''),walk:F.walk||''};
+  const v={shop,where,area,m1,m2,ms:M.length?ms:null,when:(F.when||'').replace(/[.\s]+$/,''),taste:(F.taste||'').replace(/[.\s]+$/,''),walk:F.walk||''};
   const w=bW(v),X=bwFacts(F),own=blogMemoLines(),dripPool=[...BW_DRIP,...own,...own];
   const hook=()=>w.p(BW_V.hook[tone]||BW_V.hook.base),intro=()=>w.p(BW_V.intro),feel=()=>F.feel?w.t(F.feel.trim().replace(/([^.!~?])$/,'$1.')):w.p(BW_V.feel[tone]||BW_V.feel.base);
   const tasteLine=()=>v.taste?w.p(BW_V.taste):w.p(BW_V.plain),drip=()=>w.p(dripPool),ph=i=>blogPhotoLine(i);
+  const DS=F.placeMenuDesc||{},regM=Array.isArray(F.placeMenu)?F.placeMenu:[],descOf=m=>{const k=regM.find(x=>bwClean(x)===m);return k&&DS[k]?DS[k]:''};
+  const desc=m=>{const d=descOf(m);if(!d)return null;const vv=w.v,old=vv.desc;vv.desc=d.replace(/[.\s]+$/,'');const s=w.p(['가게 메뉴 설명에는 "{desc}"라고 적혀 있더라구요.','메뉴판 설명을 보니 "{desc}"라고 하네요.','가게 소개로는 "{desc}". 직접 먹어보니 이해가 갔어요.']);vv.desc=old;return s};
+  v.nmenu=regM.length>=5?String(regM.length):'';
+  const p1=()=>w.p(['가게 앞에서 한 컷 남기고 들어갔습니다.','들어가기 전에 외관부터 담아봤어요.','자리에 앉자마자 가게 안부터 한 바퀴 둘러봤습니다.','도착하자마자 사진부터 찍는 건 이제 습관입니다.']);
+  const p2=()=>w.p(['메뉴판부터 꼼꼼히 훑어봤어요.','메뉴는 총 {nmenu}가지라 고르는 재미가 있었습니다.','메뉴판 앞에서 한참 고민했습니다.','처음 온 곳이라 메뉴판 구경부터 했어요.']);
   const closeBlock=()=>{const L=['',BLOG_STYLE.close.visit];L.push(w.p(BW_V.sit[tone]||BW_V.sit.base));L.push(w.p(BW_V.rec[tone]||BW_V.rec.base));L.push('','한 줄 평',F.one?F.one.trim():w.p(BW_V.one[tone]||BW_V.one.base));return L};
   const L=[];
   if(form==='summary'){
     L.push(intro(),'','✔ 한눈에 보기');if(MN.length)L.push(`· 주문: ${ms}`);L.push(`· 맛 포인트: ${v.taste||(m2?`${m1}, ${m2}`:m1)}`);if(F.walk)L.push(`· 위치: ${F.walk}`);
-    const who=[X.group?'회식·모임':'',X.late||X.h24?'늦은 시간 2차':'',tone==='mood'?'분위기 좋아하는 분':'',X.park?'차로 오는 분':'',!X.group&&!X.late?'가볍게 한 끼':''].filter(Boolean);L.push(`· 이런 분께: ${who.slice(0,2).join(', ')}`);
-    L.push('',ph(0),'',hook(),v.when?w.p(BW_V.when):'',feel());
+    const who=[X.group?'회식·모임':null,X.late||X.h24?'늦은 시간 2차':null,tone==='mood'?'분위기 좋아하는 분':null,X.park?'차로 오는 분':null,!X.group&&!X.late?'가볍게 한 끼':''].filter(Boolean);L.push(`· 이런 분께: ${who.slice(0,2).join(', ')}`);
+    L.push('',ph(0),'',hook(),v.when?w.p(BW_V.when):null,feel());
     L.push('',...bwInfo(w,F,shop),'','*내돈내산*','',ph(1),'',w.p(BW_V.menuHead),...M,w.p(BW_V.why[tone]||BW_V.why.base));
-    L.push('',ph(2),'',`🍽 ${m1}`,w.p(BW_V.dish),tasteLine(),'',ph(3),'',drip(),w.p(BW_V.close3),'',ph(4),'',m2?w.p(BW_V.side):w.p(BW_V.end));
-    const good=[v.taste?`${v.taste}`:'',X.group?'단체석':'',X.book?'예약 가능':'',X.park?'주차 가능':'',X.h24?'24시간 영업':X.late?'늦게까지 영업':''].filter(Boolean),note=[X.brk?'브레이크타임 확인 필요':'',!X.park&&F.addr?'주차는 미리 확인':'' ,'인기 시간대 대기 가능'].filter(Boolean);
+    L.push('',ph(2),'',`🍽 ${m1}`,w.p(BW_V.dish),desc(m1),tasteLine(),'',ph(3),'',drip(),w.p(BW_V.close3),'',ph(4),'',m2?w.p(BW_V.side):w.p(BW_V.end),m2?desc(m2):null);
+    const good=[v.taste?`${v.taste}`:null,X.group?'단체석':null,X.book?'예약 가능':null,X.park?'주차 가능':null,X.h24?'24시간 영업':X.late?'늦게까지 영업':''].filter(Boolean),note=[X.brk?'브레이크타임 확인 필요':null,!X.park&&F.addr?'주차는 미리 확인':'' ,'인기 시간대 대기 가능'].filter(Boolean);
     L.push('','👍 좋았던 점',...(good.length?good:[m1]).slice(0,3).map(x=>`· ${x}`),'','✋ 참고할 점',...note.slice(0,2).map(x=>`· ${x}`));
   }else if(form==='timeline'){
-    L.push(hook(),intro(),v.when?w.p(BW_V.when):'');
+    L.push(hook(),intro(),v.when?w.p(BW_V.when):null);
     L.push('','🚶 도착',ph(0),'',w.p(BW_V.feel.mood.concat(['가게 앞에 도착하니 벌써 맛있는 냄새가 났습니다.','생각보다 찾기 쉬운 위치였어요.','입구부터 사람들이 꽤 있더라구요.'])));
-    L.push('','🧾 주문',ph(1),'',M.length?w.p(BW_V.order):'',w.p(BW_V.why[tone]||BW_V.why.base));
-    L.push('','🔥 첫 입',ph(2),'',w.p(BW_V.dish),tasteLine());
+    L.push('','🧾 주문',ph(1),'',p2(),M.length?w.p(BW_V.order):null,w.p(BW_V.why[tone]||BW_V.why.base));
+    L.push('','🔥 첫 입',ph(2),'',w.p(BW_V.dish),desc(m1),tasteLine());
     L.push('','😋 먹는 중',ph(3),'',drip(),w.p(BW_V.close3));
-    L.push('','🍶 마무리',ph(4),'',m2?w.p(BW_V.side):w.p(BW_V.end),feel());
+    L.push('','🍶 마무리',ph(4),'',m2?w.p(BW_V.side):w.p(BW_V.end),m2?desc(m2):null,feel());
     L.push('',...bwInfo(w,F,shop),'','*내돈내산*');
   }else if(form==='menu'){
-    L.push(hook(),intro(),v.when?w.p(BW_V.when):'',feel(),'',ph(0),'',...bwInfo(w,F,shop),'','*내돈내산*','',ph(1),'',w.p(BW_V.menuHead),...M,w.p(BW_V.why[tone]||BW_V.why.base));
+    L.push(hook(),intro(),v.when?w.p(BW_V.when):null,feel(),'',ph(0),'',...bwInfo(w,F,shop),'','*내돈내산*','',ph(1),'',w.p(BW_V.menuHead),...M,w.p(BW_V.why[tone]||BW_V.why.base));
     const D=[m1,...MN.filter(x=>x!==m1)].slice(0,3),N=['①','②','③'],per=[[2,3],[4],[]];
     D.forEach((d,i)=>{const vv=Object.assign(w.v,{m1:d});L.push('',`${N[i]} ${d}`);per[i].forEach(k=>L.push(ph(k),''));
-      L.push(i===0?w.p(BW_V.dish):w.p(['{m1|은} 곁들이기 좋은 메뉴였어요.','{m1}도 빼놓을 수 없죠.','다음으로 맛본 건 {m1}.','{m1|은} 생각보다 더 인상적이었습니다.','{m1|은} 조연이 아니라 또 하나의 주연이었어요.']),i===0?tasteLine():w.p(BW_V.plain));if(i===0)L.push(drip());
+      L.push(i===0?w.p(BW_V.dish):w.p(['{m1|은} 곁들이기 좋은 메뉴였어요.','{m1}도 빼놓을 수 없죠.','다음으로 맛본 건 {m1}.','{m1|은} 생각보다 더 인상적이었습니다.','{m1|은} 조연이 아니라 또 하나의 주연이었어요.']),i===0?tasteLine():w.p(BW_V.plain));L.push(desc(d));if(i===0)L.push(drip());
       L.push('→ '+w.p(['재주문 의사 있음','다음에도 시킬 메뉴','처음이면 꼭 드셔보세요','함께 먹으면 더 좋은 메뉴','술안주로 강력 추천','나눠 먹기 좋은 메뉴']));vv.m1=m1});
     if(D.length<2)L.push('',ph(4),'',w.p(BW_V.end));
   }else{/* record: 기본 기록형 */
-    L.push(hook(),intro(),v.when?w.p(BW_V.when):'',M.length?w.p(BW_V.order):'',feel());
-    L.push('',ph(0),'',...bwInfo(w,F,shop),'','*내돈내산*','',ph(1),'',w.p(BW_V.menuHead),...M,w.p(BW_V.why[tone]||BW_V.why.base));
-    L.push('',ph(2),'',`🍽 ${m1}`,drip(),w.p(BW_V.dish),tasteLine(),'',ph(3),'',drip(),w.p(BW_V.close3),'',ph(4),'',m2?w.p(BW_V.side):w.p(BW_V.end));
+    L.push(hook(),intro(),v.when?w.p(BW_V.when):null,M.length?w.p(BW_V.order):null,feel());
+    L.push('',ph(0),'',p1(),'',...bwInfo(w,F,shop),'','*내돈내산*','',ph(1),'',p2(),'',w.p(BW_V.menuHead),...M,w.p(BW_V.why[tone]||BW_V.why.base));
+    L.push('',ph(2),'',`🍽 ${m1}`,drip(),w.p(BW_V.dish),desc(m1),tasteLine(),'',ph(3),'',drip(),w.p(BW_V.close3),w.p(BW_V.plain),'',ph(4),'',m2?w.p(BW_V.side):w.p(BW_V.end),m2?desc(m2):null,m2?w.p(BW_V.end):null);
   }
   const P=bwPoints(w,F,X);if(P.length)L.push('',w.p(BW_V.pointHead),...P);
   L.push(...closeBlock());
   /* 사진 1~5가 빠짐없이 순서대로 들어갔는지 확인 */
-  const body=bwPhotoFix(L.filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n'));
+  const body=bwPhotoFix(L.filter(x=>x!=null).filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n'));
   return {body:body.replace(/\n{3,}/g,'\n\n').trim(),tags:bwTagsVisit(F,{shop,where,gu,MN,m1,tone,X}),titles:bwTitlesVisit({shop,where:where||area,m1,m2,tone,when:v.when,X})}}
 
 function bwPhotoFix(body){const L=body.split('\n');const has=new Set(L.map(l=>(l.match(/^\[사진 (\d):/)||[])[1]).filter(Boolean));
@@ -129,7 +134,7 @@ function bwTagsVisit(F,o){const t=s=>bTag(s),A=String(o.where||'').replace(/역$
   L.push(...(o.tone==='value'?['#가성비맛집','#회식맛집','#가성비']:o.tone==='mood'?['#노포','#노포맛집','#분위기맛집','#감성맛집']:['#맛집추천','#찐맛집']));
   L.push('#맛집탐방','#맛스타그램','#먹스타그램','#내돈내산','#내돈내산후기','#드르륵의자');
   return [...new Set(L.filter(x=>x&&x.length>2))].slice(0,30).join(' ')}
-function bwTitlesVisit(o){const W=o.where?o.where+' ':'',K=o.tone==='value'?'가성비':o.tone==='mood'?'노포 감성':'맛집',T=[
+function bwTitlesVisit(o){const W=o.where?o.where+' ':null,K=o.tone==='value'?'가성비':o.tone==='mood'?'노포 감성':'맛집',T=[
   o.where?`${W}맛집 ${o.shop} ${o.m1} 내돈내산 후기`:`${o.shop} ${o.m1} 내돈내산 후기`,`${W}${o.m1} ${K} ${o.shop}${o.m2?` ${o.m2}까지`:''} 솔직 후기`,`${o.shop} ${o.when?o.when+' ':''}${o.m1} 다녀온 기록${o.where?' | '+o.where:''}`,
   `${o.m1} 생각날 때 가는 ${W}${o.shop}`,`${W}${o.X.group?'회식·모임 장소':o.X.late?'2차 장소':o.m1+' 맛집'} 추천 ${o.shop} 방문기`,`[${o.where||'맛집'}] ${o.shop} | ${o.m1}${o.m2?' · '+o.m2:''} 착석 후기`];
   const prev=BLOG.title||BW_PREVT;const S=bwShuffle(T).filter(x=>x!==prev);BW_PREVT=S[0];return S.slice(0,5)}
@@ -138,25 +143,25 @@ let BW_PREVT='';
 /* ── 집밥 글 ── */
 function bwHome(form){const F=BLOG.f,tone=BLOG.tone||'base',M=blines(F.menus),m1=M[0]||'오늘의 집밥',all=M.join(', ')||m1,R=blogRecipe(m1),FR=blogFridge();
   const inName=FR.have.filter(x=>M.join(' ').includes(x));const use=blines(F.ings).length?blines(F.ings):[...new Set([...inName,...(R?[...R.req,...R.opt].flatMap(g=>g.split('|')).filter(x=>FR.have.includes(x)):[])])].slice(0,8);
-  const why=(F.why||'').trim(),v={m1,all,why,use:use.join(', '),rescue:FR.rescue.slice(0,3).join(', '),time:R?String(R.time):'',m2:M[1]||''};const w=bW(v),own=blogMemoLines(),drip=()=>w.p([...BW_DRIPHOME,...own,...own]),ph=i=>blogPhotoLine(i);
+  const why=(F.why||'').trim(),v={m1,all,why,use:use.join(', '),rescue:FR.rescue.slice(0,3).join(', '),time:R?String(R.time):null,m2:M[1]||''};const w=bW(v),own=blogMemoLines(),drip=()=>w.p([...BW_DRIPHOME,...own,...own]),ph=i=>blogPhotoLine(i);
   const S=R&&R.steps&&R.steps.length?R.steps.slice(0,form==='recipe'?6:3):[];
   const open={base:['이번 해먹는 밥은 {m1}입니다.','오늘의 해먹는 밥, {m1}.','냉장고를 열었더니 {m1|이} 보였습니다.','오늘은 {m1|로} 한 끼를 차려봤어요.'],prep:['이번 주 밀프랩 도시락은 {m1}입니다.','매번 점심을 사 먹기보다는 이렇게 도시락을 준비하고 있어요.','오늘도 점심값 방어용 {m1} 도시락.'],special:['오늘은 {why|을} 기념해서 {m1|을} 차렸습니다.','{why}, 그냥 넘어가기 아쉬워서 밥상에 힘을 줬어요.','특별한 날엔 역시 직접 차린 한 상이죠.']}[tone]||[];
-  const L=[];const tline=()=>v.time?w.p(['{m1|은} {time}분 정도면 완성되는 메뉴예요.','조리 시간은 {time}분 정도, 생각보다 금방입니다.','{time}분이면 충분한 메뉴라 부담이 없어요.']):'';
+  const L=[];const tline=()=>v.time?w.p(['{m1|은} {time}분 정도면 완성되는 메뉴예요.','조리 시간은 {time}분 정도, 생각보다 금방입니다.','{time}분이면 충분한 메뉴라 부담이 없어요.']):null;
   const useLine=()=>use.length?w.p(['오늘 꺼낸 재료는 {use}입니다.','준비한 재료: {use}.','{use}, 오늘은 이 재료들이 출동했습니다.']):w.t('냉장고에 있던 재료들을 꺼냈습니다.');
-  const rescueLine=()=>v.rescue?w.p(['냉장고에서 기다리던 {rescue}도 이번에 구출했어요.','유통기한이 다가오던 {rescue|을} 해결했습니다.']):'';
+  const rescueLine=()=>v.rescue?w.p(['냉장고에서 기다리던 {rescue}도 이번에 구출했어요.','유통기한이 다가오던 {rescue|을} 해결했습니다.']):null;
   const closeL=()=>['',BLOG_STYLE.close.home,`${all}.`,w.p(tone==='prep'?['한 가지 메뉴로 간편하게 점심을 해결할 수 있는 도시락이었습니다.','이번 주 점심도 이걸로 든든하게.','도시락 뚜껑 열 때가 제일 기대돼요.']:tone==='special'?['직접 만들어 기념하는 밥상도 나름의 의미가 있는 것 같아요.','함께 먹은 사람들 반응이 오늘의 별점입니다.']:['화려하진 않아도 든든한 한 끼였습니다.','이렇게 한 끼 해결하면 괜히 뿌듯하더라구요.','다음에는 재료를 조금 바꿔서 또 만들어 볼 생각이에요.']),w.p(['이번에도 소소한 집밥 기록을 남겨봅니다.','오늘의 기록 끝.','다음 해먹는 밥도 기대해 주세요.']),'','한 줄 평',F.one?F.one.trim():w.p(tone==='prep'?['오늘도 점심값은 아끼고 위장은 든든하게.','미래의 나를 위한 최고의 투자, 도시락.']:tone==='special'?['특별한 날, 밥상도 한층 더 든든하게.','기념일은 역시 집밥으로 완성.']:['냉장고는 가볍게, 밥상은 든든하게.','냉장고 털어서 차린 오늘의 일등 밥상.','있는 재료로 만든 없던 맛.'])];
-  if(form==='recipe'){L.push(w.p(open),why&&tone!=='special'?w.t(why.replace(/([^.!~])$/,'$1.')):'',tline(),'',ph(0),'','📝 재료',...(use.length?use.map(x=>`· ${x}`):['· 냉장고 속 재료']),'',ph(1),'',rescueLine(),'','👩‍🍳 만드는 법',ph(2),'');
+  if(form==='recipe'){L.push(w.p(open),why&&tone!=='special'?w.t(why.replace(/([^.!~])$/,'$1.')):null,tline(),'',ph(0),'','📝 재료',...(use.length?use.map(x=>`· ${x}`):['· 냉장고 속 재료']),'',ph(1),'',rescueLine(),'','👩‍🍳 만드는 법',ph(2),'');
     if(S.length)S.forEach((s,i)=>L.push(`${i+1}. ${s}`));else L.push('1. (만든 순서를 적어 주세요)','2. ','3. ');
     L.push('',ph(3),'','💡 팁',w.p(['계량은 밥숟가락이랑 종이컵으로 대충 맞춰도 충분해요.','간은 마지막에 한 번 더 보는 게 포인트.','불 조절만 신경 쓰면 실패할 일 없는 메뉴예요.']),'',ph(4),'',drip());
-  }else if(form==='diary'){L.push(w.p(['퇴근하고 냉장고 문을 열었습니다.','오늘 저녁은 뭐 먹지, 고민하다가 냉장고부터 열었어요.','배달 앱을 켰다가 다시 끄고 냉장고 앞에 섰습니다.']),'',ph(0),'',w.p(['완성작부터 먼저 보여드리면 이렇습니다.','결과물 먼저 공개합니다.','오늘의 한 상, 먼저 보고 가실게요.']),'',ph(1),'',useLine(),rescueLine(),w.p(open),why&&tone!=='special'?w.t(why.replace(/([^.!~])$/,'$1.')):'',tline(),'',ph(2),'',S.length?w.t(`${S[0].replace(/([^.])$/,'$1.')}`):w.t('재료를 볶아가며 간을 맞췄어요.'),drip(),'',ph(3),'',M[1]?w.p(['곁들임으로 {m2}도 함께 만들었습니다.','{m2}까지 곁들이니 한 상이 됐어요.']):w.p(['마무리 간은 마지막에 한 번 더 봐줬어요.','불을 끄기 직전에 한 번 더 맛을 봤습니다.']),'',ph(4),'',w.p(['완성!','짜잔, 오늘의 한 상.','드디어 완성된 오늘의 밥상.']),drip());
-  }else if(form==='summary'){L.push(w.p(open),'','✔ 오늘의 한 상',`· 메뉴: ${all}`,use.length?`· 재료: ${use.join(', ')}`:'',v.time?`· 시간: 약 ${v.time}분`:'',v.rescue?`· 구출한 재료: ${v.rescue}`:'','',ph(0),'',why&&tone!=='special'?w.t(why.replace(/([^.!~])$/,'$1.')):'',drip(),'',ph(1),'',useLine(),'',ph(2),'');
+  }else if(form==='diary'){L.push(w.p(['퇴근하고 냉장고 문을 열었습니다.','오늘 저녁은 뭐 먹지, 고민하다가 냉장고부터 열었어요.','배달 앱을 켰다가 다시 끄고 냉장고 앞에 섰습니다.']),'',ph(0),'',w.p(['완성작부터 먼저 보여드리면 이렇습니다.','결과물 먼저 공개합니다.','오늘의 한 상, 먼저 보고 가실게요.']),'',ph(1),'',useLine(),rescueLine(),w.p(open),why&&tone!=='special'?w.t(why.replace(/([^.!~])$/,'$1.')):null,tline(),'',ph(2),'',S.length?w.t(`${S[0].replace(/([^.])$/,'$1.')}`):w.t('재료를 볶아가며 간을 맞췄어요.'),drip(),'',ph(3),'',M[1]?w.p(['곁들임으로 {m2}도 함께 만들었습니다.','{m2}까지 곁들이니 한 상이 됐어요.']):w.p(['마무리 간은 마지막에 한 번 더 봐줬어요.','불을 끄기 직전에 한 번 더 맛을 봤습니다.']),'',ph(4),'',w.p(['완성!','짜잔, 오늘의 한 상.','드디어 완성된 오늘의 밥상.']),drip());
+  }else if(form==='summary'){L.push(w.p(open),'','✔ 오늘의 한 상',`· 메뉴: ${all}`,use.length?`· 재료: ${use.join(', ')}`:null,v.time?`· 시간: 약 ${v.time}분`:null,v.rescue?`· 구출한 재료: ${v.rescue}`:null,'',ph(0),'',why&&tone!=='special'?w.t(why.replace(/([^.!~])$/,'$1.')):null,drip(),'',ph(1),'',useLine(),'',ph(2),'');
     if(S.length)S.forEach((s,i)=>L.push(`${i+1}. ${s}`));else L.push(w.t('팬에서 재료를 볶아가며 간을 맞췄어요.'));L.push('',ph(3),'',M[1]?w.p(['곁들임으로 {m2}도 함께 만들었습니다.']):w.t('마무리 간은 마지막에 한 번 더 봐줬어요.'),'',ph(4),'',drip());
-  }else{L.push(w.p(open),tone==='special'?'':w.p(['냉장고에 있던 재료로 한 끼를 차려봤어요.','있는 재료로 뚝딱 만들어 봤습니다.']),why&&tone!=='special'?w.t(why.replace(/([^.!~])$/,'$1.')):'',drip(),'',ph(0),'',`🍳 ${m1}`,tline()||w.t(tone==='prep'?`${euro(m1)} 도시락을 준비했습니다.`:`${euro(m1)} 한 끼를 준비했습니다.`),'',ph(1),'',useLine(),rescueLine(),'',ph(2),'');
+  }else{L.push(w.p(open),tone==='special'?null:w.p(['냉장고에 있던 재료로 한 끼를 차려봤어요.','있는 재료로 뚝딱 만들어 봤습니다.']),why&&tone!=='special'?w.t(why.replace(/([^.!~])$/,'$1.')):null,drip(),'',ph(0),'',`🍳 ${m1}`,tline()||w.t(tone==='prep'?`${euro(m1)} 도시락을 준비했습니다.`:`${euro(m1)} 한 끼를 준비했습니다.`),'',ph(1),'',useLine(),rescueLine(),'',ph(2),'');
     if(S.length){S.forEach((s,i)=>L.push(`${i+1}. ${s}`));if(S.some(s=>/큰술|작은술|컵|스푼/.test(s)))L.push(w.t('계량은 밥숟가락이랑 종이컵으로 대충 맞췄는데 생각보다 잘 맞더라구요.'))}else L.push(w.t('팬에서 재료를 볶아가며 간을 맞췄어요.'));
     L.push('',ph(3),'',M[1]?w.p(['곁들임으로 {m2}도 함께 만들었습니다.','{m2}까지 곁들이니 한 상이 됐어요.']):w.t('마무리 간은 마지막에 한 번 더 봐줬어요.'),'',ph(4),'',drip())}
   L.push(...closeL());
-  const body=bwPhotoFix(L.filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n'));
-  const tg=['#해먹는밥','#집밥','#집밥기록','#오늘뭐먹지',...M.slice(0,4).map(bTag),bTag(m1+'만들기'),bTag(m1+'레시피'),...use.slice(0,4).map(x=>bTag(x+'요리')),use[0]?bTag(use[0]+'레시피'):'',
+  const body=bwPhotoFix(L.filter(x=>x!=null).filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n'));
+  const tg=['#해먹는밥','#집밥','#집밥기록','#오늘뭐먹지',...M.slice(0,4).map(bTag),bTag(m1+'만들기'),bTag(m1+'레시피'),...use.slice(0,4).map(x=>bTag(x+'요리')),use[0]?bTag(use[0]+'레시피'):null,
     ...(tone==='prep'?['#밀프랩','#밀프랩도시락','#직장인도시락',bTag(m1+'도시락'),'#도시락메뉴','#점심도시락','#도시락싸기','#직장인점심']:tone==='special'?['#특별한날','#집밥일기','#홈파티','#기념일상차림','#홈쿡']:['#냉장고털기','#냉장고파먹기','#자취요리','#간단요리','#혼밥']),
     ...use.slice(0,3).map(bTag),...(v.rescue?['#냉파','#식재료구출']:[]),M.length>1?'#한상차림':'#한그릇요리','#집밥메뉴','#오늘의요리','#요리일기','#요리스타그램','#집밥스타그램','#먹스타그램','#홈쿡','#드르륵의자'];
   const tags=[...new Set(tg.filter(x=>x&&x.length>2))].slice(0,30).join(' ');
