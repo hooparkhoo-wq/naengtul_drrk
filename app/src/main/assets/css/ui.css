@@ -2037,3 +2037,10 @@ html:not([data-ui=big]) #setBtn{display:none!important}
 #blogOv .blg-fr{margin:0}
 #stkBoard .stk-t.eg-spark{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent-point) 80%,#fff)) brightness(1.08)}
 html[data-ui=big] #blogOv{display:none!important}
+/* v80 블로그: 가게 정보 자동 채우기 — 같은 이름 여러 곳일 때 고르기 */
+#blogOv .blg-note{margin:4px 0 0}
+#blogOv .blg-pick{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+#blogOv .blg-pick:empty{display:none}
+#blogOv .blg-pick .chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;height:auto;padding:8px 12px;white-space:normal}
+#blogOv .blg-pick .chip span{font-size:12px;opacity:.75}
+#blogOv .blg-pick a{margin-left:4px}
