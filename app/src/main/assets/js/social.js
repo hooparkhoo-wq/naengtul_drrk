@@ -60,7 +60,7 @@ async function socBlogRead(url){let t='';try{const r=await fetch('https://r.jina
   if(!/Markdown Content:/.test(t)){try{const r=await fetch('https://r.jina.ai/'+url,{headers:{'X-No-Cache':'true','X-Timeout':'20'}});if(r.ok)t=await r.text()}catch(e){}}
   let title=(t.match(/^Title:\s*(.+)$/m)||[])[1]||'',body=t.includes('Markdown Content:')?t.slice(t.indexOf('Markdown Content:')+17):'';
   if(!body){try{const h=String(await igFetch(url));title=title||((h.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i)||[])[1]||'');body=igText(h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi,''))}catch(e){}}
-  const imgs=[...new Set([...body.matchAll(/!\[[^\]]*\]\((https:\/\/\S+?)\)(?=\]|\s|$)/g)].map(m=>m[1]))].filter(u=>!/(icon|logo|emoji|sticker|profile|static\/|blank|spacer|\.gif|storep-phinf|ssl\.pstatic\.net\/static)/i.test(u));
+  const imgs=[...new Set([...body.matchAll(/!\[[^\]]*\]\((https:\/\/\S+?)\)(?=\]|\s|$)/g)].map(m=>m[1]))].filter(u=>/phinf|pstatic\.net|blogfiles|postfiles|daumcdn|kakaocdn|tistory|\.(jpe?g|png|webp)(\?|$)/i.test(u)&&!/(icon|logo|emoji|sticker|profile|static\/|blank|spacer|\.gif|storep-phinf|ssl\.pstatic\.net\/static|type=f\d{2,3}(_|$)|m\.blog\.naver\.com\/[\w-]+\/\d+$)/i.test(u));
   const text=body.replace(/\[?!\[[^\]]*\]\(https:\/\/\S+?\)(?=\]|\s|$)\]?(\([^)\s]*\))?/g,'').replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^#{1,6}\s*/gm,'').replace(/^\s*[*\-]\s+$/gm,'').split('\n').map(l=>l.trim())
     .filter(l=>l&&!/^(공감|댓글|이웃추가|본문 바로가기|블로그 메뉴|URL 복사|신고|구독|로그인|카테고리|이 블로그|공유하기|저작자 명시|ⓒ|copyright)/i.test(l)&&l.length<400).join('\n').replace(/\n{2,}/g,'\n');
   title=title.replace(/\s*[:|]\s*네이버 블로그\s*$/,'').replace(/\s*-\s*티스토리\s*$/,'').trim();
