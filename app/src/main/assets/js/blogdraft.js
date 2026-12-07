@@ -121,7 +121,7 @@ async function bKakao(q){const u=`https://search.map.kakao.com/mapsearch/map.dau
   for(const f of tries){try{t=String(await f());if(t.includes('"place"'))break}catch(e){}}
   if(!t.includes('"place"'))throw new Error('못 읽었어요');const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
   return (Array.isArray(j.place)?j.place:[]).map(p=>({id:String(p.confirmid||''),name:String(p.name||''),road:String(p.new_address||''),jibun:String(p.address||''),tel:String(p.tel||''),
-    park:p.addinfo_parking==='Y',book:p.addinfo_appointment==='Y'})).filter(p=>p.name&&p.id)}
+    park:p.addinfo_parking==='Y',book:p.addinfo_appointment==='Y',cat:[p.cate_name_depth2,p.cate_name_depth3].filter(Boolean).join(',')})).filter(p=>p.name&&p.id)}
 /* 카카오맵 장소 페이지(읽기 도우미가 글로 바꿔 준 것)에서 섹션별로 읽기 */
 function bSec(L,h){const i=L.findIndex(x=>x.replace(/^#+\s*/,'')===h&&/^#{4,}/.test(x));if(i<0)return null;const o=[];for(let k=i+1;k<L.length&&!/^#{3,}\s/.test(L[k]);k++)if(!/^\[?수정제안\]?$|^펼치기$|^접기$/.test(L[k]))o.push(L[k]);return o}
 const BLOG_DAYS='월화수목금토일';
@@ -143,7 +143,7 @@ async function bPlace(id){const u=`https://place.map.kakao.com/${id}`;let last;f
 let BLOG_PICK=[],BLOG_BUSY=0,BLOG_PICKWHY='';
 function bSplit(n){const T=String(n||'').trim().split(/\s+/);if(T.length>1&&/점$/.test(T[T.length-1]))return {brand:T.slice(0,-1).join(''),branch:T[T.length-1]};return {brand:T.join(''),branch:''}}
 function bAuto(){const F=BLOG.f;if(!F._auto||typeof F._auto!=='object')F._auto={};return F._auto}
-function bClearAuto(){const F=BLOG.f,A=bAuto();for(const k of Object.keys(A))if(String(F[k]||'')===String(A[k]))F[k]='';const PM=Array.isArray(F.placeMenu)?F.placeMenu:[];if(PM.length&&F.menus)F.menus=String(F.menus).split('\n').filter(x=>!PM.includes(x.trim())).join('\n');F._auto={};F.placeId='';F.placeName='';F.placeMenu=[];F.placeMenuSrc='';F.placeMenuRepr=[];F.nv=null;F.kkFac=[]}
+function bClearAuto(){const F=BLOG.f,A=bAuto();for(const k of Object.keys(A))if(String(F[k]||'')===String(A[k]))F[k]='';const PM=Array.isArray(F.placeMenu)?F.placeMenu:[];if(PM.length&&F.menus)F.menus=String(F.menus).split('\n').filter(x=>!PM.includes(x.trim())).join('\n');F._auto={};F.placeId='';F.placeName='';F.placeMenu=[];F.placeMenuSrc='';F.placeMenuRepr=[];F.nv=null;F.kkFac=[];F.cat=''}
 function bPut(o){const F=BLOG.f,A=bAuto(),got=[];for(const k of Object.keys(o)){if(!o[k])continue;const cur=String(F[k]||'').trim();if(!cur||cur===String(A[k]||'').trim()){F[k]=o[k];A[k]=o[k];got.push(k)}}return got}
 const BLOG_FN={addr:'주소',walk:'역 출구 거리',hours:'영업시간',tel:'전화',tips:'시설 정보'};
 async function blogFind(quiet){const F=BLOG.f,shop=(F.shop||'').trim();if(!shop){if(!quiet)toast('상호명을 먼저 적어 주세요');return}
@@ -171,7 +171,7 @@ async function bNvState(kind,id){for(const h of [{'X-Return-Format':'html'},{'X-
   const V=S?Object.values(S):[],base=V.find(v=>v&&v.__typename==='PlaceDetailBase'&&String(v.id)===String(id))||V.find(v=>v&&v.__typename==='PlaceDetailBase');if(!base)continue;
   const seen=new Set(),menu=[];for(const v of V){if(!v||v.__typename!=='PlaceMenuItem'||!v.name)continue;const pr=v.price&&v.price.displayText?String(v.price.displayText):'';const m=(String(v.name).trim()+(pr?' '+pr:'')).replace(/\s+/g,' ');if(seen.has(m))continue;seen.add(m);menu.push({m,r:Array.isArray(v.badges)&&v.badges.includes('repr')})}
   menu.sort((x,y)=>(y.r?1:0)-(x.r?1:0));/* 대표 메뉴 먼저 */
-  return {id:String(id),kind,name:String(base.name||''),road:String(base.roadAddress||''),jibun:String(base.address||''),tel:String(base.phone||base.virtualPhone||''),conv:Array.isArray(base.conveniences)?base.conveniences.map(String):[],menu}}catch(x){}}return null}
+  return {id:String(id),kind,name:String(base.name||''),road:String(base.roadAddress||''),jibun:String(base.address||''),tel:String(base.phone||base.virtualPhone||''),cat:String(base.category||''),conv:Array.isArray(base.conveniences)?base.conveniences.map(String):[],menu}}catch(x){}}return null}
 async function bNaver(pl,shop){const Bs=[...new Set([bSplit(shop).brand,bSplit(pl.name).brand].map(bNorm).filter(Boolean))],kr=bAddrKey(pl.road),kj=bJibunKey(pl.jibun),tried=new Set();
   for(const q of [...new Set([shop,pl.name].map(x=>String(x||'').trim()).filter(Boolean))]){let md='';
     for(const fresh of [false,true]){try{md=await bJina(`https://m.place.naver.com/restaurant/list?query=${encodeURIComponent(q)}`,fresh);if(/entry=ple/.test(md))break}catch(x){}}
@@ -190,7 +190,7 @@ async function blogUsePlace(pl,quiet){const F=BLOG.f,my=++BLOG_BUSY;
   let got=bPut({addr:pl.road,tel:pl.tel,tips:tp.length?tp.join(' · ')+' 가능':''});blogStore();blogRender();blogNote('카카오맵·네이버 플레이스에서 영업시간·편의시설·메뉴를 읽는 중이에요…');
   const [d,nv]=await Promise.all([bPlace(pl.id),bNaver(pl,typed||pl.name).catch(()=>null)]);if(my!==BLOG_BUSY)return;
   F.kkFac=d?bFac(d.fac):[];
-  if(nv)F.nv={id:nv.id,kind:nv.kind,name:nv.name,fac:bFac(nv.conv)};
+  if(nv)F.nv={id:nv.id,kind:nv.kind,name:nv.name,fac:bFac(nv.conv)};F.cat=(nv&&nv.cat)||pl.cat||'';
   const ORD=['예약','주차','발렛','단체석','프라이빗룸','룸','대관','포장','배달'],tips=[...new Set([...tp,...F.kkFac,...(nv?F.nv.fac:[])].map(x=>x==='단체 이용'?'단체석':x==='무선 인터넷'?'와이파이':x))].sort((x,y)=>{const i=ORD.findIndex(o=>x.includes(o)),j=ORD.findIndex(o=>y.includes(o));return (i<0?99:i)-(j<0?99:j)});
   got=got.concat(bPut({walk:d&&d.walk,hours:d&&d.hours,tel:(d&&d.tel)||(nv&&nv.tel)||'',tips:tips.length?tips.join(' · ')+' 가능':''}));
   if(nv&&nv.menu.length){F.placeMenu=nv.menu.map(x=>x.m);F.placeMenuRepr=nv.menu.filter(x=>x.r).map(x=>x.m);F.placeMenuSrc='naver'}

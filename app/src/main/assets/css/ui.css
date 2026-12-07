@@ -2060,3 +2060,6 @@ html[data-ui=big] #blogOv{display:none!important}
 #blogOv .blg-facs{margin:2px 0 6px}
 #blogOv .blg-more{margin-top:6px}
 #blogOv .blg-more summary{cursor:pointer;margin-bottom:6px}
+/* v87 블로그: 글 형식 칩 */
+#blogOv .blg-forms{align-items:center}
+#blogOv .blg-forms>.t-caption{margin-right:2px}
