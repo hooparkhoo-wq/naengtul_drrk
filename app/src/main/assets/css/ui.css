@@ -1846,3 +1846,22 @@ html:not([data-ui=big]) #setBtn{display:none!important}
 #plan .pwf input{width:100%;min-width:0;border:0;border-bottom:1.5px solid currentColor;background:transparent;padding:6px 2px;font:inherit}
 #plan .pwf .pwb{display:flex;gap:10px;align-items:center}
 #plan .pm.memo .pt{cursor:default}
+
+/* ════ v73 식단표 미니멀: 누르면 바로 고치기 · 말풍선(이야기)·약속계획 빼기 ════ */
+#pPlan .dtalk,#dayTalk,#pPlan .mh-sch{display:none!important}
+#pPlan .day,.mh-main #pPlan .day{grid-template-columns:52px minmax(0,1fr)!important;align-items:start!important}
+#plan .day .dl{background:none;border:0;padding:0;margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+#plan .pis{display:grid;gap:6px;min-width:0}
+#plan .pm{display:flex!important;align-items:center;gap:8px;min-width:0}
+#plan .pm .po{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+#plan .pm .po .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#plan .pe{background:none;border:0;padding:4px 0;font:inherit;color:var(--c-text-2,#888);text-align:left;cursor:pointer}
+#plan .pwf{margin:0}
+#plan .pwf .pwm .chip{writing-mode:horizontal-tb;white-space:nowrap}
+#plan .pwf .pwb .btn--text{white-space:nowrap}
+#plan .pm[hidden],#plan .pe[hidden]{display:none!important}
+#plan .pm,#plan .pm .po{justify-content:flex-start!important;text-align:left!important}
+#plan .pe{display:block;width:100%;text-align:left!important}
+#plan .pis{justify-items:stretch;grid-auto-flow:row}
+#plan .pis>.pe,#plan .pis>.pm{margin:0!important;width:100%!important;justify-self:stretch!important}
+#plan .pis>*{grid-column:1/-1!important;grid-row:auto!important}

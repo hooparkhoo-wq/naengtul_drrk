@@ -244,8 +244,10 @@ function addPlan(k,id,meal){const v=meal?id+'@'+meal:id;PLAN[k]=PLAN[k]||[];if(P
 function renderPlan(){
   const ds=days7(),t=ymd(today());
   $('#plan').innerHTML=ds.map((d,i)=>{const k=ymd(d);const ids=(PLAN[k]||[]).filter(x=>planIsTxt(x)||findR(x));
-    return `<div class="day${i?'':' today'}"><div class="dl">${WD[d.getDay()]}${i===0?' · 오늘':i===1?' · 내일':''}<b>${d.getMonth()+1}.${d.getDate()}</b></div>
-      ${ids.length?ids.map(id=>{if(planIsTxt(id)){const ml=mealName(planMeal(id));return `<div class="pm memo">${ml?`<span class="ml ml-${planMeal(id)}">${ml}</span>`:''}<span class="po pt">${esc(planTxt(id))}</span><button type="button" class="px" data-unplan="${esc(k)}|${esc(id)}" aria-label="${esc(planTxt(id))} 식단에서 빼기">✕</button></div>`}const r=findR(id);const e=ev(r);const ml=mealName(planMeal(id));return `<div class="pm ${e.reqMiss.length?'need':'ok'}">${ml?`<span class="ml ml-${planMeal(id)}">${ml}</span>`:''}<button type="button" class="po" data-open="${esc(planRid(id))}" title="${e.reqMiss.length?'부족: '+esc(e.reqMiss.map(nm).join(', ')):'지금 재료로 가능'}">${esc(r.name)}</button><button type="button" class="px" data-unplan="${esc(k)}|${esc(id)}" aria-label="${esc(r.name)} 식단에서 빼기">✕</button></div>`}).join(''):'<span class="pe">비어 있음</span>'}${(PLAN[k]||[]).length<6?`<button type="button" class="pw" data-planw="${k}">+ 직접 쓰기</button>`:''}</div>`}).join('');
+    const row=id=>{const tx=planIsTxt(id),r=tx?null:findR(id),e=r?ev(r):null,ml=mealName(planMeal(id)),name=tx?planTxt(id):r.name;
+      return `<div class="pm ${tx?'memo':e.reqMiss.length?'need':'ok'}"><button type="button" class="po" data-pedit="${esc(k)}|${esc(id)}" title="${tx?'눌러서 고치기':e.reqMiss.length?'부족: '+esc(e.reqMiss.map(nm).join(', '))+' · 눌러서 고치기':'지금 재료로 가능 · 눌러서 고치기'}">${ml?`<span class="ml ml-${planMeal(id)}">${ml}</span>`:''}<span class="pn">${esc(name)}</span></button><button type="button" class="px" data-unplan="${esc(k)}|${esc(id)}" aria-label="${esc(name)} 식단에서 빼기">✕</button></div>`};
+    return `<div class="day${i?'':' today'}"><button type="button" class="dl" data-padd="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일에 메뉴 쓰기">${WD[d.getDay()]}${i===0?' · 오늘':i===1?' · 내일':''}<b>${d.getMonth()+1}.${d.getDate()}</b></button>
+      <div class="pis">${ids.map(row).join('')}${ids.length?'':`<button type="button" class="pe" data-padd="${k}">비어 있음</button>`}</div></div>`}).join('');
   const need=new Map();
   for(const d of ds){for(const id of (PLAN[ymd(d)]||[])){const r=findR(id);if(!r)continue;for(const g of ev(r).reqMiss){const n=nm(g);need.set(n,(need.get(n)||0)+1)}}}
   $('#shop').innerHTML=need.size?`<b>이번 주 장볼 재료</b> ${[...need.keys()].map(esc).join(', ')}`:'';
@@ -805,17 +807,25 @@ document.querySelector('.res').addEventListener('keydown',e=>{const c=e.target.c
 document.querySelector('.res').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav);return}const c=e.target.closest('.card[data-id]');if(!c||e.target.closest('.rtools,button:not(.card),input,select,label'))return;st.sel=c.dataset.id;planPick=false;cookPick=false;render();$('#detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 
 
-/* ── 식단표에서 날짜마다 바로 쓰기: 「+ 직접 쓰기」 → 끼니 고르고 메뉴 이름 적기 ── */
-let PLANW='';
-function planWriteHTML(k){return `<form class="pwf" data-pwk="${k}"><div class="pwm" role="group" aria-label="끼니">${MEALS.map(([m,n],i)=>`<button type="button" class="chip" data-pwm="${m}" aria-pressed="${i===2}">${n}</button>`).join('')}</div>
-  <input type="text" maxlength="30" placeholder="예: 김치찌개, 외식, 샐러드" aria-label="메뉴 이름" enterkeyhint="done"><div class="pwb"><button type="submit" class="chat-send">넣기</button><button type="button" class="btn--text" data-pwx>취소</button></div></form>`}
+/* ── 식단표: 메뉴를 누르면 그 자리에서 바로 고치기 · 빈 날(또는 날짜)을 누르면 그 자리에서 쓰기 ── */
+function planEditHTML(k,old){const m=old?planMeal(old):'d',tx=old?(planIsTxt(old)?planTxt(old):(findR(old)||{}).name||''):'';const rid=old&&!planIsTxt(old)?planRid(old):'';
+  return `<form class="pwf" data-pwk="${k}" data-pwold="${esc(old||'')}"><div class="pwm" role="group" aria-label="끼니">${MEALS.map(([v,n])=>`<button type="button" class="chip" data-pwm="${v}" aria-pressed="${v===(m||'d')}">${n}</button>`).join('')}</div>
+    <input type="text" maxlength="30" value="${esc(tx)}" placeholder="메뉴 이름 (예: 김치찌개, 외식)" aria-label="메뉴 이름" enterkeyhint="done">
+    <div class="pwb"><button type="submit" class="chat-send">저장</button><button type="button" class="btn--text" data-pwx>취소</button>${rid?`<button type="button" class="btn--text" data-open="${esc(rid)}">레시피 보기</button>`:''}</div></form>`}
+function planEditClose(){document.querySelectorAll('#plan .pwf').forEach(f=>{const h=f.previousElementSibling;if(h&&h.dataset.pwhid)h.hidden=false;f.remove()})}
 document.addEventListener('click',e=>{
-  const w=e.target.closest('[data-planw]');if(w){const k=w.dataset.planw;document.querySelectorAll('#plan .pwf').forEach(f=>{f.previousElementSibling&&f.previousElementSibling.removeAttribute('hidden');f.remove()});
-    w.hidden=true;w.insertAdjacentHTML('afterend',planWriteHTML(k));PLANW=k;playSfx('tap');const i=w.nextElementSibling.querySelector('input');i&&i.focus();return}
+  const ed=e.target.closest('#plan [data-pedit]'),ad=e.target.closest('#plan [data-padd]');
+  if(ed||ad){e.preventDefault();e.stopPropagation();planEditClose();playSfx('tap');
+    if(ed){const [k,...rest]=ed.dataset.pedit.split('|'),id=rest.join('|'),pm=ed.closest('.pm');pm.hidden=true;pm.dataset.pwhid='1';pm.insertAdjacentHTML('afterend',planEditHTML(k,id))}
+    else{const k=ad.dataset.padd,box=ad.closest('.day').querySelector('.pis'),pe=box.querySelector('.pe');if(pe){pe.hidden=true;pe.dataset.pwhid='1';pe.insertAdjacentHTML('afterend',planEditHTML(k,''))}else box.insertAdjacentHTML('beforeend',planEditHTML(k,''))}
+    const i=document.querySelector('#plan .pwf input');if(i){i.focus();i.select()}return}
   const m=e.target.closest('#plan [data-pwm]');if(m){m.parentNode.querySelectorAll('[data-pwm]').forEach(b=>b.setAttribute('aria-pressed',String(b===m)));playSfx('select');return}
-  const x=e.target.closest('#plan [data-pwx]');if(x){const f=x.closest('.pwf');f.previousElementSibling&&f.previousElementSibling.removeAttribute('hidden');f.remove();PLANW='';return}});
-document.addEventListener('submit',e=>{const f=e.target.closest('#plan .pwf');if(!f)return;e.preventDefault();const k=f.dataset.pwk,i=f.querySelector('input');
-  const t=i.value.replace(/[@|]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);if(!t){fxShake(i);playSfx('error');return}
-  const ml=(f.querySelector('[data-pwm][aria-pressed="true"]')||{}).dataset;const res=addPlan(k,'t:'+t,ml&&ml.pwm||'');
-  if(res==='dup'){playSfx('tap');toast('이미 적혀 있어요');return}if(res==='full'){playSfx('error');toast('하루에 6개까지 적을 수 있어요');return}
-  PLANW='';playSfx('success');renderPlan();const d=new Date(k+'T00:00:00');toast(`${d.getMonth()+1}/${d.getDate()} ${t} 넣었어요`)});
+  if(e.target.closest('#plan [data-pwx]')){planEditClose();return}},true);
+document.addEventListener('submit',e=>{const f=e.target.closest('#plan .pwf');if(!f)return;e.preventDefault();const k=f.dataset.pwk,old=f.dataset.pwold,i=f.querySelector('input');
+  const t=i.value.replace(/[@|]/g,' ').replace(/\s+/g,' ').trim().slice(0,30),mm=(f.querySelector('[data-pwm][aria-pressed="true"]')||{dataset:{}}).dataset.pwm||'';
+  const L=PLAN[k]=PLAN[k]||[],at=old?L.indexOf(old):-1;
+  if(!t){if(at>=0){L.splice(at,1);if(!L.length)delete PLAN[k];savePlan();playSfx('reject');renderPlan()}else planEditClose();return}
+  const r=old&&!planIsTxt(old)?findR(old):null;const base=r&&r.name===t?planRid(old):'t:'+t;const v=mm?base+'@'+mm:base;
+  if(L.includes(v)&&v!==old){playSfx('tap');toast('이미 적혀 있어요');return}
+  if(at>=0)L[at]=v;else{if(L.length>=6){playSfx('error');toast('하루에 6개까지 적을 수 있어요');return}L.push(v)}
+  const o=MEALS.map(x=>x[0]);L.sort((a,b)=>o.indexOf(planMeal(a)||'z')-o.indexOf(planMeal(b)||'z'));savePlan();playSfx('success');renderPlan()});
