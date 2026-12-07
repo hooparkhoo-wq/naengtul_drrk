@@ -81,3 +81,16 @@ document.addEventListener('keydown',e=>{if((e.key!=='Enter'&&e.key!==' ')||!e.ta
   if(who)h=h.replace(/(<span class="pill ig">)([^<]*)(<\/span>)/,(m,a,b,c)=>`${a}${b} · ${esc(who.slice(0,16))}${c}`);
   return h}}
 if(typeof igRender==='function')igRender();if(typeof render==='function')render();
+
+/* ── v114: 소셜 카드 제목을 메뉴추천처럼 짧게 ──
+   소셜 글 제목은 「제 입맛에는 선재스님 무생채 레시피가 1등이네요 (feat. 오이깍두기)」처럼 길어서 카드에서 3줄로 커 보였어요.
+   카드에는 제목에서 음식 이름만 뽑아 보여 줘요(무생채 · 만둣국 · 김칼국수). 원래 제목은 레시피를 펼치면 그대로 보여요.
+   음식 이름을 못 찾으면 원래 제목을 두 줄까지만 보여 줘요. */
+const DISH_END=/(볶음밥|비빔밥|김밥|덮밥|칼국수|국수|라면|우동|냉면|쫄면|짜장면?|짬뽕|파스타|스파게티|리조또|전골|찌개|국|탕|볶음|무침|나물|부침개|전|찜|조림|구이|죽|떡볶이|떡국|만두|샐러드|샌드위치|토스트|김치|깍두기|생채|장아찌|절임|피클|카레|커리|스테이크|수프|스프|쌈|말이|튀김|강정|케이크|쿠키|머핀|빵|라떼|에이드|스무디|그라탕|덮죽|솥밥|주먹밥|오믈렛|오므라이스|볶음면|잡채|수육|보쌈|족발|제육|불고기|갈비|닭갈비|닭볶음탕|계란말이|계란찜|두부조림)$/;
+function socDish(t){let s=String(t||'').replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】|<[^>]*>/g,' ').replace(/[^\p{L}\p{N}\s]/gu,' ');
+  const toks=s.split(/\s+/).map(w=>w.replace(/(까지|에서|으로|로|에|을|를|이|가|은|는|도|만|와|과|랑|이랑|의|레시피|만들기|만드는법|황금레시피|요리)+$/,'')).filter(w=>w.length>=2&&!/^(레시피|요리|오늘|초간단|간단|황금|백종원|자취생|집밥|반찬|한그릇|그릇)$/.test(w));
+  const c=toks.filter(w=>DISH_END.test(w)&&w.length<=10);return c.length?c[c.length-1]:''}
+{const _cdT=card;card=function(e){let h=_cdT.apply(this,arguments);const r=e&&e.r;if(!r)return h;
+  const soc=r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||(typeof socIsBlog==='function'&&socIsBlog(r.from));if(!soc||String(r.name||'').length<=10)return h;
+  const d=socDish(r.name);if(!d)return h.replace('<h3>','<h3 class="h3-clamp">');return h.replace(/<h3>[^<]*<\/h3>/,`<h3 title="${esc(r.name)}">${esc(d)}</h3>`)}}
+if(typeof igRender==='function')igRender();if(typeof render==='function')render();

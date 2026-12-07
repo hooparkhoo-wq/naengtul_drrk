@@ -2246,3 +2246,4 @@ html:not([data-ui=big]) body #igWave #igWaveSel{font-size:12px!important;min-hei
 .mh-deco-pane .dc-body .mh-charin{display:block!important;max-width:none}
 .mh-deco-pane .dc-body .mh-charin>.phead{display:none}
 .card .pill.ig{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card h3.h3-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
