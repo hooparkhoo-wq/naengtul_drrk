@@ -6,8 +6,8 @@
    · 「레시피 형식으로 정리」(Claude 정리) 결과도 같이 봐요 → 한 사람이 정리하면 모두 정리된 모양으로 보여요.
    · 문서 이름: 'a_'+계정 해시 · 'p_'+글 해시. 이미 맞춰 본 문서는 'fridge-chef-socsh'에 기억해서
      (내가 지운 것 / 남이 지운 것)을 구별해요. 인터넷이 없을 때 바뀐 건 다음에 연결되면 맞춰요. */
-const SSH_K='fridge-chef-socsh',SSH_MAXP=60;
-let SSH={pid:'',un:null,R:new Map(),ready:false,cached:true,busy:false,again:false,warn:false,rawA:'',rawP:'',pend:new Set(),gone:new Set()};
+const SSH_K='fridge-chef-socsh2',SSH_MAXP=60;
+let SSH={st:{r:0,w:0,err:'',nA:0,nP:0},pid:'',un:null,R:new Map(),ready:false,cached:true,busy:false,again:false,warn:false,rawA:'',rawP:'',pend:new Set(),gone:new Set()};
 const sshAid=h=>'a_'+igHash('a:'+h),sshPid=id=>'p_'+igHash('p:'+id);
 const sshRxs=rx=>rx?JSON.stringify(rx).slice(0,8000):'';
 function sshHave(pid){const o=igJ(SSH_K,{});return new Set(o&&o.pid===pid&&Array.isArray(o.ids)?o.ids:[])}
@@ -37,7 +37,7 @@ async function sshSync(){if(!SSH.pid||!SSH.ready||!BE||!BE.setFields)return;if(S
       if(A.length>=IG_MAXA)continue;A.push({h:d.h,feed:igHttps(d.feed)||'',ok:0,err:'',...(d.nm?{name:d.nm}:{})});LA.set(id,A[A.length-1]);chA=true;have.add(id);if(d.uid!==me){newA.push(d.h);who.add(d.by)}}
     for(const [id,a] of LA){if(R.has(id)||SSH.pend.has(id))continue;
       if(have.has(id)){if(cached)continue;/* 파티원이 언팔로우했어요 */A=A.filter(x=>x.h!==a.h);P=P.filter(p=>p.a!==a.h||igIsSaved(p));chA=chP=true;have.delete(id);continue}
-      put(id,sshAcctDoc(a));have.add(id)}
+      put(id,sshAcctDoc(a))}
     /* ── 가져온 글 ── */
     const LP=new Map(P.map(p=>[sshPid(p.id),p]));
     for(const [id,d] of R){if(d.t!=='p')continue;const lp=LP.get(id);
@@ -57,8 +57,8 @@ async function sshSync(){if(!SSH.pid||!SSH.ready||!BE||!BE.setFields)return;if(S
     /* 내가 가져온 레시피 글 중 아직 안 올린 것 (최근 것부터, 한 번에 20개씩) */
     const upN=[...R.values()].filter(d=>d.t==='p').length;
     const mine=P.filter(p=>{const id=sshPid(p.id);return !R.has(id)&&!have.has(id)&&!SSH.pend.has(id)&&p.a&&/^[\w.]{1,30}$/.test(p.a)&&sshShareable(p)}).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,Math.max(0,Math.min(20,SSH_MAXP-upN)));
-    for(const p of mine){const id=sshPid(p.id);put(id,sshPostDoc(p));have.add(id);p.rxs=sshRxs(p.rx);chP=true}
-    if(W.length){for(let i=0;i<W.length;i+=40)(BE.socFields||BE.setFields)(pid,W.slice(i,i+40)).catch(e=>{W.forEach(([[,,id]])=>SSH.pend.delete(id));sshErr(e)})}
+    for(const p of mine){const id=sshPid(p.id);put(id,sshPostDoc(p));p.rxs=sshRxs(p.rx);chP=true}
+    if(W.length){for(let i=0;i<W.length;i+=40)(BE.socFields||BE.setFields)(pid,W.slice(i,i+40)).then(()=>{SSH.st.w=Date.now();SSH.st.err='';sshHead()}).catch(e=>{W.forEach(([[,,id]])=>SSH.pend.delete(id));SSH.st.err=String(e&&(e.code||e.message)||'오류').slice(0,40);sshHead();sshErr(e)})}
     if(chA)igW(IGK.a,A);if(chP){P.sort((a,b)=>(b.ts||0)-(a.ts||0));igW(IGK.p,P.slice(0,IG_MAXP))}sshHaveSave(pid,have);[SSH.rawA,SSH.rawP]=sshRaw();
     if(rxNew.length){const Q=igPosts();let m=0;for(const pid2 of rxNew){const q=Q.find(x=>x.id===pid2),nr=q&&igRecipe(q).r;if(!nr)continue;const i=MY.findIndex(x=>(q.saved&&x.id===q.saved)||(q.url&&x.src===q.url));if(i>=0){MY[i]={...nr,id:MY[i].id,img:MY[i].img||nr.img};m++}}if(m){saveMy();ALLING=null}}
     if(chA||chP){IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender();typeof render==='function'&&(TAB==='recipe'||TAB==='insta')&&render();sshHead()}
@@ -69,17 +69,19 @@ async function sshSync(){if(!SSH.pid||!SSH.ready||!BE||!BE.setFields)return;if(S
 async function sshStart(){const pid=PARTY.id||'';if(pid===SSH.pid)return;try{SSH.un&&SSH.un()}catch(e){}
   SSH={...SSH,pid,un:null,R:new Map(),ready:false,cached:true,pend:new Set(),gone:new Set()};sshHead();if(!pid)return;
   let be=null;try{be=await backend()}catch(e){}if(!be||!be.watch||SSH.pid!==pid)return;
-  SSH.un=be.watch(pid,d=>{if(SSH.pid!==pid||!d)return;const o=d.soc&&typeof d.soc==='object'?d.soc:{},R=new Map();
+  SSH.un=(be.watchSoc||be.watch)(pid,(d,fromCache)=>{if(SSH.pid!==pid||!d)return;const o=d.soc&&typeof d.soc==='object'?d.soc:{},R=new Map();
     for(const t of ['a','p']){const m=o[t]&&typeof o[t]==='object'?o[t]:{};for(const [id,v] of Object.entries(m))if(v&&typeof v==='object')R.set(id,{...v,t,id})}
-    SSH.R=R;SSH.cached=false;SSH.ready=true;sshSync()},sshErr)}
+    SSH.R=R;SSH.cached=!!fromCache;SSH.ready=true;SSH.st.r=Date.now();SSH.st.nA=[...R.values()].filter(x=>x.t==='a').length;SSH.st.nP=R.size-SSH.st.nA;sshHead();sshSync()},e=>{SSH.st.err=String(e&&(e.code||e.message)||'오류').slice(0,40);sshHead();sshErr(e)})}
 /* 내 폰에서 팔로우·글이 바뀌면 맞춰요 (4초마다 살짝 확인) */
 setInterval(()=>{if((PARTY.id||'')!==SSH.pid){sshStart();return}if(!SSH.ready||document.hidden)return;const [a,p]=sshRaw();if(a!==SSH.rawA||p!==SSH.rawP){SSH.rawA=a;SSH.rawP=p;sshSync()}},4000);
 setTimeout(sshStart,1800);
 
 /* 소셜 탭 위 안내 · 상세에 「파티원 ○○님이 가져온 레시피」 */
 function sshHead(){const ph=document.querySelector('#pgInsta .phead');if(!ph)return;let el=$('#sshNote');
-  if(!PARTY.id){el&&el.remove();return}if(!el){ph.insertAdjacentHTML('beforeend','<p class="t-caption ssh-note" id="sshNote"></p>');el=$('#sshNote')}
-  el.textContent=`🤝 ${PARTY.name?`'${PARTY.name}' `:''}파티원과 같이 봐요 · 팔로우한 계정과 가져온 레시피가 파티원 모두에게 보여요 (숨기기는 내 폰에서만)`}
+  if(!PARTY.id){el&&el.remove();return}if(!el){ph.insertAdjacentHTML('beforeend','<div class="ssh-note" id="sshNote"><p class="t-caption" id="sshT"></p><button type="button" class="chip" id="sshGo">↻ 파티원과 지금 맞추기</button></div>');el=$('#sshNote')}
+  const S=SSH.st,t=$('#sshT');if(t)t.textContent=`🤝 ${PARTY.name?`'${PARTY.name}' `:''}파티원과 같이 봐요 · 같이 보는 계정 ${S.nA}개 · 레시피 ${S.nP}개 · ${S.err?`⚠ 공유가 안 됐어요(${S.err})`:S.r?'연결됨':'연결 중…'} · 숨기기는 내 폰에서만`}
+document.addEventListener('click',e=>{if(!e.target.closest('#sshGo'))return;playSfx('tap');SSH.rawA='';SSH.rawP='';SSH.pend=new Set();SSH.st.err='';
+  if(!SSH.ready){sshStart();toast('파티에 연결하는 중이에요');return}sshSync().then(()=>toast(`파티원과 맞췄어요 · 계정 ${SSH.st.nA}개 · 레시피 ${SSH.st.nP}개`))});
 {const _rds=renderDetail;renderDetail=function(e){_rds.apply(this,arguments);const r=e&&e.r,d=$('#detail');if(!r||!d||d.querySelector('.ssh-by'))return;
   const p=(r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||socIsBlog(r.from))?igPostOf(r):null;if(!p||!p.by)return;
   const a=d.querySelector('.ig-dacts');a&&a.insertAdjacentHTML('afterend',`<p class="t-caption ssh-by">🤝 파티원 <b>${esc(p.by)}</b>님이 가져온 레시피예요</p>`)}}

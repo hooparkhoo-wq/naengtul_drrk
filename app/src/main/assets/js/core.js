@@ -639,6 +639,8 @@ async function fbBackend(){
     socPut:(pid,id,d)=>F.setDoc(F.doc(db,'parties',pid,'soc',id),{...d,uid,by:String(NICK||'멤버').slice(0,12),ts:Date.now()}),
     socDel:(pid,id)=>F.deleteDoc(F.doc(db,'parties',pid,'soc',id)),
     // 소셜 공유(soc)는 '냉장고·식단을 바꿨어요' 알림이 뜨지 않게 updatedBy 없이 고쳐요
+    // 파티 문서를 보되, 내가 올린 게 서버에 저장된 순간도 받아요(소셜 공유가 '올라갔는지' 알 수 있게)
+    watchSoc:(pid,cb,err)=>F.onSnapshot(ref(pid),{includeMetadataChanges:true},sn=>{if(sn.metadata.hasPendingWrites)return;cb(sn.exists()?sn.data():null,sn.metadata.fromCache)},err),
     socFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}return F.updateDoc(ref(pid),...args)},
     setFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}args.push('updatedBy',uid,'updatedAt',F.serverTimestamp());return F.updateDoc(ref(pid),...args)}};
 }

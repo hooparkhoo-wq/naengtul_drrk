@@ -2148,3 +2148,5 @@ html body::before{box-shadow:0 -160px 0 0 var(--bg-main)!important}
 .card.dl-open{outline:2px solid var(--accent-point);outline-offset:2px}
 .ig-other{display:none!important}
 #detail{scroll-margin-top:calc(env(safe-area-inset-top) + var(--top-h) + 12px)}
+.ssh-note{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ssh-note .t-caption{margin:0;flex:1 1 100%}
