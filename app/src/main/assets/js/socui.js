@@ -22,9 +22,9 @@ function waveList(){const A=igAccts(),P=igPosts(),seen=new Set(),L=[];
   for(const p of P){if(seen.has(p.a)||!socIsBlog(p.a))continue;seen.add(p.a);L.push({h:p.a,name:igWho(p.a),kind:'블로그',home:(String(p.url||'').match(/^https:\/\/(?:m\.)?blog\.naver\.com\/[\w-]+/)||[''])[0].replace('//m.','//')})}
   return L.map(x=>({...x,n:P.filter(p=>p.a===x.h&&igCardR(p)).length}))}
 function waveRender(){const head=IG_SEC&&IG_SEC.querySelector('.ig-head');if(!head)return;let w=$('#igWave');
-  if(!w){(($('#igCfg')&&$('#igCfg').parentElement===IG_SEC)?$('#igCfg'):head).insertAdjacentHTML('afterend',`<div class="ig-wave" id="igWave"><label class="wv-l"><span class="wv-t">🌊 파도타기</span><select id="igWaveSel" aria-label="팔로우 파도타기"></select></label><span class="wv-bar" id="igWaveBar"></span></div>`);w=$('#igWave')}
+  if(!w){(($('#igCfg')&&$('#igCfg').parentElement===IG_SEC)?$('#igCfg'):head).insertAdjacentHTML('afterend',`<div class="ig-wave" id="igWave"><label class="wv-l"><select id="igWaveSel" aria-label="팔로우한 계정 골라 보기"></select></label><span class="wv-bar" id="igWaveBar"></span></div>`);w=$('#igWave')}
   const L=waveList(),sel=$('#igWaveSel');if(!sel)return;
-  const opts=`<option value="">전체 (${L.length}명 팔로우 중)</option>`+L.map(x=>`<option value="${esc(x.h)}">${esc(x.kind==='인스타'?'@'+x.h:x.name.replace(/^[✎▶]\s*/,''))} · ${x.kind} · 레시피 ${x.n}</option>`).join('');
+  const opts=`<option value="">팔로우 ${L.length} · 전체 보기</option>`+L.map(x=>`<option value="${esc(x.h)}">${esc(x.kind==='인스타'?'@'+x.h:x.name.replace(/^[✎▶]\s*/,''))} · ${x.kind} · 레시피 ${x.n}</option>`).join('');
   if(sel.dataset.sig!==opts){sel.innerHTML=opts;sel.dataset.sig=opts}if(WAVE&&!L.some(x=>x.h===WAVE))WAVE='';sel.value=WAVE;
   const cur=L.find(x=>x.h===WAVE),bar=$('#igWaveBar');
   if(bar)bar.innerHTML=cur?`<b>${esc(cur.kind==='인스타'?'@'+cur.h:cur.name.replace(/^[✎▶]\s*/,''))}</b>의 레시피 ${cur.n}개만 보는 중 ${cur.home?`<a class="chip" href="${esc(cur.home)}" target="_blank" rel="noopener">프로필 ↗</a>`:''}<button type="button" class="chip" id="igWaveAll">전체 보기</button>`:'';

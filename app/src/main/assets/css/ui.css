@@ -2226,3 +2226,22 @@ html body .grid>.card h3,html body .grid>.card:first-child h3{font:var(--t-displ
 html:not([data-ui=big]) body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select),html:not([data-ui=big]) body :is(#q,#rq){font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif!important;font-size:16px!important;font-weight:400!important;line-height:1.45!important;letter-spacing:0!important}
 html:not([data-ui=big]) body :is(input,textarea)::placeholder{font-family:"Pretendard","Apple SD Gothic Neo",sans-serif!important;font-size:15px!important}
 .ac-sec .ac-f input{min-height:46px;padding:11px 14px!important;border-radius:12px!important;border:1px solid color-mix(in srgb,var(--surface-sub) 22%,transparent)!important;box-shadow:none!important;background:var(--bg-main)!important}
+
+/* ═══ v112 ═══
+   · 소셜: 팔로우 고르기 칸을 싸이월드 「일촌 파도타기」처럼 작게 (아이폰 화면 확대는 viewport maximum-scale=1로 막아요)
+   · 홈 › 꾸미기: 캐릭터 · 고양이 · 미니룸 · 다른 사람이 올린 것을 접었다 폈다 하는 칸 네 개로 */
+.ig-wave{margin:4px 0 8px!important;justify-content:flex-end}
+.ig-wave .wv-l{flex:0 0 auto!important;min-height:0!important;padding:0!important;border:1px solid color-mix(in srgb,var(--surface-sub) 30%,transparent)!important;border-radius:4px!important;background:var(--bg-main)!important}
+.ig-wave .wv-l::after{right:6px!important;font-size:10px!important}
+html:not([data-ui=big]) body .ig-wave select{font-size:12px!important;min-height:26px!important;height:26px;padding:2px 20px 2px 8px!important;max-width:220px;width:auto!important;line-height:1.2!important}
+.ig-wave .wv-bar{flex:1 1 100%;justify-content:flex-end;font-size:12px}
+.ig-wave .wv-bar .chip{font-size:11px;padding:3px 8px;min-height:0}
+.mh-deco-pane{display:flex;flex-direction:column;gap:10px}
+.mh-deco-pane[hidden]{display:none}
+.mh-deco-pane .dc-sec{margin:0!important}
+.mh-deco-pane .dc-ico img{width:40px;height:40px;object-fit:cover;border-radius:8px}
+.mh-deco-pane .dc-ico .pxi{width:28px;height:28px}
+.mh-deco-pane .dc-body{padding:0 10px 12px}
+.mh-deco-pane .dc-body>section,.mh-deco-pane .dc-body>.mh-charin{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important}
+.mh-deco-pane .dc-body .mh-charin{display:block!important;max-width:none}
+.mh-deco-pane .dc-body .mh-charin>.phead{display:none}
