@@ -2152,3 +2152,15 @@ html body::before{box-shadow:0 -160px 0 0 var(--bg-main)!important}
 .ssh-note .t-caption{margin:0;flex:1 1 100%}
 figure.sh-ph[data-socsrc]{position:relative;overflow:hidden;isolation:isolate;cursor:pointer}
 #igFeed #igMore{position:relative;z-index:3;display:block!important;margin:12px auto 4px!important;padding:12px 22px!important;min-height:44px!important;min-width:180px;border-radius:999px!important;background:color-mix(in srgb,var(--accent-point) 35%,transparent)!important;text-decoration:none!important;font:inherit!important;font-size:15px!important;touch-action:manipulation}
+
+/* ═══ v107 소셜 레시피 댓글 ═══ */
+#detail .soc-cmt{margin-top:18px;padding-top:12px;border-top:1px dashed color-mix(in srgb,var(--surface-sub) 25%,transparent)}
+#detail .soc-cmt h3{display:flex;align-items:center;gap:6px}
+#detail .soc-cmt .sc-n{font-size:13px;color:color-mix(in srgb,var(--surface-sub) 60%,transparent)}
+#detail .sc-list{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+#detail .sc-i{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;line-height:1.5}
+#detail .sc-i b{font-weight:700}
+#detail .sc-i .sc-t{flex:1 1 50%;word-break:break-word}
+#detail .sc-i .sc-del{margin-left:auto}
+#detail .sc-f{display:flex;gap:8px;margin-top:6px}
+#detail .sc-in{flex:1;min-width:0;border:1px solid color-mix(in srgb,var(--surface-sub) 20%,transparent);border-radius:12px;padding:10px 12px;font:inherit;background:var(--bg-main);color:inherit}
