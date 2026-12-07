@@ -91,6 +91,6 @@ function socDish(t){let s=String(t||'').replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*
   const toks=s.split(/\s+/).map(w=>w.replace(/(까지|에서|으로|로|에|을|를|이|가|은|는|도|만|와|과|랑|이랑|의|레시피|만들기|만드는법|황금레시피|요리)+$/,'')).filter(w=>w.length>=2&&!/^(레시피|요리|오늘|초간단|간단|황금|백종원|자취생|집밥|반찬|한그릇|그릇)$/.test(w));
   const c=toks.filter(w=>DISH_END.test(w)&&w.length<=10);return c.length?c[c.length-1]:''}
 {const _cdT=card;card=function(e){let h=_cdT.apply(this,arguments);const r=e&&e.r;if(!r)return h;
-  const soc=r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||(typeof socIsBlog==='function'&&socIsBlog(r.from));if(!soc||String(r.name||'').length<=10)return h;
+  const soc=r.ig||/instagram\.com|instagr\.am|youtu|blog\.naver|tistory\.com/i.test(r.src||'')||(typeof socIsBlog==='function'&&socIsBlog(r.from));if(!soc||String(r.name||'').length<=10)return h;
   const d=socDish(r.name);if(!d)return h.replace('<h3>','<h3 class="h3-clamp">');return h.replace(/<h3>[^<]*<\/h3>/,`<h3 title="${esc(r.name)}">${esc(d)}</h3>`)}}
 if(typeof igRender==='function')igRender();if(typeof render==='function')render();
