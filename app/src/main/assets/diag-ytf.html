@@ -1,6 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>diagytf</title><body><pre id="o">running…</pre><script>
-const ch=(new URLSearchParams(location.search).get('c')||'UCyn-K7rZLXjGl7VXGweIlcA').split(',');const o=document.getElementById('o');o.textContent='';
-(async()=>{for(const c of ch){try{const r=await fetch('https://r.jina.ai/https://www.youtube.com/feeds/videos.xml?channel_id='+c,{headers:{'X-Return-Format':'text'}});const t=await r.text();const d=new DOMParser().parseFromString(t,'text/xml');
- const es=[...d.getElementsByTagName('entry')].slice(0,4);o.textContent+=`#### ${c} ${r.status} entries ${es.length}\n`;
- for(const e of es){const ti=(e.getElementsByTagName('title')[0]||{}).textContent;const de=(e.getElementsByTagName('media:description')[0]||{}).textContent||'';o.textContent+=`=== TITLE: ${ti}\n${de.slice(0,1500)}\n\n`}}catch(x){o.textContent+='ERR '+x+'\n'}}o.textContent+='DONE'})();
-</script>

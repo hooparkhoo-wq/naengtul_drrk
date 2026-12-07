@@ -73,7 +73,8 @@ function socIsIngLine(l){if(SOC_META.test(l))return false;if(SOC_ING_HEAD.test(l
   if(/^[가-힣A-Za-z ]{1,12}\s*[\d½¼¾⅓⅔][\d./~\-]*\s*(g|kg|ml|l|T|t|개|컵|큰술|작은술|스푼|토막|봉지|대|줌|장|마리|모|팩)?$/i.test(l))return true;return false}
 function socIngName(tok){let t=String(tok||'').replace(/^(양념\s*장?|소스|육수|토핑|고명|드레싱|밑간|반죽|재료|주재료|부재료|선택)\s*[:：]?\s+/,'').trim();
   const c=t.search(/[:：]/);if(c>=0&&c<10)t=t.slice(c+1).trim();if(!t)return '';
-  if(SOC_VERB.test(t)&&t.length>8)return '';/* 조리 문장 조각 */
+  if(SOC_VERB.test(t)&&t.length>8&&(/(요|다|고|서|며|면|기|세요)[.!~]*$/.test(t)||t.split(/\s+/).length>=4))return '';/* 조리 문장 조각 ('떡볶이떡 300g'처럼 이름에 '볶'이 든 재료는 살려요) */
+  if(!/[가-힣]/.test(t)&&!igKnown(t))return '';/* 영어 재료 줄(Ingredients: rice cake…) */
   let n=igIngName(t);n=String(n||'').replace(/^(g|kg|ml|l|T|t|cc)(?=[가-힣])/,'');
   if(!n||n.length>10||SOC_UNIT.test(n)||/^(part|step|tip)$/i.test(n)||/\d/.test(n)||/^약[\d가-힣]{0,3}토막/.test(n)||/^[A-Za-z]{1,3}$/.test(n)&&!igKnown(n)||/(에서|으로|에다|하고|해서|하면|까지|부터)$/.test(n)||IG_SECT.test(n)||ING_SECT.test(n))return '';
   if(/(밀프렙|자취|제철|밑반찬|도시락|다이어트|캠핑|손님상|집들이|야식|안주|메뉴|레시피|요리|추천|상황|난이도|시간|분량|인분|보관|칼로리|후기|비교|순위|방식|식감)/.test(n)&&!igKnown(n))return '';
@@ -90,7 +91,12 @@ function socJoin(L){const out=[];let buf=null;
   for(const l of L){if(buf!==null&&l&&!hard(l)&&buf.length<300)buf+=' '+l;else{if(buf!==null)out.push(buf);buf=l}
     if(!buf||!SOC_CONT.test(buf)||socIsIngLine(buf)||SOC_ING_HEAD.test(buf)){out.push(buf);buf=null}}
   if(buf!==null)out.push(buf);return out}
-function socParse(p){const L=socJoin(String(p.cap||'').split(/\r?\n/).map(socLine));let mode='',stepNext=false;const ingL=[],steps=[],other=[],tips=[],numd=[],head=[];
+/* v115: 유튜브 설명란 정리 — ① '00:39 재료 손질' 같은 영상 챕터(시간) 줄은 재료로 읽지 않고, 다른 조리 순서가 없을 때만 순서로 써요
+   ② 한글이 없는 줄(영어 번역 · 링크)은 버려요 ③ 유튜브는 구독 · 좋아요 · 문의 · 협찬 · 음원 · 구매 링크 같은 줄도 버려요 */
+const SOC_CHAP=/^\(?\d{1,2}:\d{2}(?::\d{2})?\)?\s*[-–~:|]?\s*(.*)$/;
+const SOC_YTNOISE=/(구독|좋아요|알림\s*설정|문의|협찬|광고|제공\s*받|music|bgm|음원|효과음|출처|저작|copyright|인스타그램|instagram|블로그|구매|링크|bit\.ly|https?:|@[\w.]|촬영|편집|채널|커뮤니티|멤버십|후원|subscribe|계\s*산\s*서|합계|위안|원\)|\d+\s*원\b)/i;
+function socParse(p){const yt=igIsYt(p.a),chap=[];
+  const L=socJoin(String(p.cap||'').split(/\r?\n/).map(socLine).map(l=>{const m=l&&l.match(SOC_CHAP);if(m){if(m[1])chap.push(m[1].trim());return ''}return l}).filter(l=>!l||/[가-힣]/.test(l)).filter(l=>!l||!yt||!SOC_YTNOISE.test(l)));let mode='',stepNext=false;const ingL=[],steps=[],other=[],tips=[],numd=[],head=[];
   for(const l0 of L){let l=String(l0||'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim();if(socIsNoise(l)){if(/^(part|step)\s*\d*$/i.test(l)){mode='step';stepNext=true}continue}
     if(SOC_META.test(l)){other.push(l.replace(/^[^:：]*[:：]\s*/,''));continue}
     if(/^(tip|팁|꿀팁)\s*[:：.!]/i.test(l)){tips.push(l.replace(/^(tip|팁|꿀팁)\s*[:：.!]\s*/i,''));continue}
@@ -107,6 +113,7 @@ function socParse(p){const L=socJoin(String(p.cap||'').split(/\r?\n/).map(socLin
   if(numd.length>=2)steps.push(...numd);else if(head.length)steps.push(...numd,...head);
   else{steps.push(...numd);/* 순서 제목·번호가 없으면 글 전체에서 '하라는' 문장만 */
     if(ingL.length)other.slice(1).forEach(l=>{if(l.length>=8&&socStepOK(l))steps.push(l)})}
+  /* 챕터 줄만 있는 영상 */if(!steps.length&&!numd.length&&!head.length){const cs=chap.filter(c=>SOC_VERB.test(c)&&!/(인트로|완성|마무리|시식|먹방|엔딩|outro|intro)$/i.test(c));if(cs.length>=2)cs.forEach(c=>steps.push(c))}
   /* 재료: 괄호·슬래시까지 나눠서 */
   const toks=[];for(let t of ingL){t=t.replace(/\(([^()]*?(선택|생략|취향|기호|옵션)[^()]*)\)/g,' 〔선택〕').replace(/[()（）\[\]【】<>{}]/g,',');
     for(let x of t.split(/[,，、·•|]|\s{2,}|\s\/\s|(?<!\d)\/|\/(?!\d)|\s+(?:및|그리고)\s+/)){x=x.trim();if(x)toks.push(x)}}
