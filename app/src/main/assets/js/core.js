@@ -594,7 +594,9 @@ async function fbBackend(){
   const B='https://www.gstatic.com/firebasejs/13.3.0/';
   const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
   const app=initializeApp(PCFG);const auth=A.getAuth(app);
-  const user=await new Promise((ok,no)=>{const un=A.onAuthStateChanged(auth,u=>{if(u){un();ok(u)}});A.signInAnonymously(auth).catch(no)});
+  /* v109: 아이디로 로그인해 둔 기기는 그 아이디 그대로, 아니면 예전처럼 익명으로 시작해요 */
+  const user=await (async()=>{try{if(auth.authStateReady)await auth.authStateReady()}catch(e){}if(auth.currentUser)return auth.currentUser;
+    return await new Promise((ok,no)=>{const un=A.onAuthStateChanged(auth,u=>{if(u){un();ok(u)}});A.signInAnonymously(auth).catch(no)})})();
   const db=F.getFirestore(app);const ref=pid=>F.doc(db,'parties',pid);const uid=user.uid;
   return {uid,
     create:(pid,d)=>F.setDoc(ref(pid),{...d,members:[uid],names:{[uid]:NICK},updatedAt:F.serverTimestamp(),updatedBy:uid}),
@@ -641,6 +643,13 @@ async function fbBackend(){
     // 소셜 공유(soc)는 '냉장고·식단을 바꿨어요' 알림이 뜨지 않게 updatedBy 없이 고쳐요
     // 파티 문서를 보되, 내가 올린 게 서버에 저장된 순간도 받아요(소셜 공유가 '올라갔는지' 알 수 있게)
     watchSoc:(pid,cb,err)=>F.onSnapshot(ref(pid),{includeMetadataChanges:true},sn=>{if(sn.metadata.hasPendingWrites)return;cb(sn.exists()?sn.data():null,sn.metadata.fromCache)},err),
+    // 아이디(폰·컴퓨터 같이 쓰기): 이메일 형식 아이디 + 비밀번호 · 내 데이터는 users/{uid}/data/{키}
+    acct:()=>{const u=auth.currentUser;return {uid:u&&u.uid,anon:!u||u.isAnonymous,email:u&&u.email||''}},
+    acctCreate:(email,pw)=>A.linkWithCredential(auth.currentUser,A.EmailAuthProvider.credential(email,pw)),
+    acctLogin:(email,pw)=>A.signInWithEmailAndPassword(auth,email,pw),
+    acctLogout:()=>A.signOut(auth),
+    udList:()=>F.getDocs(F.collection(db,'users',auth.currentUser.uid,'data')).then(qs=>qs.docs.map(d=>({id:d.id,...d.data()}))),
+    udPut:(id,o)=>F.setDoc(F.doc(db,'users',auth.currentUser.uid,'data',id),o),
     socFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}return F.updateDoc(ref(pid),...args)},
     setFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}args.push('updatedBy',uid,'updatedAt',F.serverTimestamp());return F.updateDoc(ref(pid),...args)}};
 }

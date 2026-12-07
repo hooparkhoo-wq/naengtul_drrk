@@ -161,6 +161,14 @@ service cloud.firestore {
         allow update: if false;
       }
     }
+    // 내 아이디(폰·컴퓨터 같이 쓰기): 내 앱 저장 칸을 users/{uid}/data/{칸}에 — 나만 읽고 쓰기
+    match /users/{uid}/data/{key} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'h', 'ts', 'n', 'i'])
+        && (request.resource.data.v == null || (request.resource.data.v is string && request.resource.data.v.size() <= 300000))
+        && request.resource.data.h is string && request.resource.data.h.size() <= 40;
+    }
     // 음식 스티커 보드: 로그인한 누구나 구경 · 붙이고 지우기는 파티원만(혼자 쓰는 보드는 주인만)
     // 보드 이름은 파티 id를 감춘 해시라서, 보드를 알아도 파티에 들어갈 수 없어요
     match /boards/{bid} {
