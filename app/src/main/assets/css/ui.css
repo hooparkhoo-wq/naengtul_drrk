@@ -1865,3 +1865,29 @@ html:not([data-ui=big]) #setBtn{display:none!important}
 #plan .pis{justify-items:stretch;grid-auto-flow:row}
 #plan .pis>.pe,#plan .pis>.pm{margin:0!important;width:100%!important;justify-self:stretch!important}
 #plan .pis>*{grid-column:1/-1!important;grid-row:auto!important}
+
+/* ════ v74 이스터에그 ════ */
+/* ① 재료 항의 말풍선 */
+.eg-bub{position:fixed;z-index:900;max-width:min(260px,80vw);padding:7px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent-point) 22%,#fff);color:#333;font:var(--t-caption);font-size:12px;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.14);pointer-events:none;animation:egIn .28s cubic-bezier(.3,1.6,.5,1)}
+.eg-bub::after{content:"";position:absolute;top:100%;left:var(--ax,50%);transform:translateX(-50%);border:6px solid transparent;border-top-color:color-mix(in srgb,var(--accent-point) 22%,#fff)}
+.eg-bub.out{opacity:0;transform:translateY(-4px);transition:.35s}
+@keyframes egIn{from{opacity:0;transform:translateY(6px) scale(.85)}to{opacity:1;transform:none}}
+/* ② 미니룸 숨은 자리 파티클 */
+.mroom .eg-pt{position:absolute;z-index:45;font-size:11px;line-height:1;color:var(--c);pointer-events:none;transform:translate(-50%,-50%);animation:egPop .9s cubic-bezier(.2,.8,.3,1) forwards;text-shadow:0 1px 0 #fff}
+@keyframes egPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.15)}}
+/* ③ 스티커 칭호 */
+.stk-title{margin:2px 0 6px}
+.stk-title .eg-title{border:0;background:color-mix(in srgb,var(--accent-point) 18%,#fff);font-size:11px;cursor:default;position:relative;overflow:hidden}
+.stk-title .eg-title[data-lv="4"]{background:var(--accent-point);color:var(--on-accent)}
+.eg-title.eg-shine{animation:egBoing .6s cubic-bezier(.3,1.6,.5,1)}
+.eg-title.eg-shine::after,#stkBoard .stk-t.eg-boing::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.85) 48%,transparent 66%);transform:translateX(-120%);animation:egSweep .8s ease-out forwards;pointer-events:none}
+/* ④ 스티커 톡톡 */
+#stkBoard .stk-t{position:relative}
+#stkBoard .stk-t.eg-boing{animation:egBoing .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes egBoing{0%{transform:rotate(var(--rot,0deg)) scale(1)}25%{transform:rotate(var(--rot,0deg)) scale(1.18,.86)}50%{transform:rotate(var(--rot,0deg)) scale(.92,1.1)}75%{transform:rotate(var(--rot,0deg)) scale(1.05,.97)}100%{transform:rotate(var(--rot,0deg)) scale(1)}}
+@keyframes egSweep{to{transform:translateX(120%)}}
+.eg-tip{position:fixed;z-index:900;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:min(300px,90vw);padding:8px 10px;border-radius:14px;background:#fff;box-shadow:0 8px 22px rgba(0,0,0,.16);animation:egIn .25s cubic-bezier(.3,1.6,.5,1)}
+.eg-tip b{width:100%;font:var(--t-caption);font-size:12px}
+.eg-tip .chip{border:0;font-size:11px}
+.eg-tip .eg-go{background:var(--accent-point);color:var(--on-accent)}
+@media (prefers-reduced-motion:reduce){.eg-bub,.eg-tip,.mroom .eg-pt,#stkBoard .stk-t.eg-boing,.eg-title.eg-shine{animation:none!important}}
