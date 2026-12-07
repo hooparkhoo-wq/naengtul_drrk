@@ -116,8 +116,11 @@ const IG_AMT=/(\d|½|¼|¾|⅓|⅔|약간|적당량|적당히|조금|한\s*(줌|
 // '준비', '양념', '소스' 같은 묶음 이름(머리말)은 재료가 아니에요
 const IG_SECT=/^(준비|준비물|양념|양념장|양념재료|소스|소스재료|재료|주재료|부재료|기본재료|필수|필수재료|선택|선택재료|기본|육수|토핑|고명|드레싱|반죽|밑간|기타|옵션|베이스|인분|계량|재료준비)$/;
 const IG_SECT_LEAD=/^[\[【(<]?\s*(준비|양념장?|소스|재료|주재료|부재료|육수|토핑|고명|드레싱|밑간|반죽)\s*[\]】)>]?\s+(?=[가-힣A-Za-z])/;
-function igIngName(t){let s=t.replace(/\([^)]*\)/g,' ').replace(IG_EMO,'');const k=s.search(IG_AMT);if(k>0)s=s.slice(0,k);
-  s=s.replace(/^(다진|채\s*썬|송송\s*썬|깐|삶은|데친|냉동|생|잘게\s*썬)\s*/,'').replace(/[^가-힣A-Za-z]/g,'');return s.length>=1&&s.length<=12?canon(s):''}
+function igIngName(t){let s=t.replace(/\([^)]*\)/g,' ').replace(IG_EMO,'');const k=s.search(ING_AMT);if(k>0)s=s.slice(0,k);
+  s=s.replace(/^(다진|채\s*썬|송송\s*썬|깐|삶은|데친|냉동|생|잘게\s*썬)\s*/,'');return ingClean(s)}
+// 양이 안 적힌 낱말은, 앱이 아는 재료일 때만 재료로 봐요 ('도딱'처럼 재료가 아닌 말이 끼지 않게)
+let IG_KNOWN=null;function igKnown(n){if(!IG_KNOWN){IG_KNOWN=new Set([...BASIC,...KNOWN,...Object.values(ALIAS)]);for(const r of [...R,...HALL])for(const g of [...(r.req||[]),...(r.opt||[])])for(const x of String(g).split('|'))IG_KNOWN.add(x)}
+  return IG_KNOWN.has(n)||[...IG_KNOWN].some(k=>k.length>=2&&n.length<=k.length+3&&(n.endsWith(k)))}
 function igRecipe(p){if(p.__r!==undefined)return p.__r;const lines=String(p.cap||'').split(/\r?\n/).map(l=>l.replace(/[​]/g,'').trim());
   let mode='';const ingT=[],steps=[],other=[],tips=[];
   for(const l0 of lines){const l=l0.replace(/^[-•·▪*✔✅👉]+\s*/u,'');if(!l)continue;
@@ -133,7 +136,7 @@ function igRecipe(p){if(p.__r!==undefined)return p.__r;const lines=String(p.cap|
     if(!x)continue;const pairs=[...x.matchAll(/([가-힣A-Za-z][가-힣A-Za-z ]{0,10}?)\s*(\d[\d.\/~]*\s*[A-Za-z가-힣]{0,4}|약간|적당량|조금)(?=\s|$)/g)];
     if(pairs.length>=2)pairs.forEach(q=>toks.push(q[0].trim()));else toks.push(x)}
   const req=[],opt=[],seen=new Set();
-  for(const t of toks){const n=igIngName(t);if(!n||seen.has(n)||IG_SECT.test(n)||/^(물|얼음|찬물|냉수|뜨거운물|따뜻한물|끓는물|미지근한물)$/.test(n))continue;seen.add(n);if(BASIC.includes(n))continue;(/선택|옵션|생략|기호|취향/.test(t)?opt:req).push(n)}
+  for(const t of toks){const ns=[...new Set(ingAlts(t).map(y=>igIngName(y)).filter(n=>n&&!IG_SECT.test(n)&&(ING_AMT.test(t)||igKnown(n))&&!ING_FREE.test(n)))];if(!ns.length||ns.some(n=>seen.has(n)))continue;ns.forEach(n=>seen.add(n));if(ns.length===1&&BASIC.includes(ns[0]))continue;if(ns.some(n=>BASIC.includes(n)))continue;(/선택|옵션|생략|기호|취향/.test(t)?opt:req).push(ns.join('|'))}
   let st=steps.map(s=>s.replace(IG_EMO,'').trim()).filter(s=>s.length>1);
   if(!st.length&&req.length>=2)st=other.slice(1).filter(l=>!IG_HING.test(l)&&/[가-힣]{2}/.test(l)&&!/^@|팔로우|좋아요|저장|댓글/.test(l)).map(s=>s.replace(IG_EMO,'').trim()).slice(0,8);
   const title=(other[0]||lines.find(Boolean)||'').replace(IG_EMO,'').replace(/#[^\s#]+/g,'').replace(/\[[^\]]*\]|【[^】]*】/g,'').replace(/(초간단|간단|자취|황금)?\s*레시피\s*$/,'').replace(/[!~.\s]+$/,'').trim().slice(0,40);
@@ -408,3 +411,11 @@ async function ytSmart(u){const vid=ytVid(u);
 async function ytVideoInfo(vid){let html='';try{html=String(await igFetch(`https://www.youtube.com/watch?v=${vid}`))}catch(e){}
   const tm=html.match(/"title":"((?:[^"\\]|\\.)*)","lengthSeconds"/)||html.match(/<meta[^>]+name=["']title["'][^>]*content=["']([^"']+)/i),dm=html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
   return {title:tm?ytUnesc(tm[1]).replace(/&amp;/g,'&'):'',desc:dm?ytUnesc(dm[1]):'',chan:ytChanFromHtml(html),name:ytNameFromHtml(html.replace(/<meta[^>]+property=["']og:title["'][^>]*>/i,''))}}
+
+// 예전에 저장해 둔 인스타·유튜브 레시피도 새 규칙으로 다시 읽어요 (원래 글이 있으면 다시 해석, 없으면 이름만 다듬기)
+(function igFixSaved(){let ch=0;const P=igPosts();
+  MY.forEach((r,i)=>{if(!/instagram\.com|instagr\.am|youtu/i.test(r.src||'')&&!r.from)return;const p=P.find(x=>x.url&&x.url===r.src);
+    let req=r.req,opt=r.opt;if(p){const f=igRecipe(p).r;if(f){req=f.req;opt=f.opt}}
+    req=ingList(req).filter(g=>g.split('|').some(x=>igKnown(x)));opt=ingList(opt).filter(g=>g.split('|').some(x=>igKnown(x)));
+    if(JSON.stringify(req)!==JSON.stringify(r.req)||JSON.stringify(opt)!==JSON.stringify(r.opt)){MY[i]={...r,req,opt};ch++}});
+  if(ch){saveMy();ALLING=null;typeof render==='function'&&render()}})();

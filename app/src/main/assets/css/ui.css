@@ -1829,3 +1829,10 @@ html:not([data-ui=big]) #setBtn{display:none!important}
 
 /* ════ v70 없는 재료: 줄 긋기 대신 연한 칸으로 (지운 것처럼 보이지 않게) ════ */
 .i.miss{text-decoration:none!important;background:color-mix(in srgb,var(--c-text-2,#888) 12%,transparent)!important;color:var(--c-text,#222)!important;opacity:.85}
+
+/* ════ v71 친구 홈피의 식단·일정 (보기 전용) ════ */
+#planVisit{justify-items:stretch}
+#planVisit .pv-h{display:grid;gap:2px;margin:0 0 4px}
+#planVisit h4{margin:8px 0 2px}
+#planVisit .pv-d{flex:none;min-width:64px}
+#planVisit .mh-it{display:flex;gap:8px;align-items:baseline}

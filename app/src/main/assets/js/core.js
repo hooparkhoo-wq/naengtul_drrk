@@ -70,7 +70,13 @@ const canon=q=>ALIAS[q]||q;
 
 // 내 레시피: 저장된 값은 형태를 검사해 안전하게 정리
 const str=(v,n)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
-const ingList=v=>(Array.isArray(v)?v:[]).map(g=>String(g).split('|').map(x=>str(x,20)).filter(Boolean).join('|')).filter(Boolean).slice(0,30);
+/* 재료 이름 다듬기: '소금 한꼬집'→소금, '중력밀가루 듬뿍'→중력밀가루, '식용유or올리브유'→식용유|올리브유, '준비'·'양념' 같은 머리말은 버려요 */
+const ING_AMT=/(\d|½|¼|¾|⅓|⅔|약간|적당량|적당히|조금|소량|듬뿍|넉넉히|넉넉하게|많이|살짝|톡톡|솔솔|취향껏|기호에\s*따라|한\s*(줌|꼬집|컵|큰술|작은술|스푼|숟가락|국자|주먹|바퀴|봉|팩|모|개)|두\s*(꼬집|줌|큰술|스푼|숟가락)|세\s*(꼬집|줌)|반\s*(개|컵|모|봉|큰술|스푼)|꼬집)/;
+const ING_SECT=/^(준비|준비물|양념|양념장|양념재료|소스|소스재료|재료|주재료|부재료|기본재료|필수|필수재료|선택|선택재료|기본|육수|토핑|고명|드레싱|반죽|밑간|기타|옵션|베이스|인분|계량|재료준비|도딱|딱|준비완료)$/;
+const ING_FREE=/^(물|얼음|찬물|냉수|뜨거운물|따뜻한물|끓는물|미지근한물|생수|정수물)$/;// 물은 늘 있다고 봐요
+function ingClean(x){let s=String(x||'').replace(/\([^)]*\)/g,' ').trim();const k=s.search(ING_AMT);if(k>0)s=s.slice(0,k);s=s.replace(/[^가-힣A-Za-z]/g,'');if(!s||s.length>12||ING_SECT.test(s))return '';return canon(s)}
+const ingAlts=g=>String(g).split(/\||\s+or\s+|(?<=[가-힣])or(?=[가-힣])|또는|(?<=[가-힣])\/(?=[가-힣])/i);
+const ingList=v=>(Array.isArray(v)?v:[]).map(g=>[...new Set(ingAlts(g).map(x=>ingClean(str(x,24))).filter(Boolean))].join('|')).filter(Boolean).slice(0,30);
 function norm(o,i){
   if(!o||typeof o!=='object')return null;
   const r={id:/^my-[\w-]{1,40}$/.test(o.id)?o.id:'my-'+Date.now().toString(36)+i,mine:true,
@@ -98,7 +104,7 @@ try{const s=JSON.parse(localStorage.getItem('fridge-chef')||'null');if(s){st.ing
 const save=()=>{partyDirty();try{localStorage.setItem('fridge-chef',JSON.stringify({ing:[...st.ing],exp:st.exp,added:st.added,qty:st.qty,loc:st.loc,mode:st.mode,time:st.time,tools:[...st.tools],diff:[...st.diff]}))}catch(e){}};
 
 const okIng=x=>st.ing.has(x)&&!(dleft(x)<0);
-const has=g=>g.split('|').some(x=>okIng(x)||BASIC.includes(x));
+const has=g=>g.split('|').some(x=>okIng(x)||BASIC.includes(x)||ING_FREE.test(x));
 const nm=g=>g.split('|').join(' 또는 ');
 function ev(r){
   const reqMiss=r.req.filter(g=>!has(g));
@@ -156,7 +162,7 @@ const LOCS=[['c','냉장','❄'],['f','냉동','🧊'],['r','실온','🌡']];co
 const viewOk=x=>{const v=st.view||'all';if(v==='all')return true;if(v==='soon'){const n=dleft(x);return n!==null&&n<=3}return locOf(x)===v};
 // ④ 방치 기간: 넣은 날(st.added)로부터 지난 날수 → 짧은 위트 라벨
 function ageDays(x){const a=st.added[x];if(!a)return null;const d=Math.floor((new Date(ymd(new Date()))-new Date(a))/864e5);return isFinite(d)?d:null}
-function ageTag(x){const d=ageDays(x);if(d===null||d<3)return '';const [c,t]=d>=14?['a3','고대 유물 발굴 직전']:d>=7?['a2','냉장고 속 화석 주의']:['a1','슬슬 털 때 됨'];return `<small class="age ${c}" title="넣은 지 ${d}일">${t} · ${d}일</small>`}
+function ageTag(x){if(!st.exp[x])return '';/* 유통기한을 적은 재료에만 */const d=ageDays(x);if(d===null||d<3)return '';const [c,t]=d>=14?['a3','고대 유물 발굴 직전']:d>=7?['a2','냉장고 속 화석 주의']:['a1','슬슬 털 때 됨'];return `<small class="age ${c}" title="넣은 지 ${d}일">${t} · ${d}일</small>`}
 const STAR_PX=['....X....','...XXX...','XXXXXXXXX','.XXXXXXX.','..XXXXX..','..XX.XX..','.XX...XX.'];
 function starSvg(on){const H=STAR_PX.length,W=9;let o='',f='';const at=(x,y)=>y>=0&&y<H&&x>=0&&x<W&&STAR_PX[y][x]==='X';
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(at(x,y)){const edge=!at(x-1,y)||!at(x+1,y)||!at(x,y-1)||!at(x,y+1);(edge?(o+=`M${x} ${y}h1v1h-1z`):(f+=`M${x} ${y}h1v1h-1z`))}

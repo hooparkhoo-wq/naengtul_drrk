@@ -81,10 +81,11 @@ service cloud.firestore {
       allow create: if request.auth != null
         && code.matches('^[A-Z0-9-]{3,16}$')
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'updatedAt'])
         && (!('pub' in request.resource.data) || request.resource.data.pub is bool)
         && (!('bgm' in request.resource.data) || (request.resource.data.bgm is string && request.resource.data.bgm.size() <= 160))
         && (!('cat' in request.resource.data) || (request.resource.data.cat is string && request.resource.data.cat.size() <= 20))
+        && (!('plan' in request.resource.data) || (request.resource.data.plan is map && request.resource.data.plan.keys().hasOnly(['m', 's']) && request.resource.data.plan.get('m', []).size() <= 14 && request.resource.data.plan.get('s', []).size() <= 20))
         && (!('catImg' in request.resource.data) || (request.resource.data.catImg is string && request.resource.data.catImg.size() <= 60000 && request.resource.data.catImg.matches('^data:image/(png|webp);base64,.*')))
         && request.resource.data.ava is string && request.resource.data.ava.size() <= 130000
         && request.resource.data.bg is string && request.resource.data.bg.size() <= 200000
@@ -92,10 +93,11 @@ service cloud.firestore {
       allow update: if request.auth != null
         && resource.data.owner == request.auth.uid
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'updatedAt'])
         && (!('pub' in request.resource.data) || request.resource.data.pub is bool)
         && (!('bgm' in request.resource.data) || (request.resource.data.bgm is string && request.resource.data.bgm.size() <= 160))
         && (!('cat' in request.resource.data) || (request.resource.data.cat is string && request.resource.data.cat.size() <= 20))
+        && (!('plan' in request.resource.data) || (request.resource.data.plan is map && request.resource.data.plan.keys().hasOnly(['m', 's']) && request.resource.data.plan.get('m', []).size() <= 14 && request.resource.data.plan.get('s', []).size() <= 20))
         && (!('catImg' in request.resource.data) || (request.resource.data.catImg is string && request.resource.data.catImg.size() <= 60000 && request.resource.data.catImg.matches('^data:image/(png|webp);base64,.*')))
         && request.resource.data.ava is string && request.resource.data.ava.size() <= 130000
         && request.resource.data.bg is string && request.resource.data.bg.size() <= 200000

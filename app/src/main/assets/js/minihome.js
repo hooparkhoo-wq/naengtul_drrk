@@ -298,7 +298,7 @@ async function ensureMyCode(be){if(codeChecked)return myCode();for(let i=0;i<5;i
 function myRoomData(){const me=myKey();const t=todayOf(me);const v=PARTY.id?PARTY.room:ls('fridge-chef-room');
   const posts=(PARTY.id?roomPosts():localPosts()).slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,10).map(p=>({kind:p.kind==='photo'?'photo':p.kind==='recipe'&&p.rc?'recipe':'note',name:String(p.name||'').slice(0,12),text:String(p.text||(p.kind==='photo'?'사진을 올렸어요':'')).slice(0,200),...(p.kind==='recipe'&&p.rc?{rc:String(p.rc).slice(0,4000)}:{}),ts:p.ts||Date.now()}));const bgm=typeof rbMine==='function'?rbMine():'';// 레시피 게시물은 레시피 내용(rc)까지 같이 공개 → 구경 온 사람이 가져갈 수 있어요
   return {name:(typeof fridgeName==='function'?fridgeName():(NICK||'나')+'네 파티룸').slice(0,20),nick:String(NICK||'나').slice(0,10),ava:okAva(MYAVA&&MYAVA.img)?MYAVA.img:'',bg:okRoom(v)?v:'',
-    today:{m:t.m,t:''},bubble:bubbleOf0(me),st:(typeof myStatus==='function'?myStatus():'')||'',intro:String((PARTY.id?PARTY.intro:ls('fridge-chef-intro'))||'').slice(0,60),posts,pub:roomPub(),...(bgm?{bgm}:{}),...(typeof catPub==='function'&&catPub()?{cat:catPub()}:{}),...(typeof catPubImg==='function'&&catPubImg()?{catImg:catPubImg()}:{})}}
+    today:{m:t.m,t:''},bubble:bubbleOf0(me),st:(typeof myStatus==='function'?myStatus():'')||'',intro:String((PARTY.id?PARTY.intro:ls('fridge-chef-intro'))||'').slice(0,60),posts,pub:roomPub(),...(bgm?{bgm}:{}),...(typeof catPub==='function'&&catPub()?{cat:catPub()}:{}),...(typeof catPubImg==='function'&&catPubImg()?{catImg:catPubImg()}:{}),plan:planPub()}}
 function publishMyRoom(){clearTimeout(pubTimer);pubTimer=setTimeout(async()=>{const be=await roomBE();if(!be)return;const code=await ensureMyCode(be);const d=myRoomData();const sig=JSON.stringify(d);if(sig===pubSig)return;
   try{await be.roomPut(code,d);pubSig=sig;startMyGuest(be,code)}catch(e){/* 규칙이 아직 없으면 조용히 넘어가요 */}},1500)}
 function startMyGuest(be,code){if(unMyG)return;try{unMyG=be.watchGuest(code,L=>{MYGUEST=L;if(!VISIT){if(pSub==='guest')renderGuest();renderRecent()}},()=>{MYGUEST=null})}catch(e){}}
@@ -371,10 +371,24 @@ function gbWho(g){const n=esc(String(g.name||'익명').slice(0,10));const here=V
 $('#gbList').addEventListener('click',async e=>{const b=e.target.closest('[data-gbgo]');if(!b)return;const c=b.dataset.gbgo;fxPop(b);playSfx('select');
   await goRoom(c===myCode()?'':c);setSub('home');const m=$('#mhMain');m&&m.scrollIntoView({block:'start'})});
 
-/* ── 식단·일정은 비공개: 다른 사람 미니홈피를 구경할 때는 보이지 않아요(내 파티 안에서만) ── */
+/* ── 식단·일정: 놀러 온 사람에게는 「보기 전용」으로 보여요 ──
+   내 홈피(rooms/{코드}.plan)에 오늘부터 2주 식단(m)과 약속·계획(s)을 올려 두고,
+   다른 사람 홈피를 구경할 때는 그 사람 것을 보여 주기만 해요(추가·삭제·바꾸기 없음). 내 식단이 친구 홈피에 섞여 보이지도 않아요. */
 const _schPriv=schedules;schedules=function(){return VISIT?[]:_schPriv.apply(this,arguments)};
-$('#pPlan').insertAdjacentHTML('afterbegin',`<div class="plan-private"><p><b>🔒 식단·일정은 비공개예요</b></p><p class="t-caption">다른 사람 미니홈피를 구경할 때는 식단과 일정이 보이지 않고, 내 식단도 다른 사람에게 보이지 않아요.</p><button type="button" class="chip" data-visit="">← 내 파티룸으로</button></div>`);
-function planPriv(){const p=$('#pPlan');if(p)p.classList.toggle('is-private',!!VISIT)}
+function planPub(){const t=ymd(new Date()),m=[],s=[];
+  try{for(const k of Object.keys(PLAN).sort()){if(k<t||m.length>=14)continue;const x=(PLAN[k]||[]).map(v=>{const [id,ml]=String(v).split('@');const r=typeof findR==='function'?findR(id):null;return r?`${ml?mealName(ml)+' ':''}${r.name}`:''}).filter(Boolean).join(' · ').slice(0,160);if(x)m.push({d:k,x})}}catch(e){}
+  try{_schPriv().filter(n=>n.day>=t).sort((a,b)=>a.day<b.day?-1:1).slice(0,20).forEach(n=>s.push({d:n.day,t:String(n.text||'').slice(0,60),n:String(n.name||'').slice(0,8)}))}catch(e){}
+  return {m,s}}
+function planVisitHTML(){const V=visitRoom()||{},P=V.plan&&typeof V.plan==='object'?V.plan:{},m=Array.isArray(P.m)?P.m:[],s=Array.isArray(P.s)?P.s:[],t=ymd(new Date());
+  const ok=x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.d||'')&&x.d>=t;const M=m.filter(ok),S=s.filter(ok);
+  return `<p class="pv-h"><b>${esc(V.nick||'친구')}님의 식단 · 일정</b><span class="t-caption">보기 전용이에요 · 바꿀 수 없어요</span></p>
+    <h4 class="t-caption">식단</h4><ul class="mh-list">${M.length?M.map(x=>`<li class="mh-it"><span class="pv-d t-caption">${esc(dLabel(x.d))}</span><span class="mh-tx">${esc(String(x.x||''))}</span></li>`).join(''):'<li class="t-caption">아직 올린 식단이 없어요.</li>'}</ul>
+    <h4 class="t-caption">약속 · 계획</h4><ul class="mh-list">${S.length?S.map(x=>`<li class="mh-it"><span class="pv-d t-caption">${esc(dLabel(x.d))}</span><span class="mh-tx">${esc(String(x.t||''))}</span>${x.n?`<span class="t-caption">${esc(String(x.n))}</span>`:''}</li>`).join(''):'<li class="t-caption">예정된 약속·계획이 없어요.</li>'}</ul>
+    <button type="button" class="chip" data-visit="">← 내 파티룸으로</button>`}
+$('#pPlan').insertAdjacentHTML('afterbegin',`<div class="plan-private" id="planVisit"></div>`);
+function planPriv(){const p=$('#pPlan');if(!p)return;p.classList.toggle('is-private',!!VISIT);if(VISIT){const v=$('#planVisit');if(v)v.innerHTML=planVisitHTML()}}
+const _rsPub=renderSchedule;renderSchedule=function(){const r=_rsPub.apply(this,arguments);if(!VISIT)publishMyRoom();return r};
+const _plPub=typeof renderPlan==='function'?renderPlan:null;if(_plPub){renderPlan=function(){const r=_plPub.apply(this,arguments);publishMyRoom();return r}}
 const _rtPriv=renderTown;renderTown=function(){_rtPriv.apply(this,arguments);planPriv()};
 $('#pPlan').addEventListener('click',e=>{const b=e.target.closest('.plan-private [data-visit]');if(b){playSfx('select');goRoom('')}});
 planPriv();
