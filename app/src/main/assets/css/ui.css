@@ -2090,3 +2090,34 @@ html[data-ui=big] #blogOv{display:none!important}
 .soc-video.is-tall{aspect-ratio:9/16;max-width:380px;max-height:78vh;margin:0 auto}
 .soc-video.is-ig{aspect-ratio:auto;height:min(620px,80vh);max-width:420px;background:#fff}
 .soc-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+/* ═══ v96 상단·하단 정리 ═══
+   · 상단: 휴대폰 상태바(safe-area-inset-top) + 52px 상단 띠를 만들고, 배경음·효과음·설정 버튼을 그 띠 안에 둬요.
+     본문은 그 아래에서 시작해서 시간·버튼이 제목·사진과 겹치지 않아요.
+   · 하단: 픽셀 실루엣(검정 덩어리)을 없애고, 컬러 프리셋 바탕색의 얇은 탭바 + 위쪽 옅은 선. 본문 아래 여백은 탭바 높이만큼만.
+   · 소셜 상세의 원문 보기·공유하기·저장·숨기기 줄은 좁은 화면에서 줄바꿈. */
+:root{--top-h:52px;--mass-h:0px;--bar-h:62px;--bottom-zone:calc(var(--bar-h) + env(safe-area-inset-bottom))}
+html body::before{content:'';position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + var(--top-h));z-index:30;pointer-events:none;
+  background:color-mix(in srgb,var(--bg-main) 94%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid color-mix(in srgb,var(--surface-sub) 8%,transparent)}
+html body{padding-top:calc(env(safe-area-inset-top) + var(--top-h))!important}
+html body .bgm-btn{top:calc(env(safe-area-inset-top) + 6px)!important;z-index:32!important}
+html body .tabbar::before{display:none!important;content:none!important;height:0!important;background:none!important}
+html body .tabbar{background:var(--bg-main)!important;border:0!important;border-top:1px solid color-mix(in srgb,var(--surface-sub) 14%,transparent)!important;
+  box-shadow:0 -6px 18px rgba(0,0,0,.05)!important;padding-top:4px!important;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
+html body .tabbar button{height:54px!important}
+html body .tabbar button,html body .tabbar .tl{color:color-mix(in srgb,var(--surface-sub) 62%,transparent)!important}
+html body .tabbar .pxi rect{fill:color-mix(in srgb,var(--surface-sub) 62%,transparent)!important}
+html body .tabbar button[aria-current=page] .tl{color:var(--surface-sub)!important}
+html body .tabbar button[aria-current=page] .pxi rect{fill:var(--surface-sub)!important}
+html body .tabbar .tab-ind{display:none!important}
+html body .tabbar button[aria-current=page]{background:color-mix(in srgb,var(--accent-point) 45%,transparent)!important;border-radius:14px!important;margin:0 4px}
+html body .page,html body main.wrap{padding-bottom:calc(var(--bar-h) + env(safe-area-inset-bottom) + 28px)!important}
+html body footer.credit{padding-bottom:calc(var(--s5) + var(--bar-h) + env(safe-area-inset-bottom))!important}
+html body .toast{bottom:calc(var(--bar-h) + env(safe-area-inset-bottom) + 12px)!important}
+html body .timer-fab{bottom:calc(var(--bar-h) + env(safe-area-inset-bottom) + 12px)!important}
+#detail .ig-dacts{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center;margin:8px 0 10px}
+#detail .ig-dacts>*{flex:0 0 auto;white-space:nowrap;max-width:100%}
+#detail .dh .meta{display:flex;flex-wrap:wrap;gap:6px}
+#detail .soc-amt{display:inline-block;margin-top:4px;line-height:1.5}
+html[data-ui=big] body::before{display:none}
+html[data-ui=big] body{padding-top:env(safe-area-inset-top)!important}

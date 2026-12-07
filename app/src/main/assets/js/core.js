@@ -86,6 +86,7 @@ function norm(o,i){
     steps:(Array.isArray(o.steps)?o.steps:[]).map(s=>str(s,200)).filter(Boolean).slice(0,15),tip:str(o.tip,140),keep:str(o.keep,40),pair:str(o.pair,40)};
   // 인스타 등에서 가져온 레시피: 원문 주소(https)와 계정 이름을 함께 기억
   if(/^https:\/\/[^\s"'<>]{4,300}$/.test(String(o.src||'')))r.src=String(o.src);if(/^https:\/\/[^\s"'<>]{4,600}$/.test(String(o.img||'')))r.img=String(o.img);const fr=str(o.from,30).replace(/[^\w.]/g,'');if(fr)r.from=fr;
+  const am=str(o.amt,300);if(am)r.amt=am;/* 소셜 레시피의 분량(재료 칸에만 보여요) */
   return r.name&&r.req.length&&r.steps.length?r:null;
 }
 let MY=[];
