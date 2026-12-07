@@ -1,0 +1,65 @@
+/* ── v117 소셜 손보기 ──
+   ① 「계정·설정」 안 버튼 · 팔로우 목록이 잘 안 눌리던 것:
+      자동 확인(1~15분)이나 파티 동기화로 소셜 화면이 다시 그려지는 순간에 손가락이 닿으면, 누르던 버튼이 새 버튼으로 바뀌어 눌림이 사라졌어요.
+      → 손가락이 화면에 닿아 있거나 입력칸 · 선택칸을 쓰는 동안에는 다시 그리기를 잠깐 미뤄요. 버튼 · 링크 · 접힌 칸도 손가락 크기만큼 크게.
+   ② 영어가 같이 적힌 재료(감자Potatoes · 닭다리살 Chicken thigh 500g): 영어 번역은 빼고 한글 이름으로 읽어요.
+      그래서 냉장고 재료와 맞춰지고, 이름이 길어서 빠지던 재료(닭다리살 · 로즈마리 …)도 들어가요. 저장해 둔 레시피도 다시 정리해요.
+   ③ 레시피 이름: 「예비 신부 밥 두 공기 먹게 하는 법」처럼 영상 제목(낚시 문구)이면, 글 · 해시태그 · 조리 순서에서 음식 이름을 찾아
+      카드에 짧게 보여 줘요(계란장 · 치킨 …). 그래도 없으면 주재료로 「계란 · 대파 요리」처럼 보여 줘요. */
+
+/* ── ① 다시 그리기 미루기 ── */
+const IGG={down:0,ev:false,t:0};
+window.addEventListener('pointerdown',e=>{if(IG_SEC.contains(e.target))IGG.down=Date.now()},true);
+const iggUp=()=>{if(!IGG.down)return;IGG.down=0};
+window.addEventListener('pointerup',iggUp,true);window.addEventListener('pointercancel',iggUp,true);
+for(const t of ['click','change','input','submit','keydown'])window.addEventListener(t,()=>{IGG.ev=true;setTimeout(()=>IGG.ev=false,0)},true);
+function iggBusy(){if(IGG.ev)return false;/* 버튼을 누른 결과로 다시 그리는 건 바로 */
+  if(IGG.down&&Date.now()-IGG.down<4000)return true;
+  const a=document.activeElement;return !!(a&&a!==document.body&&IG_SEC.contains(a)&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName)&&(!IGG.f||IGG.f.el!==a||Date.now()-IGG.f.t<15000))}
+document.addEventListener('focusin',e=>{IGG.f={el:e.target,t:Date.now()}});
+{const _igr=igRender;igRender=function(){if(iggBusy()){clearTimeout(IGG.t);IGG.t=setTimeout(()=>igRender(),500);return}return _igr.apply(this,arguments)}}
+
+/* ── ② 한글 뒤 영어 번역 빼기 ── */
+const SOC_EN=/(?<=[가-힣).,!~]\s*)[A-Za-z][A-Za-z'’&-]*(?:[ \t,]+[A-Za-z][A-Za-z'’&-]*)*[.!]?/g;
+const socDeEn=s=>String(s||'').split(/\r?\n/).map(l=>/[가-힣]/.test(l)?l.replace(SOC_EN,' ').replace(/[ \t]+([,.])/g,'$1').replace(/[ \t]{2,}/g,' ').replace(/[ \t,]+$/,''):l).join('\n');
+const socStepFix=s=>String(s||'').replace(/(세요|어요|아요|해요|워요|줘요|니다|져요|와요|돼요|봐요)(?=[가-힣])/g,'$1. ').replace(/\s{2,}/g,' ').trim();
+{const _sp=socParse;socParse=function(p){const o=_sp.call(this,{...p,cap:socDeEn(p&&p.cap)});
+  for(const x of [o&&o.r,o&&o.draft])if(x&&Array.isArray(x.steps))x.steps=x.steps.map(socStepFix);return o}}
+/* 이미 저장한 레시피: 원문이 남아 있으면 다시 정리, 없으면 재료 이름만 정리 */
+(function(){const bad=x=>/[가-힣][A-Za-z]{2,}/.test(String(x));let ch=0;
+  for(const p of igPosts()){if(p.rx)continue;const m=MY.find(x=>(p.saved&&x.id===p.saved)||(p.url&&x.src===p.url));
+    if(m&&([...(m.req||[]),...(m.opt||[])].some(bad)||/[가-힣][A-Za-z]{3,}/.test((m.steps||[]).join(' '))||(m.steps||[]).some(s=>/(세요|니다)(?=[가-힣])/.test(s)))){if(socResave(p.id))ch++}}
+  for(const m of MY){let c=false;for(const k of ['req','opt'])if(Array.isArray(m[k])&&m[k].some(bad)){m[k]=[...new Set(m[k].map(g=>String(g).split('|').map(x=>bad(x)?ingClean(x)||x:x).join('|')))].filter(g=>!BASIC.includes(g));c=true}
+    if(Array.isArray(m.steps)&&m.steps.some(s=>/(세요|니다)(?=[가-힣])/.test(s))){m.steps=m.steps.map(socStepFix);c=true}if(c)ch++}
+  if(ch){saveMy();ALLING=null}
+  IG_POOLSIG='';igPool();igRender();typeof render==='function'&&render()})();
+
+/* ── ③ 음식 이름 찾기 ── */
+const DISH2=/(볶음밥|비빔밥|김밥|덮밥|솥밥|주먹밥|[가-힣]{2,}밥|칼국수|국수|라면|라볶이|우동|냉면|쫄면|짜장면?|짬뽕|파스타|스파게티|리조또|전골|찌개|국|탕|볶음|무침|나물|부침개|전|찜|조림|구이|죽|떡볶이|떡국|만두|샐러드|샌드위치|토스트|김치|깍두기|겉절이|생채|장아찌|절임|피클|카레|커리|스테이크|수프|스프|쌈|말이|튀김|강정|케이크|쿠키|머핀|빵|라떼|에이드|스무디|그라탕|덮죽|오믈렛|오므라이스|볶음면|비빔면|잡채|수육|보쌈|족발|제육|불고기|갈비|닭갈비|닭볶음탕|계란말이|계란찜|치킨|포테이토|감바스|타코|부리또|버거|피자|냉채|동그랑땡|탕수육|마라탕|크림|롤|(계란|달걀|메추리알|새우|연어|전복|꽃게|게|낙지|오징어|소고기|돼지고기|두부)장|장조림)$/;
+const DISH_NO=/^(설탕|사탕|한국|중국|미국|전국|결국|약국|완전|안전|이전|예전|직전|사전|말이|간장|진간장|국간장|된장|고추장|쌈장|양조간장|맛간장|생크림|휘핑크림|사워크림|크림|밥|국|전|롤|빵|쌈|죽|찜|탕|구이|볶음|조림|무침|김치|오늘|요즘|이번|국물|육수|탕수|메인|전자|조금|게)$/;
+const DISH_P=/(까지|에서|으로|이랑|로|에|을|를|이|가|은|는|도|만|와|과|랑|의)$/;
+function socDishTok(w){w=String(w||'').replace(/(레시피|만들기|만드는법|황금레시피|요리)+$/,'');const ok=x=>x.length>=2&&x.length<=10&&DISH2.test(x)&&!DISH_NO.test(x)&&!/\d/.test(x)&&!(x.length<3&&/(국|탕|전|찜|죽|쌈|롤|빵|밥|이)$/.test(x)&&!/^(파전|육전|떡국|백숙)$/.test(x))&&!/(시간|분|일|직|발)전$/.test(x);
+  if(ok(w))return w;const s=w.replace(DISH_P,'');return s!==w&&ok(s)?s:''}
+const socToks=t=>String(t||'').replace(/\([^)]*\)|\[|\]|【|】|<|>/g,' ').replace(/[^\p{L}\p{N}\s#]/gu,' ').split(/\s+/).filter(Boolean);
+const SOC_HOOK=/(하는\s*법|먹게|만약|\?|pov|요즘|듯|진짜|ㅋ|ㅎ|할\s*때|싶다면|비법|이거|이렇게|안\s*먹|못\s*먹|미쳤|역대급|무조건|난리|중독|어울리는|최고|인생|필수|꼭|모르면|해\s*보세요|강추|모음|연말|파티|술안주|안주)/i;
+const SOC_SAUCE=/(간장|액|맛술|미림|소스|당|시럽|가루|오일|올리브유|식용유|참기름|들기름|청|식초|페스토|장|즙|깨|버터|크림|물|후추|소금|설탕|다시다|치킨스톡|스톡|마요네즈|케첩|와인|술)$/;
+function socBestDish(r){const sc=new Map(),add=(w,k)=>{const d=socDishTok(w);if(d)sc.set(d,(sc.get(d)||0)+k)};
+  socToks(r.name).forEach(w=>add(w,10));
+  const p=typeof igPostOf==='function'?igPostOf(r):null,cap=p?socDeEn(p.cap):'';
+  for(const m of cap.matchAll(/#([^\s#]+)/g))add(m[1],5);
+  for(const l of cap.split(/\r?\n/)){const L=l.replace(/#[^\s#]+/g,'');const toks=socToks(L);
+    if(/(레시피|만들기|만드는\s*법|완성)|^\s*[\[【<]/.test(L))toks.forEach(w=>add(w,3));else toks.forEach(w=>add(w,1))}
+  const st=(r.steps||[]).join(' ');for(const m of st.matchAll(/(?:완성된|만든|구운|볶은|끓인)\s+([가-힣]+)/g))add(m[1],4);
+  socToks(st).forEach(w=>add(w,1));
+  let best='',bs=0;for(const [d,s] of sc)if(s>bs){best=d;bs=s}
+  /* '치킨'·'포테이토'가 같이 나오면 '로스트 치킨'처럼 앞말을 붙여요 */
+  if(best&&/^(치킨|포테이토|스테이크|파스타)$/.test(best)){const m=(r.name+' '+cap+' '+st).match(new RegExp('(로스트|크림|오븐|허브|버터|갈릭|마늘|간장|양념|토마토|로제|오일|바질)\\s*'+best));if(m)best=m[1]+' '+best}
+  return bs>=2||socToks(r.name).some(w=>socDishTok(w))?best:''}
+function socIngTitle(r){const L=(r.req||[]).map(g=>String(g).split('|')[0]).filter(x=>x&&!SOC_SAUCE.test(x));return L.length?L.slice(0,2).join(' · ')+' 요리':''}
+const socIsSocR=r=>!!(r&&(r.ig||/instagram\.com|instagr\.am|youtu|blog\.naver|tistory\.com/i.test(r.src||'')||(typeof socIsBlog==='function'&&socIsBlog(r.from))));
+function socShortName(r){const n=String(r&&r.name||'').trim();if(!socIsSocR(r))return '';
+  const hook=SOC_HOOK.test(n);if(n.length<=10&&!hook)return '';
+  const d=socBestDish(r);if(d&&d!==n)return d;return hook?socIngTitle(r):''}
+{const _cdS=card;card=function(e){let h=_cdS.apply(this,arguments);const r=e&&e.r;if(!r)return h;let s='';try{s=socShortName(r)}catch(x){}
+  if(!s)return h;return h.replace(/<h3[^>]*>[^<]*<\/h3>/,`<h3 title="${esc(r.name)}">${esc(s)}</h3>`)}}
+if(typeof igRender==='function')igRender();if(typeof render==='function')render();

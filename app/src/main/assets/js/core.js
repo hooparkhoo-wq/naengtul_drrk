@@ -74,7 +74,7 @@ const str=(v,n)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
 const ING_AMT=/(\d|½|¼|¾|⅓|⅔|약간|적당량|적당히|조금|소량|듬뿍|넉넉히|넉넉하게|많이|살짝|톡톡|솔솔|취향껏|기호에\s*따라|한\s*(줌|꼬집|컵|큰술|작은술|스푼|숟가락|국자|주먹|바퀴|봉|팩|모|개)|두\s*(꼬집|줌|큰술|스푼|숟가락)|세\s*(꼬집|줌)|반\s*(개|컵|모|봉|큰술|스푼)|꼬집)/;
 const ING_SECT=/^(준비|준비물|양념|양념장|양념재료|소스|소스재료|재료|주재료|부재료|기본재료|필수|필수재료|선택|선택재료|기본|육수|토핑|고명|드레싱|반죽|밑간|기타|옵션|베이스|인분|계량|재료준비|도딱|딱|준비완료)$/;
 const ING_FREE=/^(물|얼음|찬물|냉수|뜨거운물|따뜻한물|끓는물|미지근한물|생수|정수물)$/;// 물은 늘 있다고 봐요
-function ingClean(x){let s=String(x||'').replace(/\([^)]*\)/g,' ').trim();const k=s.search(ING_AMT);if(k>0)s=s.slice(0,k);s=s.replace(/[^가-힣A-Za-z]/g,'');if(!s||s.length>12||ING_SECT.test(s))return '';return canon(s)}
+function ingClean(x){let s=String(x||'').replace(/\([^)]*\)/g,' ').trim();const k=s.search(ING_AMT);if(k>0)s=s.slice(0,k);{const h=s.search(/[가-힣]/);if(h>=0)s=s.slice(0,h)+s.slice(h).replace(/[A-Za-z][A-Za-z'’-]*/g,' ')}/* v117: '감자Potatoes'·'닭다리살 Chicken thigh'처럼 한글 뒤 영어 번역은 빼요 */s=s.replace(/[^가-힣A-Za-z]/g,'');if(!s||s.length>12||ING_SECT.test(s))return '';return canon(s)}
 const ingAlts=g=>String(g).split(/\||\s+or\s+|(?<=[가-힣])or(?=[가-힣])|또는|(?<=[가-힣])\/(?=[가-힣])/i);
 const ingList=v=>(Array.isArray(v)?v:[]).map(g=>[...new Set(ingAlts(g).map(x=>ingClean(str(x,24))).filter(Boolean))].join('|')).filter(Boolean).slice(0,30);
 function norm(o,i){
