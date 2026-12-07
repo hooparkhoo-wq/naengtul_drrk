@@ -78,20 +78,35 @@ function socIngName(tok){let t=String(tok||'').replace(/^(양념\s*장?|소스|�
   if(!n||n.length>10||SOC_UNIT.test(n)||/^(part|step|tip)$/i.test(n)||/\d/.test(n)||/^약[\d가-힣]{0,3}토막/.test(n)||/^[A-Za-z]{1,3}$/.test(n)&&!igKnown(n)||/(에서|으로|에다|하고|해서|하면|까지|부터)$/.test(n)||IG_SECT.test(n)||ING_SECT.test(n))return '';
   if(/(밀프렙|자취|제철|밑반찬|도시락|다이어트|캠핑|손님상|집들이|야식|안주|메뉴|레시피|요리|추천|상황|난이도|시간|분량|인분|보관|칼로리|후기|비교|순위|방식|식감)/.test(n)&&!igKnown(n))return '';
   if(n.length===1&&!igKnown(n))return '';return n}
-function socParse(p){const L=String(p.cap||'').split(/\r?\n/).map(socLine);let mode='',stepNext=false;const ingL=[],steps=[],other=[],tips=[];
-  for(const l0 of L){let l=l0;if(socIsNoise(l)){if(/^(part|step)\s*\d*$/i.test(l)){mode='step';stepNext=true}continue}
+/* v98: 블로그는 한 문장을 여러 줄로 끊어 써요('막상 무생채를 무치면' / '마늘·액젓 냄새 때문에' …) → 이어지는 줄은 한 문장으로 합쳐요.
+   조리 순서는 ① 번호 붙은 순서가 2개 이상이면 그것만 ② 없으면 '만드는 법' 같은 제목 아래 문장 ③ 그래도 없으면 글 전체에서
+   '~썰어요/넣어 주세요/볶는다'처럼 실제로 하라는 문장만 (글쓴이 이야기·핵심·치트키·~인데요·~방법 같은 문장은 빼요). */
+const SOC_CONT=/(,|，|고|며|어|아|여|워|해|져|쳐|겨|려|다가|면|면서|서|는데|은데|인데|때문에|위해서?|를|을|에|에서|와|과|랑|하고|도|이|가|은|는|의|및|또는|처럼|보다|부터|까지|만|후에?|뒤에?|다음에?|동안|대신|채로|정도|만큼|…|\.\.\.)$/;
+const SOC_NARR=/(인데요|거든요|더라고?요|더라구요|답니다|랍니다|네요|군요|이에요|예요|이랍니다|였답니다|핵심|비결|치트키|이유|인생|강추|최고|대박|꿀맛|맛있(어|었|습|더|네|는)|좋(아|았|습|더|네)요|생각(이|해|했)|느낌|기분|행복|사랑|^막상|^그래서|^그런데|^하지만|^사실|^요즘|^오늘|^이번|^처음|^저|^우리|^혹시|^참고로|방법\s*[.!]?$|때문[.!]?$)/;
+const SOC_DO=/(요|다|세요|니다|죠|기|음|함|줌|끝|완성|마무리|준비|ok|OK)[.!~♡♥^\s)]*$/;
+const socStepOK=(s,loose)=>s.length>=2&&s.length<=260&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!SOC_NARR.test(s)&&(loose||SOC_DO.test(s))&&!socIsIngLine(s);
+function socJoin(L){const out=[];let buf=null;
+  const hard=l=>socIsNoise(l)||SOC_META.test(l)||SOC_ING_HEAD.test(l)||SOC_STEP_HEAD.test(l)||socIsIngLine(l)||/^(\d{1,2}\s*[.)]|\(\d{1,2}\)|[①-⑳]|step\s*\d|\d{1,2}\s*단계)/i.test(l)||/^(tip|팁|꿀팁)\s*[:：.!]/i.test(l);
+  for(const l of L){if(buf!==null&&l&&!hard(l)&&buf.length<300)buf+=' '+l;else{if(buf!==null)out.push(buf);buf=l}
+    if(!buf||!SOC_CONT.test(buf)||socIsIngLine(buf)||SOC_ING_HEAD.test(buf)){out.push(buf);buf=null}}
+  if(buf!==null)out.push(buf);return out}
+function socParse(p){const L=socJoin(String(p.cap||'').split(/\r?\n/).map(socLine));let mode='',stepNext=false;const ingL=[],steps=[],other=[],tips=[],numd=[],head=[];
+  for(const l0 of L){let l=String(l0||'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim();if(socIsNoise(l)){if(/^(part|step)\s*\d*$/i.test(l)){mode='step';stepNext=true}continue}
     if(SOC_META.test(l)){other.push(l.replace(/^[^:：]*[:：]\s*/,''));continue}
     if(/^(tip|팁|꿀팁)\s*[:：.!]/i.test(l)){tips.push(l.replace(/^(tip|팁|꿀팁)\s*[:：.!]\s*/i,''));continue}
     const h=l.match(SOC_ING_HEAD);if(h){mode='ing';if(h[3]&&h[3].trim())ingL.push(h[3].trim());continue}
     if(SOC_STEP_HEAD.test(l)){mode='step';continue}
     const num=l.match(/^(?:\d{1,2}\s*[.)]|\(\d{1,2}\)|[①-⑳]|step\s*\d+\s*[:.)-]?|\d{1,2}\s*단계\s*[:.)]?)\s*(.+)$/i);
-    if(num){const s=num[1].trim();if(socIsIngLine(s)){ingL.push(s);continue}if(SOC_VERB.test(s)){steps.push(s);mode='step'}continue}
+    if(num){const s=num[1].trim();if(socIsIngLine(s)){ingL.push(s);continue}if(socStepOK(s,true))numd.push(s);mode='step';continue}
     if(socIsIngLine(l)){ingL.push(l);continue}
-    if(mode==='ing'){if(SOC_VERB.test(l)&&l.length>8&&/(요|다|세요|줘|죠|기|음)[.!~]?$/.test(l)){steps.push(l);mode='step'}else ingL.push(l);continue}
-    if((mode==='step'||stepNext)&&SOC_VERB.test(l)){steps.push(l);stepNext=false;continue}
+    /* '오이 하루 절임 치트키: 전날 미리 절여…'처럼 '제목: 설명' 줄은 팁으로 */
+    const lab=l.match(/^([^:：]{2,24})[:：]\s*(.{12,})$/);if(lab&&!/(요|다)$/.test(lab[1].trim())&&!(lab[1].length<=8&&socStepOK(lab[2]))){if(SOC_VERB.test(lab[2]))tips.push(lab[1].trim()+': '+lab[2].trim());else other.push(l);continue}
+    if(mode==='ing'){if(socStepOK(l)){head.push(l);mode='step'}else if(l.length<=40&&!SOC_VERB.test(l))ingL.push(l);else other.push(l);continue}
+    if((mode==='step'||stepNext)&&socStepOK(l)){head.push(l);stepNext=false;continue}
     other.push(l)}
-  /* 순서 헤더가 없어도, 재료가 있으면 조리 행위 문장은 순서로 */
-  if(!steps.filter(s=>!SOC_NOTSTEP.test(s)).length&&ingL.length)other.slice(1).forEach(l=>{if(SOC_VERB.test(l)&&l.length>=8&&!SOC_NOTSTEP.test(l)&&!socIsIngLine(l))steps.push(l)});
+  if(numd.length>=2)steps.push(...numd);else if(head.length)steps.push(...numd,...head);
+  else{steps.push(...numd);/* 순서 제목·번호가 없으면 글 전체에서 '하라는' 문장만 */
+    if(ingL.length)other.slice(1).forEach(l=>{if(l.length>=8&&socStepOK(l))steps.push(l)})}
   /* 재료: 괄호·슬래시까지 나눠서 */
   const toks=[];for(let t of ingL){t=t.replace(/\(([^()]*?(선택|생략|취향|기호|옵션)[^()]*)\)/g,' 〔선택〕').replace(/[()（）\[\]【】<>{}]/g,',');
     for(let x of t.split(/[,，、·•|]|\s{2,}|\s\/\s|(?<!\d)\/|\/(?!\d)|\s+(?:및|그리고)\s+/)){x=x.trim();if(x)toks.push(x)}}
@@ -101,14 +116,14 @@ function socParse(p){const L=String(p.cap||'').split(/\r?\n/).map(socLine);let m
     const shown=t.replace(/〔선택〕/g,'(선택)').replace(/\s+/g,' ').trim();{const bn=igIngName(t.replace(/〔선택〕/g,''));if(ns.length||ING_FREE.test(bn)||BASIC.includes(bn))if(ING_AMT.test(t)&&shown.length<=30)amt.push(shown)}
     if(!ns.length||ns.some(n=>seen.has(n)))continue;ns.forEach(n=>seen.add(n));if(ns.every(n=>BASIC.includes(n)))continue;
     (/〔선택〕|선택|옵션|생략|기호|취향/.test(t)?opt:req).push(ns.filter(n=>!BASIC.includes(n)).join('|'))}
-  const st=steps.map(s=>s.replace(/^\d{1,2}\s*[.)]\s*/,'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim()).filter(s=>s.length>=2&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!socIsIngLine(s)&&!/^(재료|양념|준비물)/.test(s)).slice(0,15);
+  const st=steps.map(s=>s.replace(/^\d{1,2}\s*[.)]\s*/,'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim()).filter(s=>s.length>=2&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!SOC_NARR.test(s)&&!socIsIngLine(s)&&!/^(재료|양념|준비물)/.test(s)).slice(0,15);
   const tclean=l=>String(l||'').replace(/\[[^\]]*\]|【[^】]*】/g,'').replace(/(초간단|간단|자취|황금)?\s*레시피\s*$/,'').replace(/[!~.\s]+$/,'').trim().slice(0,40);
   const title=[...other.filter(l=>!SOC_VERB.test(l)||l.length<20),...other].map(tclean).find(l=>l.length>=2)||'';
   const all=[...st,...tips].join(' ');let mins=0;for(const q of all.matchAll(/(\d{1,3})\s*분/g))mins+=+q[1];
   const tools=[];if(/에어\s*프라이어/.test(p.cap))tools.push('air');if(/전자\s*레인지/.test(p.cap))tools.push('micro');if(/끓|냄비|삶/.test(all))tools.push('pot');if(/팬|볶|굽|부치/.test(all))tools.push('pan');
   const time=Math.min(120,Math.max(5,mins||20)),kind=igIsYt(p.a)?'유튜브':socIsBlog(p.a)?'블로그':'인스타';
   const draft={name:title||`${igWho(p.a)} 레시피`,time,diff:st.length>6?'중':'하',tools,tags:time<=15?['quick']:[],req:req.slice(0,30),opt:opt.slice(0,30),
-    point:p.a==='me'?`${kind}에서 가져온 레시피`:`${igWho(p.a)} ${kind} 레시피`,steps:st,tip:tips.join(' ').slice(0,140),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':p.a,amt:[...new Set(amt)].join(', ').slice(0,300)};
+    point:p.a==='me'?`${kind}에서 가져온 레시피`:`${igWho(p.a)} ${kind} 레시피`,steps:st,tip:tips.slice(0,2).join(' · ').slice(0,160),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':p.a,amt:[...new Set(amt)].join(', ').slice(0,300)};
   const r=req.length>=1&&st.length>=1?norm({...draft,id:'my-ig-'+igHash(p.id)},0):null;return {r,draft}}
 
 /* 표로 적힌 재료(| 무 | 500g | 고춧가루 | 3큰술 |)는 '무 500g, 고춧가루 3큰술' 한 줄로 */
@@ -139,7 +154,7 @@ async function socBlog(url){const u=socBlogUrl(url);igMsg('<span class="spin"></
     const h='blog_'+igHash(socBlogHost(u)).slice(0,10);const M=igJ(SOC_BLOGS,{})||{};M[h]=B.blogName||M[h]||socBlogHost(u).replace(/^naver\//,'').slice(0,20);igW(SOC_BLOGS,M);
     let rx=null,why='';if(getKey()){igMsg('<span class="spin"></span>Claude가 레시피 형식으로 정리하는 중이에요…',1);try{rx=await socAI((B.title?B.title+'\n':'')+B.text,u,B.imgs)}catch(e){why=errText(e)}}
     const add=igMerge(h,[{id:'blog:'+u,url:u,cap:((B.title?B.title+'\n':'')+B.text).slice(0,2200),img:B.img,ts:Date.now()}],false,'manual');
-    const id=h+':'+igHash('blog:'+u);igPatch(id,rx?{rx,imgs:B.imgs}:{imgs:B.imgs});IG_POOLSIG='';$('#igPaste').value='';if(add.length)igAfter(add,'manual');else{igPool();igRender()}
+    const id=h+':'+igHash('blog:'+u),full=((B.title?B.title+'\n':'')+B.text).slice(0,8000);igPatch(id,rx?{rx,imgs:B.imgs,cap:full,full:1}:{imgs:B.imgs,cap:full,full:1});IG_POOLSIG='';$('#igPaste').value='';if(add.length)igAfter(add,'manual');else{igPool();igRender()}
     const p=igPosts().find(x=>x.id===id),r=p&&igRecipe(p).r;
     igMsg(r?`✓ 블로그 레시피로 읽었어요: <b>${esc(r.name)}</b> (재료 ${r.req.length}개 · ${r.steps.length}단계)${rx?' · Claude가 앱 형식으로 정리했어요':''} → 메뉴추천에도 들어갔어요.`
       :`✓ 글을 가져왔어요. 다만 재료·만드는 법을 찾지 못해서 레시피로는 읽지 못했어요.${why?` (${esc(why)})`:getKey()?'':' Claude API 키가 있으면 더 잘 읽어요.'}`,1);playSfx(r?'success':'tap')}
@@ -228,9 +243,9 @@ function socVideo(r){const s=String(r&&r.src||'');const v=typeof ytVid==='functi
   const m=s.match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]{5,})/i);
   if(m)return {kind:'ig',tall:true,reel:m[1]!=='p',url:`https://www.instagram.com/${m[1]==='p'?'p':'reel'}/${m[2]}/embed/`,label:'인스타'};return null}
 {const _card=card;card=function(e){let h=_card.apply(this,arguments);const r=e&&e.r,v=r&&(r.ig||r.from||/instagram|youtu/i.test(r.src||''))&&socVideo(r);
-  if(v&&(v.kind==='yt'||v.reel))h=h.replace('</figure>','<span class="rph-play" aria-label="영상">▶</span></figure>').replace(/<figure\b/,`<figure data-socsrc="${esc(r.src)}"`);return h}}
+  if(v&&(v.kind==='yt'||v.reel))h=h.replace('</figure>','<span class="rph-play" aria-label="영상">▶</span></figure>');if(v)h=h.replace(/<figure\b/,`<figure data-socsrc="${esc(r.src)}"`);return h}}
 {const _rdv=renderDetail;renderDetail=function(e){_rdv.apply(this,arguments);const r=e&&e.r,v=r&&socVideo(r),d=$('#detail');if(!v||!d)return;const f=d.querySelector('.rph-detail');if(!f)return;
-  f.classList.add('soc-vf');if(v.kind==='yt'||v.reel)f.dataset.socsrc=r.src;f.insertAdjacentHTML('beforeend',`<button type="button" class="soc-vbtn" data-socvid="1" aria-label="${v.label} 영상으로 보기">▶</button>`);
+  f.classList.add('soc-vf');f.dataset.socsrc=r.src;f.insertAdjacentHTML('beforeend',`<button type="button" class="soc-vbtn" data-socvid="1" aria-label="${v.label} 영상으로 보기">▶</button>`);
   const m=d.querySelector('.dh .meta');m&&m.insertAdjacentHTML('beforeend',`<button type="button" class="pill soc-vpill" data-socvid="1">▶ ${v.kind==='yt'||v.reel?'영상으로 보기':'게시물로 보기'}</button>`)}}
 document.addEventListener('click',e=>{const b=e.target.closest('#detail [data-socvid],#detail .soc-vf');if(!b||e.target.closest('.rph-edit'))return;const r=findR(st.sel),v=r&&socVideo(r),f=$('#detail .rph-detail');if(!v||!f)return;
   /* 자동 재생 중인 인스타 영상: 누르면 그 자리에서 소리 켜고 조작 막대 보이기 */
@@ -244,7 +259,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#detail [data-so
 (function(){const P=igPosts();let ch=0;
   MY.forEach((r,i)=>{if(!(r.from||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||socIsBlog(r.from)))return;
     const p=P.find(x=>(x.saved&&x.saved===r.id)||(x.url&&x.url===r.src));if(p&&!p.rx){const n=igRecipe(p).r;if(n){MY[i]={...n,id:r.id,img:r.img||n.img};ch++;return}}
-    const st=(r.steps||[]).filter(s=>!/^(재료를 준비해요|재료 준비\s*[:：]|\[?재료\]?\s*[:：]?)/.test(s)&&!socIsIngLine(s)&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s));
+    const st=(r.steps||[]).filter(s=>!/^(재료를 준비해요|재료 준비\s*[:：]|\[?재료\]?\s*[:：]?)/.test(s)&&!socIsIngLine(s)&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!SOC_NARR.test(s));
     const clean=a=>(a||[]).filter(g=>g.split('|').every(x=>socIngName(x)===x||igKnown(x)));
     const req=clean(r.req),opt=clean(r.opt),amt=String(r.amt||'').split(/,\s*/).filter(x=>x&&!SOC_NOTUNIT.test(x)&&!SOC_META.test(x)&&!/(추천\s*상황|밀프렙|자취)/.test(x)).join(', ');
     if(amt!==String(r.amt||'')){MY[i]={...r,amt};r=MY[i];ch++}
@@ -265,9 +280,12 @@ function socPickMp4(t){t=String(t||'').replace(/\\+\//g,'/').replace(/\\+u0026/g
   const m=t.match(/"video_url"\s*:\s*"(https:[^"]+)"/)||t.match(/"video_versions"\s*:\s*\[\s*\{[^\]]*?"url"\s*:\s*"(https:[^"]+)"/)||t.match(/<meta[^>]+property=["']og:video(?::secure_url)?["'][^>]*content=["'](https:[^"']+)/i)||t.match(/<video[^>]+src=["'](https:[^"']+)/i)||t.match(/(https:\/\/[^"'\s)<>]*(?:cdninstagram\.com|fbcdn\.net)[^"'\s)<>]*\.mp4[^"'\s)<>]*)/i);
   const u=m?m[1]:'';return /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//i.test(u)?u:''}
 async function socIgMp4(code,force){const c=SOC_VCACHE[code],now=Date.now();
-  if(!force&&c){const age=now-c.ts;if(c.u&&age<18*3600e3)return c.u;if(!c.u&&age<6*3600e3)return ''}
-  let u='';for(const p of [`https://www.instagram.com/reel/${code}/embed/captioned/`,`https://www.instagram.com/p/${code}/embed/`,`https://www.instagram.com/reel/${code}/`]){
-    try{const r=await fetch('https://r.jina.ai/'+p,{headers:{'X-Return-Format':'html','X-Timeout':'20'}});if(r.ok){u=socPickMp4(await r.text());if(u)break}}catch(e){}}
+  if(!force&&c){const age=now-c.ts;if(c.u&&age<18*3600e3)return c.u;if(!c.u&&age<72*3600e3)return ''}
+  /* 읽기 도우미의 기본(마크다운) 결과에 [Video](…mp4) 줄로 영상 주소가 나와요. 머리글을 안 붙여야 브라우저 사전 확인 없이 바로 읽혀요.
+     주소가 만료돼서 다시 찾을 때(force)만 새로 읽기 머리글을 붙여요. */
+  let u='';const H=force?{headers:{'X-No-Cache':'true'}}:{};
+  for(const [p,o] of [[`https://www.instagram.com/p/${code}/embed/captioned/`,H],[`https://www.instagram.com/reel/${code}/embed/captioned/`,{headers:{'X-No-Cache':'true'}}],[`https://www.instagram.com/p/${code}/embed/captioned/`,{headers:{'X-Return-Format':'html','X-No-Cache':'true'}}]]){
+    try{const r=await fetch('https://r.jina.ai/'+p,o);if(r.ok){u=socPickMp4(await r.text());if(u)break}}catch(e){}}
   if(!u){try{u=socPickMp4(await igFetch(`https://www.instagram.com/reel/${code}/embed/captioned/`))}catch(e){}}
   SOC_VCACHE[code]={u,ts:now};const ks=Object.keys(SOC_VCACHE);if(ks.length>150)ks.sort((a,b)=>SOC_VCACHE[a].ts-SOC_VCACHE[b].ts).slice(0,ks.length-150).forEach(k=>delete SOC_VCACHE[k]);igW(SOC_VC,SOC_VCACHE);return u}
 let SOC_VQ=Promise.resolve();const socQ=f=>(SOC_VQ=SOC_VQ.then(f,f));
@@ -293,3 +311,35 @@ function socAPBtn(){const b=$('#socAP');if(b){b.textContent=socAPOn()?'▶ 영�
 document.addEventListener('click',e=>{if(!e.target.closest('#socAP'))return;try{localStorage.setItem(SOC_AP,socAPOn()?'0':'1')}catch(x){}playSfx('tap');socAPBtn();
   document.querySelectorAll('[data-socio]').forEach(f=>{if(socAPOn()){if(f.dataset.socvis==='1')socVis(f,true)}else{f.querySelectorAll('.soc-av').forEach(x=>x.remove());f.classList.remove('is-playing')}});
   toast(socAPOn()?'소셜 영상이 저절로 재생돼요 (소리 없이)':'영상 자동재생을 껐어요')});
+
+/* ── v98: 블로그 글 전체 다시 읽기 · 키 없이 Claude 앱으로 정리 ──
+   · 예전엔 블로그 글을 앞 2200자까지만 저장해서, 앞쪽 이야기만 남고 실제 만드는 법이 잘린 글이 있었어요.
+     그런 글은 앱을 열면 글 전체(8000자까지)를 다시 읽어서 레시피를 다시 정리하고, 내 레시피로 저장한 것도 같이 고쳐요.
+   · API 키가 없어도: 상세 화면 「키 없이 무료로: Claude 앱에서 정리하기」 → 글이 복사되고 Claude가 열려요 → 답을 복사해 오면 채워요. */
+function socResave(id){const p=igPosts().find(x=>x.id===id);if(!p)return false;const n=igRecipe(p).r;
+  const i=MY.findIndex(x=>(p.saved&&x.id===p.saved)||(p.url&&x.src===p.url));if(i<0)return false;
+  MY[i]=n?{...n,id:MY[i].id,img:MY[i].img||n.img}:{...MY[i],steps:(MY[i].steps||[]).filter(x=>socStepOK(x))};saveMy();ALLING=null;return true}
+setTimeout(async()=>{const P=igPosts().filter(p=>socIsBlog(p.a)&&!p.full&&!p.rx&&/^https?:/.test(p.url||'')&&p.cap.length>=1500).slice(0,5);let ch=0;
+  for(const p of P){try{const B=await socBlogRead(socBlogUrl(p.url));if(!B.text||B.text.length<40)continue;
+    igPatch(p.id,{cap:((B.title?B.title+'\n':'')+B.text).slice(0,8000),full:1,imgs:p.imgs&&p.imgs.length?p.imgs:B.imgs});socResave(p.id);ch++}catch(e){}}
+  if(ch){IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender();typeof render==='function'&&render()}},3500);
+function socApplyRx(id,rx){igPatch(id,{rx});IG_POOLSIG='';const np=igPosts().find(x=>x.id===id),nr=igRecipe(np).r;
+  if(nr){const i=MY.findIndex(x=>(np.saved&&x.id===np.saved)||(np.url&&x.src===np.url));if(i>=0){MY[i]={...nr,id:MY[i].id,img:MY[i].img||nr.img};saveMy();ALLING=null}}
+  igPool();typeof igRender==='function'&&igRender();render();return nr}
+{const _rdf=renderDetail;renderDetail=function(e){_rdf.apply(this,arguments);const r=e&&e.r,d=$('#detail');if(!r||!d||getKey()||d.querySelector('.soc-free2'))return;
+  const p=(r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||socIsBlog(r.from))?igPostOf(r):null;if(!p||p.cap.length<30)return;
+  const box=d.querySelector('.ig-dacts');if(!box)return;
+  box.insertAdjacentHTML('afterend',`<details class="soc-free soc-free2"${r.steps.length?'':' open'}><summary class="t-caption">${r.steps.length?'조리 순서가 이상하면':'조리 순서를 못 찾았어요'} · 키 없이 무료로 Claude 앱에서 정리하기</summary>
+    <p class="t-caption">① 누르면 원문 글이 부탁과 함께 복사되고 Claude가 열려요(내용이 비어 있으면 입력칸에 붙여 넣어 보내요) ② Claude 답의 코드 블록을 복사 ③ 돌아와서 ③을 눌러요. 메뉴추천 레시피와 같은 모양으로 바뀌어요.</p>
+    <div class="soc-row"><a class="chip" href="https://claude.ai/new" target="_blank" rel="noopener" data-socopen="${esc(p.id)}">① 복사하고 Claude 열기 ↗</a><button type="button" class="chip" data-socpaste="${esc(p.id)}">③ 복사한 답으로 채우기</button></div>
+    <textarea class="soc-pastebox" data-socbox="${esc(p.id)}" rows="3" hidden placeholder="Claude 답을 여기에 붙여 넣어 주세요"></textarea><p class="t-caption" id="socFreeMsg"></p></details>`)}}
+const socFreeMsg=(t,c)=>{const m=$('#socFreeMsg');if(m){m.className='t-caption'+(c?' '+c:'');m.innerHTML=t}};
+function socFreeFill(id,t){try{const o=parseOut(t);if(o&&o.error)throw new Error('ERR:'+o.error);const nr=socApplyRx(id,socRx(o));playSfx('success');toast(nr?`'${nr.name}' — 레시피 형식으로 정리했어요`:'정리했어요');return true}
+  catch(x){playSfx('error');socFreeMsg(esc(/형식|JSON|Unexpected/.test(String(x&&x.message))?'답을 읽지 못했어요. 코드 블록 전체를 복사했는지 확인해 주세요.':errText(x)),'bad');return false}}
+document.addEventListener('click',async e=>{const T=e.target;
+  const op=T.closest('[data-socopen]');if(op){const p=igPosts().find(x=>x.id===op.dataset.socopen);if(!p)return;const pr=socPrompt(p.cap,p.url,true);
+    try{navigator.clipboard.writeText(pr)}catch(x){}const q=encodeURIComponent(pr);op.href=q.length<7000?'https://claude.ai/new?q='+q:'https://claude.ai/new';playSfx('tap');return}
+  const ps=T.closest('[data-socpaste]');if(ps){const id=ps.dataset.socpaste,box=document.querySelector(`[data-socbox="${CSS.escape(id)}"]`);if(box&&box.hidden)box.hidden=false;let t='';
+    try{t=await Promise.race([navigator.clipboard.readText(),new Promise(r=>setTimeout(()=>r(''),1500))])}catch(x){}
+    if(!t&&box&&!box.value){box.focus();socFreeMsg('복사한 답을 아래 칸에 붙여 넣으면 바로 채워요.');return}socFreeFill(id,t||(box&&box.value)||'');return}});
+document.addEventListener('input',e=>{const b=e.target.closest&&e.target.closest('[data-socbox]');if(!b||!/\}\s*`*\s*$/.test(b.value))return;socFreeFill(b.dataset.socbox,b.value)});
