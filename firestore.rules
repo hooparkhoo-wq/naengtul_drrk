@@ -81,11 +81,12 @@ service cloud.firestore {
       allow create: if request.auth != null
         && code.matches('^[A-Z0-9-]{3,16}$')
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'updatedAt'])
         && (!('pub' in request.resource.data) || request.resource.data.pub is bool)
         && (!('bgm' in request.resource.data) || (request.resource.data.bgm is string && request.resource.data.bgm.size() <= 160))
         && (!('cat' in request.resource.data) || (request.resource.data.cat is string && request.resource.data.cat.size() <= 20))
         && (!('plan' in request.resource.data) || (request.resource.data.plan is map && request.resource.data.plan.keys().hasOnly(['m', 's']) && request.resource.data.plan.get('m', []).size() <= 14 && request.resource.data.plan.get('s', []).size() <= 20))
+        && (!('stkb' in request.resource.data) || (request.resource.data.stkb is string && request.resource.data.stkb.matches('^[pu][0-9a-f]{24}$')))
         && (!('catImg' in request.resource.data) || (request.resource.data.catImg is string && request.resource.data.catImg.size() <= 60000 && request.resource.data.catImg.matches('^data:image/(png|webp);base64,.*')))
         && request.resource.data.ava is string && request.resource.data.ava.size() <= 130000
         && request.resource.data.bg is string && request.resource.data.bg.size() <= 200000
@@ -93,11 +94,12 @@ service cloud.firestore {
       allow update: if request.auth != null
         && resource.data.owner == request.auth.uid
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'updatedAt'])
         && (!('pub' in request.resource.data) || request.resource.data.pub is bool)
         && (!('bgm' in request.resource.data) || (request.resource.data.bgm is string && request.resource.data.bgm.size() <= 160))
         && (!('cat' in request.resource.data) || (request.resource.data.cat is string && request.resource.data.cat.size() <= 20))
         && (!('plan' in request.resource.data) || (request.resource.data.plan is map && request.resource.data.plan.keys().hasOnly(['m', 's']) && request.resource.data.plan.get('m', []).size() <= 14 && request.resource.data.plan.get('s', []).size() <= 20))
+        && (!('stkb' in request.resource.data) || (request.resource.data.stkb is string && request.resource.data.stkb.matches('^[pu][0-9a-f]{24}$')))
         && (!('catImg' in request.resource.data) || (request.resource.data.catImg is string && request.resource.data.catImg.size() <= 60000 && request.resource.data.catImg.matches('^data:image/(png|webp);base64,.*')))
         && request.resource.data.ava is string && request.resource.data.ava.size() <= 130000
         && request.resource.data.bg is string && request.resource.data.bg.size() <= 200000
@@ -134,6 +136,40 @@ service cloud.firestore {
         allow update: if false;
       }
     }
+    // 음식 스티커 보드: 로그인한 누구나 구경 · 붙이고 지우기는 파티원만(혼자 쓰는 보드는 주인만)
+    // 보드 이름은 파티 id를 감춘 해시라서, 보드를 알아도 파티에 들어갈 수 없어요
+    match /boards/{bid} {
+      function canEdit(b) {
+        return ('pid' in b && b.pid is string && b.pid.size() > 0)
+          ? request.auth.uid in get(/databases/$(database)/documents/parties/$(b.pid)).data.members
+          : b.owner == request.auth.uid;
+      }
+      allow get: if request.auth != null && canEdit(resource.data);
+      allow create: if request.auth != null
+        && bid.matches('^[pu][0-9a-f]{24}$')
+        && request.resource.data.keys().hasOnly(['pid', 'owner'])
+        && request.resource.data.owner == request.auth.uid
+        && (!('pid' in request.resource.data)
+            || request.auth.uid in get(/databases/$(database)/documents/parties/$(request.resource.data.pid)).data.members);
+      allow update, delete: if false;
+
+      match /stk/{sid} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null
+          && canEdit(get(/databases/$(database)/documents/boards/$(bid)).data)
+          && sid.matches('^[a-z0-9]{4,20}$')
+          && request.resource.data.keys().hasOnly(['img', 'name', 'day', 'ts', 'uid'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.img is string && request.resource.data.img.size() <= 300000
+          && request.resource.data.img.matches('^data:image/(png|webp);base64,.*')
+          && request.resource.data.name is string && request.resource.data.name.size() <= 20
+          && request.resource.data.day is string && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.ts is int;
+        allow delete: if request.auth != null
+          && canEdit(get(/databases/$(database)/documents/boards/$(bid)).data);
+      }
+    }
+
     // 모두의 갤러리: 사람들이 만든 캐릭터·미니룸 배경을 서로 구경 (로그인한 사용자 누구나 보기, 올린 사람만 지우기, 좋아요만 고칠 수 있음)
     match /gallery/{gid} {
       allow read: if request.auth != null;

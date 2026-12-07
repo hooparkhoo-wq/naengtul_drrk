@@ -628,6 +628,11 @@ async function fbBackend(){
     // from: 남긴 사람의 파티룸 접속코드(이름을 누르면 그 사람 미니홈피로)
     addGuest:(code,name,text,from)=>F.addDoc(F.collection(db,'rooms',code,'guest'),{uid,name:String(name||'익명').slice(0,10),text:String(text).slice(0,60),...(/^[A-Z0-9-]{3,16}$/.test(from||'')?{from}:{}),ts:F.serverTimestamp()}),
     delGuest:(code,id)=>F.deleteDoc(F.doc(db,'rooms',code,'guest',id)),
+    // 음식 스티커 보드 (boards/{id}/stk): 로그인한 누구나 보고, 파티원(혼자면 나)만 붙이고 지워요
+    stkBoardMake:(bid,pid)=>F.setDoc(F.doc(db,'boards',bid),pid?{pid,owner:uid}:{owner:uid}),
+    stkWatch:(bid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'boards',bid,'stk'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,img:String(v.img||''),name:String(v.name||''),day:String(v.day||''),ts:+v.ts||0,uid:String(v.uid||'')}})),err),
+    stkPut:(bid,s)=>F.setDoc(F.doc(db,'boards',bid,'stk',s.id),{img:s.img,name:String(s.name||'').slice(0,20),day:s.day,ts:Math.floor(+s.ts||Date.now()),uid}),
+    stkDel:(bid,id)=>F.deleteDoc(F.doc(db,'boards',bid,'stk',id)),
     setFields:(pid,pairs)=>{const args=[];for(const [path,val] of pairs){args.push(new F.FieldPath(...path),val===undefined?F.deleteField():val)}args.push('updatedBy',uid,'updatedAt',F.serverTimestamp());return F.updateDoc(ref(pid),...args)}};
 }
 async function backend(){if(BE)return BE;BE=await (window.__PARTY_BACKEND?window.__PARTY_BACKEND():fbBackend());return BE}
