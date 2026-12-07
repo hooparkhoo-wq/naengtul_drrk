@@ -369,3 +369,16 @@ if(typeof shRecipeHTML==='function'){const _shr=shRecipeHTML;shRecipeHTML=functi
 {const _scan=socScan;socScan=function(){_scan();if(!SOC_IO)return;document.querySelectorAll('figure.sh-ph[data-socsrc]:not([data-socio])').forEach(f=>{f.dataset.socio='1';SOC_IO.observe(f)})};socScan()}
 document.addEventListener('click',e=>{const f=e.target.closest('figure.sh-ph[data-socsrc]');if(!f)return;const v=f.querySelector('video.soc-av');if(!v)return;e.preventDefault();e.stopPropagation();
   v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play().catch(()=>{})}playSfx('select');toast(v.muted?'소리를 껐어요':'소리를 켰어요')},true);
+
+/* ── v106: 유튜브 레시피 가져오기 고침 ──
+   유튜브 영상·채널 페이지와 채널 새 글 목록(feeds/videos.xml)은 다른 사이트에서 바로 읽을 수 없고, 예전 중계 서버도 멈췄어요.
+   → 읽기 도우미(r.jina.ai)로 읽어요: 영상 페이지는 HTML(제목·설명·채널), 새 글 목록은 원래 XML 그대로.
+   영상 페이지는 크기가 작은 모바일 페이지(m.youtube.com)로 읽고, 그래도 안 되면 제목만이라도 oEmbed로 받아요. */
+{const _igF=igFetch;igFetch=async function(url,log){const u=String(url||'');
+  if(/^https:\/\/(www\.|m\.)?youtube\.com\/|^https:\/\/youtu\.be\//i.test(u)){const feed=/\/feeds\/videos\.xml/i.test(u),uu=feed?u:u.replace(/^https:\/\/(www\.)?youtube\.com\/watch/i,'https://m.youtube.com/watch');
+    for(const h of [{'X-Return-Format':feed?'text':'html'},{'X-Return-Format':feed?'text':'html','X-No-Cache':'true'}]){
+      try{const r=await fetch('https://r.jina.ai/'+uu,{headers:h});if(r.ok){const t=await r.text();if(t&&t.length>300&&(feed?/<entry|<feed/i.test(t):/ytInitial|"videoDetails"|channelId|externalId/.test(t))){log&&log.push&&log.push(['읽기 도우미',true]);return t}}}catch(e){}}}
+  return _igF.apply(this,arguments)}}
+{const _ytI=ytVideoInfo;ytVideoInfo=async function(vid){let o={title:'',desc:'',chan:'',name:''};try{o=await _ytI.apply(this,arguments)}catch(e){}
+  if(!o.title){try{const r=await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent('https://www.youtube.com/watch?v='+vid)}&format=json`);if(r.ok){const j=await r.json();o={...o,title:String(j.title||''),name:o.name||String(j.author_name||'')}}}catch(e){}}
+  return o}}
