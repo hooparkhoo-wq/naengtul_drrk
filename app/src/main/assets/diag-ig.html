@@ -1,9 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>diag2</title><body><pre id="o">running…</pre><video id="v" muted playsinline autoplay loop style="width:240px"></video><script>
-function socPickMp4(t){t=String(t||'').replace(/\\+\//g,'/').replace(/\\+u0026/gi,'&').replace(/\\+"/g,'"').replace(/&amp;/g,'&');
-  const m=t.match(/"video_url"\s*:\s*"(https:[^"]+)"/)||t.match(/"video_versions"\s*:\s*\[\s*\{[^\]]*?"url"\s*:\s*"(https:[^"]+)"/)||t.match(/<meta[^>]+property=["']og:video(?::secure_url)?["'][^>]*content=["'](https:[^"']+)/i)||t.match(/<video[^>]+src=["'](https:[^"']+)/i)||t.match(/(https:\/\/[^"'\s)<>]*(?:cdninstagram\.com|fbcdn\.net)[^"'\s)<>]*\.mp4[^"'\s)<>]*)/i);
-  const u=m?m[1]:'';return /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//i.test(u)?u:''}
-
-const code=new URLSearchParams(location.search).get('c')||'DaEmGGSBOkV';const o=document.getElementById('o');
-(async()=>{let u='';for(const [p,h] of [[`https://www.instagram.com/p/${code}/embed/captioned/`,{}],[`https://www.instagram.com/reel/${code}/`,{'X-Return-Format':'html'}]]){const r=await fetch('https://r.jina.ai/'+p,Object.keys(h).length?{headers:h}:{});u=socPickMp4(await r.text());o.textContent+='\n'+p+' -> '+(u?u.slice(0,90):'none');if(u)break}
- const v=document.getElementById('v');v.onplaying=()=>o.textContent+='\nPLAYING '+v.videoWidth+'x'+v.videoHeight;v.onerror=()=>o.textContent+='\nVIDEO ERROR '+(v.error&&v.error.code);if(u){v.src=u;v.play().catch(e=>o.textContent+='\nplay() '+e)}})();
-</script>

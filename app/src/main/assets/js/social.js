@@ -280,14 +280,17 @@ function socPickMp4(t){t=String(t||'').replace(/\\+\//g,'/').replace(/\\+u0026/g
   const m=t.match(/"video_url"\s*:\s*"(https:[^"]+)"/)||t.match(/"video_versions"\s*:\s*\[\s*\{[^\]]*?"url"\s*:\s*"(https:[^"]+)"/)||t.match(/<meta[^>]+property=["']og:video(?::secure_url)?["'][^>]*content=["'](https:[^"']+)/i)||t.match(/<video[^>]+src=["'](https:[^"']+)/i)||t.match(/(https:\/\/[^"'\s)<>]*(?:cdninstagram\.com|fbcdn\.net)[^"'\s)<>]*\.mp4[^"'\s)<>]*)/i);
   const u=m?m[1]:'';return /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//i.test(u)?u:''}
 async function socIgMp4(code,force){const c=SOC_VCACHE[code],now=Date.now();
-  if(!force&&c){const age=now-c.ts;if(c.u&&age<18*3600e3)return c.u;if(!c.u&&age<72*3600e3)return ''}
-  /* 읽기 도우미의 기본(마크다운) 결과에 [Video](…mp4) 줄로 영상 주소가 나와요. 머리글을 안 붙여야 브라우저 사전 확인 없이 바로 읽혀요.
-     주소가 만료돼서 다시 찾을 때(force)만 새로 읽기 머리글을 붙여요. */
-  let u='';const H=force?{headers:{'X-No-Cache':'true'}}:{};
-  for(const [p,o] of [[`https://www.instagram.com/p/${code}/embed/captioned/`,H],[`https://www.instagram.com/reel/${code}/embed/captioned/`,{headers:{'X-No-Cache':'true'}}],[`https://www.instagram.com/p/${code}/embed/captioned/`,{headers:{'X-Return-Format':'html','X-No-Cache':'true'}}]]){
-    try{const r=await fetch('https://r.jina.ai/'+p,o);if(r.ok){u=socPickMp4(await r.text());if(u)break}}catch(e){}}
-  if(!u){try{u=socPickMp4(await igFetch(`https://www.instagram.com/reel/${code}/embed/captioned/`))}catch(e){}}
-  SOC_VCACHE[code]={u,ts:now};const ks=Object.keys(SOC_VCACHE);if(ks.length>150)ks.sort((a,b)=>SOC_VCACHE[a].ts-SOC_VCACHE[b].ts).slice(0,ks.length-150).forEach(k=>delete SOC_VCACHE[k]);igW(SOC_VC,SOC_VCACHE);return u}
+  if(!force&&c){const age=now-c.ts;if(c.u&&age<18*3600e3)return c.u;if(!c.u&&age<(c.soft?15*60e3:72*3600e3))return ''}
+  /* ① 임베드 글(가벼워요, 6KB): [Video](…mp4) 줄이 있으면 그걸로
+     ② 없으면(인스타가 「Watch on Instagram」으로 막은 릴스 — 음원 있는 릴스가 많아요) 릴스 페이지 HTML에서 video_versions(소리 있는 mp4)를 찾아요.
+        페이지가 커서(약 1MB) ①에서 못 찾을 때만 읽어요. 찾은 주소는 18시간 기억해요.
+     읽기 도우미가 잠깐 막히거나 실패하면 15분 뒤 다시, 영상이 없는 사진 글이면 3일 뒤 다시 확인해요. */
+  let u='',soft=false;const nc=force?{'X-No-Cache':'true'}:{};
+  for(const [p,h] of [[`https://www.instagram.com/p/${code}/embed/captioned/`,nc],[`https://www.instagram.com/reel/${code}/`,{'X-Return-Format':'html',...nc}]]){
+    try{const r=await fetch('https://r.jina.ai/'+p,Object.keys(h).length?{headers:h}:{});if(r.ok){u=socPickMp4(await r.text());if(u)break}else soft=true}catch(e){soft=true}}
+  SOC_VCACHE[code]={u,ts:now,...(!u&&soft?{soft:1}:{})};const ks=Object.keys(SOC_VCACHE);if(ks.length>150)ks.sort((a,b)=>SOC_VCACHE[a].ts-SOC_VCACHE[b].ts).slice(0,ks.length-150).forEach(k=>delete SOC_VCACHE[k]);igW(SOC_VC,SOC_VCACHE);return u}
+/* 예전 버전이 「영상 없음」으로 기억해 둔 글은 새 방법으로 다시 찾아요 */
+try{if(!localStorage.getItem('fridge-chef-soc-vid-v2')){for(const k of Object.keys(SOC_VCACHE))if(!SOC_VCACHE[k].u)delete SOC_VCACHE[k];igW(SOC_VC,SOC_VCACHE);localStorage.setItem('fridge-chef-soc-vid-v2','1')}}catch(e){}
 let SOC_VQ=Promise.resolve();const socQ=f=>(SOC_VQ=SOC_VQ.then(f,f));
 function socAttach(f,u,code,tries){if(f.querySelector('video.soc-av'))return;const v=document.createElement('video');v.className='soc-av';
   v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.autoplay=true;v.preload='auto';v.tabIndex=-1;['playsinline','webkit-playsinline','muted'].forEach(a=>v.setAttribute(a,''));v.setAttribute('aria-hidden','true');
