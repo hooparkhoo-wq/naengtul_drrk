@@ -168,6 +168,38 @@ service cloud.firestore {
       }
     }
     // 내 아이디(폰·컴퓨터 같이 쓰기): 내 앱 저장 칸을 users/{uid}/data/{칸}에 — 나만 읽고 쓰기
+    // 모든 사용자 공용: 링크별로 Claude가 정리한 레시피 (같은 링크를 붙여 넣은 사람은 바로 받아요)
+    match /links/{lid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && lid.matches('^l_[0-9a-z]{1,24}$')
+        && request.resource.data.keys().hasOnly(['k', 'url', 'rx', 'name', 'src', 'uid', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.k is string && request.resource.data.k.size() <= 200
+        && request.resource.data.url is string && request.resource.data.url.size() <= 600
+        && request.resource.data.rx is string && request.resource.data.rx.size() <= 8000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.src in ['rule', 'claude']
+        && request.resource.data.ts is number
+        && (resource == null || resource.data.uid == request.auth.uid || resource.data.src != 'claude');
+      allow delete: if false;
+    }
+
+    // 모든 사용자 공용: 정리 부탁 (운영자 폰이 Claude로 정리하고 지워요)
+    match /asks/{lid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && lid.matches('^l_[0-9a-z]{1,24}$')
+        && request.resource.data.keys().hasOnly(['k', 'url', 'cap', 'img', 'uid', 'ts', 'tries', 'fail', 'err'])
+        && request.resource.data.k is string && request.resource.data.k.size() <= 200
+        && request.resource.data.url is string && request.resource.data.url.size() <= 600
+        && request.resource.data.cap is string && request.resource.data.cap.size() <= 3000
+        && request.resource.data.img is string && request.resource.data.img.size() <= 1500
+        && request.resource.data.ts is number
+        && (resource != null || request.resource.data.uid == request.auth.uid);
+      allow delete: if request.auth != null;
+    }
+
     match /users/{uid}/data/{key} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
