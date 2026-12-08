@@ -2256,3 +2256,23 @@ html:not([data-ui=big]) body #igWave #igWaveSel{font-size:12px!important;min-hei
 #igCfg #igClip,#igCfg #igGo{min-height:40px!important}
 html:not([data-ui=big]) body #igWave #igWaveSel{min-height:34px!important;height:34px}
 #igWave .wv-bar .chip{min-height:34px!important;display:inline-flex!important;align-items:center}
+
+/* v120: 소셜 「이전 글 더 보기 · 접기」와 레시피 「접기 ▲」를 작게 (누르는 범위는 보이지 않게 넉넉히) */
+#igFeed #igMore{margin:8px auto 2px!important;padding:5px 14px!important;min-height:30px!important;min-width:0!important;font-size:12px!important;line-height:1.2!important}
+#igFeed #igMore::before,#detail .dl-close::before{content:'';position:absolute;inset:-8px -6px}
+.detail.dl-inline .dl-close,#detail .dl-close{position:relative;min-height:28px!important;padding:4px 12px!important;font-size:12px!important;line-height:1.2;margin:4px 0 8px auto}
+/* v120: 홈 게시물 — 글쓰기 버튼 · 작은 댓글 */
+.hp-wrow{display:flex;justify-content:flex-end;margin:0 0 8px}
+.hp-wrow[hidden]{display:none}
+.hp-write{font-size:13px}
+.cy-cmt{margin:10px 0 2px;font-size:12px}
+.cy-cmt>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 2px;color:var(--c-text-2,#666);font-size:12px;touch-action:manipulation}
+.cy-cmt>summary::-webkit-details-marker{display:none}
+.cy-cmt>summary b{font-weight:700;color:var(--c-text,#222)}
+.cy-cmt .sc-list{list-style:none;margin:4px 0;padding:0;display:grid;gap:4px}
+.cy-cmt .sc-i{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:12px;line-height:1.4}
+.cy-cmt .sc-i .t-caption{font-size:10px}
+.cy-cmt .sc-del{font-size:11px!important;min-height:0!important;padding:0 2px!important}
+.cy-cmt .hp-cf{display:flex;gap:6px;align-items:center;margin-top:4px}
+html:not([data-ui=big]) body .cy-cmt .hp-cf .sc-in{flex:1;min-width:0;height:34px;padding:4px 10px;font-size:16px!important;border:1px solid var(--c-line,#ddd);border-radius:8px;background:transparent}
+.cy-cmt .hp-cf .chip{flex:none;min-height:34px;font-size:12px}
