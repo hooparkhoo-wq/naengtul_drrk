@@ -48,11 +48,12 @@ async function ai(u, cap) {
   const text = [cap, page].filter(Boolean).join('\n\n---\n\n').slice(0, 14000) || u;
   const content = [{ type: 'text', text: PROMPT(text, u) }]; if (img) content.push({ type: 'image_url', image_url: { url: img } });
   const call = c => fetch('https://models.github.ai/inference/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${GH}` },
-    body: JSON.stringify({ model: MODEL, messages: [{ role: 'user', content: c }], temperature: 0.2, max_tokens: 1800 }) });
+    body: JSON.stringify({ model: MODEL, messages: [{ role: 'user', content: c }], temperature: 0.2, max_tokens: 1800, response_format: { type: 'json_object' } }) });
   let r = await call(content); if (!r.ok && img) r = await call(content.slice(0, 1));
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error('AI 오류 ' + r.status + ' ' + JSON.stringify(j).slice(0, 160));
   const out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
-  const m = out.match(/\{[\s\S]*\}/); if (!m) throw new Error('답 형식 오류'); const o = JSON.parse(m[0]);
+  if (TEST) console.log('[페이지 글', page.length, '자 · 캡처', img ? (img.startsWith('data:') ? '그림 받음' : img) : '없음', ']\n[AI 답]', out.slice(0, 600));
+  const m = out.match(/\{[\s\S]*\}/); if (!m) throw new Error('답 형식 오류: ' + out.slice(0, 120)); const o = JSON.parse(m[0]);
   if (o.error) throw new Error(o.error); if (!o.name || !Array.isArray(o.req) || !o.req.length || !Array.isArray(o.steps) || !o.steps.length) throw new Error('재료나 순서를 못 찾음');
   return o;
 }
