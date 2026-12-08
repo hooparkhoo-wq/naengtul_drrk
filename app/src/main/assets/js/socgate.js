@@ -26,7 +26,9 @@ function gateNameIng(r,n){const st=(r.steps||[]).join(' ');const M=(r.req||[]).m
   const m=M.map(g=>[g,st.indexOf(g)]).filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1])[0];const g=m?m[0]:M[0];if(g&&g.length<=6){r.name=g+' '+n;return true}return false}
 /* 재료 다듬기: '알룰로스나꿀' → 알룰로스|꿀, '두 가지로'의 가지 같은 말은 재료가 아니에요 */
 Object.assign(HEAL_AL,{'올리브오일':'올리브유','엑스트라버진올리브오일':'올리브유','드라이토마토':'선드라이토마토','썬드라이토마토':'선드라이토마토'});
-{const _ho=healOne;healOne=function(x){const s=String(x||'').replace(/\s+/g,'');if(/^(사방|팔방|원작|기본|준비)$/.test(s))return '';const m=s.match(/^([가-힣]{2,})(?:나|또는|이나)([가-힣]{1,})$/);if(m){const a=_ho(m[1]),b=_ho(m[2]);if(a&&b&&igKnown(a)&&igKnown(b))return a+'|'+b}return _ho.apply(this,arguments)}}
+{const _ho=healOne;healOne=function(x){let s=String(x||'').replace(/\s+/g,'');
+  if(/[\[\]【】<>]|만드는법|조리법|조리순서|레시피|^재료|^양념장?$|^소스$/.test(s))return '';
+  s=s.replace(/^(갈아준|갈아낸|다진|채썬|썬|삶은|볶은|구운|익힌|데친|불린|으깬|녹인|송송썬|잘게썬)(?=[가-힣]{1,})/,'').replace(/(정육|순살|슬라이스)$/,'');if(!s)return '';x=s;if(/^(사방|팔방|원작|기본|준비)$/.test(s))return '';const m=s.match(/^([가-힣]{2,})(?:나|또는|이나)([가-힣]{1,})$/);if(m){const a=_ho(m[1]),b=_ho(m[2]);if(a&&b&&igKnown(a)&&igKnown(b))return a+'|'+b}return _ho.apply(this,arguments)}}
 {const _pi=prIngs;prIngs=function(sent){const s=String(sent||'').replace(/(한|두|세|네|다섯|여러|몇|\d+)\s*가지/g,' ').replace(/(한|두)\s*김(?![가-힣])/g,' ').replace(/김이\s*(나|오르|빠)/g,' ');return _pi.call(this,s)}}
 /* 글에 '재료' 목록이 줄마다 있으면 그 줄을 기준으로 재료를 맞춰요: 목록에 있는데 빠진 재료(우동 건더기스프)는 채우고,
    한 줄이 낱말마다 쪼개진 것(청수 · 우동다시)은 한 재료로 합쳐요 */
@@ -47,6 +49,21 @@ function gateIngs(r,cap){const LN=gateIngLines(cap);if(!LN.length)return false;l
 function gateApply(o,p){try{if(o&&o.r){gateFilter(o.r);const cap=p&&p.cap&&p.cap!=='x'?p.cap:healCapOf(o.r);if(!gateOK(o.r,cap)){o.draft=o.draft||o.r;o.r=null}}}catch(e){}return o}
 {const _sp=socParse;socParse=function(p){return gateApply(_sp.apply(this,arguments),p)}}
 {const _ir=igRecipe;igRecipe=function(p){return gateApply(_ir.apply(this,arguments),p)}}
+/* 걸리는 시간: 조리 순서에 적힌 시간(분 · 시간)을 더하고, 시간이 없는 단계는 2분씩 + 준비 3분.
+   재우기 · 숙성 · 냉장 · 불리기처럼 기다리기만 하는 긴 시간은 빼요(그건 팁으로). 원래 적힌 시간이 아니라 순서로 다시 계산해요. */
+function gateDur(s){let m=0;const t=String(s||'');for(const x of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:~\s*\d+(?:\.\d+)?\s*)?(시간|분|초)/g)){const v=+x[1];m+=x[2]==='시간'?v*60:x[2]==='초'?v/60:v}
+  if(/하룻밤|하루/.test(t)&&/(숙성|냉장|재우|재워|굳히|굳혀|휴지|발효)/.test(t))m+=600;return m}
+function gateTime(r){const st=r.steps||[];if(!st.length)return 0;let act=0,wait=0;
+  for(const s of st){const d=gateDur(s);if(!d){act+=2;continue}if(/(숙성|재우|재워|냉장|냉동|불려|불리|굳히|굳혀|식혀|식히|휴지|발효|해동|절여|절이)/.test(s)&&d>=15)wait+=d;else act+=d}
+  const t=Math.max(5,Math.min(180,Math.ceil((act+3)/5)*5));return {t,wait}}
+{const _hr2=healRecipe;healRecipe=function(r){const ch=_hr2.apply(this,arguments);let c=false;try{if(r&&healIsSoc(r)&&(r.steps||[]).length){const g=gateTime(r);if(g&&r.time!==g.t){r.time=g.t;c=true}
+  if(g&&g.wait>=30&&!/기다리는 시간/.test(r.tip||'')){r.tip=((r.tip?r.tip+' · ':'')+`기다리는 시간 약 ${g.wait>=120?Math.round(g.wait/60)+'시간':Math.round(g.wait)+'분'} 별도`).slice(0,220);c=true}}
+  if(r&&r.from&&igIsYt(r.from)){const p=`${igWho(r.from)} 유튜브 레시피`;if(r.point!==p&&/유튜브 레시피$/.test(r.point||'')){r.point=p;c=true}}}catch(e){}return ch||c}}
+/* 유튜브 채널 이름이 「유튜브」로만 저장된 경우 채널 새 글 목록 제목으로 고쳐요 */
+async function gateYtNames(){try{const A=igAccts();let ch=false;for(const a of A){if(!igIsYt(a.h)||(a.name&&!/^(유튜브|유튜브 채널|YouTube)$/i.test(a.name)))continue;
+    try{const t=String(await igFetch(a.feed));const m=t.match(/<title>([^<]{1,60})<\/title>/);if(m){a.name=m[1].replace(/&amp;/g,'&').trim();ch=true}}catch(e){}}
+  if(ch){igW(IGK.a,A);IG_POOLSIG='';for(const p of igPosts())try{delete p.__r}catch(e){}igPool();healMy();saveMy();try{render();igRender()}catch(e){}}}catch(e){}}
+setTimeout(gateYtNames,3000);
 /* 이미 자동 저장된 소셜 레시피 다시 검사 */
 function gateMy(){try{let out=0;const P=igPosts();let pch=false;
   MY=MY.filter(r=>{if(!r||!String(r.id||'').startsWith('my-ig-')||!healIsSoc(r))return true;gateFilter(r);const cap=healCapOf(r);if(gateOK(r,cap))return true;out++;
