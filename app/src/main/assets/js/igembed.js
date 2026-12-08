@@ -100,7 +100,7 @@ function igEmbedParse(t){const out=[],seen=new Set();const re=/\[!\[Image \d+:\s
   return out}
 {const _igF2=igFetch;igFetch=async function(url,log){const u=String(url||'');if(!igIsEmbed(u))return _igF2.apply(this,arguments);const L=log||[];
   for(const h of [{'X-No-Cache':'true'},{}]){try{const r=await fetch('https://r.jina.ai/'+u,{headers:h,cache:'no-store'});if(r.ok){const t=await r.text();if(/Markdown Content/i.test(t)&&/cdninstagram|fbcdn/i.test(t)){L.push(['읽기 도우미',true]);return t}
-        if(/Login|로그인/i.test(t)&&!/cdninstagram/i.test(t))throw new Error('비공개 계정이거나 인스타가 막았어요')}}catch(e){L.push(['읽기 도우미',false,igErr(e)])}}
+        if(/utm_campaign=invalid|profile may have been removed|link to this profile may be broken/i.test(t))throw new Error('이 계정은 인스타에서 외부 표시를 꺼 둬서 자동으로 읽을 수 없어요');if(/Login|로그인/i.test(t)&&!/cdninstagram/i.test(t))throw new Error('비공개 계정이거나 인스타가 막았어요')}}catch(e){L.push(['읽기 도우미',false,igErr(e)])}}
   const err=new Error(L.map(x=>x[2]).filter(Boolean).pop()||'인스타 계정을 읽지 못했어요');err.log=L;throw err}}
 {const _igP=igParse;igParse=function(txt){const t=String(txt||'');if(/Markdown Content/i.test(t)&&/\[!\[Image \d+:/.test(t)&&/instagram\.com\/[\w.]+\/embed/i.test(t))return igEmbedParse(t);return _igP.apply(this,arguments)}}
 

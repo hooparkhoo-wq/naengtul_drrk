@@ -32,7 +32,7 @@ function healMore(r,cap){let ch=false;const B=typeof BASIC!=='undefined'?BASIC:[
   /* 조리 순서에만 나오는 재료 채우기 */
   for(const s of r.steps||[]){let L=[];try{L=prIngs(s)}catch(e){}for(let g of L){g=HEAL_AL[g]||g;if(B.includes(g)||healHas(r,g)||/^(물|소금|후추|설탕|식용유)$/.test(g))continue;r.req=[...(r.req||[]),g];ch=true}}
   /* 그래도 한 줄 이하면 기본 조리법 */
-  if((r.steps||[]).length<=1&&!r.kb){const e=HEAL_KB.find(([re])=>re.test(String(r.name||'').replace(/\s+/g,'')));if(e){const [,ing,st]=e;
+  if((r.steps||[]).length===1&&!r.kb){const e=HEAL_KB.find(([re])=>re.test(String(r.name||'').replace(/\s+/g,'')));if(e){const [,ing,st]=e;
     const M=(r.req||[]).map(g=>String(g).split('|')[0]).find(g=>!ing.includes(g)&&!/(간장|소금|설탕|후추|오일|유$|버터|크림|치즈)/.test(g))||'재료';
     const orig=(r.steps||[]).join(' ');for(const g of ing)if(!healHas(r,g))r.req=[...(r.req||[]),g];
     const jb=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c<11172&&c%28?b:a)};r.steps=st.map(s=>s.replace('{M}와',jb(M,'와','과')).replace('{M}를',jb(M,'를','을')).replace('{M}',M));r.tip=((orig?'원문: '+orig+' · ':'')+'원문에 조리 순서가 짧아 기본 방법으로 채웠어요'+(r.tip?' · '+r.tip:'')).slice(0,200);r.kb=1;ch=true}}

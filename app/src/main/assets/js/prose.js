@@ -25,7 +25,7 @@ const prVerb=x=>PR_V.test(String(x).replace(/볶(음|이)/g,'').replace(/(만들
 function prSteps(sent){let s=prClean(sent);if(PR_NARR_S.test(s))return [];s=s.replace(/^.*?레시피\s+/,'').replace(/\s*(맛있게\s*)?(드세(요|용)|먹기|먹어요)\s*$/,'');
   const parts=s.split(/(?<=(?:고|다가|주다|면서|찢어서|잘라|썰어|어서|아서|주기|넣기|익히기|하기|굽기|볶기|요|용))[,\s]+|,,+\s*|\s(?=[가-힣]+\s(?:익으면|끓으면|끓어오르면|익을\s*때까지))/).map(x=>x.replace(/^[가-힣]*(니당|니다|어요|네요|에요)\s+/,'').replace(/^((일단|그리고|그다음|그 다음|먼저|마지막으로|뭐|아무튼|호기롭게)\s+)+/,'').replace(/\s*(같이\s*)?먹(으면|어도|어요|었어요|어주면).*$/,'').replace(/[,\s]+$/,'').trim()).filter(Boolean),M=[];
   let carry='';for(let x of parts){if(carry){x=carry+' '+x;carry=''}
-    if(!prVerb(x)){if(prIngs(x).length>=2&&/\d|반/.test(x)){M.push(x+' 넣기');continue}if(x.length<=25&&(/\d/.test(x)||prIngs(x).length))carry=x;continue}
+    if(!prVerb(x)){if(prIngs(x).length>=2&&/\d|반/.test(x)&&!/(요|다|데|면|서|지|죠)(\s|$)/.test(x)){M.push(x+' 넣기');continue}if(x.length<=25&&(/\d/.test(x)||prIngs(x).length))carry=x;continue}
     if(M.length&&(M[M.length-1].length<9||x.length<6))M[M.length-1]+=' '+x;else M.push(x)}
   return M.filter(x=>x.length>=4&&x.length<=90&&(prVerb(x)||/ 넣기$/.test(x))&&!PR_NARR.test(x))}
 function prDishes(sent){const T=prClean(sent).replace(/(인데요|입니다|이에요|예요|이랍니다|랍니다|이죠)/g,' ').split(/\s+/),out=[];

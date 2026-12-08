@@ -1,0 +1,40 @@
+/* ── v159 소셜 레시피 검수 (모든 글 · 모든 읽기 방식에 공통으로 마지막에 한 번) ──
+   글을 레시피로 바꾸는 방법(번호 목록 · 재료 목록 · 문장 · 유튜브 · 파티 공유)이 여러 가지라,
+   어느 방법으로 읽었든 마지막에 같은 기준으로 검사해요.
+   1) 조리 순서 한 줄씩: 요리 동작(볶다 · 끓이다 · 굽다 …)이 있어야 하고, 일상 · 후기 · 광고 문장(선물했습니다 · 구매해서 · 여러분 · 영상에도 나와 있는데 …)이면 빼요.
+   2) 남은 조리 순서가 2줄 이상(또는 1줄 + 재료 3개 이상)일 때만 레시피로 인정해요. 광고 · 공구 글은 3줄 이상일 때만.
+      모자라면 '레시피가 아닌 글'로 보내요(직접 열어서 저장할 수는 있어요).
+   3) 이름이 「카레」「파스타」처럼 뭉뚱그린 한 낱말이면 글 속 < 제목 > · 해시태그 · 더 긴 음식 이름(원팬파스타)으로 바꿔요.
+   4) 이미 자동 저장된 소셜 레시피도 같은 기준으로 다시 검사해서, 레시피가 아닌 글이면 내 레시피에서 빼요. */
+const GATE_NARR=/(선물|구매|추천해\s*주|여러분|영상에(도|서)?\s*나와|나와\s*있는데|생일|매년|드셔\s*보|드셔보|할까\s*해|줄까\s*해|만들어\s*먹었|만들어먹었|사\s*먹|사먹|시켜\s*먹|주문|후기|맛집|협찬|광고|공구|할인|프로필|링크|댓글|팔로우|구독|촬영|업로드|이벤트|당첨|추첨|입맛\s*없|드신\s*분|궁금|알고리즘|초대|팝업|다녀왔|먹고\s*왔|보내\s*주셔|보내주셔|제품\s*제공)/;
+const GATE_AD=/(#광고|\b광고\b|공구|협찬|할인|구매는|프로필\s*링크|제품\s*제공|제공\s*받|이벤트)/;
+const GATE_GEN=/^(파스타|케이크|베이글|샌드위치|샌디치|토스트|볶음|국|탕|찌개|요리|빵|쿠키|샐러드|덮밥|볶음밥|라면|면|밥|죽|구이|조림|무침|전|찜|수프|스프|소스|카레|커리|브레드|디저트|간식|도시락)$/;
+function gateStep(s){s=String(s||'').trim();if(s.length<4||GATE_NARR.test(s))return false;
+  if(/\s넣기$/.test(s)&&/(요|다|데|면|서|고|지|죠)\s+넣기$/.test(s))return false;
+  const c=s.replace(/볶(음|이)/g,'');return (typeof PR_V!=='undefined'&&PR_V.test(c))||(typeof SOC_VERB!=='undefined'&&SOC_VERB.test(c))||/\s넣기$/.test(s)}
+function gateFilter(r){if(!r||!Array.isArray(r.steps))return false;const n=r.steps.length;r.steps=r.steps.filter(gateStep);return r.steps.length!==n}
+function gateOK(r,cap){if(!r)return false;const st=(r.steps||[]).length,rq=(r.req||[]).length,ad=GATE_AD.test(String(cap||''));
+  if(ad)return st>=3;return st>=2||(st===1&&rq>=3)}
+function gateName(r,cap){const n=String(r.name||'').trim();cap=String(cap||'');if(!cap)return false;const gen=GATE_GEN.test(n.replace(/\s+/g,''))||n.length<=2;if(!gen)return false;
+  const body=cap.replace(/#[^\s#]+/g,' '),C=[];
+  for(const m of body.matchAll(/[<【\[「]\s*([^<>【】\[\]「」]{2,30}?)\s*[>】\]」]/g)){const t=typeof igTitleClean==='function'?igTitleClean(m[1]):m[1].trim();if(t&&t.length>=2&&t.length<=24&&!GATE_NARR.test(t))C.push(t)}
+  for(const m of cap.matchAll(/#([가-힣]{3,12})/g)){const t=m[1].replace(/(레시피|만들기)$/,'');if(t.length>=3&&t.endsWith(n)&&t!==n)C.push(t)}
+  for(const m of body.matchAll(new RegExp('([가-힣]{1,8})'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![가-힣])','g'))){const t=m[1]+n;if(!/(은|는|이|가|을|를|의|에|도|랑|와|과)$/.test(m[1]))C.push(t)}
+  const best=C.find(t=>t.replace(/\s+/g,'').includes(n.replace(/\s+/g,'')))||C[0];if(best&&best!==n){r.name=best;return true}return false}
+/* 재료 다듬기: '알룰로스나꿀' → 알룰로스|꿀, '두 가지로'의 가지 같은 말은 재료가 아니에요 */
+Object.assign(HEAL_AL,{'올리브오일':'올리브유','엑스트라버진올리브오일':'올리브유','드라이토마토':'선드라이토마토','썬드라이토마토':'선드라이토마토'});
+{const _ho=healOne;healOne=function(x){const s=String(x||'').replace(/\s+/g,'');if(/^(사방|팔방|원작|기본|준비)$/.test(s))return '';const m=s.match(/^([가-힣]{2,})(?:나|또는|이나)([가-힣]{1,})$/);if(m){const a=_ho(m[1]),b=_ho(m[2]);if(a&&b&&igKnown(a)&&igKnown(b))return a+'|'+b}return _ho.apply(this,arguments)}}
+{const _pi=prIngs;prIngs=function(sent){const s=String(sent||'').replace(/(한|두|세|네|다섯|여러|몇|\d+)\s*가지/g,' ');return _pi.call(this,s)}}
+/* 읽을 때마다: 정리(heal) 전에 조리 순서부터 걸러야 기본 조리법 채우기가 엉뚱한 글에 붙지 않아요 */
+{const _hr=healRecipe;healRecipe=function(r){const a=gateFilter(r);const b=_hr.apply(this,arguments);let c=false;try{c=gateName(r,healCapOf(r))}catch(e){}return a||b||c}}
+function gateApply(o,p){try{if(o&&o.r){gateFilter(o.r);const cap=p&&p.cap&&p.cap!=='x'?p.cap:healCapOf(o.r);if(!gateOK(o.r,cap)){o.draft=o.draft||o.r;o.r=null}}}catch(e){}return o}
+{const _sp=socParse;socParse=function(p){return gateApply(_sp.apply(this,arguments),p)}}
+{const _ir=igRecipe;igRecipe=function(p){return gateApply(_ir.apply(this,arguments),p)}}
+/* 이미 자동 저장된 소셜 레시피 다시 검사 */
+function gateMy(){try{let out=0;const P=igPosts();let pch=false;
+  MY=MY.filter(r=>{if(!r||!String(r.id||'').startsWith('my-ig-')||!healIsSoc(r))return true;gateFilter(r);const cap=healCapOf(r);if(gateOK(r,cap))return true;out++;
+    for(const p of P)if(p.saved===r.id){p.saved='';pch=true}return false});
+  if(pch)igW(IGK.p,P);if(out){saveMy();ALLING=null;try{renderCats();render();igRender()}catch(e){}}return out}catch(e){return 0}}
+{const _ck=igCheck;igCheck=async function(){const r=await _ck.apply(this,arguments);gateMy();return r}}
+setTimeout(gateMy,2200);
+try{IG_POOLSIG='';igPool();healMy();render();typeof igRender==='function'&&igRender()}catch(e){}
