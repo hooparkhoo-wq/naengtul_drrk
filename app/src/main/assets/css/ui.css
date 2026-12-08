@@ -2443,3 +2443,47 @@ html[data-ui=big] #pSub [data-sub=draw],html[data-ui=big] #pDraw{display:none!im
 .stk-vw-t .ss-vw{display:block;width:100%;margin-top:4px;font-size:11px;opacity:.7;text-align:center}
 .stk-vw-t .ss-vw b{font-weight:700}
 html[data-ui=big] .ss-vw{display:none!important}
+
+/* ── v143 오늘의 냉털 캡슐 (테두리 없음) ── */
+.cap-sec{margin:14px 0 6px;grid-column:1/-1}
+.cap-row{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.cap-mc{position:relative;width:62px;flex:0 0 62px}
+.cap-dome{position:relative;width:62px;height:52px;border-radius:31px 31px 8px 8px;background:color-mix(in srgb,var(--bg-main) 70%,#fff);overflow:hidden}
+.cap-sec .cap-dome i{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--capc)!important;border:0!important;box-shadow:none!important;left:calc(4px + var(--i) * 7px);bottom:calc(4px + var(--b,0px))}
+.cap-sec .cap-dome i:nth-child(even){--b:12px}
+.cap-base{position:relative;height:28px;margin-top:-2px;border-radius:6px;background:var(--c-primary)}
+.cap-knob{position:absolute;left:50%;top:6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg-main)}
+.cap-knob::after{content:"";position:absolute;left:6px;top:1px;width:2px;height:12px;background:var(--c-text);border-radius:1px}
+.cap-slot{position:absolute;right:6px;bottom:5px;width:12px;height:8px;border-radius:3px;background:color-mix(in srgb,var(--c-text) 35%,transparent)}
+.cap-mc.is-spin .cap-dome{animation:capShake .16s steps(2) infinite}
+.cap-mc.is-spin .cap-knob{animation:capTurn 1.1s cubic-bezier(.3,.6,.4,1)}
+@keyframes capShake{0%{transform:translate(-1px,0) rotate(-2deg)}100%{transform:translate(1px,0) rotate(2deg)}}
+@keyframes capTurn{to{transform:rotate(720deg)}}
+.cap-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cap-txt>b{font-size:14px}
+.cap-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.cap-res:empty{display:none}
+.cap-card{display:flex;gap:14px;align-items:center;margin-top:10px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.cap-card.is-pop{animation:capPop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes capPop{0%{transform:scale(.8) translateY(-10px);opacity:0}100%{transform:none;opacity:1}}
+.cap-ph{width:96px;flex:0 0 96px;aspect-ratio:1/1}
+.cap-ball{width:44px;height:44px;flex:0 0 44px;border-radius:50%;background:linear-gradient(180deg,#FF8A80 0 50%,color-mix(in srgb,var(--bg-main) 70%,#fff) 50%)}
+.cap-b{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.cap-n{font-size:16px;line-height:1.3}
+.cap-go{margin-top:4px}
+.cap-empty{margin:10px 2px 0}
+html[data-ui=big] .cap-sec{display:none!important}
+@media (prefers-reduced-motion:reduce){.cap-mc.is-spin .cap-dome,.cap-mc.is-spin .cap-knob,.cap-card.is-pop{animation:none}}
+
+/* ── v143 몰래 맛보기 (친구 방 뽑기 패널 안) ── */
+.sn-sec{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:22px;padding:16px 0 6px;text-align:center}
+.sn-sec .mh-sh{align-self:stretch}
+.sn-cap{margin:0;max-width:320px}
+.sn-go{min-width:170px}
+.sn-res{margin:2px 0 0;font-size:13px;line-height:1.5;max-width:320px}
+.sn-res.is-pop{animation:rdPop .45s cubic-bezier(.3,1.6,.5,1)}
+html[data-ui=big] .sn-sec{display:none!important}
+
+/* ── v143 고양이 툭툭(삐침) ── */
+.mroom .mr-cat.cat-mad .cat-hop{animation:catMad .5s steps(4)}
+@keyframes catMad{0%,100%{transform:none}25%{transform:translateX(-3px) rotate(-6deg)}75%{transform:translateX(3px) rotate(6deg)}}

@@ -17,11 +17,12 @@ function rdMySoc(){const out=[],seen=new Set();
     const lite={...r,steps:(r.steps||[]).filter(s=>!/^재료 준비:/.test(s)).slice(0,10).map(s=>String(s).slice(0,140)),tip:'',point:String(r.point||'').slice(0,40)};
     const s=shPack(lite);if(!s)continue;seen.add(k);out.push(s);if(out.length>=RD_MAX)break}
   return out}
-{const _mrd=myRoomData;myRoomData=function(){const d=_mrd.apply(this,arguments);if(!RD_RULE)try{const s=rdMySoc();if(s.length)d.soc=s}catch(e){}return d}}
+{const _mrd=myRoomData;myRoomData=function(){const d=_mrd.apply(this,arguments);if(!RD_RULE)try{const s=rdMySoc();if(s.length)d.soc=s;
+  /* v143: 몰래 맛보기용으로 내 냉장고 재료 이름(최대 40개)도 같이 올려요 */const g=[...st.ing].filter(x=>x&&!BASIC.includes(x)).map(x=>String(x).slice(0,20)).slice(0,40);if(g.length)d.ing=g}catch(e){}return d}}
 async function rdWrapBE(){try{const be=await roomBE();if(!be||be.__rdWrap)return;const put=be.roomPut;
-  be.roomPut=async(code,d)=>{if(!d||!d.soc)return put(code,d);const hasS=typeof STK_RULE!=='undefined',keep=hasS?STK_RULE:false;
+  be.roomPut=async(code,d)=>{if(!d||!(d.soc||d.ing))return put(code,d);const hasS=typeof STK_RULE!=='undefined',keep=hasS?STK_RULE:false;
     if(hasS)STK_RULE=true;/* soc 때문에 막힌 걸 스티커 규칙 안내로 착각하지 않게 */
-    try{return await put(code,d)}catch(e){if(hasS)STK_RULE=keep;const o={...d};delete o.soc;const r=await put(code,o);
+    try{return await put(code,d)}catch(e){if(hasS)STK_RULE=keep;const o={...d};delete o.soc;delete o.ing;const r=await put(code,o);
       if(!RD_RULE&&/permission/i.test(String(e&&(e.code||e.message)||''))){RD_RULE=true;toast('친구가 내 레시피를 뽑아 가려면 Firebase 규칙을 새로 올려 주세요')}return r}
     finally{if(hasS)STK_RULE=keep}};be.__rdWrap=1}catch(e){}}
 rdWrapBE();setTimeout(rdWrapBE,1500);
@@ -61,9 +62,34 @@ function rdResHTML(x){if(!x)return '';const r=x.r,raw=x.raw,fb=rpFallback(r),img
     <button type="button" class="btn ${have?'btn2':'btn--primary'} rd-take" data-rdtake ${have?'aria-pressed="true"':''}>${have?'이미 내 레시피에 있어요 · 보기':'내 레시피로 가져오기'}</button></div>`}
 function rdRender(){const P=$('#pDraw');if(!P||P.hidden)return;const L=rdPool();if(RD_PICK&&!L.some(x=>x.rc===RD_PICK.rc))RD_PICK=null;
   const who=(VROOM&&(VROOM.nick||'친구'))||'친구';
-  if(!L.length){P.innerHTML=`<section class="rd-sec"><p class="mh-sh"><b>레시피 뽑기</b></p><p class="rd-empty">이 미니룸엔 아직 가져갈 레시피가 없어요</p></section>`;return}
+  if(!L.length){P.innerHTML=`<section class="rd-sec"><p class="mh-sh"><b>레시피 뽑기</b></p><p class="rd-empty">이 미니룸엔 아직 가져갈 레시피가 없어요</p></section>`+snHTML();return}
   P.innerHTML=`<section class="rd-sec"><p class="mh-sh"><b>레시피 뽑기</b><span class="t-caption">${esc(who)}네 레시피 ${L.length}개</span></p>
-    ${rdWheel(L)}<button type="button" class="btn btn--primary rd-go" id="rdGo">${RD_PICK?'다시 뽑기':'뽑기'}</button>${rdResHTML(RD_PICK)}</section>`}
+    ${rdWheel(L)}<button type="button" class="btn btn--primary rd-go" id="rdGo">${RD_PICK?'다시 뽑기':'뽑기'}</button>${rdResHTML(RD_PICK)}</section>`+snHTML()}
+
+/* ── v143 몰래 맛보기: 친구 냉장고 재료나 레시피 1개를 내 쪽으로 복사 (친구 것은 그대로) ──
+   · 하루 3번 · 한 번 하고 30초 쉬기 · 'fridge-chef-sneak' = {d:날짜, n:횟수, t:마지막 시각} */
+const SN_K='fridge-chef-sneak',SN_MAX=3,SN_CD=30000;let SN_LAST=null;
+const snJ=(w,a,b)=>{const c=String(w||'').slice(-1).charCodeAt(0)-0xAC00;return w+(c>=0&&c<11172&&c%28?a:b)};
+function snState(){const o=lsJ(SN_K,null)||{},d=ymd(new Date());return o.d===d?{d,n:+o.n||0,t:+o.t||0}:{d,n:0,t:+o.t||0}}
+function snPool(){const V=(typeof VROOM!=='undefined'&&VROOM)||{};
+  const ing=(Array.isArray(V.ing)?V.ing:[]).map(x=>String(x).trim().slice(0,20)).filter(x=>x&&!BASIC.includes(x)&&!st.ing.has(x)).map(x=>({k:'ing',x}));
+  const rc=rdPool().filter(x=>!rdHave(x.r)).map(x=>({k:'rc',x}));return [...ing,...rc]}
+function snHTML(){const S=snState(),left=Math.max(0,SN_MAX-S.n),who=(VROOM&&(VROOM.nick||'친구'))||'친구',hasIng=Array.isArray(VROOM&&VROOM.ing)&&VROOM.ing.length;
+  const r=SN_LAST&&SN_LAST.code===VISIT?SN_LAST:null;
+  return `<section class="sn-sec"><p class="mh-sh"><b>몰래 맛보기</b><span class="t-caption">오늘 ${left}번 남음</span></p>
+    <p class="t-caption sn-cap">${esc(who)}네 ${hasIng?'냉장고 재료나 ':''}레시피 중 하나를 살짝 가져와요. ${esc(who)}네 것은 그대로 남아요.</p>
+    <button type="button" class="btn2 sn-go" id="snGo" ${left?'':'disabled'}>${left?'🤫 몰래 맛보기':'오늘은 다 맛봤어요'}</button>
+    ${r?`<p class="sn-res is-pop">${r.k==='ing'?`<b>${esc(r.name)}</b>${esc(snJ(r.name,'을','를').slice(r.name.length))} 몰래 맛보고 내 냉장고에 넣었어요`:`<b>${esc(r.name)}</b> 레시피를 몰래 맛보고 내 레시피함에 넣었어요 <button type="button" class="btn--text" data-snopen="${esc(r.id)}">보기</button>`}</p>`:''}</section>`}
+function snGo(){const S=snState();if(S.n>=SN_MAX){playSfx('error');toast('몰래 맛보기는 하루 3번까지예요');return}
+  const wait=SN_CD-(Date.now()-S.t);if(wait>0){playSfx('error');toast(`들킬 것 같아요… ${Math.ceil(wait/1000)}초 뒤에 다시 해 보세요`);return}
+  const P=snPool();if(!P.length){playSfx('tap');toast('가져올 게 없어요. 이미 다 가지고 있어요');return}
+  const c=P[Math.floor(Math.random()*P.length)];
+  if(c.k==='ing'){addIngs([c.x]);try{save();renderCats();render()}catch(e){}SN_LAST={code:VISIT,k:'ing',name:c.x}}
+  else{const r=c.x.r;MY.unshift({...r});saveMy();ALLING=null;try{renderCats();render()}catch(e){}SN_LAST={code:VISIT,k:'rc',name:r.name,id:r.id}}
+  try{localStorage.setItem(SN_K,JSON.stringify({d:S.d,n:S.n+1,t:Date.now()}))}catch(e){}
+  playSfx('copy');setTimeout(()=>playSfx('success'),160);rdRender();const el=document.querySelector('#pDraw .sn-res');el&&typeof fxPop==='function'&&fxPop(el)}
+document.addEventListener('click',e=>{if(!e.target.closest('#pDraw'))return;if(e.target.closest('#snGo')){snGo();return}
+  const o=e.target.closest('[data-snopen]');if(o){playSfx('select');typeof igOpenRecipe==='function'&&igOpenRecipe(o.dataset.snopen)}});
 function rdSpin(){if(RD_SPIN)return;const L=rdPool();if(!L.length){rdRender();return}RD_SPIN=true;
   const n=Math.min(8,Math.max(2,L.length)),idx=Math.floor(Math.random()*L.length),pick=L[idx],slot=idx%n;
   const target=360-((slot+.5)*360/n),cur=((RD_ROT%360)+360)%360;RD_ROT+=1440+((target-cur+360)%360)+(Math.random()*.5-.25)*(300/n);
