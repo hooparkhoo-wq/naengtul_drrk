@@ -98,3 +98,19 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 {const _rtV=renderTown;renderTown=function(){const r=_rtV.apply(this,arguments);try{vlockPaint()}catch(e){}return r}}
 {const _ssV=setSub;setSub=function(){const r=_ssV.apply(this,arguments);try{vlockPaint()}catch(e){}return r}}
 try{vlockPaint()}catch(e){}
+
+/* ── v133 「팔로우 중」 접이식 요약 행 ──
+   기본은 「팔로우 중 · 3개 ▾」 한 줄만. 누르면 계정 목록(계정명 · 연결 상태 · 최근 확인 · 언팔로우)이 펼쳐지고, 다시 누르면 접혀요.
+   펼침 상태는 앱을 쓰는 동안(이번 실행) 기억해요. 아래 피드 주소 · 자동 확인 · 새글 등록 칸도 같은 모양의 한 줄 행으로. */
+(function(){const cfg=$('#igCfg'),acc=$('#igAccts');if(!cfg||!acc||$('#cfgFollow'))return;
+  const h=acc.previousElementSibling&&acc.previousElementSibling.classList.contains('cfg-h')?acc.previousElementSibling:null;
+  const d=document.createElement('details');d.className='cfg-more cfg-follow';d.id='cfgFollow';
+  d.innerHTML='<summary aria-controls="igAccts"><span class="cf-t">팔로우 중</span><span class="cf-n" id="cfgFollowN"></span></summary>';
+  (h||acc).before(d);h&&h.remove();d.append(acc);
+  try{d.open=sessionStorage.getItem('fridge-chef-cfg-follow')==='1'}catch(e){}
+  d.addEventListener('toggle',()=>{try{sessionStorage.setItem('fridge-chef-cfg-follow',d.open?'1':'0')}catch(e){}});
+  const man=cfg.querySelector('details.ig-man>summary');man&&(man.textContent='새글 등록 · 가져오기')})();
+function cfgFollowN(){const el=$('#cfgFollowN');if(!el)return;const n=igAccts().length;el.textContent=`· ${n}개`;
+  const d=$('#cfgFollow');d&&d.classList.toggle('is-empty',!n)}
+{const _igrF=igRender;igRender=function(){const r=_igrF.apply(this,arguments);try{cfgFollowN()}catch(e){}return r}}
+try{cfgFollowN()}catch(e){}

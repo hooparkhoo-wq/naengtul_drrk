@@ -2361,3 +2361,32 @@ input.has-clr,textarea.has-clr{padding-right:38px!important}
 :is(#pDeco,#pPlan).is-vlocked>*:not(.vlock){display:none!important}
 :is(#pDeco,#pPlan).is-vlocked>.vlock{display:grid;gap:8px;justify-items:start;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--accent-point) 12%,#fff)}
 :is(#pDeco,#pPlan).is-vlocked>.vlock .chip{border:0;background:var(--accent-point);color:var(--on-accent)}
+
+/* v133: 계정·설정 — 「팔로우 중 · N개 ▾」 접이식 요약 행 + 아래 칸들도 같은 한 줄 행 (상자 · 굵은 테두리 없이 얇은 구분선만) */
+#igCfg details.cfg-more{border-top:1px solid color-mix(in srgb,var(--surface-sub) 12%,transparent);padding:0;margin:0}
+#igCfg details.cfg-more:last-of-type{border-bottom:1px solid color-mix(in srgb,var(--surface-sub) 12%,transparent)}
+#igCfg details.cfg-more>summary{display:flex!important;align-items:center;gap:6px;min-height:46px!important;padding:0 2px!important;list-style:none;cursor:pointer;
+  font:var(--t-label);font-size:14px;color:var(--c-text,#222)}
+#igCfg details.cfg-more>summary::-webkit-details-marker{display:none}
+#igCfg details.cfg-more>summary::before{content:none!important}
+#igCfg details.cfg-more>summary::after{content:'▾';margin-left:auto;font-size:12px;color:color-mix(in srgb,var(--surface-sub) 55%,transparent);transition:transform .2s ease!important}
+#igCfg details.cfg-more[open]>summary::after{transform:rotate(180deg)}
+#igCfg details.cfg-more>*:not(summary){margin-top:0}
+#igCfg details.cfg-more[open]>*:not(summary){animation:cfgOpen .22s ease-out!important;padding-bottom:12px}
+@keyframes cfgOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#igCfg details.cfg-more[open]>*:not(summary){animation:none!important}#igCfg details.cfg-more>summary::after{transition:none!important}}
+#igCfg .cfg-follow .cf-t{font-weight:700}
+#igCfg .cfg-follow .cf-n{color:color-mix(in srgb,var(--surface-sub) 60%,transparent)}
+/* 펼친 계정 목록: 카드 상자 없이 행 간격 + 얇은 구분선 */
+#igCfg .cfg-follow .ig-accts{display:flex;flex-direction:column;gap:0;margin:0;padding:0}
+#igCfg .cfg-follow .ig-accts li{background:none!important;border-radius:0!important;border:0!important;box-shadow:none!important;padding:8px 2px!important;
+  border-top:1px solid color-mix(in srgb,var(--surface-sub) 8%,transparent)!important;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+#igCfg .cfg-follow .ig-accts li:first-child{border-top:0!important}
+#igCfg .cfg-follow .ig-accts li>a{font-size:14px;color:var(--c-text,#222)!important;text-decoration:none}
+#igCfg .cfg-follow .ig-accts li .t-caption{flex:1 1 auto;min-width:8em;font-size:12px}
+#igCfg .cfg-follow .ig-accts .ig-ab{margin-left:auto}
+#igCfg .cfg-follow.is-empty .ig-accts:empty::before{content:'아직 팔로우한 계정이 없어요.';display:block;padding:8px 2px;font-size:12px;color:color-mix(in srgb,var(--surface-sub) 60%,transparent)}
+#igCfg .cfg-follow .ig-accts li{flex-wrap:nowrap!important}
+#igCfg .cfg-follow .ig-accts li>a{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#igCfg .cfg-follow .ig-accts li .t-caption{flex:1 1 0!important;min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#igCfg .cfg-follow .ig-accts .ig-ab{flex:none}
