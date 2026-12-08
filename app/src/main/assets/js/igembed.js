@@ -129,11 +129,12 @@ const igEmbAcct=h=>igAccts().some(a=>a.h===h&&igIsEmbed(a.feed));
   if(!o.r&&o.draft&&o.draft.req&&o.draft.req.length){try{o.r=norm({...o.draft,id:'my-ig-'+igHash(p.id)},0)}catch(e){}}
   /* 요리 글이 맞는지 확인: 「1. 2.」로 쓴 일기 · 소품 소개는 레시피로 안 넣어요 */
   if(o.r&&!igLooksRecipe(o.r))o.r=null}catch(e){}return o}}
-const IGE_COOK=/(볶|끓|굽|구워|구운|삶|섞|썰|넣|버무|재우|재워|데치|데쳐|튀기|튀겨|졸이|졸여|부치|부쳐|익히|익혀|익을|올리|올려|뿌리|뿌려|바르|발라|담그|담가|절이|절여|무치|무쳐|다지|다져|찌고|쪄|헹구|헹궈|불리|불려|풀어|녹이|녹여|갈아|채썰|손질|간을|양념|반죽|저어|비비|비벼|찧|으깨|부어|붓고|우려|데우|데워|식혀|오븐|에어프라이어|전자레인지|팬에|냄비|약불|중불|센불|물기|소스|드레싱)/;
+const IGE_COOK=/(꾸워|꾸어|적셔|적시|볶|끓|굽|구워|구운|삶|섞|썰|넣|버무|재우|재워|데치|데쳐|튀기|튀겨|졸이|졸여|부치|부쳐|익히|익혀|익을|올리|올려|뿌리|뿌려|바르|발라|담그|담가|절이|절여|무치|무쳐|다지|다져|찌고|쪄|헹구|헹궈|불리|불려|풀어|녹이|녹여|갈아|채썰|손질|간을|양념|반죽|저어|비비|비벼|찧|으깨|부어|붓고|우려|데우|데워|식혀|오븐|에어프라이어|전자레인지|팬에|냄비|약불|중불|센불|물기|소스|드레싱)/;
 const IGE_DO=/(기|요|다|함|음|세요|줘|끝|완성|여|어|아|고|서|면)[.!~)\s]*$/,IGE_AMT=/\d+(\.\d+)?\s*(g|kg|ml|l|T|t|큰술|작은술|컵|개|알|쪽|분|시간|장|줌|대|모|스푼|숟가락|cc)(?![a-z])/i;
 function igLooksRecipe(r){const S=r.steps||[],st=S.filter(x=>IGE_COOK.test(x)).length,dn=S.filter(x=>IGE_DO.test(x)&&!/\s:\s/.test(x)).length,
   known=(r.req||[]).filter(g=>String(g).split('|').some(x=>typeof igKnown==='function'&&igKnown(x))).length,amt=S.some(x=>IGE_AMT.test(x));
-  return st>=2&&dn>=2&&(amt||known>=2||st>=3)}
+  let plus=0;try{plus=igEmbPlus(S).length}catch(e){}/* v140: '버터 + 초콜릿 + 체리'처럼 재료를 +로 이어 쓴 글도 레시피로 */
+  return st>=2&&dn>=2&&(amt||known>=2||st>=3||plus>=2)}
 /* v132: 사진 주소가 길어서 빠졌던 글은 한 번 다시 받아 사진을 채워요 · 소셜 탭을 열 때 1분 넘게 확인 안 했으면 바로 새 글 확인 */
 (function(){try{if(localStorage.getItem('fridge-chef-ige-img2'))return;localStorage.setItem('fridge-chef-ige-img2','1');
   try{const t=igJ(IG_CV2,{})||{};for(const p of igPosts())if(!p.img)delete t[p.id];igW(IG_CV2,t)}catch(e){}
@@ -147,12 +148,12 @@ setTimeout(()=>{try{for(const p of igPosts())if(/\n만드는 법\n/.test(p.cap||
 /* v134: 내 레시피에 같은 레시피가 여러 개 생긴 것 정리 + 다시 생기지 않게 */
 const igSig=r=>String((r&&r.steps||[]).join('')).replace(/[^가-힣a-z0-9]/gi,'').slice(0,160);
 function igMyDedupe(){const P=igPosts(),linked=new Set(P.map(p=>p.saved).filter(Boolean)),splitSrc=new Set(P.filter(p=>/\n만드는 법\n/.test(p.cap||'')).map(p=>p.url));
-  const seen=new Map(),drop=new Set();
+  const seen=new Map(),drop=new Set(),to=new Map();
   for(const m of MY){if(!m||!m.src||!/instagram\.com|instagr\.am|youtu|blog\.naver|tistory/i.test(m.src))continue;
     /* 여러 레시피 묶음 글을 예전에 통째로 저장한 것(지금은 레시피마다 나뉨) */if(splitSrc.has(m.src)&&!linked.has(m.id)&&/^my-ig-/.test(m.id)){drop.add(m.id);continue}
     const k1=m.src+'|'+String(m.name||'').replace(/\s+/g,''),k2=m.src+'|'+igSig(m);const keep=seen.get(k1)||(igSig(m).length>=20?seen.get(k2):null);
-    if(keep&&keep!==m.id){drop.add(m.id);for(const p of P)if(p.saved===m.id)p.saved=keep;continue}seen.set(k1,m.id);if(igSig(m).length>=20)seen.set(k2,m.id)}
-  if(!drop.size)return 0;MY=MY.filter(m=>!drop.has(m.id));saveMy();ALLING=null;igW(IGK.p,P);try{for(const id of drop)FAV.delete&&FAV.delete(id)}catch(e){}return drop.size}
+    if(keep&&keep!==m.id){drop.add(m.id);to.set(m.id,keep);for(const p of P)if(p.saved===m.id)p.saved=keep;continue}seen.set(k1,m.id);if(igSig(m).length>=20)seen.set(k2,m.id)}
+  if(!drop.size)return 0;MY=MY.filter(m=>!drop.has(m.id));saveMy();ALLING=null;igW(IGK.p,P);try{let f=false;for(const id of drop)if(FAV.has(id)){FAV.delete(id);if(to.get(id))FAV.add(to.get(id));f=true}if(f)saveFav()}catch(e){}return drop.size}/* v140: 지운 중복의 즐겨찾기는 남긴 쪽으로 옮겨요 */
 {const _sv=igSave;igSave=function(p,quiet){try{const o=igRecipe(p),r=o&&o.r;if(r&&p&&p.url){const ex=MY.find(m=>m.src===p.url&&(String(m.name||'').replace(/\s+/g,'')===String(r.name||'').replace(/\s+/g,'')||(igSig(m).length>=20&&igSig(m)===igSig(r))));
     if(ex&&ex.id!==r.id){igPatch(p.id,{saved:ex.id,seen:true});if(!quiet)toast(`'${ex.name}'은(는) 이미 내 레시피에 있어요`);return true}}}catch(e){}return _sv.apply(this,arguments)}}
 try{if(igMyDedupe()){IG_POOLSIG='';igPool();setTimeout(()=>{try{igRender();render()}catch(e){}},50)}}catch(e){}
