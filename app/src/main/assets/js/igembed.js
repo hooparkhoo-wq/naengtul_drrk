@@ -72,8 +72,8 @@ async function igEmbedFollow(h){const go=$('#igGo');igMsg(`<span class="spin"></
 let IGE_FIX=0;{const _re=rpImgErr;rpImgErr=function(im){const left=(im.dataset.alt||'').split('|').filter(Boolean).length;_re.apply(this,arguments);if(left)return;
   const f=im.closest('[data-rid]'),rid=f&&f.dataset.rid;if(!rid)return;const P=igPosts();const p=P.find(x=>x.saved===rid||(typeof igCardR==='function'&&(igCardR(x)||{}).id===rid));
   if(!p||!/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\//i.test(p.url||''))return;const A=igAccts().find(a=>a.h===p.a);
-  if(A&&igIsEmbed(A.feed)){clearTimeout(IGE_FIX);IGE_FIX=setTimeout(()=>{try{igCheck('auto')}catch(e){}},1500);return}
-  const o=P.find(x=>x.id===p.id);if(!o||!o.img)return;o.img='';igW(IGK.p,P);try{const t=igJ(IG_CV2,{})||{};delete t[o.id];igW(IG_CV2,t)}catch(e){}
+  if(A&&igIsEmbed(A.feed)){const k='fridge-chef-ige-imgfix',last=+(localStorage.getItem(k)||0);if(Date.now()-last<15*60e3)return;try{localStorage.setItem(k,String(Date.now()))}catch(e){}clearTimeout(IGE_FIX);IGE_FIX=setTimeout(()=>{try{igCheck('auto')}catch(e){}},1500);return}/* 15분에 한 번만 */
+  const o=P.find(x=>x.id===p.id);if(!o||!o.img)return;{const F=igJ('fridge-chef-ig-imgfix2',{})||{};if(Date.now()-(F[o.id]||0)<6*3600e3)return;F[o.id]=Date.now();igW('fridge-chef-ig-imgfix2',F)}o.img='';igW(IGK.p,P);try{const t=igJ(IG_CV2,{})||{};delete t[o.id];igW(IG_CV2,t)}catch(e){}
   clearTimeout(IGE_FIX);IGE_FIX=setTimeout(()=>{try{igCoverFind()}catch(e){}},1500)}}
 
 /* v130: 퍼가기로 가져온 글은 번호 줄을 모두 조리 순서로 읽어요(말투가 자유로워 「꾸워놓기」처럼 낯선 말도 순서로) */

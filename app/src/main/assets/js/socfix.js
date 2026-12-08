@@ -85,7 +85,7 @@ function socShortName(r){const n=String(r&&r.name||'').trim();if(!socIsSocR(r))r
   /* v119: 소셜 카드 재료 줄을 만개의레시피(명예의 전당) 카드와 같게 — 회색 상자 없이 「추가 필요」 · 「있으면 더 좋음」 */
   if(socIsSocR(r)&&kind!=='ready'&&e.reqMiss&&e.reqMiss.length){const old=ingRow('없는 재료',e.reqMiss.map(nm),'miss');
     if(h.includes(old))h=h.replace(old,ingRow('추가 필요',e.reqMiss.map(nm),'opt')+ingRow('있으면 더 좋음',(e.optMiss||[]).map(nm).slice(0,4),'opt'))}
-  if(!s)return h;return h.replace(/<h3[^>]*>[^<]*<\/h3>/,`<h3 title="${esc(r.name)}">${esc(s)}</h3>`)}}
+  if(!s){const n=String(r.name||'').trim();if(socIsSocR(r)&&n.length>10&&n.length<=18&&!SOC_HOOK.test(n)&&socDishTok(n.split(/\s+/).pop()))return h.replace(/<h3[^>]*>[^<]*<\/h3>/,`<h3>${esc(n)}</h3>`);return h}return h.replace(/<h3[^>]*>[^<]*<\/h3>/,`<h3 title="${esc(r.name)}">${esc(s)}</h3>`)}}
 
 /* ── ④ 조리 순서에 나온 재료도 재료로 (v118) ──
    「닭다리살 500g 먼저 구워 주고」 · 「대패 150g 잘 펴면서」 · 「양파 반 개 얇게 썰어」처럼 순서에만 적힌 재료를
