@@ -86,3 +86,17 @@ try{sisePaint()}catch(e){}
 /* v146: 홈의 음식 스티커 미리보기를 눌러도 크게 보기가 열려서 외식비 문구가 보여요 */
 document.addEventListener('click',e=>{const g=e.target.closest('#mhRecent [data-stkgo]');if(!g||!g.dataset.stkgo)return;const id=g.dataset.stkgo;
   setTimeout(()=>{try{if(stkList().some(x=>x.id===id))stkOpenView(id)}catch(x){}},150)});
+/* v151: 음식 스티커를 누르면 크게 보기 창 대신 스티커 위에 작은 말풍선 「외식비 N원 방어!」
+   · 꾹 누르면 예전처럼 크게 보기 창(고치기 · 지우기)이 열려요 · 부모님 모드는 예전 그대로 */
+function siseBubble(tile,id){const s=stkList().find(x=>x.id===id);if(!s)return;document.querySelectorAll('.ss-bub').forEach(b=>b.remove());
+  const r=tile.getBoundingClientRect(),b=document.createElement('div');b.className='ss-bub';b.setAttribute('role','status');
+  b.innerHTML=`외식비 <b>${siseWon(siseStkWon(String(s.day||siseToday()).slice(0,7)))}</b> 방어!`;document.body.appendChild(b);
+  const w=b.offsetWidth,x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2));b.style.left=x+'px';b.style.top=(r.top+scrollY-b.offsetHeight-8)+'px';
+  b.style.setProperty('--ax',(r.left+r.width/2-x)+'px');setTimeout(()=>{b.classList.add('out');setTimeout(()=>b.remove(),260)},1800)}
+const sbTile=e=>{const t=e.target.closest('#stkBoard [data-stk], #mhRecent [data-stkgo]');if(!t)return null;const id=t.dataset.stk||t.dataset.stkgo;return id?{t,id}:null};
+/* 스티커판(게시물)은 easter.js가 한 번 누르기(통통) · 5번 연타(블로그 초안) · 꾹 누르기(크게 보기)를 맡아요 → 여기선 말풍선만 더해요.
+   window 캡처라 easter.js보다 먼저 돌아요. 홈 미리보기 스티커는 이동하지 않고 말풍선만. */
+window.addEventListener('click',e=>{if(siseBig())return;const x=sbTile(e);if(!x)return;
+  if(x.t.dataset.stk){if(typeof EG_LP!=='undefined'&&EG_LP.done)return;siseBubble(x.t,x.id);return}
+  e.preventDefault();e.stopImmediatePropagation();playSfx('select');siseBubble(x.t,x.id)},true);
+document.addEventListener('contextmenu',e=>{if(sbTile(e))e.preventDefault()},true);

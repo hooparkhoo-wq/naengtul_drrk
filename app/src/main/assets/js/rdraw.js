@@ -75,7 +75,7 @@ function rcHTML(){const L=rcList(),who=(VROOM&&(VROOM.nick||'친구'))||'친구'
     ${RC_LAST?`<p class="sn-res is-pop"><b>${esc(RC_LAST)}</b> 약탈 성공! 내 레시피함에 넣었어요</p>`:''}</section>`}
 function rcStop(){if(RC_RAF)cancelAnimationFrame(RC_RAF);RC_RAF=0}
 function rcStart(){rcStop();const A=$('#rcArena');if(!A)return;const F=[...A.querySelectorAll('.rc-fly')];if(!F.length)return;
-  const W=A.clientWidth,H=A.clientHeight;RC_B=F.map(el=>{const w=el.offsetWidth,h=el.offsetHeight,sp=200+Math.random()*120,a=Math.random()*Math.PI*2;
+  const W=A.clientWidth,H=A.clientHeight;RC_B=F.map(el=>{const w=el.offsetWidth,h=el.offsetHeight,sp=340+Math.random()*160,a=Math.random()*Math.PI*2;
     return {el,w,h,x:Math.random()*Math.max(1,W-w),y:Math.random()*Math.max(1,H-h),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.7,stop:false}});
   RC_T=performance.now();const step=t=>{const dt=Math.min(.05,(t-RC_T)/1000);RC_T=t;const A2=$('#rcArena');if(!A2||!A2.isConnected||$('#pDraw').hidden){RC_RAF=0;return}
     const W2=A2.clientWidth,H2=A2.clientHeight;for(const b of RC_B){if(b.stop)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;

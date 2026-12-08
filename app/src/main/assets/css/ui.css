@@ -2594,3 +2594,30 @@ nav .tl,.tabbar .tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;ma
 #pgInsta .ssh-note{flex-direction:column!important;flex-wrap:nowrap!important;align-items:flex-start!important}
 #pgInsta .ssh-note .t-caption{flex:none!important}
 #pgInsta .ssh-note #sshGo{position:static!important;margin:0!important}
+/* v151 스티커 말풍선 */
+.ss-bub{position:absolute;z-index:60;padding:6px 10px;border-radius:10px;background:var(--c-text);color:var(--bg-main);font-size:11px;line-height:1.3;white-space:nowrap;pointer-events:none;animation:ssBub .22s cubic-bezier(.3,1.5,.5,1)}
+.ss-bub b{font-weight:700}
+.ss-bub::after{content:"";position:absolute;top:100%;left:var(--ax,50%);transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--c-text)}
+.ss-bub.out{opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+@keyframes ssBub{0%{opacity:0;transform:translateY(6px) scale(.9)}100%{opacity:1;transform:none}}
+#stkBoard .stk-t,#mhRecent .stk-t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* v151 약탈: 글씨 작게 · 배경 없이 */
+.rc-fly{background:transparent!important;font-size:10px!important;padding:6px 8px!important;color:var(--c-text)!important;font-weight:700}
+.rc-fly.is-got{background:transparent!important;color:var(--c-primary)!important}
+/* v151 소셜 필터 칩 한 줄 */
+#igSec>.ig-filt{grid-column:1/-1;display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 0 16px}
+#igSec>.ig-filt::-webkit-scrollbar{display:none}
+#igSec>.ig-filt .mode{flex:none;font-size:11px!important;padding:4px 10px!important;min-height:30px;display:inline-flex;align-items:center;white-space:nowrap}
+#igSec>#igStat{margin-bottom:10px!important}
+.igf-none{margin:6px 0 14px}
+html[data-ui=big] .ig-filt{display:none!important}
+/* v151 소셜 윗줄: [새글 · 지금 업데이트 · 계정·설정] / (계정 설정 창) / [상태 글 ……… 팔로우 ▾] / [종류 칩] / [피드] */
+#igSec{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:0;align-items:center}
+#igSec>*{grid-column:1/-1;min-width:0}
+#igSec>.ig-head{grid-row:1;grid-column:1/-1!important}
+#igSec>#igCfg{grid-row:2}
+#igSec>#igStat{grid-row:3;grid-column:1!important;margin:12px 0!important}
+#igSec>#igWave{grid-row:3;grid-column:2!important;margin:12px 0!important}
+#igSec>.ig-filt{grid-row:4}
+#igSec>#igFeed{grid-row:5}
+#igSec>.ig-head #igNew{font-size:11px!important;padding:4px 8px!important}

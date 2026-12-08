@@ -28,3 +28,18 @@ function cuisPaint(){const c=$('#cuis');if(c)c.innerHTML=CUIS.map(k=>`<label cla
   sec.innerHTML='<h3 id="setAPT">소셜 영상 자동재생</h3><p class="t-caption">소셜 탭에서 인스타 · 유튜브 영상이 소리 없이 저절로 재생돼요.</p><div class="set-chips"></div>';
   const first=sh.querySelector('.set-sec');first?first.insertAdjacentElement('afterend',sec):sh.appendChild(sec);sec.querySelector('.set-chips').appendChild(b);b.classList.remove('soc-apbtn')})();
 try{render()}catch(e){}
+
+/* ── v151 소셜 레시피 필터: 종류(한식 · 양식 …) + 「재료 100%」 ──
+   · 소셜 피드 위 한 줄 칩. 고른 조건에 맞는 레시피 카드만 보여요(필터를 켜면 최근 30개 안에서 찾아요).
+   · 'fridge-chef-ig-filter' = {c:'전체'|종류, ready:true|false} */
+let IGF=(()=>{try{const o=JSON.parse(localStorage.getItem('fridge-chef-ig-filter')||'{}');return {c:CUIS.includes(o.c)?o.c:'전체',ready:!!o.ready}}catch(e){return {c:'전체',ready:false}}})();
+let IGF_ON=false;const igfActive=()=>IGF.c!=='전체'||IGF.ready;
+function igfOk(r){if(!r)return false;if(IGF.c!=='전체'&&cuisOf(r)!==IGF.c)return false;if(IGF.ready){try{if(ev(r).reqMiss.length)return false}catch(e){return false}}return true}
+function igfPaint(){const st0=$('#igStat');if(!st0)return;let f=$('#igFilt');if(!f){f=document.createElement('div');f.id='igFilt';f.className='ig-filt';st0.insertAdjacentElement('afterend',f)}
+  f.hidden=!igAccts().length;f.innerHTML=['전체',...CUIS].map(k=>`<button type="button" class="mode${IGF.c===k?' on':''}" data-igfc="${k}" aria-pressed="${IGF.c===k}">${k}</button>`).join('')+`<button type="button" class="mode${IGF.ready?' on':''}" data-igfr aria-pressed="${IGF.ready}">재료 100%</button>`}
+{const _cr=igCardR;igCardR=function(p){const r=_cr.apply(this,arguments);if(IGF_ON&&igfActive()&&!igfOk(r))return null;return r}}
+{const _ir=igRender;igRender=function(){const m=IG_MORE;if(igfActive())IG_MORE=true;IGF_ON=true;let x;try{x=_ir.apply(this,arguments)}finally{IGF_ON=false;IG_MORE=m}
+  try{igfPaint();const F=$('#igFeed');if(F){F.querySelector('.igf-none')&&F.querySelector('.igf-none').remove();if(igfActive()&&igPosts().length&&!F.querySelector('.ig-card'))F.insertAdjacentHTML('afterbegin','<p class="t-caption igf-none">이 조건에 맞는 소셜 레시피가 없어요.</p>')}}catch(e){}return x}}
+document.addEventListener('click',e=>{const b=e.target.closest('#igFilt button');if(!b)return;if(b.dataset.igfc)IGF.c=b.dataset.igfc;else IGF.ready=!IGF.ready;
+  try{localStorage.setItem('fridge-chef-ig-filter',JSON.stringify(IGF))}catch(x){}playSfx('tap');igRender()});
+try{igRender()}catch(e){}

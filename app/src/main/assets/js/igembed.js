@@ -157,7 +157,15 @@ const igEmbAcct=h=>igAccts().some(a=>a.h===h&&igIsEmbed(a.feed));
     const have=new Set([...(x.req||[]),...(x.opt||[])].flatMap(g=>String(g).split('|')));x.req=[...(x.req||[]),...PL.filter(n=>!have.has(n)&&![...have].some(h=>h.length>=2&&(h.endsWith(n)||n.endsWith(h))))].slice(0,30);
     typeof socAddStepIngs==='function'&&socAddStepIngs(x);
     {/* v141: 제목에 들어 있는 주재료(돼지고기 간장구이 덮밥 → 돼지고기)도 재료로 */const hv=new Set((x.req||[]).flatMap(g=>String(g).split('|')));const TW=String(x.name||'').split(/\s+/);const T=TW.filter((w,i)=>!/^(없는|없이|빼고|대신|노)/.test(TW[i+1]||'')&&/^[가-힣]{2,6}$/.test(w)&&!IG_EXTRA_NOT.test(w)&&IG_KNOWN_EXACT(w)&&!hv.has(w)&&![...hv].some(h=>h.endsWith(w)||w.endsWith(h))).slice(0,2);if(T.length)x.req=[...T,...(x.req||[])].slice(0,30)}
-    {const L=(x.req||[]).map(g=>String(g));x.req=L.filter(g=>!L.some(a=>a!==g&&g.startsWith(a)&&L.includes(g.slice(a.length))))}/* v141: '만들어둔 명란감자'처럼 재료 두 개를 붙인 중간 결과물은 빼요 */}
+    {const L=(x.req||[]).map(g=>String(g));x.req=L.filter(g=>!L.some(a=>a!==g&&g.startsWith(a)&&L.includes(g.slice(a.length))))}/* v141: '만들어둔 명란감자'처럼 재료 두 개를 붙인 중간 결과물은 빼요 */
+    {/* v151 스스로 정리: 철자 맞추기 · 뭉뚱그린 낱말(치즈 · 스프레드) 빼기 · '생략 가능/나중에/취향껏' 문장에만 나오는 재료는 '있으면 좋음'으로 */
+     const AL={'모쩌렐라':'모짜렐라','모쩌렐라치즈':'모짜렐라','모짜렐라치즈':'모짜렐라','샤워도우':'사워도우','크로와상':'크루아상','또띠야':'또띠아','피넛버터':'땅콩버터'};
+     const CH=/(모짜렐라|부라타|브리|그라나파다노|마스카포네|리코타|크림치즈|체다|파마산|고르곤졸라|페타|에멘탈|고다)/;
+     let L=(x.req||[]).map(g=>AL[g]||g).filter((g,i,a)=>a.indexOf(g)===i);
+     {const occ=[...(x.steps||[]).join(' ').matchAll(/([가-힣]{2,6})?\s?치즈/g)];if(occ.length&&occ.every(m=>m[1]&&CH.test(m[1]))){L=L.filter(g=>g!=='치즈');for(const m of occ){const k=m[1].match(CH)[1];if(!L.some(g=>g.includes(k)))L.push(k==='체다'||k==='브리'?k+'치즈':k)}}}L=L.filter(g=>!/^(스프레드|소스|토핑|재료|크림)$/.test(g));
+     const OPTW=/(생략|없으면|넣어도|취향|나중에|대신|선택)/,S=(x.steps||[]).map(String),mv=[];
+     L=L.filter(g=>{const hit=S.filter(t=>t.includes(g));if(hit.length&&hit.every(t=>OPTW.test(t)&&t.indexOf(g)>t.search(OPTW)-25)){mv.push(g);return false}return true});
+     x.req=L;if(mv.length)x.opt=[...(x.opt||[]),...mv.filter(g=>!(x.opt||[]).includes(g))]}}
   if(!o.r&&o.draft&&o.draft.req&&o.draft.req.length){try{o.r=norm({...o.draft,id:'my-ig-'+igHash(p.id)},0)}catch(e){}}
   /* 요리 글이 맞는지 확인: 「1. 2.」로 쓴 일기 · 소품 소개는 레시피로 안 넣어요 */
   if(o.r&&!igLooksRecipe(o.r))o.r=null}catch(e){}return o}}
