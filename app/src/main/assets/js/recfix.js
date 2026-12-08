@@ -26,5 +26,16 @@ function recFixSplit(){try{const P=igPosts(),E=new Set(igAccts().filter(a=>igIsE
   {const ids=new Set(MY.map(m=>m.id));for(const p of P)if(p.saved&&!ids.has(p.saved)&&E.has(p.a)){const r=igRecipe(p).r;p.saved=r&&ids.has(r.id)?r.id:'';chP=true}}
   if(ch){saveMy();ALLING=null}if(chP)igW(IGK.p,P);if(chF)saveFav();
   if(ch||chP||chF){try{renderCats();render();if(typeof igRender==='function')igRender()}catch(e){}}return n}catch(e){return 0}}
-{const _ck=igCheck;igCheck=async function(){const r=await _ck.apply(this,arguments);recFixSplit();return r}}
+/* v142: 인스타 프로필 계정 글을 새 규칙(제목·단계 끝·재료)으로 한 번 다시 받아요.
+   · 그 계정 글은 모두 지우고 다시 읽은 뒤, 내 레시피에 같은 id가 있으면 새로 읽은 내용으로 바꿔요(저장 표시도 다시 달아요).
+   · 다시 받은 글은 '새 글'로 세지 않아요. */
+let REC_REFRESH=false;
+function recRefreshSaved(){if(!REC_REFRESH)return;try{const P=igPosts(),E=new Set(igAccts().filter(a=>igIsEmbed(a.feed)).map(a=>a.h));let ch=false;if(!P.some(p=>E.has(p.a)))return;REC_REFRESH=false;
+  for(const p of P){if(!E.has(p.a))continue;p.seen=true;const r=igRecipe(p).r;if(!r)continue;const i=MY.findIndex(m=>m.id===r.id);if(i<0)continue;
+    MY[i]={...r,id:MY[i].id,img:r.img||MY[i].img};p.saved=r.id;ch=true}
+  igW(IGK.p,P);if(ch){saveMy();ALLING=null}}catch(e){}}
+(function(){try{const K='fridge-chef-ige-ver';if(+(localStorage.getItem(K)||0)>=142)return;localStorage.setItem(K,'142');
+  const E=new Set(igAccts().filter(a=>igIsEmbed(a.feed)).map(a=>a.h));if(!E.size)return;
+  igW(IGK.p,igPosts().filter(p=>!E.has(p.a)));REC_REFRESH=true;setTimeout(()=>{try{igCheck('auto')}catch(e){}},1500)}catch(e){}})();
+{const _ck=igCheck;igCheck=async function(){const r=await _ck.apply(this,arguments);recRefreshSaved();recFixSplit();try{igRender()}catch(e){}return r}}
 setTimeout(recFixSplit,2500);

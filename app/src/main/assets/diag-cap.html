@@ -1,9 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>diag-cap</title><pre id="o" style="white-space:pre-wrap;font-size:10px">running…</pre>
-<iframe id="f" src="index.html?diag=1" style="width:390px;height:100px"></iframe><script>
-const o=document.getElementById('o');
-document.getElementById('f').onload=async()=>{const w=document.getElementById('f').contentWindow;await new Promise(r=>setTimeout(r,2000));
- let out='';for(const h of ['dumanee_minitable','gommeal']){const t=await w.eval('igFetch(IGE('+JSON.stringify(h)+'))');
-  const caps=[...String(t).matchAll(/\[!\[Image \d+:\s?([\s\S]*?)\]\((https:\/\/[^)\s]*)\)\]\(/g)].map(m=>m[1]);
-  caps.forEach((c,i)=>{if(h==='gommeal'&&!/다대기|토핑/.test(c))return;if(h==='dumanee_minitable'&&i<3)return;out+='\n#### '+h+' '+i+'\n'+c+'\n'})}
- o.textContent=out+'\nDONE'};
-</script>

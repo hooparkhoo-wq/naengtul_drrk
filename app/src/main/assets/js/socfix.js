@@ -94,7 +94,7 @@ const SOC_AMTW=/^(듬뿍|약간|적당량|적당히|조금|조금씩|넉넉히|�
 const SOC_STOPI=/^(듬뿍|약간|적당량|적당히|조금|넉넉히|취향껏|살짝|한가득|가득|많이|충분히|껍질|반숙|정육|조각|국물|양념|소스|간|불|위|밥물|약불|중불|센불|강불|팬|냄비|그릇|접시|기름|육수|물기|한번|반|전체|겉면|속|색|윗면|아랫면)$/;
 const SOC_ONE=/^(닭|무|굴|파)$/;/* v141: 한 글자 재료도 (닭곰탕의 닭) */
 function socStepIngs(steps){const out=[];const push=x=>{let n=ingClean(x);if(!n||(n.length<2&&!SOC_ONE.test(n))||SOC_STOPI.test(n)||BASIC.includes(n)||IG_SECT.test(n))return;if(!out.includes(n))out.push(n)};
-  for(const s0 of steps||[]){const s=String(s0);
+  for(const s0 of steps||[]){const s=String(s0).replace(/(한|두|세|네|다섯|여섯|여러|몇|\d+)\s*가지/g,' ');/* v142: '두 가지로'의 가지는 채소가 아니에요 */
     for(const m of s.matchAll(/([가-힣]{2,8})\s*(?:\d+(?:[.\/]\d+)?|반|한|두|세|네)\s*(g|kg|ml|개|알|쪽|대|줌|모|장|컵|큰술|작은술|T|t|마리|팩|봉지|줄기|뿌리|토막|조각)(?![가-힣])/g))push(m[1].replace(DISH_P,''));
     for(const w of s.split(/[\s,.()·/→]+/)){const t=/^[가-힣]{2,8}$/.test(w)&&igKnown(w)?w:w.replace(/(이랑|에서|으로|하고|까지|부터|을|를|이|가|은|는|과|와|랑|에|로|도|만|의)$/,'');if(((t.length>=2&&t.length<=8&&igKnown(t))||SOC_ONE.test(t))&&/^[가-힣]+$/.test(t)&&!SOC_VERB.test(t))push(t)}}
   return out}

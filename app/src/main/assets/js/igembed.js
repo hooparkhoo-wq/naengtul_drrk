@@ -15,8 +15,25 @@ const igEmbCap=c=>String(c||'').replace(/\\([\[\]()*_#])/g,'$1').replace(/\s+(?=
 const IGE_EMO=/^[^\p{L}\p{N}]+$/u,IGE_END=/[.!?~…]$|(다|요|당|용|음|함|죠|듯|ㅋ|ㅎ|ㅠ|하고|하니|해서|는데|지만|니까|라서)[!.~…]*$/;
 const IGE_VKI=/(먹기|하기|넣기|주기|두기|놓기|보기|치기|섞기|굽기|볶기|썰기|담기|얹기|뿌리기|바르기|만들기)$/;
 const igTitleClean=t=>String(t||'').replace(/[\u{1D400}-\u{1D7FF}]+/gu,' ').replace(/[<>\[\]【】〈〉《》「」『』()]/g,' ').replace(/\b[A-Za-z][A-Za-z'’]*\b/g,' ')
-  .replace(/[^\p{L}\p{N}\s&+·-]/gu,' ').replace(/\s+(만드는\s*(방법|법)|레시피|만들기|황금\s*레시피|추천(\s*\d+\s*가지)?|기록|모음)\s*$/,'').replace(/^(만드는\s*법|레시피)\s+/,'').replace(/\s+/g,' ').trim();
-function igEmbTitle(pre){pre=String(pre||'');
+  .replace(/[^\p{L}\p{N}\s&+·-]/gu,' ').replace(/\s+(만드는\s*(방법|법)|레시피|만들기|황금\s*레시피|추천(\s*\d+\s*가지)?|기록|모음)\s*$/,'').replace(/^(만드는\s*법|레시피)\s+/,'').replace(/(\s*의)?\s*조합\s*$/,'').replace(/\s+/g,' ').trim();
+/* v142: 레시피 이름 후보는 음식 낱말이 들어 있어야 해요 (「꼭 해라 나자신아」·「장에」 같은 말이 이름이 되지 않게) */
+const IGE_DISHW=/(샌디치|샌드위치|토스트|샐러드|파스타|덮밥|볶음밥|볶음|조림|구이|무침|찌개|국|탕|전골|김밥|카레|베이글|버거|피자|수프|스프|그라탕|리조또|오믈렛|라면|국수|면|밥|죽|찜|튀김|까스|커틀릿|스테이크|롤|쌈|떡볶이|부침개|전|빵|케이크|쿠키|스콘|타르트|소스|드레싱|다대기|장아찌|피클|김치|생채|나물|무스|푸딩|라떼|에이드|스무디|치아바타|포카치아|크로와상|브리오슈|바게트|오픈\s*토스트|부리또|타코|또띠아|만두|볼|플레이트|도시락|주먹밥|유부초밥|초밥|솥밥|비빔밥|잠봉뵈르)$/;
+function igTitleFood(t){const W=String(t||'').split(/\s+/).filter(Boolean);if(!W.length||W.length>7)return false;if(W.some(w=>/(를|을|이랑|에게|하면|리면|으면|면서|완성|끝|주기|주세요)$/.test(w)))return false;const last=W[W.length-1];
+  return W.length<=6&&(IGE_DISHW.test(last)||W.some(w=>/^[가-힣]{2,10}$/.test(w)&&IG_KNOWN_EXACT(w)))}
+function igEmbWalk(chunk){const W=String(chunk||'').split(/\s+/);let i=W.length-1;const T=[];
+  for(;i>=0&&T.length<5;i--){const w=W[i];if(!/[가-힣]/.test(w)&&T.length)break;if(IGE_END.test(w)||IGE_VKI.test(w)||(T.length&&/(본|해서|어서|넣고|만든|사온|에서|으로)$/.test(w)))break;T.unshift(w)}return igTitleClean(T.join(' '))}
+function igEmbTitle(pre){pre=String(pre||'');const C0=pre.split(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u2B50\u2728\u25AB\u25AA\u25FD\u25FE\uFE0F\u200D…]+/u).map(x=>x.trim()).filter(x=>/[가-힣]/.test(x));
+  const cand=[];const b0=pre.match(/[\[<【〈《「]\s*([^\]>】〉》」]{2,50})[\]>】〉》」][^\p{L}\p{N}]*$/u);if(b0)cand.push(igTitleClean(b0[1]));
+  if(C0.length)cand.push(igEmbWalk(C0[C0.length-1]));
+  {const last=C0.length?C0[C0.length-1]:'';const m=[...last.matchAll(/([가-힣]+(?:\s[가-힣]+){0,4})(?:은|는)\s/g)].map(x=>x[1].split(/\s+/));
+    for(const W of m.reverse()){let k=W.length;while(k>0&&!/(에서|온|운|은|는|한|든|본|던)$/.test(W[k-1]))k--;const t=igTitleClean(W.slice(k).join(' '));if(t)cand.push(t)}}
+  {/* '후다닥 무생채 해 먹었습니다' → 무생채 */const last=C0.length?C0[C0.length-1]:'';const W=last.split(/\s+/).map(w=>w.replace(/[^가-힣]/g,''));for(let i=W.length-1;i>=Math.max(0,W.length-4);i--)if(W[i]&&IGE_DISHW.test(W[i])&&W[i].length>=2){cand.push(W[i]);break}}
+  {const f=igTitleClean(igEmbFirst(pre));if(f)cand.push(f)}
+  for(let j=C0.length-2;j>=Math.max(0,C0.length-3);j--)cand.push(igEmbWalk(C0[j]));
+  const ok=cand.find(t=>t&&t.length>=2&&t.length<=30&&igTitleFood(t));if(ok)return ok;
+  {const f=igTitleClean(igEmbFirst(pre));if(f&&igTitleFood(f))return f}
+  const t0=igEmbTitle0(pre);return t0&&igTitleFood(t0)?t0:''}
+function igEmbTitle0(pre){pre=String(pre||'');
   /* ① 「< 닭곰탕 만드는 방법 >」 · 「[돼지고기 간장구이 덮밥 Recipe]」처럼 괄호로 묶은 제목 */
   const b=pre.match(/[\[<【〈《「]\s*([^\]>】〉》」]{2,50})[\]>】〉》」][^\p{L}\p{N}]*$/u);if(b){const t=igTitleClean(b[1]);if(t.length>=2&&t.length<=30)return t}
   /* ② 이모지로 끊어진 마지막 조각: 「…얹어먹기 🧄마늘다대기🧄」 → 마늘다대기 */
@@ -30,8 +47,10 @@ function igEmbSeqFix(s){s=String(s||'');return s.replace(/(^|\s)(\d{1,2})\.(?=\d
   const L=[...s.slice(0,off).matchAll(/(^|\s)(\d{1,2})[.)]\s?(?=[가-힣])/g)].pop();if(!L||+L[2]!==n-1)return m;
   const after=s.slice(off+m.length),nx=after.search(/(^|\s)1[.)]\s?[가-힣]/),seg=nx>=0?after.slice(0,nx):after;
   if(new RegExp('(^|\\s)'+n+'[.)]\\s?[가-힣]').test(seg))return m;return sp+n+'. '})}
+function igEmbTrimTail(b){b=String(b||'');const M=[...b.matchAll(/(^|\s)\d{1,2}[.)]\s?(?=[가-힣])|•/g)];if(!M.length)return b;const at=M[M.length-1].index,tail=b.slice(at);
+  const re=/([!?~]+|\.(?!\d)|(?:요|다|기|끝|완성)(?=\s))\s+/g;let m;while((m=re.exec(tail))){if(m.index<8)continue;const rest=tail.slice(m.index+m[0].length);if(rest.length>=40)return b.slice(0,at)+tail.slice(0,m.index+m[1].length);break}return b}
 /* 번호 모양 맞추기: ⑴ ① ❶ (1) STEP1 → 1. · ▫️ ▪️ ◾ → • */
-function igEmbNorm(c){return igEmbSeqFix(igEmbNorm0(c))}
+function igEmbNorm(c){return igEmbSeqFix(igEmbNorm0(String(c||'').replace(/(\s*[•·]\s*){2,}/g,'… ')))}/* v142: '다음 장에•••'처럼 점 여러 개는 말줄임표예요(목록 시작 아님) */
 function igEmbNorm0(c){const n=(ch,base)=>' '+(ch.codePointAt(0)-base+1)+'. ';return String(c||'')
   .replace(/[\u2474-\u2487]/g,ch=>n(ch,0x2474)).replace(/[\u2460-\u2473]/g,ch=>n(ch,0x2460)).replace(/[\u2776-\u277F]/g,ch=>n(ch,0x2776)).replace(/[\u278A-\u2793]/g,ch=>n(ch,0x278A)).replace(/[\u2780-\u2789]/g,ch=>n(ch,0x2780))
   .replace(/(^|\s)\((\d{1,2})\)\s*(?=[가-힣])/g,'$1$2. ').replace(/(^|\s)(?:step|STEP|Step)\s*(\d{1,2})\s*[:.)]?\s*/g,'$1$2. ')
@@ -75,8 +94,9 @@ function igEmbedParse(t){const out=[],seen=new Set();const re=/\[!\[Image \d+:\s
     const capN=igEmbNorm(cap);if(/#(광고|제품제공|협찬|ad)\b/i.test(cap)&&!/\d\.\s?[가-힣]/.test(capN))continue;/* 광고·협찬 글은 건너뛰어요 */
     const ts=sc?igMediaTs(id):0,parts=igEmbSplit(capN);
     if(parts&&parts.length>=2){const car=sc?igCarGet(sc,parts.length):null;parts.forEach((x,k)=>out.push({id:key+'#'+k,url,cap:igEmbCap(x.t+'\n만드는 법\n'+igEmbNum(x.body)),img:(car&&car[k])||img,ts:ts?ts-k:0}));continue}
+    /* v142: 마지막 단계 뒤에 이어지는 다른 이야기(다른 메뉴 소개·협찬 글)는 잘라요 */
     const one=capN.replace(/\s+/g,' '),k1=one.search(/(^|\s)1[.)]\s?(?=[가-힣A-Za-z(])|•/),tt=(k1>0?igEmbTitle(one.slice(0,k1)):'')||igTitleClean(igEmbFirst(cap));
-    out.push({id:key,url,cap:igEmbCap((tt?tt+'\n':'')+(k1>0?one.slice(0,k1)+'\n조리 순서\n'+igEmbNum(one.slice(k1).trim()):capN)),img,ts})}
+    out.push({id:key,url,cap:igEmbCap((tt?tt+'\n':'')+(k1>0?one.slice(0,k1)+'\n조리 순서\n'+igEmbNum(igEmbTrimTail(one.slice(k1).trim())):capN)),img,ts})}
   return out}
 {const _igF2=igFetch;igFetch=async function(url,log){const u=String(url||'');if(!igIsEmbed(u))return _igF2.apply(this,arguments);const L=log||[];
   for(const h of [{'X-No-Cache':'true'},{}]){try{const r=await fetch('https://r.jina.ai/'+u,{headers:h,cache:'no-store'});if(r.ok){const t=await r.text();if(/Markdown Content/i.test(t)&&/cdninstagram|fbcdn/i.test(t)){L.push(['읽기 도우미',true]);return t}
@@ -143,7 +163,8 @@ const igEmbAcct=h=>igAccts().some(a=>a.h===h&&igIsEmbed(a.feed));
   if(o.r&&!igLooksRecipe(o.r))o.r=null}catch(e){}return o}}
 const IGE_COOK=/(꾸워|꾸어|적셔|적시|볶|끓|굽|구워|구운|삶|섞|썰|넣|버무|재우|재워|데치|데쳐|튀기|튀겨|졸이|졸여|부치|부쳐|익히|익혀|익을|올리|올려|뿌리|뿌려|바르|발라|담그|담가|절이|절여|무치|무쳐|다지|다져|찌고|쪄|헹구|헹궈|불리|불려|풀어|녹이|녹여|갈아|채썰|손질|간을|양념|반죽|저어|비비|비벼|찧|으깨|부어|붓고|우려|데우|데워|식혀|오븐|에어프라이어|전자레인지|팬에|냄비|약불|중불|센불|물기|소스|드레싱)/;
 const IGE_DO=/(기|요|다|함|음|세요|줘|끝|완성|여|어|아|고|서|면)[.!~)\s]*$/,IGE_AMT=/\d+(\.\d+)?\s*(g|kg|ml|l|T|t|큰술|작은술|컵|개|알|쪽|분|시간|장|줌|대|모|스푼|숟가락|cc)(?![a-z])/i;
-function igLooksRecipe(r){const S=r.steps||[],st=S.filter(x=>IGE_COOK.test(x)).length,dn=S.filter(x=>IGE_DO.test(x)&&!/\s:\s/.test(x)).length,
+function igLooksRecipe(r){if((r.steps||[]).filter(x=>/\s:\s|：/.test(x)).length>=2)return false;/* v142: '1.소세지 : 오뗄…' 같은 추천 목록은 레시피가 아니에요 */
+  const S=r.steps||[],st=S.filter(x=>IGE_COOK.test(x)).length,dn=S.filter(x=>IGE_DO.test(x)&&!/\s:\s/.test(x)).length,
   known=(r.req||[]).filter(g=>String(g).split('|').some(x=>typeof igKnown==='function'&&igKnown(x))).length,amt=S.some(x=>IGE_AMT.test(x));
   let plus=0;try{plus=igEmbPlus(S).length}catch(e){}/* v140: '버터 + 초콜릿 + 체리'처럼 재료를 +로 이어 쓴 글도 레시피로 */
   return st>=2&&dn>=2&&(amt||known>=2||st>=3||plus>=2)}
