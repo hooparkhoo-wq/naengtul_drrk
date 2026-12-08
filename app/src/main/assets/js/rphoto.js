@@ -126,7 +126,7 @@ function hpWant(r){if(!HP_LIST)return;// 목록 파일을 먼저 읽고 나서
   if(!r||!r.hall||!/^https:\/\/m\.10000recipe\.com\/recipe\/\d+$/.test(r.src||''))return;const v=hpMap()[r.id];
   if(v&&(v.u||Date.now()-(v.t||0)<3*864e5))return;if(HP_ING.has(r.id)||HP_N>=80||typeof igFetch!=='function')return;HP_ING.add(r.id);HP_Q.push(r);setTimeout(hpPump,0)}
 function hpParse(h){h=String(h||'');const m=h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']/i)||h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i)||h.match(/id=["']main_thumbs["'][^>]*src=["']([^"']+)["']/i);
-  if(!m)return '';let u=m[1].replace(/&amp;/g,'&').trim();if(u.startsWith('//'))u='https:'+u;u=u.replace(/^http:\/\//i,'https://');return /^https:\/\/[^\s"'<>]{4,600}$/.test(u)?u:''}
+  if(!m)return '';let u=m[1].replace(/&amp;/g,'&').trim();if(u.startsWith('//'))u='https:'+u;u=u.replace(/^http:\/\//i,'https://');return /^https:\/\/[^\s"'<>]{4,2500}$/.test(u)?u:''}
 async function hpPump(){if(HP_RUN)return;HP_RUN=true;
   while(HP_Q.length){const r=HP_Q.shift();HP_N++;let u='';try{u=hpParse(await igFetch(r.src))}catch(e){}
     const m=hpMap();m[r.id]={u,t:Date.now()};try{localStorage.setItem(HP_KEY,JSON.stringify(m))}catch(e){}HP_ING.delete(r.id);if(u)hpPaint(r,u);await new Promise(ok=>setTimeout(ok,250))}

@@ -57,7 +57,7 @@ const igPosts=()=>{const L=igJ(IGK.p,[]);return Array.isArray(L)?L.filter(p=>p&&
 const igSet=()=>{const s=igJ(IGK.s,{});return {iv:5,auto:false,last:0,relay:true,...(s&&typeof s==='object'?s:{})}};
 const igSetPut=o=>igW(IGK.s,{...igSet(),...o});
 const igHandle=v=>{let s=String(v||'').trim();const m=s.match(/instagram\.com\/([\w.]{1,30})/i);if(m)s=m[1];s=s.replace(/^@/,'').replace(/\/.*$/,'');return /^[\w.]{1,30}$/.test(s)?s.toLowerCase():''};
-const igHttps=u=>{u=String(u||'').trim();return /^https:\/\/[^\s"'<>]{4,600}$/.test(u)?u:''};
+const igHttps=u=>{u=String(u||'').trim();return /^https:\/\/[^\s"'<>]{4,2500}$/.test(u)?u:''};/* v132: 인스타 사진 주소는 600자를 넘어서 길이 제한을 늘려요 */
 const igHash=s=>{let h=5381;for(const c of String(s))h=((h*33)^c.charCodeAt(0))>>>0;return h.toString(36)};
 const igAgo=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<1?'방금':m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`};
 

@@ -89,3 +89,9 @@ const igEmbAcct=h=>igAccts().some(a=>a.h===h&&igIsEmbed(a.feed));
   for(const x of [o.draft,o.r])if(x){if(!Array.isArray(x.steps)||x.steps.length<N.length){x.steps=N.map(typeof socStepFix==='function'?socStepFix:(y=>y));typeof socAddStepIngs==='function'&&socAddStepIngs(x)}
     const have=new Set([...(x.req||[]),...(x.opt||[])].flatMap(g=>String(g).split('|')));x.req=[...(x.req||[]),...PL.filter(n=>!have.has(n)&&![...have].some(h=>h.length>=2&&(h.endsWith(n)||n.endsWith(h))))].slice(0,30)}
   if(!o.r&&o.draft&&o.draft.req&&o.draft.req.length){try{o.r=norm({...o.draft,id:'my-ig-'+igHash(p.id)},0)}catch(e){}}}catch(e){}return o}}
+/* v132: 사진 주소가 길어서 빠졌던 글은 한 번 다시 받아 사진을 채워요 · 소셜 탭을 열 때 1분 넘게 확인 안 했으면 바로 새 글 확인 */
+(function(){try{if(localStorage.getItem('fridge-chef-ige-img2'))return;localStorage.setItem('fridge-chef-ige-img2','1');
+  try{const t=igJ(IG_CV2,{})||{};for(const p of igPosts())if(!p.img)delete t[p.id];igW(IG_CV2,t)}catch(e){}
+  setTimeout(()=>{try{igCheck('auto')}catch(e){}try{igCoverFind()}catch(e){}},2200)}catch(e){}})();
+{const _goS=go;go=function(t){const r=_goS.apply(this,arguments);try{if(t==='insta'&&igAccts().some(a=>igHttps(a.feed))&&Date.now()-(igSet().last||0)>60e3)setTimeout(()=>igCheck('auto'),300)}catch(e){}return r}}
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&typeof TAB!=='undefined'&&TAB==='insta'&&Date.now()-(igSet().last||0)>60e3)igCheck('auto')}catch(e){}});
