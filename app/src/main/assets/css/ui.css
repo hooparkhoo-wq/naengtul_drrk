@@ -2650,3 +2650,7 @@ html[data-ui=big] :is(#stkSec,#pPost,.stk-strip,#rpStk,.mh-sh:has(+#rpStk),.ss-b
 /* v164 스티커 패널 */
 #pStk>#stkSec{margin-top:0}
 html[data-ui=big] #pSub [data-sub="stk"],html[data-ui=big] #pStk{display:none!important}
+/* v169 소셜 검색 */
+#igTools .ig-search{margin:0 0 12px}
+#igTools .ig-search .search{width:100%}
+html[data-ui=big] #igTools .ig-search .search{font-size:19px}
