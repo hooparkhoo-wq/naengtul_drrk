@@ -18,11 +18,11 @@ function rdMySoc(){const out=[],seen=new Set();
     const s=shPack(lite);if(!s)continue;seen.add(k);out.push(s);if(out.length>=RD_MAX)break}
   return out}
 {const _mrd=myRoomData;myRoomData=function(){const d=_mrd.apply(this,arguments);if(!RD_RULE)try{const s=rdMySoc();if(s.length)d.soc=s;
-  /* v143: 몰래 맛보기용으로 내 냉장고 재료 이름(최대 40개)도 같이 올려요 */const g=[...st.ing].filter(x=>x&&!BASIC.includes(x)).map(x=>String(x).slice(0,20)).slice(0,40);if(g.length)d.ing=g}catch(e){}return d}}
+  /* v147: 몰래 맛보기를 없애서 냉장고 재료는 더 이상 올리지 않아요 */}catch(e){}return d}}
 async function rdWrapBE(){try{const be=await roomBE();if(!be||be.__rdWrap)return;const put=be.roomPut;
-  be.roomPut=async(code,d)=>{if(!d||!(d.soc||d.ing))return put(code,d);const hasS=typeof STK_RULE!=='undefined',keep=hasS?STK_RULE:false;
+  be.roomPut=async(code,d)=>{if(!d||!(d.soc||d.ing||d.mem))return put(code,d);const hasS=typeof STK_RULE!=='undefined',keep=hasS?STK_RULE:false;
     if(hasS)STK_RULE=true;/* soc 때문에 막힌 걸 스티커 규칙 안내로 착각하지 않게 */
-    try{return await put(code,d)}catch(e){if(hasS)STK_RULE=keep;const o={...d};delete o.soc;delete o.ing;const r=await put(code,o);
+    try{return await put(code,d)}catch(e){if(hasS)STK_RULE=keep;const o={...d};delete o.soc;delete o.ing;delete o.mem;const r=await put(code,o);
       if(!RD_RULE&&/permission/i.test(String(e&&(e.code||e.message)||''))){RD_RULE=true;toast('친구가 내 레시피를 뽑아 가려면 Firebase 규칙을 새로 올려 주세요')}return r}
     finally{if(hasS)STK_RULE=keep}};be.__rdWrap=1}catch(e){}}
 rdWrapBE();setTimeout(rdWrapBE,1500);
@@ -42,7 +42,7 @@ function rdPct(r){try{const e=ev(r),t=r.req.length;return t?Math.round((t-e.reqM
 
 /* ── 화면 ── */
 (function(){const rail=$('#pSub'),main=$('#mhMain');if(!rail||!main||$('#pDraw'))return;
-  const before=rail.querySelector('[data-sub="guest"]');const html=`<button type="button" role="tab" data-sub="draw" aria-selected="false" aria-label="몰래 맛보기" hidden>${typeof pxi==='function'?pxi('spark'):''}<span>맛보기</span></button>`;
+  const before=rail.querySelector('[data-sub="guest"]');const html=`<button type="button" role="tab" data-sub="draw" aria-selected="false" aria-label="약탈" hidden>${typeof pxi==='function'?pxi('spark'):''}<span>약탈</span></button>`;
   before?before.insertAdjacentHTML('afterend',html):rail.insertAdjacentHTML('beforeend',html);
   const pane=document.createElement('div');pane.className='pane rd-pane';pane.id='pDraw';pane.hidden=true;main.appendChild(pane);
   if(typeof PANES==='object')PANES.draw='#pDraw';typeof pxPaint==='function'&&pxPaint(rail)})();
@@ -62,17 +62,17 @@ function rdResHTML(x){if(!x)return '';const r=x.r,raw=x.raw,fb=rpFallback(r),img
     <button type="button" class="btn ${have?'btn2':'btn--primary'} rd-take" data-rdtake ${have?'aria-pressed="true"':''}>${have?'이미 내 레시피에 있어요 · 보기':'내 레시피로 가져오기'}</button></div>`}
 /* v144: 돌림판은 빼고 이 탭에는 「몰래 맛보기」만 보여요 */
 function rdRender(){const P=$('#pDraw');if(!P||P.hidden){rcStop();return}const sig=rcSig()+'|'+JSON.stringify(snState())+'|'+(SN_LAST?SN_LAST.name:'')+'|'+(RC_LAST||'');
-  if(P.dataset.sig===sig&&P.querySelector('#rcArena'))return;P.dataset.sig=sig;P.innerHTML=rcHTML()+snHTML();rcStart()}
+  if(P.dataset.sig===sig&&P.querySelector('#rcArena'))return;P.dataset.sig=sig;P.innerHTML=rcHTML();rcStart()}
 /* ── v145 레시피 잡기: 친구 레시피 이름이 화면에서 빠르게 날아다니고, 톡 누르면 잡아서 내 레시피함으로 ──
    · 이미 가진 레시피는 안 나와요 · 몰래 맛보기와 합쳐 하루 3번 */
 let RC_RAF=0,RC_B=[],RC_T=0,RC_LAST='';
 const rcList=()=>rdPool().filter(x=>!rdHave(x.r)).slice(0,8);
 const rcSig=()=>rcList().map(x=>x.r.name).join(',');
 function rcHTML(){const L=rcList(),who=(VROOM&&(VROOM.nick||'친구'))||'친구',S=snState(),left=Math.max(0,SN_MAX-S.n);
-  return `<section class="rc-sec"><p class="mh-sh"><b>레시피 잡기</b><span class="t-caption">오늘 ${left}번 남음</span></p>
-    <p class="t-caption sn-cap">${esc(who)}네 레시피가 휙휙 날아다녀요. 톡 눌러서 잡으면 내 레시피함에 들어가요.</p>
-    <div class="rc-arena" id="rcArena">${L.length&&left?L.map((x,i)=>`<button type="button" class="rc-fly" data-rci="${i}">${esc(x.r.name)}</button>`).join(''):`<p class="rc-empty">${!L.length?(rdPool().length?'친구 레시피를 다 가져왔어요':'이 미니룸엔 아직 가져갈 레시피가 없어요'):'오늘은 다 잡았어요. 내일 또 와요!'}</p>`}</div>
-    ${RC_LAST?`<p class="sn-res is-pop"><b>${esc(RC_LAST)}</b> 잡았다! 내 레시피함에 넣었어요</p>`:''}</section>`}
+  return `<section class="rc-sec"><p class="mh-sh"><b>약탈</b><span class="t-caption">오늘 ${left}번 남음</span></p>
+    <p class="t-caption sn-cap">${esc(who)}네 레시피가 휙휙 날아다녀요. 톡 눌러서 약탈하면 내 레시피함에 들어가요.</p>
+    <div class="rc-arena" id="rcArena">${L.length&&left?L.map((x,i)=>`<button type="button" class="rc-fly" data-rci="${i}">${esc(x.r.name)}</button>`).join(''):`<p class="rc-empty">${!L.length?(rdPool().length?'친구 레시피를 다 가져왔어요':'이 미니룸엔 아직 가져갈 레시피가 없어요'):'오늘은 약탈을 다 했어요. 내일 또 와요!'}</p>`}</div>
+    ${RC_LAST?`<p class="sn-res is-pop"><b>${esc(RC_LAST)}</b> 약탈 성공! 내 레시피함에 넣었어요</p>`:''}</section>`}
 function rcStop(){if(RC_RAF)cancelAnimationFrame(RC_RAF);RC_RAF=0}
 function rcStart(){rcStop();const A=$('#rcArena');if(!A)return;const F=[...A.querySelectorAll('.rc-fly')];if(!F.length)return;
   const W=A.clientWidth,H=A.clientHeight;RC_B=F.map(el=>{const w=el.offsetWidth,h=el.offsetHeight,sp=200+Math.random()*120,a=Math.random()*Math.PI*2;
@@ -81,7 +81,7 @@ function rcStart(){rcStop();const A=$('#rcArena');if(!A)return;const F=[...A.que
     const W2=A2.clientWidth,H2=A2.clientHeight;for(const b of RC_B){if(b.stop)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;
       if(b.x<0){b.x=0;b.vx=Math.abs(b.vx)}if(b.x>W2-b.w){b.x=W2-b.w;b.vx=-Math.abs(b.vx)}if(b.y<0){b.y=0;b.vy=Math.abs(b.vy)}if(b.y>H2-b.h){b.y=H2-b.h;b.vy=-Math.abs(b.vy)}
       b.el.style.transform=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`}RC_RAF=requestAnimationFrame(step)};RC_RAF=requestAnimationFrame(step)}
-function rcCatch(el){const i=+el.dataset.rci,L=rcList(),x=L[i];if(!x||el.dataset.got)return;const S=snState();if(S.n>=SN_MAX){playSfx('error');toast('오늘은 다 잡았어요. 내일 또 와요!');return}
+function rcCatch(el){const i=+el.dataset.rci,L=rcList(),x=L[i];if(!x||el.dataset.got)return;const S=snState();if(S.n>=SN_MAX){playSfx('error');toast('오늘은 약탈을 다 했어요. 내일 또 와요!');return}
   el.dataset.got='1';const b=RC_B.find(q=>q.el===el);if(b)b.stop=true;el.classList.add('is-got');
   if(!rdHave(x.r)){MY.unshift({...x.r});saveMy();ALLING=null;try{renderCats();render()}catch(e){}}
   try{localStorage.setItem(SN_K,JSON.stringify({d:S.d,n:S.n+1,t:S.t}))}catch(e){}RC_LAST=x.r.name;playSfx('copy');setTimeout(()=>playSfx('success'),140);

@@ -106,7 +106,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && code.matches('^[A-Z0-9-]{3,16}$')
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'soc', 'ing', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'soc', 'ing', 'mem', 'updatedAt'])
         && (!('pub' in request.resource.data) || request.resource.data.pub is bool)
         && (!('bgm' in request.resource.data) || (request.resource.data.bgm is string && request.resource.data.bgm.size() <= 160))
         && (!('cat' in request.resource.data) || (request.resource.data.cat is string && request.resource.data.cat.size() <= 20))
@@ -114,6 +114,7 @@ service cloud.firestore {
         && (!('stkb' in request.resource.data) || (request.resource.data.stkb is string && request.resource.data.stkb.matches('^[pu][0-9a-f]{24}$')))
         && (!('soc' in request.resource.data) || (request.resource.data.soc is list && request.resource.data.soc.size() <= 12))
         && (!('ing' in request.resource.data) || (request.resource.data.ing is list && request.resource.data.ing.size() <= 40))
+        && (!('mem' in request.resource.data) || (request.resource.data.mem is list && request.resource.data.mem.size() <= 6))
         && (!('catImg' in request.resource.data) || (request.resource.data.catImg is string && request.resource.data.catImg.size() <= 60000 && request.resource.data.catImg.matches('^data:image/(png|webp);base64,.*')))
         && request.resource.data.ava is string && request.resource.data.ava.size() <= 130000
         && request.resource.data.bg is string && request.resource.data.bg.size() <= 200000
@@ -121,7 +122,7 @@ service cloud.firestore {
       allow update: if request.auth != null
         && resource.data.owner == request.auth.uid
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'soc', 'ing', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'soc', 'ing', 'mem', 'updatedAt'])
         && (!('pub' in request.resource.data) || request.resource.data.pub is bool)
         && (!('bgm' in request.resource.data) || (request.resource.data.bgm is string && request.resource.data.bgm.size() <= 160))
         && (!('cat' in request.resource.data) || (request.resource.data.cat is string && request.resource.data.cat.size() <= 20))
@@ -129,6 +130,7 @@ service cloud.firestore {
         && (!('stkb' in request.resource.data) || (request.resource.data.stkb is string && request.resource.data.stkb.matches('^[pu][0-9a-f]{24}$')))
         && (!('soc' in request.resource.data) || (request.resource.data.soc is list && request.resource.data.soc.size() <= 12))
         && (!('ing' in request.resource.data) || (request.resource.data.ing is list && request.resource.data.ing.size() <= 40))
+        && (!('mem' in request.resource.data) || (request.resource.data.mem is list && request.resource.data.mem.size() <= 6))
         && (!('catImg' in request.resource.data) || (request.resource.data.catImg is string && request.resource.data.catImg.size() <= 60000 && request.resource.data.catImg.matches('^data:image/(png|webp);base64,.*')))
         && request.resource.data.ava is string && request.resource.data.ava.size() <= 130000
         && request.resource.data.bg is string && request.resource.data.bg.size() <= 200000

@@ -2505,3 +2505,8 @@ html[data-ui=big] .rc-sec{display:none!important}
 #pHome .cap-sec .mh-sh{margin-bottom:10px}
 #capSec[hidden]{display:none!important}
 .stk-vw-t .ss-vw{display:inline-block!important;width:auto!important;margin-top:6px!important;padding:3px 10px!important;border-radius:999px;background:color-mix(in srgb,var(--c-primary) 35%,transparent);font-size:11px!important;opacity:1!important;color:var(--c-text)}
+/* v147: 내 레시피 추가 버튼은 검색창 옆으로 · 아래 줄은 없애요 */
+.phead-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phead-row h2{margin:0}
+.add-inline{flex:0 0 auto;white-space:nowrap;padding:9px 12px!important;border:0!important;border-radius:10px;background:var(--soft);font-size:13px;box-shadow:none!important}
+.res>.bar.bar-gone{display:none!important}
