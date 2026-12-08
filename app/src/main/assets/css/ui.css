@@ -2621,3 +2621,10 @@ html[data-ui=big] .ig-filt{display:none!important}
 #igSec>.ig-filt{grid-row:4}
 #igSec>#igFeed{grid-row:5}
 #igSec>.ig-head #igNew{font-size:11px!important;padding:4px 8px!important}
+/* v152: 냉장고 비우기는 입력칸에 붙여요 · 메뉴추천 덩어리 사이 여백 조금 넓게 · 소셜 「파티원과 지금 맞추기」 버튼 숨김 */
+.side>.presets{margin-top:8px!important}
+.res>.phead{margin-bottom:30px!important}
+.res>#rtools~.sec:not([hidden]),.res>#rtools+*{margin-top:48px!important}
+#pgInsta #sshGo{display:none!important}
+#pgParty>.phead .fname{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:baseline;gap:6px}
+#pgParty>.phead .fname-ed{font-size:12px;opacity:.45}
