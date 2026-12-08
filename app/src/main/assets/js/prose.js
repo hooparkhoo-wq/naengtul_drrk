@@ -1,8 +1,8 @@
 /* v157: 이야기처럼 풀어 쓴 레시피 글 읽기
    「버터를 녹여주시고 채썬 양파 볶다가 밤 넣고 우유, 생크림 넣고 끓이다 갈아주면 끝!」처럼
    재료 목록·번호 없이 문장으로만 쓴 글도 레시피로 알아봐요. 원래 읽기가 실패한 글에만 써요. */
-const PR_V=/(녹여|녹이|볶|끓|넣|갈아|갈갈|썰|자르|잘라|섞|굽|구워|찢|올려|올리고|올리기|뿌려|뿌리|부어|붓|데치|데쳐|삶|쪄|까고|깠|불려|저어|젓|무치|무쳐|버무|절여|절이|헹궈|걸러|거르|간\s*맞|맞춰|부치|부쳐|튀겨|튀기|졸여|졸이|으깨|다져|다지|슬라이스|발라|바르|재워|재우|익혀|익히|식혀|얹|말아|비벼|비비|풀어)/;
-const PR_NARR=/(만드는게|만드는 게|겠다|것\s*같|싶|했더니|봤는데|사놨|샀|드신|어떻게|버릴까|잡혀|아프|아픔)/;
+const PR_V=/(녹여|녹이|볶|끓|넣|갈아|갈갈|썰|자르|잘라|섞|굽|구워|찢|올려|올리고|올리기|뿌려|뿌리|부어|붓|데치|데쳐|삶|쪄|까고|깠|불려|저어|젓|무치|무쳐|버무|절여|절이|헹궈|걸러|거르|간\s*맞|맞춰|부치|부쳐|튀겨|튀기|졸여|졸이|으깨|다져|다지|슬라이스|발라|바르|재워|재우|익혀|익히|식혀|얹|말아|비벼|비비|풀어|기름\s*내)/;
+const PR_NARR=/(보셨|드셔|셨나요|셨어요|만드는게|만드는 게|겠다|것\s*같|싶|했더니|봤는데|사놨|샀|드신|어떻게|버릴까|잡혀|아프|아픔)/;
 const PR_EAT=/먹(어|으|고|었|을|기)/;
 const PR_P=/(으로|이랑|에서|까지|로|을|를|이|가|은|는|도|만|와|과|랑|의|에)$/;
 let PR_K=null;
@@ -21,9 +21,13 @@ function prIngs(sent){const W=String(sent||'').replace(/[^\p{L}\p{N}\s]/gu,' ').
 function prClean(s){return String(s||'').replace(/\([^)]*\)/g,' ').replace(/[ㅋㅎㅠㅜ]{2,}/g,' ').replace(/[^\p{L}\p{N}\s,.%~/-]/gu,' ').replace(/\s+/g,' ').trim()}
 /* 한 문장을 조리 단계 몇 개로 */
 const PR_NARR_S=/(만드는\s?게|겠다는|것\s*같아|어떻게\s*만들면|드신\s*분)/;
-function prSteps(sent){const s=prClean(sent);if(PR_NARR_S.test(s))return [];const parts=s.split(/(?<=(?:고|다가|주다|면서|찢어서|잘라|썰어))\s+/).map(x=>x.replace(/^[가-힣]*(니당|니다|어요|네요|에요)\s+/,'').replace(/^((일단|그리고|그다음|그 다음|먼저|마지막으로|뭐|아무튼|호기롭게)\s+)+/,'').replace(/\s*(같이\s*)?먹(으면|어도|어요|었어요|어주면).*$/,'').replace(/[,\s]+$/,'').trim()).filter(Boolean),M=[];
-  for(const x of parts){if(M.length&&(M[M.length-1].length<9||x.length<6))M[M.length-1]+=' '+x;else M.push(x)}
-  return M.filter(x=>x.length>=4&&x.length<=90&&PR_V.test(x)&&!PR_NARR.test(x))}
+const prVerb=x=>PR_V.test(String(x).replace(/볶(음|이)/g,'').replace(/(만들|만드)/g,''));
+function prSteps(sent){let s=prClean(sent);if(PR_NARR_S.test(s))return [];s=s.replace(/^.*?레시피\s+/,'').replace(/\s*(맛있게\s*)?(드세(요|용)|먹기|먹어요)\s*$/,'');
+  const parts=s.split(/(?<=(?:고|다가|주다|면서|찢어서|잘라|썰어|어서|아서|주기|넣기|익히기|하기|굽기|볶기|요|용))[,\s]+|,,+\s*|\s(?=[가-힣]+\s(?:익으면|끓으면|끓어오르면|익을\s*때까지))/).map(x=>x.replace(/^[가-힣]*(니당|니다|어요|네요|에요)\s+/,'').replace(/^((일단|그리고|그다음|그 다음|먼저|마지막으로|뭐|아무튼|호기롭게)\s+)+/,'').replace(/\s*(같이\s*)?먹(으면|어도|어요|었어요|어주면).*$/,'').replace(/[,\s]+$/,'').trim()).filter(Boolean),M=[];
+  let carry='';for(let x of parts){if(carry){x=carry+' '+x;carry=''}
+    if(!prVerb(x)){if(prIngs(x).length>=2&&/\d|반/.test(x)){M.push(x+' 넣기');continue}if(x.length<=25&&(/\d/.test(x)||prIngs(x).length))carry=x;continue}
+    if(M.length&&(M[M.length-1].length<9||x.length<6))M[M.length-1]+=' '+x;else M.push(x)}
+  return M.filter(x=>x.length>=4&&x.length<=90&&(prVerb(x)||/ 넣기$/.test(x))&&!PR_NARR.test(x))}
 function prDishes(sent){const T=prClean(sent).replace(/(인데요|입니다|이에요|예요|이랍니다|랍니다|이죠)/g,' ').split(/\s+/),out=[];
   for(let i=0;i<T.length;i++){const d=typeof socDishTok==='function'?socDishTok(T[i]):'';if(!d)continue;const ph=[d];
     for(let j=i-1;j>=Math.max(0,i-2);j--){const t=T[j].replace(/[^가-힣]/g,''),m=prTok(t).map(prKnown).find(Boolean);if(!m&&!(typeof DISH_MOD!=='undefined'&&DISH_MOD.test(t)&&!PR_P.test(t)))break;ph.unshift(m&&PR_P.test(t)?t.replace(PR_P,''):t)}
@@ -31,11 +35,11 @@ function prDishes(sent){const T=prClean(sent).replace(/(인데요|입니다|이�
 function proseParse(p){const cap0=String(p&&p.cap||'');if(cap0.length<40)return null;
   /* 번호 목록이 있는데 원래 읽기가 레시피가 아니라고 본 글(추천 목록 등)은 건드리지 않아요 */if((cap0.match(/(^|\n)\s*\d{1,2}\s*[.)]/g)||[]).length>=2)return null;
   const cap=cap0.replace(/#[^\s#]+/g,' ').replace(/(?<![가-힣])([가-힣](?:\.\s?[가-힣]){2,})(?![가-힣])/g,m=>m.replace(/[.\s]/g,''));
-  const S=cap.split(/[.!?…~\n]+|[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]+/u).map(x=>x.replace(/[️‍\u{1F3FB}-\u{1F3FF}]/gu,'').trim()).filter(x=>/[가-힣]{2}/.test(x));
+  const S=cap.replace(/\([^)]*\)/g,' ').split(/[.!?…~\n]+|[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]+/u).map(x=>x.replace(/[️‍\u{1F3FB}-\u{1F3FF}]/gu,'').trim()).filter(x=>/[가-힣]{2}/.test(x));
   if(!S.length)return null;
   const isStep=S.map(x=>prSteps(x).length>0);
   /* 조리 문장이 가장 많이 모인 덩어리(사이에 다른 말 1문장까지 허용) */
-  let best=null;for(let i=0;i<S.length;i++){if(!isStep[i])continue;let j=i,gap=0,n=1;for(let k=i+1;k<S.length;k++){if(isStep[k]){j=k;n++;gap=0}else if(++gap>1)break}
+  let best=null;for(let i=0;i<S.length;i++){if(!isStep[i])continue;let j=i,gap=0,n=1;for(let k=i+1;k<S.length;k++){if(isStep[k]){j=k;n++;gap=0}else if(++gap>2)break}
     if(!best||n>=best.n)best={a:i,b:j,n};i=j}
   if(!best)return null;
   const CL=S.slice(best.a,best.b+1).filter((x,k)=>isStep[best.a+k]);
@@ -48,14 +52,14 @@ function proseParse(p){const cap0=String(p&&p.cap||'');if(cap0.length<40)return 
     const firstOK=first&&/^[가-힣]{1,8}(\s[가-힣]{1,8}){0,3}$/.test(first)&&!IGE_END.test(first)&&(typeof igTitleFood==='function'&&igTitleFood(first)||prIngs(first).length>0);
     let pre='';for(let i=best.a-1;i>=Math.max(0,best.a-4)&&!pre;i--){const D=prDishes(S[i]);if(D.length&&D.length<=2&&!/먹고\s?있/.test(S[i]))pre=D[0]}
     name=firstOK?first:pre||inC[0]||''}
-  if(!name){const L=req.filter(g=>!(typeof SOC_SAUCE!=='undefined'&&SOC_SAUCE.test(g))).slice(0,3);if(L.length<2)return null;name=L.join(' ')}
+  let byIng=false;if(!name){byIng=true;const L=req.filter(g=>!(typeof SOC_SAUCE!=='undefined'&&SOC_SAUCE.test(g))).slice(0,3);if(L.length<2)return null;name=L.join(' ')}
   /* 이름 속 주재료도 재료로 (전복죽 → 전복, 누룽지 리조또 → 누룽지) */
   for(const w of name.split(/\s+/)){const k=prKnown(w)||prKnown(w.replace(/(죽|밥|국|탕|전|찜)$/,''));if(k&&!req.includes(k)&&!(typeof BASIC!=='undefined'&&BASIC.includes(k))){const o=opt.indexOf(k);if(o>=0)opt.splice(o,1);req.unshift(k)}}
   const B=typeof BASIC!=='undefined'?BASIC:[];const R=req.filter(g=>!B.includes(g)),O=opt.filter(g=>!B.includes(g));
-  if(!R.length||!steps.length)return null;if(steps.length<2&&!name)return null;
+  if(!R.length||!steps.length)return null;if(steps.length<2&&byIng)return null;
   const all=steps.join(' ');const tools=[];if(/끓|냄비|삶|죽/.test(all+name))tools.push('pot');if(/팬|볶|굽|구워|부치/.test(all))tools.push('pan');
   const kind=igIsYt(p.a)?'유튜브':socIsBlog(p.a)?'블로그':'인스타';
   const draft={name:name.slice(0,30),time:20,diff:steps.length>6?'중':'하',tools,tags:[],req:R.slice(0,20),opt:O.slice(0,10),
-    point:p.a==='me'?`${kind}에서 가져온 레시피`:`${igWho(p.a)} ${kind} 레시피`,steps:steps.slice(0,12),tip:tips.join(' ').slice(0,140),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':p.a,amt:''};
+    point:p.a==='me'?`${kind}에서 가져온 레시피`:`${igWho(p.a)} ${kind} 레시피`,steps:steps.map(x=>x.startsWith(name+' ')?x.slice(name.length+1):x).slice(0,12),tip:tips.join(' ').slice(0,140),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':p.a,amt:''};
   return {r:norm({...draft,id:'my-ig-'+igHash(p.id)},0),draft}}
 {const _spP=socParse;socParse=function(p){const o=_spP.apply(this,arguments);try{if(o&&o.r)return o;if(p&&!p.rx&&!igIsYt(p.a)){const x=proseParse(p);if(x)return x}}catch(e){}return o}}
