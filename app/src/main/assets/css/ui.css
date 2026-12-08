@@ -2320,3 +2320,7 @@ html:not([data-ui=big]) body #pSet .rb-set #rbSel{font-family:var(--font-pixel,G
 .clr-x::before{content:'';position:absolute;inset:-8px}
 .clr-x[hidden]{display:none!important}
 input.has-clr,textarea.has-clr{padding-right:38px!important}
+
+/* v125: 소셜 팔로우 고르기 · 계정·설정 — 움직임 없이 */
+#igSec .ig-head :is(button,.chip),#igWave,#igWave *,#igCfg,#igCfg *{animation:none!important;transition:none!important}
+#igSec .ig-head :is(button,.chip):active,#igWave :is(button,select,.chip,a):active,#igCfg :is(button,.chip,a,summary,select,label):active{transform:none!important}

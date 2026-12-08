@@ -43,3 +43,9 @@ CLR.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();co
 CLR.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
 /* 칸이 움직여도(안내 문구가 생기는 등) ✕가 따라가게 */
 (function loop(){if(!CLR.hidden||(CLR_EL&&document.activeElement===CLR_EL&&CLR_EL.value))clrPlace();setTimeout(()=>requestAnimationFrame(loop),120)})();
+
+/* ── v125 소셜 「팔로우 고르기」 · 「계정·설정」 · 「지금 업데이트」 움직임 없애기 ──
+   누를 때 튀는 효과 · 펼칠 때 통통 효과 · 고른 뒤 화면이 미끄러지는 스크롤을 없애고, 바로 바뀌기만 해요. */
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#igCfgBtn');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+  const c=$('#igCfg');if(!c)return;c.hidden=!c.hidden;b.setAttribute('aria-expanded',String(!c.hidden));b.setAttribute('aria-pressed',String(!c.hidden));playSfx('select')},true);
+window.addEventListener('change',e=>{if(!e.target||e.target.id!=='igWaveSel')return;e.stopImmediatePropagation();WAVE=e.target.value;playSfx('select');igRender()},true);
