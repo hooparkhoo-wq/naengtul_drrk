@@ -13,7 +13,7 @@ function gateStep(s){s=String(s||'').trim();if(s.length<4||GATE_NARR.test(s))ret
   if(/\s넣기$/.test(s)&&/(요|다|데|면|서|고|지|죠)\s+넣기$/.test(s))return false;
   const c=s.replace(/볶(음|이)/g,'');return (typeof PR_V!=='undefined'&&PR_V.test(c))||(typeof SOC_VERB!=='undefined'&&SOC_VERB.test(c))||/\s넣기$/.test(s)}
 function gateFilter(r){if(!r||!Array.isArray(r.steps))return false;const j=r.steps.join('\u0001');r.steps=r.steps.map(x=>String(x||'').replace(/(\s*#[^\s#]+)+\s*$/,'').trim()).filter(gateStep);return r.steps.join('\u0001')!==j}
-function gateOK(r,cap){if(!r)return false;const st=(r.steps||[]).length,rq=(r.req||[]).length,ad=GATE_AD.test(String(cap||''));
+function gateOK(r,cap){if(!r)return false;if((r.req||[]).length>22)return false;/* v166: 재료 22개 넘게 붙은 건 여러 레시피가 한 덩어리로 읽힌 것 */const st=(r.steps||[]).length,rq=(r.req||[]).length,ad=GATE_AD.test(String(cap||''));
   if(ad)return st>=3;return st>=2||(st===1&&rq>=3)}
 function gateName(r,cap){const n=String(r.name||'').trim();cap=String(cap||'');const gen=GATE_GEN.test(n.replace(/\s+/g,''));if(!gen)return false;if(!cap)return gateNameIng(r,n);
   const body=cap.replace(/#[^\s#]+/g,' '),C=[];
@@ -73,3 +73,43 @@ function gateMy(){try{let out=0;const P=igPosts();let pch=false;
 setTimeout(gateMy,2200);
 /* v165: 앱을 열 때 정리는 화면이 뜬 뒤 한 번만 (소셜 탭을 보고 있을 때만 소셜 목록을 다시 그려요) */
 setTimeout(()=>{try{IG_POOLSIG='';igPool();healPool();healMy();render();if(typeof TAB!=='undefined'&&TAB==='insta')igRender()}catch(e){}},30);
+/* ── v166 ── */
+['시오콘부','갑오징어','오징어','쭈꾸미','주꾸미','낙지','명란','콘옥수수'].forEach(x=>{try{PR_EXTRA.add(x)}catch(e){}});
+/* 이름: 「고민이라면」처럼 문장 조각은 이름이 아니에요 · 「계란 요리」처럼 '요리'로 끝나면 뭉뚱그린 이름 */
+{const _b=healBadName;healBadName=function(n){const t=String(n||'').trim();if(/(고민|걱정|생각|궁금|필요|원한|싶)(이)?라면$|(하신다면|이라면서|하려면|라도)$/.test(t))return true;return _b.apply(this,arguments)}}
+/* 영상 · 글 제목 끝의 음식 낱말 묶음: 「천연 위고비! 편스토랑 야노시호 시오콘부 계란」 → 「시오콘부 계란」 */
+function gateTitleRun(cap){const L=String(cap||'').split('\n').map(x=>x.trim()).find(Boolean)||'';if(!L||L.length>80)return '';
+  const seg=L.split(/[!?|·:：\-–—~]+/).map(x=>x.replace(/[\[\]()【】<>#"'“”‘’]/g,' ').trim()).filter(Boolean).pop()||'';const W=seg.split(/\s+/).filter(Boolean);const R=[];
+  for(let i=W.length-1;i>=0&&R.length<4;i--){const w=W[i].replace(/[^가-힣A-Za-z]/g,'');if(!w)break;const food=igKnown(w)||PR_EXTRA.has(w)||!!socDishTok(w)||IGE_DISHW.test(w);if(!food)break;R.unshift(w)}
+  if(!R.length)return '';const s=R.join(' ');if(R.length===1&&!socDishTok(R[0])&&!IGE_DISHW.test(R[0]))return '';return s.length>=3?s:''}
+{const _cd=healCapDish;healCapDish=function(cap){const t=gateTitleRun(cap);if(t)return t;return _cd.apply(this,arguments)}}
+{const _gn=gateName;gateName=function(r,cap){const n=String(r.name||'').trim();if(cap&&/\s요리$/.test(n)){const t=gateTitleRun(cap);if(t&&t!==n){r.name=t;return true}}
+  /* 「아름다워 시나몬 바나나 오픈 토스트」: 맨 앞 감탄 낱말 떼기 */
+  const m=n.match(/^([가-힣]+(워|와|요|다|네|당|지|아|어|군|구나))\s+(.+)$/);if(m&&m[3].split(/\s+/).length>=2&&!igKnown(m[1])){r.name=m[3];_gn.call(this,r,cap);return true}
+  return _gn.apply(this,arguments)}}
+/* 재료: 「올리기」「넣기」처럼 동작 말은 재료가 아니에요 */
+{const _ho2=healOne;healOne=function(x){const s=String(x||'').replace(/\s+/g,'');if(/(올리기|넣기|뿌리기|굽기|볶기|섞기|하기|주기|두기|담기|바르기|썰기)$/.test(s)&&!igKnown(s))return '';return _ho2.apply(this,arguments)}}
+/* 파티로 받은 글 중 낡은 해석: 같은 주소 글을 내 폰이 직접 읽었거나(나눠 읽은 '#1 #2' 글이 있으면) 파티 사본은 빼요.
+   예전 버전이 여러 레시피를 한 덩어리로 읽어 나눠 준 글(재료 30개짜리 「감자 샌디치」 등)이 다시 보이던 문제 */
+function gateDedupe(){try{const P=igPosts();const byUrl=new Map();for(const p of P){if(!p.url)continue;const L=byUrl.get(p.url)||[];L.push(p);byUrl.set(p.url,L)}
+  const drop=new Set();for(const L of byUrl.values()){if(L.length<2)continue;const split=L.some(p=>/#\d+$/.test(p.id));const own=L.some(p=>p.via!=='party');
+    for(const p of L){if(p.saved)continue;if(p.via==='party'&&!(p.rx&&!p.rxp)&&own)drop.add(p.id);else if(split&&!/#\d+$/.test(p.id)&&!(p.rx&&!p.rxp))drop.add(p.id)}}
+  if(!drop.size)return 0;igW(IGK.p,P.filter(p=>!drop.has(p.id)));try{const H=igJ('fridge-chef-ig-hid',[])||[];localStorage.setItem('fridge-chef-ig-hid',JSON.stringify([...H,...drop].slice(-800)))}catch(e){}
+  return drop.size}catch(e){return 0}}
+{const _ip2=igPool;igPool=function(){if(gateDedupe())IG_POOLSIG='';return _ip2.apply(this,arguments)}}
+/* 유튜브 채널 이름: 새 글 목록으로 못 받으면 영상 하나의 oEmbed(작성자 이름)로 받아요. 팔로우 목록에 없는 파티원 채널도 이름을 기억해요 */
+const YTN_K='fridge-chef-yt-names';
+{const _w=igWho;igWho=function(h){const s=_w.apply(this,arguments);try{if(igIsYt(h)&&/^▶ (유튜브|유튜브 채널)?$/.test(s.trim())){const m=igJ(YTN_K,{})||{};if(m[h])return '▶ '+m[h]}}catch(e){}return s}}
+async function gateYtNames2(){try{const M=igJ(YTN_K,{})||{};const A=igAccts();const need=new Set();
+  for(const p of igPosts()){if(!igIsYt(p.a)||M[p.a])continue;const a=A.find(x=>x.h===p.a);if(a&&a.name&&!/^(유튜브|유튜브 채널|YouTube)$/i.test(a.name))continue;need.add(p.a)}
+  let ch=false;for(const h of need){const p=igPosts().find(q=>q.a===h&&/youtu/.test(q.url||''));if(!p)continue;
+    try{const r=await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(p.url)}&format=json`);if(!r.ok)continue;const j=await r.json();const nm=String(j.author_name||'').trim().slice(0,40);
+      if(nm){M[h]=nm;ch=true;const B=igAccts();const a=B.find(x=>x.h===h);if(a&&(!a.name||/^(유튜브|유튜브 채널|YouTube)$/i.test(a.name))){a.name=nm;igW(IGK.a,B)}}}catch(e){}}
+  if(ch){localStorage.setItem(YTN_K,JSON.stringify(M));IG_POOLSIG='';igPool();healMy();saveMy();try{render();if(TAB==='insta')igRender()}catch(e){}}}catch(e){}}
+setTimeout(gateYtNames2,4500);
+/* 「고추장 요리」처럼 '요리'로 끝나는 이름(글 제목에서도 못 찾았을 때): 양념 + 주재료 + 조리법 → 「고추장 갑오징어 볶음」 */
+function gateNameMethod(r){const st=(r.steps||[]).join(' ');const S=(r.req||[]).map(g=>String(g).split('|')[0]);
+  const M=S.find(g=>!/(간장|고추장|된장|소금|설탕|후추|오일|유$|버터|크림|치즈|우유|마늘|양파|파$|대파|물$|소스|가루|식초|꿀|맛술|물엿|올리고당|육수|스톡|깨|참기름|굴소스|케첩|마요)/.test(g));if(!M)return '';
+  const how=/볶/.test(st)?'볶음':/(구워|굽|구이)/.test(st)?'구이':/(조려|졸|조림)/.test(st)?'조림':/(무쳐|버무|무침)/.test(st)?'무침':/(쪄|찜)/.test(st)?'찜':/(튀겨|튀김)/.test(st)?'튀김':/(삶|데쳐)/.test(st)?'수육':'';
+  if(!how)return '';const sauce=S.find(g=>/^(고추장|간장|된장|굴소스)$/.test(g));return [sauce,M,how].filter(Boolean).join(' ')}
+{const _gn2=gateName;gateName=function(r,cap){const c=_gn2.apply(this,arguments);const n=String(r.name||'').trim();if(/(^|\s)요리$/.test(n)){const t=gateNameMethod(r);if(t&&t!==n){r.name=t;return true}}return c}}
