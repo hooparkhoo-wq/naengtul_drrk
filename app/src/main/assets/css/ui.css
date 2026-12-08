@@ -2355,3 +2355,9 @@ input.has-clr,textarea.has-clr{padding-right:38px!important}
 #igWave .sw-wave .mv-wave-list button small{opacity:.6;font-size:inherit;white-space:nowrap}
 #igWave .sw-wave .mv-wave-list button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #igWave .sw-wave .mv-wave-list{left:auto!important;right:0!important}
+
+/* v130: 친구 홈 구경 중 꾸미기 · 식단일정 잠금 (설정 잠금과 같은 모양) */
+:is(#pDeco,#pPlan)>.vlock{display:none}
+:is(#pDeco,#pPlan).is-vlocked>*:not(.vlock){display:none!important}
+:is(#pDeco,#pPlan).is-vlocked>.vlock{display:grid;gap:8px;justify-items:start;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--accent-point) 12%,#fff)}
+:is(#pDeco,#pPlan).is-vlocked>.vlock .chip{border:0;background:var(--accent-point);color:var(--on-accent)}

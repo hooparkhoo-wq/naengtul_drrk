@@ -87,3 +87,14 @@ document.addEventListener('click',e=>{const box=e.target.closest&&e.target.close
   if(e.target.closest('#swBtn')){swOpen($('#swList').hidden);playSfx('select');return}
   const it=e.target.closest('[data-swh]');if(it){WAVE=it.dataset.swh;if(!WAVE)IG_MORE=false;swOpen(false);playSfx('select');igRender()}},true);
 try{swRender()}catch(e){}
+
+/* ── v130 친구 홈 구경 중: 「식단일정」은 볼 수 없고, 「꾸미기」도 설정처럼 잠금 안내만 보여요 ── */
+const VLOCK={'#pDeco':['🔒 내 파티룸에서만 꾸미기·설정이 가능해요','지금은 친구 파티룸을 구경하는 중이라 캐릭터, 고양이, 미니룸 꾸미기, 모두의 갤러리 올리기 같은 꾸미기를 바꿀 수 없어요.','deco'],
+  '#pPlan':['🔒 식단일정은 내 파티룸에서만 볼 수 있어요','지금은 친구 파티룸을 구경하는 중이라 친구네 식단일정은 볼 수 없어요. 내 파티룸으로 돌아가면 우리 식단일정을 볼 수 있어요.','plan']};
+function vlockPaint(){const vis=typeof VISIT!=='undefined'&&!!VISIT;for(const [sel,[t,c,sub]] of Object.entries(VLOCK)){const p=$(sel);if(!p)continue;
+  if(!p.querySelector(':scope>.set-lock.vlock'))p.insertAdjacentHTML('afterbegin',`<div class="set-lock vlock"><p><b>${t}</b></p><p class="t-caption">${c}</p><button type="button" class="chip" data-vlockback="${sub}">← 내 파티룸으로 돌아가기</button></div>`);
+  p.classList.toggle('is-vlocked',vis)}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vlockback]');if(!b)return;playSfx('select');const sub=b.dataset.vlockback;goRoom('').then(()=>setSub(sub))});
+{const _rtV=renderTown;renderTown=function(){const r=_rtV.apply(this,arguments);try{vlockPaint()}catch(e){}return r}}
+{const _ssV=setSub;setSub=function(){const r=_ssV.apply(this,arguments);try{vlockPaint()}catch(e){}return r}}
+try{vlockPaint()}catch(e){}

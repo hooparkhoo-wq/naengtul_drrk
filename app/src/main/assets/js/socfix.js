@@ -79,6 +79,7 @@ function socIngTitle(r){const L=(r.req||[]).map(g=>String(g).split('|')[0]).filt
 const socIsSocR=r=>!!(r&&(r.ig||/instagram\.com|instagr\.am|youtu|blog\.naver|tistory\.com/i.test(r.src||'')||(typeof socIsBlog==='function'&&socIsBlog(r.from))));
 function socShortName(r){const n=String(r&&r.name||'').trim();if(!socIsSocR(r))return '';
   const hook=SOC_HOOK.test(n);if(n.length<=10&&!hook)return '';
+  if(!hook&&n.length<=18&&socDishTok(n.split(/\s+/).pop()))return '';/* v130: 「무화과 피스타치오 부라타 샌디치」처럼 이름이 음식으로 끝나면 그대로 */
   const d=socBestDish(r);if(d&&d!==n)return d;return hook?socIngTitle(r):''}
 {const _cdS=card;card=function(e,kind){let h=_cdS.apply(this,arguments);const r=e&&e.r;if(!r)return h;let s='';try{s=socShortName(r)}catch(x){}
   /* v119: 소셜 카드 재료 줄을 만개의레시피(명예의 전당) 카드와 같게 — 회색 상자 없이 「추가 필요」 · 「있으면 더 좋음」 */
