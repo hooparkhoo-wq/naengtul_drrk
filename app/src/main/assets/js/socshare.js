@@ -7,6 +7,10 @@
    · 문서 이름: 'a_'+계정 해시 · 'p_'+글 해시. 이미 맞춰 본 문서는 'fridge-chef-socsh'에 기억해서
      (내가 지운 것 / 남이 지운 것)을 구별해요. 인터넷이 없을 때 바뀐 건 다음에 연결되면 맞춰요. */
 const SSH_K='fridge-chef-socsh2',SSH_MAXP=60;
+/* v163: 「이 글 숨기기」로 숨긴 글을 따로 기억해요 → 앱이 다시 읽느라 지운 글과 구별해서, 파티원이 나눠 준 레시피가 메뉴추천에서 사라지지 않게 */
+let SSH_RESTORE=(()=>{try{return localStorage.getItem('fridge-chef-ssh-rs163')!=='1'}catch(e){return false}})();
+const sshHid=()=>new Set(igJ('fridge-chef-ig-hid',[])||[]);
+document.addEventListener('click',e=>{const hd=e.target.closest('[data-ighide],[data-igdhide]');if(!hd)return;try{const L=igJ('fridge-chef-ig-hid',[])||[];L.push(String(hd.dataset.ighide||hd.dataset.igdhide));localStorage.setItem('fridge-chef-ig-hid',JSON.stringify(L.slice(-500)))}catch(x){}},true);
 let SSH={st:{r:0,w:0,err:'',nA:0,nP:0},pid:'',un:null,R:new Map(),ready:false,cached:true,busy:false,again:false,warn:false,rawA:'',rawP:'',pend:new Set(),gone:new Set()};
 const sshAid=h=>'a_'+igHash('a:'+h),sshPid=id=>'p_'+igHash('p:'+id);
 const sshRxs=rx=>rx?JSON.stringify(rx).slice(0,8000):'';
@@ -49,7 +53,7 @@ async function sshSync(){if(!SSH.pid||!SSH.ready||!BE||!BE.setFields)return;if(S
         if(d.rx&&d.rx!==ls&&(!lp.rx||lp.rxs===ls)){try{lp.rx=JSON.parse(d.rx);lp.rxs=sshRxs(lp.rx);delete lp.rxp;chP=true;rxNew.push(lp.id)}catch(e){}}
         else if(ls&&!lp.rxp&&ls!==d.rx&&lp.rxs!==ls){put(id,sshPostDoc(lp));lp.rxs=ls;chP=true}
         if(d.uid!==me&&d.by&&!lp.by&&lp.via==='party'){lp.by=d.by;chP=true}continue}
-      if(have.has(id)||deadH.has(d.a))continue;/* 내 폰에서 숨긴 글 · 언팔로우된 계정 글 */
+      if((have.has(id)&&(!SSH_RESTORE||sshHid().has(String(d.pid))))||deadH.has(d.a))continue;/* 내 폰에서 숨긴 글 · 언팔로우된 계정 글 (v163: 읽기 규칙을 바꾸며 지워졌던 파티원 글은 한 번 되살려요) */
       if(!d.pid||!/^[\w.]{1,30}$/.test(d.a||'')||typeof d.cap!=='string')continue;
       const np={id:String(d.pid),a:d.a,url:igHttps(d.url),cap:d.cap,img:igIsImg(d.img)?d.img:'',imgs:Array.isArray(d.imgs)?d.imgs.filter(u=>/^https:\/\//.test(u)):[],
         ts:+d.pts||+d.ts||Date.now(),got:Date.now(),seen:true,saved:'',via:'party',full:1,...(d.uid!==me&&d.by?{by:String(d.by).slice(0,12)}:{})};
@@ -61,7 +65,7 @@ async function sshSync(){if(!SSH.pid||!SSH.ready||!BE||!BE.setFields)return;if(S
     const mine=P.filter(p=>{const id=sshPid(p.id);return !RL.has(id)&&!have.has(id)&&!SSH.pend.has(id)&&p.a&&/^[\w.]{1,30}$/.test(p.a)&&!deadH.has(p.a)&&sshShareable(p)}).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,Math.max(0,Math.min(20,SSH_MAXP-upN)));
     for(const p of mine){const id=sshPid(p.id);put(id,sshPostDoc(p));p.rxs=sshRxs(p.rx);chP=true}
     if(W.length){for(let i=0;i<W.length;i+=40){const part=W.slice(i,i+40);(BE.socFields||BE.setFields)(pid,part).then(()=>{SSH.st.w=Date.now();SSH.st.err='';sshHead()}).catch(e=>{part.forEach(([[,,id]])=>{SSH.pend.delete(id);SSH.gone.delete(id)});SSH.st.err=String(e&&(e.code||e.message)||'오류').slice(0,40);sshHead();sshErr(e)})}}
-    if(chA)igW(IGK.a,A);if(chP){P.sort((a,b)=>(b.ts||0)-(a.ts||0));igW(IGK.p,P.slice(0,IG_MAXP))}sshHaveSave(pid,have);[SSH.rawA,SSH.rawP]=sshRaw();
+    if(chA)igW(IGK.a,A);if(chP){P.sort((a,b)=>(b.ts||0)-(a.ts||0));igW(IGK.p,P.slice(0,IG_MAXP))}sshHaveSave(pid,have);if(SSH_RESTORE){SSH_RESTORE=false;try{localStorage.setItem('fridge-chef-ssh-rs163','1')}catch(e){}}if(chP){try{IG_POOLSIG='';igPool();typeof render==='function'&&render()}catch(e){}}[SSH.rawA,SSH.rawP]=sshRaw();
     if(rxNew.length){const Q=igPosts();let m=0;for(const pid2 of rxNew){const q=Q.find(x=>x.id===pid2),nr=q&&igRecipe(q).r;if(!nr)continue;const i=socMyIdxOfPost(Q,q);if(i>=0){MY[i]={...nr,id:MY[i].id,img:MY[i].img||nr.img};m++}}if(m){saveMy();ALLING=null}}
     if(chA||chP){IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender();typeof render==='function'&&(TAB==='recipe'||TAB==='insta')&&render()}sshHead();
     const by=[...who].filter(Boolean).map(x=>String(x).slice(0,8)).slice(0,2).join('·');

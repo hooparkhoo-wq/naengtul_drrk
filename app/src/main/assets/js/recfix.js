@@ -39,6 +39,6 @@ function recRefreshSaved(){if(!REC_REFRESH)return;try{const P=igPosts(),E=new Se
 const IGE_PARSE_VER=162;
 (function(){try{const K='fridge-chef-ige-ver';if(+(localStorage.getItem(K)||0)>=IGE_PARSE_VER)return;localStorage.setItem(K,String(IGE_PARSE_VER));
   const E=new Set(igAccts().filter(a=>igIsEmbed(a.feed)).map(a=>a.h));if(!E.size)return;
-  igW(IGK.p,igPosts().filter(p=>!E.has(p.a)));REC_REFRESH=true;setTimeout(()=>{try{igCheck('auto')}catch(e){}},1500)}catch(e){}})();
+  igW(IGK.p,igPosts().filter(p=>!E.has(p.a)||p.via==='party'));/* v163: 파티원이 나눠 준 글은 지우지 않아요 */REC_REFRESH=true;setTimeout(()=>{try{igCheck('auto')}catch(e){}},1500)}catch(e){}})();
 {const _ck=igCheck;igCheck=async function(){const r=await _ck.apply(this,arguments);recRefreshSaved();recFixSplit();try{igRender()}catch(e){}return r}}
 setTimeout(recFixSplit,2500);

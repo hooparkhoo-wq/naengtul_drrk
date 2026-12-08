@@ -1,10 +1,10 @@
 /* ── 부모님 모드 = 큰 글씨 + 쉬운 화면 ──
-   남기는 메뉴(아래쪽 큰 버튼 6개): 냉장고 · 메뉴추천 · 식단일정 · 위시 · 음식 스티커 · 파티 들어가기
+   남기는 메뉴(아래쪽 큰 버튼 5개): 냉장고 · 메뉴추천 · 식단일정 · 위시 · 파티 들어가기 (v163: 음식 스티커는 뺐어요)
    캐릭터·인스타·미니홈피(홈·게시물·방명록·파도타기·미니룸 꾸미기)는 숨겨요. 설정 ⚙에서 「기본」을 누르면 원래 화면 그대로.
    스타일은 css/ui.css의 html[data-ui=big] (v57) */
-const BIG_TABS=[['fridge','냉장고','tFridge'],['recipe','메뉴추천','tRecipe'],['plan','식단일정','cal'],['wish','위시','heart'],['post','스티커','camera'],['set','파티','tParty']];
+const BIG_TABS=[['fridge','냉장고','tFridge'],['recipe','메뉴추천','tRecipe'],['plan','식단일정','cal'],['wish','위시','heart'],['set','파티','tParty']];
 const BIG_TITLE={plan:'식단 · 일정',wish:'먹고 싶은 음식 (위시)',post:'음식 스티커',set:'파티 들어가기'};
-const BIG_SUBS=['plan','wish','post','set'];// 부모님 모드에서 들어갈 수 있는 파티 메뉴 (post = 게시물 중 음식 스티커만 보여요)
+const BIG_SUBS=['plan','wish','set'];// 부모님 모드에서 들어갈 수 있는 파티 메뉴
 document.body.insertAdjacentHTML('beforeend',`<nav class="big-nav" id="bigNav" aria-label="부모님 모드 메뉴">${BIG_TABS.map(([k,n,ic])=>`<button type="button" data-bn="${k}"><span class="pxi" data-px="${ic}"></span><span>${n}</span></button>`).join('')}</nav>`);
 pxPaint($('#bigNav'));
 $('#pgParty').insertAdjacentHTML('afterbegin','<h2 class="big-h" id="bigH"></h2>');

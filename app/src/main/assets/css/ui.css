@@ -2643,3 +2643,7 @@ html[data-ui=big] .ig-filt{display:none!important}
 #igTools .rfold .filters .f{display:grid;gap:4px;font-size:12px}
 html[data-ui=big] #igTools{display:none!important}
 #igTools .modes .full-only{margin-left:0!important}
+
+/* ════ v163 부모님 모드: 음식 스티커 빼기 (메뉴 5개) ════ */
+html[data-ui=big] .big-nav{grid-template-columns:repeat(5,1fr)}
+html[data-ui=big] :is(#stkSec,#pPost,.stk-strip,#rpStk,.mh-sh:has(+#rpStk),.ss-bub){display:none!important}
