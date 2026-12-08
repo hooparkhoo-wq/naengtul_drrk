@@ -29,17 +29,46 @@ function cuisPaint(){const c=$('#cuis');if(c)c.innerHTML=CUIS.map(k=>`<label cla
   const first=sh.querySelector('.set-sec');first?first.insertAdjacentElement('afterend',sec):sh.appendChild(sec);sec.querySelector('.set-chips').appendChild(b);b.classList.remove('soc-apbtn')})();
 try{render()}catch(e){}
 
-/* ── v151 소셜 레시피 필터: 종류(한식 · 양식 …) + 「재료 100%」 ──
-   · 소셜 피드 위 한 줄 칩. 고른 조건에 맞는 레시피 카드만 보여요(필터를 켜면 최근 30개 안에서 찾아요).
-   · 'fridge-chef-ig-filter' = {c:'전체'|종류, ready:true|false} */
-let IGF=(()=>{try{const o=JSON.parse(localStorage.getItem('fridge-chef-ig-filter')||'{}');return {c:CUIS.includes(o.c)?o.c:'전체',ready:!!o.ready}}catch(e){return {c:'전체',ready:false}}})();
-let IGF_ON=false;const igfActive=()=>IGF.c!=='전체'||IGF.ready;
-function igfOk(r){if(!r)return false;if(IGF.c!=='전체'&&cuisOf(r)!==IGF.c)return false;if(IGF.ready){try{if(ev(r).reqMiss.length)return false}catch(e){return false}}return true}
-function igfPaint(){const st0=$('#igStat');if(!st0)return;let f=$('#igFilt');if(!f){f=document.createElement('div');f.id='igFilt';f.className='ig-filt';st0.insertAdjacentElement('afterend',f)}
-  f.hidden=!igAccts().length;f.innerHTML=['전체',...CUIS].map(k=>`<button type="button" class="mode${IGF.c===k?' on':''}" data-igfc="${k}" aria-pressed="${IGF.c===k}">${k}</button>`).join('')+`<button type="button" class="mode${IGF.ready?' on':''}" data-igfr aria-pressed="${IGF.ready}">재료 100%</button>`}
+/* ── v154 소셜 레시피 필터: 메뉴추천 필터와 같은 모양 ──
+   [전체 · 재료 100%만] 칩 한 줄 + 「⏱ 시간 · 난이도 · 종류   필터 ›」 접이식 (최대 조리시간 · 난이도 · 종류)
+   · 'fridge-chef-ig-filter' = {ready, t(10~95, 95=시간 무관), d:[난이도], off:[끈 종류]} · 필터를 켜면 최근 30개 안에서 찾아요 */
+const IGF_DIFF=['하','중','상'];
+let IGF=(()=>{try{const o=JSON.parse(localStorage.getItem('fridge-chef-ig-filter')||'{}');return {ready:!!o.ready,t:Math.min(95,Math.max(10,+o.t||95)),d:Array.isArray(o.d)&&o.d.length?o.d.filter(x=>IGF_DIFF.includes(x)):[...IGF_DIFF],off:Array.isArray(o.off)?o.off.filter(x=>CUIS.includes(x)):[]}}catch(e){return {ready:false,t:95,d:[...IGF_DIFF],off:[]}}})();
+let IGF_ON=false;const igfActive=()=>IGF.ready||IGF.t<95||IGF.d.length<3||IGF.off.length>0;
+const igfSave=()=>{try{localStorage.setItem('fridge-chef-ig-filter',JSON.stringify(IGF))}catch(e){}};
+function igfOk(r){if(!r)return false;if(IGF.off.length&&IGF.off.includes(cuisOf(r)))return false;if(IGF.t<95&&(+r.time||0)>IGF.t)return false;if(IGF.d.length<3&&!IGF.d.includes(r.diff))return false;
+  if(IGF.ready){try{if(ev(r).reqMiss.length)return false}catch(e){return false}}return true}
+function igfSum(){return `⏱ ${IGF.t>=95?'시간 무관':IGF.t+'분 이내'} · 난이도 ${IGF.d.join('·')} · ${IGF.off.length?CUIS.filter(k=>!IGF.off.includes(k)).join('·'):'종류 전부'}`}
+function igfPaint(){const st0=$('#igStat');if(!st0)return;let f=$('#igTools');const old=$('#igFilt');old&&old.remove();
+  if(!f){f=document.createElement('div');f.id='igTools';f.className='rtools ig-tools';st0.insertAdjacentElement('afterend',f);
+    f.innerHTML=`<div class="modes"><button type="button" class="mode" data-igm="all">전체</button><button type="button" class="chip full-only" data-igm="ready">재료 100%만</button></div>
+      <details class="rfold" id="igFold"><summary><span class="rf-sum" id="igfSum"></span><span class="rf-arr" aria-hidden="true">필터 ›</span></summary>
+      <div class="filters"><label class="f">최대 조리시간 <span id="igTv" class="small"></span><input type="range" id="igTime" min="10" max="95" step="5"></label>
+        <div><div style="font-weight:600;font-size:14px;margin-bottom:6px">난이도</div><div class="row" id="igDiffs">${IGF_DIFF.map(k=>`<label class="tool"><input type="checkbox" data-igd="${k}">${k}</label>`).join('')}</div></div>
+        <div><div style="font-weight:600;font-size:14px;margin-bottom:6px">종류</div><div class="row" id="igCuis">${CUIS.map(k=>`<label class="tool"><input type="checkbox" data-igc="${k}">${k}</label>`).join('')}</div></div></div></details>`;
+    f.addEventListener('click',e=>{const b=e.target.closest('[data-igm]');if(!b)return;IGF.ready=b.dataset.igm==='ready'?!IGF.ready:false;igfSave();playSfx('tap');igRender()});
+    f.addEventListener('input',e=>{if(e.target.id==='igTime'){IGF.t=+e.target.value;$('#igTv').textContent=IGF.t>=95?'시간 무관':IGF.t+'분';$('#igfSum').textContent=igfSum()}});
+    f.addEventListener('change',e=>{const t=e.target;if(t.id==='igTime'){igfSave();igRender();return}
+      if(t.dataset.igd){const k=t.dataset.igd;IGF.d=t.checked?[...new Set([...IGF.d,k])]:IGF.d.filter(x=>x!==k);if(!IGF.d.length){IGF.d=[k];t.checked=true;playSfx('error');toast('난이도는 하나 이상 골라 주세요');return}}
+      if(t.dataset.igc){const k=t.dataset.igc;IGF.off=t.checked?IGF.off.filter(x=>x!==k):[...new Set([...IGF.off,k])];if(IGF.off.length>=CUIS.length){IGF.off=IGF.off.filter(x=>x!==k);t.checked=true;playSfx('error');toast('종류는 하나 이상 골라 주세요');return}}
+      igfSave();playSfx('tap');igRender()})}
+  f.hidden=!igAccts().length&&!igPosts().length;
+  const m=f.querySelectorAll('[data-igm]');m[0].classList.toggle('on',!IGF.ready);m[0].setAttribute('aria-pressed',!IGF.ready);m[1].setAttribute('aria-pressed',IGF.ready);
+  const tm=$('#igTime');if(tm&&document.activeElement!==tm)tm.value=IGF.t;$('#igTv').textContent=IGF.t>=95?'시간 무관':IGF.t+'분';
+  f.querySelectorAll('[data-igd]').forEach(i=>i.checked=IGF.d.includes(i.dataset.igd));f.querySelectorAll('[data-igc]').forEach(i=>i.checked=!IGF.off.includes(i.dataset.igc));
+  $('#igfSum').textContent=igfSum()}
 {const _cr=igCardR;igCardR=function(p){const r=_cr.apply(this,arguments);if(IGF_ON&&igfActive()&&!igfOk(r))return null;return r}}
 {const _ir=igRender;igRender=function(){const m=IG_MORE;if(igfActive())IG_MORE=true;IGF_ON=true;let x;try{x=_ir.apply(this,arguments)}finally{IGF_ON=false;IG_MORE=m}
   try{igfPaint();const F=$('#igFeed');if(F){F.querySelector('.igf-none')&&F.querySelector('.igf-none').remove();if(igfActive()&&igPosts().length&&!F.querySelector('.ig-card'))F.insertAdjacentHTML('afterbegin','<p class="t-caption igf-none">이 조건에 맞는 소셜 레시피가 없어요.</p>')}}catch(e){}return x}}
-document.addEventListener('click',e=>{const b=e.target.closest('#igFilt button');if(!b)return;if(b.dataset.igfc)IGF.c=b.dataset.igfc;else IGF.ready=!IGF.ready;
-  try{localStorage.setItem('fridge-chef-ig-filter',JSON.stringify(IGF))}catch(x){}playSfx('tap');igRender()});
 try{igRender()}catch(e){}
+
+/* ── v154 메뉴추천 순서: 재료가 많이 맞는 소셜 레시피를 앞으로 · 「다른 메뉴 추천」을 누르면 이미 본 메뉴는 뒤로, 비슷한 메뉴(이름 끝이 같은 것)는 이어서 안 나오게 ── */
+const REC_SEEN=new Map();
+const recTail=r=>String(r&&r.name||'').replace(/\s+/g,'').slice(-2);
+{const _dv2=diversify;diversify=function(list){const out=_dv2.apply(this,arguments);if(st.mode==='fav'||!Array.isArray(out)||out.length<3)return out;
+  const soc=e=>typeof isSocR==='function'&&isSocR(e.r);
+  const sc=(e,i)=>-i+(soc(e)?5+Math.min(8,e.used.length*1.6)-e.reqMiss.length*3:0)-(REC_SEEN.get(e.r.id)||0)*30+rnd('x'+e.r.id)*6;
+  const S=out.map((e,i)=>({e,s:sc(e,i)})).sort((a,b)=>b.s-a.s);const res=[],tails=new Map();
+  while(S.length){let bi=0,bs=-1e9;for(let i=0;i<Math.min(S.length,20);i++){const v=S[i].s-(tails.get(recTail(S[i].e.r))||0)*9;if(v>bs){bs=v;bi=i}}const x=S.splice(bi,1)[0];res.push(x.e);const t=recTail(x.e.r);tails.set(t,(tails.get(t)||0)+1)}
+  return res}}
+document.addEventListener('click',e=>{if(!e.target.closest('#shuf'))return;document.querySelectorAll('#ready .card').forEach((c,i)=>{if(i>=6)return;const id=c.dataset.id||(c.querySelector('[data-id]')||{}).dataset?.id;if(id)REC_SEEN.set(id,(REC_SEEN.get(id)||0)+1)})},true);
