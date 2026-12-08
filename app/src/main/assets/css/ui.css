@@ -2345,3 +2345,13 @@ input.has-clr,textarea.has-clr{padding-right:38px!important}
 /* v128: 갤러리 「지우기?」 한 줄로 */
 .gal-del{white-space:nowrap;word-break:keep-all;right:0;font-size:10px;padding:0 5px}
 .gal-del.is-arm{padding:0 6px}
+
+/* v129: 소셜 팔로우 목록 = 일촌 파도타기 모양 (기존 선택칸은 숨겨요) */
+#igWave .wv-l{display:none!important}
+#igWave{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#igWave .sw-wave{margin-top:0;position:relative;z-index:30}
+#igWave .sw-wave .mv-wave-list{width:min(260px,82vw)}
+#igWave .sw-wave .mv-wave-list button{display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%}
+#igWave .sw-wave .mv-wave-list button small{opacity:.6;font-size:inherit;white-space:nowrap}
+#igWave .sw-wave .mv-wave-list button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#igWave .sw-wave .mv-wave-list{left:auto!important;right:0!important}

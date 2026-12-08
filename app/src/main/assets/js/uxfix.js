@@ -69,3 +69,21 @@ for(const ev of ['pointerdown','pointerup','contextmenu'])window.addEventListene
 window.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('#galGrid .gal-del');if(!x)return;e.preventDefault();e.stopPropagation();galDelTile(x)},true);
 window.addEventListener('keydown',e=>{const x=e.target.closest&&e.target.closest('#galGrid .gal-del');if(!x||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();galDelTile(x)},true);
 try{galRender()}catch(e){}
+
+/* ── v129 소셜 팔로우 목록을 「★일촌 파도타기」와 같은 모양으로 ──
+   같은 상자 · 글꼴 · 글씨 크기 · 색(머리줄 연두)으로 펼쳐지는 목록. 고르면 그 계정 레시피만 보여요(움직임 없이). */
+const swLab=x=>x.kind==='인스타'?'@'+x.h:String(x.name||x.h).replace(/^[✎▶]\s*/,'');
+function swRender(){const w=$('#igWave');if(!w)return;let box=w.querySelector('.sw-wave');
+  if(!box){w.insertAdjacentHTML('afterbegin',`<div class="mv-wave mini sw-wave"><button type="button" class="mv-wave-btn" id="swBtn" aria-haspopup="true" aria-expanded="false" aria-controls="swList"><span class="mv-wave-cur" id="swCur"></span><span class="mv-arr" aria-hidden="true">▾</span></button>
+    <div class="mv-wave-list" id="swList" hidden><ul role="listbox" aria-label="팔로우한 계정"></ul></div></div>`);box=w.querySelector('.sw-wave')}
+  const L=waveList(),cur=L.find(x=>x.h===WAVE);$('#swCur').textContent=cur?`${swLab(cur)} · ${cur.kind}`:`★팔로우 ${L.length} · 전체 보기`;
+  const h=`<li class="mv-wave-h" aria-hidden="true">★팔로우 목록</li><li><button type="button" role="option" data-swh="" aria-selected="${!WAVE}">전체 보기</button></li>`+
+    (L.length?L.map(x=>`<li><button type="button" role="option" data-swh="${esc(x.h)}" aria-selected="${WAVE===x.h}"><span>${esc(swLab(x))}</span><small>${esc(x.kind)} · ${x.n}</small></button></li>`).join(''):'<li class="mv-wave-empty">팔로우한 계정이 없어요.</li>');
+  const ul=box.querySelector('ul');if(ul.dataset.sig!==h){ul.innerHTML=h;ul.dataset.sig=h}}
+function swOpen(on){const L=$('#swList'),b=$('#swBtn');if(!L||!b)return;L.hidden=!on;b.setAttribute('aria-expanded',String(on))}
+{const _wr=waveRender;waveRender=function(){const o=_wr.apply(this,arguments);try{swRender()}catch(e){}return o}}
+document.addEventListener('click',e=>{const box=e.target.closest&&e.target.closest('#igWave .sw-wave');
+  if(!box){if($('#swList')&&!$('#swList').hidden)swOpen(false);return}
+  if(e.target.closest('#swBtn')){swOpen($('#swList').hidden);playSfx('select');return}
+  const it=e.target.closest('[data-swh]');if(it){WAVE=it.dataset.swh;if(!WAVE)IG_MORE=false;swOpen(false);playSfx('select');igRender()}},true);
+try{swRender()}catch(e){}
