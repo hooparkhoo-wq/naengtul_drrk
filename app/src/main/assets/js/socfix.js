@@ -44,7 +44,7 @@ const socToks=t=>String(t||'').replace(/\([^)]*\)|\[|\]|【|】|<|>/g,' ').repla
 const SOC_HOOK=/(하는\s*법|먹게|만약|\?|pov|요즘|듯|진짜|ㅋ|ㅎ|할\s*때|싶다면|비법|이거|이렇게|안\s*먹|못\s*먹|미쳤|역대급|무조건|난리|중독|어울리는|최고|인생|필수|꼭|모르면|해\s*보세요|강추|모음|연말|파티|술안주|안주)/i;
 const DISH_PRE=/^(초간단|간단|초|황금|백종원|자취생|연말|원팬|꿀맛|존맛|대박|인생)/;
 const DISH_MOD=/^(크림|로제|토마토|오일|간장|매콤|매운|고추장|된장|치즈|버터|갈릭|마늘|김|명란|들기름|참치|스팸|베이컨|단호박|감자|고구마|닭|소고기|돼지|새우|오징어|두부|계란|달걀|김치|대패|차돌|우삼겹|어묵|버섯|시금치|양배추|애호박|가지|떡|순두부|바질|트러플|카레|크림치즈|로스트|오븐|허브|에그|햄|소시지|연어|굴|전복|낙지|쭈꾸미|주꾸미|불|숯불|양념|간장계란|마약)$/;
-function socDishTok(w){w=String(w||'').replace(DISH_PRE,'').replace(/(레시피|만들기|만드는법|황금레시피|요리)+$/,'');const ok=x=>x.length>=2&&x.length<=10&&DISH2.test(x)&&!DISH_NO.test(x)&&!/\d/.test(x)&&!(x.length<3&&/(국|탕|전|찜|죽|쌈|롤|빵|밥|이|동)$/.test(x)&&!/^(파전|육전|떡국|백숙|규동|텐동|돈동)$/.test(x))&&!/(시간|분|일|직|발)전$/.test(x);
+function socDishTok(w){w=String(w||'').replace(DISH_PRE,'').replace(/(레시피|만들기|만드는법|황금레시피|요리)+$/,'');const ok=x=>x.length>=2&&x.length<=10&&DISH2.test(x)&&!DISH_NO.test(x)&&!/\d/.test(x)&&!(x.length<3&&/(국|탕|전|찜|죽|쌈|롤|빵|밥|이|동)$/.test(x)&&!/^(파전|육전|떡국|백숙|규동|텐동|돈동|덮밥|김밥|솥밥)$/.test(x))&&!/(시간|분|일|직|발)전$/.test(x);
   if(ok(w))return w;const s=w.replace(DISH_P,'');return s!==w&&ok(s)?s:''}
 const socModOK=t=>t&&t.length<=6&&!DISH_P.test(t.replace(/^(김|떡|닭|불|햄|굴|가지|두부)$/,''))&&(DISH_MOD.test(t)||SOC_BRAND.test(t)||(typeof igKnown==='function'&&t.length>=2&&igKnown(t)&&!/(간장|소금|설탕|물|후추|식용유)$/.test(t)));
 /* 글 한 줄에서 음식 이름(앞말 포함)을 모두 뽑아요 */
