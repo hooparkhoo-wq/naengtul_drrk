@@ -87,6 +87,18 @@ let IGC_RUN=false;async function igCarRun(){if(IGC_RUN||!IGC_Q.size)return;IGC_R
       S.forEach((p,k)=>{const u=car[k];if(u&&p.img!==u){p.img=u;ch++;if(p.saved){const m=MY.findIndex(x=>x.id===p.saved);if(m>=0){MY[m]={...MY[m],img:u};ALLING=null}}}});
       if(ch){igW(IGK.p,P);saveMy()}}}finally{IGC_RUN=false}
   if(ch){IG_POOLSIG='';igPool();igRender();typeof render==='function'&&render();setTimeout(()=>{try{igThumbRun()}catch(e){}},800)}if(IGC_Q.size)setTimeout(igCarRun,3000)}
+/* v160: 「🧑‍🍳 요리 이름 🛒 재료 준비 * 김 3봉지 * 물 800ml 양념) * 고춧가루 1.5T …」처럼 한 줄로 이어진 재료 목록을
+   줄마다 나눠요. 이름은 '재료' 머리말 바로 앞 구절(요리사 이모지 뒤)을 써요. 이 모양을 쓰는 계정은 모두 같이 고쳐져요. */
+const IGE_ING_H=/🛒|재료\s*준비|[\[<【]\s*재료\s*[\]>】]|재료\s*[:：)）]|(?:^|\s)재료(?=\s*[*•▪-]\s)/u;
+function igEmbHeadTitle(pre){const s=String(pre||'');const k=s.search(IGE_ING_H);if(k<=0)return '';
+  let h=s.slice(0,k);const c=h.split(/🧑🏻‍🍳|👩🏻‍🍳|👨🏻‍🍳|🧑‍🍳|👩‍🍳|👨‍🍳|🧑🏼‍🍳|👩🏼‍🍳|📌|✔️|✅|[.!?]\s/u);h=c[c.length-1];
+  h=(h.split(/\p{Extended_Pictographic}/u).map(x=>x.trim()).filter(Boolean).pop()||'');h=igTitleClean(h).replace(/(^|\s)(초간단|간단|초스피드|꿀맛|존맛|황금)(?=\s)/g,' ').replace(/\s{2,}/g,' ').trim().replace(/[:：]$/,'');
+  if(h.length<2||h.length>30||IGE_END.test(h)||h.split(/\s+/).length>6)return '';return h}
+function igEmbIngLines(pre){const s=String(pre||'');const k=s.search(IGE_ING_H);if(k<0||!/[*•▪]\s|\s-\s/.test(s.slice(k)))return s;
+  let b=s.slice(k).replace(/^\s*(🛒\s*)?(재료\s*준비|[\[<【]\s*재료\s*[\]>】]|재료\s*[:：)）]?)\s*/u,'');
+  b=b.replace(/(🧑🏻‍🍳|👩🏻‍🍳|👨🏻‍🍳|🧑‍🍳|👩‍🍳|👨‍🍳)\s*(만드는\s*법|조리\s*(순서|방법)|레시피)?\s*$/u,'');
+  b=b.replace(/\s*(양념장|양념|소스|드레싱|토핑|반죽|육수|고명|기타|선택|밑간)\s*[)）:：]\s*(?=[*•▪-]\s)/g,'\n$1\n').replace(/\s*[*•▪]\s+|\s+-\s+/g,'\n').replace(/\p{Extended_Pictographic}/gu,' ');
+  return s.slice(0,k)+'\n재료\n'+b.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')}
 function igEmbedParse(t){const out=[],seen=new Set();const re=/\[!\[Image \d+:\s?([\s\S]*?)\]\((https:\/\/[^)\s]*(?:cdninstagram\.com|fbcdn\.net)[^)\s]*)\)\]\(/g;let m;
   while((m=re.exec(t))){const cap=m[1].trim(),img=m[2];if(/profile picture/i.test(cap))continue;
     let id='';const k=(img.match(/ig_cache_key=([^&]+)/)||[])[1];if(k){try{id=atob(decodeURIComponent(k).split('.')[0])}catch(e){}}
@@ -95,8 +107,8 @@ function igEmbedParse(t){const out=[],seen=new Set();const re=/\[!\[Image \d+:\s
     const ts=sc?igMediaTs(id):0,parts=igEmbSplit(capN);
     if(parts&&parts.length>=2){const car=sc?igCarGet(sc,parts.length):null;parts.forEach((x,k)=>out.push({id:key+'#'+k,url,cap:igEmbCap(x.t+'\n만드는 법\n'+igEmbNum(x.body)),img:(car&&car[k])||img,ts:ts?ts-k:0}));continue}
     /* v142: 마지막 단계 뒤에 이어지는 다른 이야기(다른 메뉴 소개·협찬 글)는 잘라요 */
-    const one=capN.replace(/\s+/g,' '),k1=one.search(/(^|\s)1[.)]\s?(?=[가-힣A-Za-z(])|•/),tt=(k1>0?igEmbTitle(one.slice(0,k1)):'')||igTitleClean(igEmbFirst(cap));
-    out.push({id:key,url,cap:igEmbCap((tt?tt+'\n':'')+(k1>0?one.slice(0,k1)+'\n조리 순서\n'+igEmbNum(igEmbTrimTail(one.slice(k1).trim())):capN)),img,ts})}
+    const one=capN.replace(/\s+/g,' '),k1=one.search(/(^|\s)1[.)]\s?(?=[가-힣A-Za-z(])|•/),tt=(k1>0?(igEmbHeadTitle(one.slice(0,k1))||igEmbTitle(one.slice(0,k1))):'')||igTitleClean(igEmbFirst(cap));
+    out.push({id:key,url,cap:igEmbCap((tt?tt+'\n':'')+(k1>0?igEmbIngLines(one.slice(0,k1))+'\n조리 순서\n'+igEmbNum(igEmbTrimTail(one.slice(k1).trim())):capN)),img,ts})}
   return out}
 {const _igF2=igFetch;igFetch=async function(url,log){const u=String(url||'');if(!igIsEmbed(u))return _igF2.apply(this,arguments);const L=log||[];
   for(const h of [{'X-No-Cache':'true'},{}]){try{const r=await fetch('https://r.jina.ai/'+u,{headers:h,cache:'no-store'});if(r.ok){const t=await r.text();if(/Markdown Content/i.test(t)&&/cdninstagram|fbcdn/i.test(t)){L.push(['읽기 도우미',true]);return t}

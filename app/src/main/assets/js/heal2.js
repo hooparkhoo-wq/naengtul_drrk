@@ -4,11 +4,12 @@
    2) 재료: 조리 순서에 나오는 재료(냉동 스파게티면 · 명란김 · 통깨)가 재료 목록에 없으면 채워요.
    3) 조리 순서: 한두 줄뿐이면 원문 글에서 조리 문장을 더 찾아 채우고, 그래도 모자라면 그 음식의 기본 조리법으로 채워요(팁에 표시). */
 let HEAL_CAP='';
+const HEAL_DISHEND=/(우동|국수|칼국수|만둣국|국밥|라멘|소바|짬뽕|짜장|냉면|비빔면|수제비|떡국|전골|덮밥|볶음밥|김밥|주먹밥|초밥|버거|피자|타코|그라탕|리조또|파스타|스테이크|커리|카레|찌개|국|탕|찜|조림|구이|볶음|무침|전|부침개|샐러드|수프|스프|죽|장|피클|케이크|쿠키|머핀|스콘|타르트|푸딩|라떼|에이드|스무디|샌드위치|샌디치|토스트|후무스|국물|계란장)$/;
 Object.assign(HEAL_AL,{'크림':'생크림','휘핑크림':'생크림','통깨':'깨','볶은깨':'깨','명란김':'김','조미김':'김','김가루':'김','불린당면':'당면','냉동스파게티면':'스파게티면','검은깨':'흑임자','검정깨':'흑임자','샤인머스켓':'샤인머스캣'});
 Object.assign(PR_AL,{'대패':'대패삼겹살','통깨':'깨','명란김':'김','조미김':'김','불린당면':'당면','김가루':'김'});
 ['당면','스파게티면','파스타면','김','생강','페퍼론치노','병아리콩','쌀','찹쌀','단호박','대패삼겹살','쯔유','굴소스','어묵','떡','다시다','고추장','고춧가루','참기름'].forEach(x=>PR_EXTRA.add(x));
 const HEAL_PREFIX=/^(연말\s*요리|연말|초간단|간단|자취\s*요리|자취생|자취|황금|백종원|홈파티|집들이|술안주|원팬|꿀맛|존맛|초스피드|1인분|혼밥)\s+/;
-{const _b=healBadName;healBadName=function(n){const t=String(n||'').trim();try{if(t&&!HEAL_BADN.test(t)){const W=t.split(/\s+/);if(W.length<=5&&socDishTok(W[W.length-1]))return false}}catch(e){}return _b.apply(this,arguments)}}
+{const _b=healBadName;healBadName=function(n){const t=String(n||'').trim();try{if(t&&!HEAL_BADN.test(t)){const W=t.split(/\s+/);const L=W[W.length-1];if(W.length<=5&&(socDishTok(L)||HEAL_DISHEND.test(L)))return false}}catch(e){}return _b.apply(this,arguments)}}
 function healCapDish(cap){cap=String(cap||'');if(cap.length<10)return '';const body=cap.replace(/#[^\s#]+/g,' ');
   for(const m of cap.matchAll(/#([가-힣]{2,12})/g)){const d=socDishTok(m[1].replace(/(레시피|만들기|만드는법)$/,''));if(d&&body.includes(d))return d}
   const P=socDishPhr(body).filter(d=>d.length>=2);return P[0]||''}
@@ -25,6 +26,7 @@ function healMore(r,cap){let ch=false;const B=typeof BASIC!=='undefined'?BASIC:[
   /* 이름 */
   {let n=String(r.name||'').trim();const g=(()=>{try{return healGuess(r)}catch(e){return ''}})();
    if(cap&&(healBadName(n)||(g&&n===g)||/ 요리$/.test(n))){const d=healCapDish(cap);if(d&&d!==n){n=d;ch=true}}
+   {const y=n.replace(/\s(초간단|간단|초스피드|꿀맛|존맛|황금)(?=\s)/g,'');if(y!==n&&y.split(/\s+/).length>=2){n=y;ch=true}}
    let k=0;while(HEAL_PREFIX.test(n)&&k++<3){const y=n.replace(HEAL_PREFIX,'').trim();if(y.length<2)break;n=y;ch=true}
    if(ch)r.name=n}
   /* 조리 순서가 한두 줄뿐이면 원문에서 더 찾기 */

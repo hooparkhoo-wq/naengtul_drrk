@@ -36,7 +36,7 @@ function recRefreshSaved(){if(!REC_REFRESH)return;try{const P=igPosts(),E=new Se
   igW(IGK.p,P);if(ch){saveMy();ALLING=null}}catch(e){}}
 /* v151: 읽는 규칙(IGE_PARSE_VER)이 바뀌면 앱을 열 때 프로필 계정 글을 자동으로 한 번 다시 읽어요.
    앞으로 규칙을 고칠 때는 이 숫자만 올리면 모든 폰에서 저절로 새 규칙으로 다시 받아요. */
-const IGE_PARSE_VER=159;
+const IGE_PARSE_VER=160;
 (function(){try{const K='fridge-chef-ige-ver';if(+(localStorage.getItem(K)||0)>=IGE_PARSE_VER)return;localStorage.setItem(K,String(IGE_PARSE_VER));
   const E=new Set(igAccts().filter(a=>igIsEmbed(a.feed)).map(a=>a.h));if(!E.size)return;
   igW(IGK.p,igPosts().filter(p=>!E.has(p.a)));REC_REFRESH=true;setTimeout(()=>{try{igCheck('auto')}catch(e){}},1500)}catch(e){}})();
