@@ -2436,3 +2436,6 @@ html[data-ui=big] #pSub [data-sub=draw],html[data-ui=big] #pDraw{display:none!im
 .rd-take{min-width:190px}
 .rd-empty{padding:44px 8px;text-align:center;opacity:.75;font-size:13px}
 @media (prefers-reduced-motion:reduce){.rd-disc.is-spin{transition-duration:.35s}.rd-res.is-pop{animation:none}}
+/* v139 시세: 한 달 합계 강조 */
+.ss-sum div.is-main{background:color-mix(in srgb,var(--c-primary) 45%,var(--bg-main))}
+.ss-sum div.is-main dd{font-size:14px}

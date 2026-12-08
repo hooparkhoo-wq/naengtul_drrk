@@ -4,6 +4,7 @@
    · 스티커를 지우면 그 스티커로 적힌 금액도 빠져요. 적립은 스티커 id 하나당 한 번뿐이고,
      같은 날 같은 메뉴를 여러 장 붙여도 한 끼로만 세요(레시피 완료 기록 등 다른 기록과는 따로라 겹치지 않아요).
    · 저장: localStorage 'fridge-chef-sise' = {it:{스티커id:{a,d,n,k,ts}}, adj:[{d,a}]}
+   · v139: 한 달 기준으로 보여 줘요(이번 달 합계가 큰 글씨, 스티커 보드에서 다른 달을 보면 그 달 합계).
    · 부모님 모드(html[data-ui=big])에서는 CSS로 숨겨요. */
 const SISE_K='fridge-chef-sise',SISE_MAX=50000;
 const SISE_CAT=[[/김밥|떡볶이|라볶이|라면|순대|어묵|오뎅|토스트|만두|주먹밥|떡꼬치|핫도그/,10000],
@@ -21,9 +22,15 @@ function siseWeekStart(){const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getD
 /* 같은 날 같은 메뉴는 한 끼로 (가장 큰 금액 하나만) */
 function siseMeals(o){const g=new Map();for(const [id,x] of Object.entries(o.it)){if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.d))continue;
   const nm=String(x.n||'').replace(/\s+/g,'');const key=nm?x.d+'|'+nm:'id|'+id;const p=g.get(key);if(!p||(+x.a||0)>(+p.a||0))g.set(key,{...x,id})}return [...g.values()]}
-function siseTotals(){const o=siseLoad(),M=siseMeals(o),t=siseToday(),w=siseWeekStart();const S={today:0,week:0,all:0,n:Object.keys(o.it).length,meals:M.length};
-  const add=(d,a)=>{S.all+=a;if(d>=w&&d<=t)S.week+=a;if(d===t)S.today+=a};
-  M.forEach(x=>add(x.d,+x.a||0));o.adj.forEach(x=>add(x.d,+x.a||0));for(const k of ['today','week','all'])S[k]=Math.max(0,S[k]);return S}
+/* 한 달 기준(v139): mon = 'YYYY-MM' (없으면 이번 달) */
+function siseTotals(mon){const o=siseLoad(),M=siseMeals(o),t=siseToday(),w=siseWeekStart(),m=mon||t.slice(0,7);
+  const S={mon:m,today:0,week:0,month:0,all:0,n:0,meals:0};
+  const add=(d,a)=>{S.all+=a;if(d>=w&&d<=t)S.week+=a;if(d===t)S.today+=a;if(d.slice(0,7)===m)S.month+=a};
+  M.forEach(x=>{add(x.d,+x.a||0);if(x.d.slice(0,7)===m)S.meals++});o.adj.forEach(x=>add(x.d,+x.a||0));
+  S.n=Object.values(o.it).filter(x=>x&&String(x.d).slice(0,7)===m).length;for(const k of ['today','week','month','all'])S[k]=Math.max(0,S[k]);return S}
+const siseMonName=m=>m===siseToday().slice(0,7)?'이번 달':`${+m.slice(5,7)}월`;
+/* 스티커 보드에서 보고 있는 달을 따라가요 */
+const siseViewMon=()=>(typeof stkMon!=='undefined'&&/^\d{4}-\d{2}$/.test(stkMon)?stkMon:siseToday().slice(0,7));
 function siseDayTotal(d){const o=siseLoad();let s=0;siseMeals(o).forEach(x=>{if(x.d===d)s+=+x.a||0});o.adj.forEach(x=>{if(x.d===d)s+=+x.a||0});return Math.max(0,s)}
 
 /* ── 스티커 붙이기 · 지우기를 따라가요 ── */
@@ -34,7 +41,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#stkOk')||!SISE_BEFO
   setTimeout(()=>{if(stkKey()!==B.k)return;const fresh=stkList().filter(x=>!B.ids.has(x.id));if(!fresh.length)return;const o=siseLoad();
     for(const s of fresh)if(!o.it[s.id])o.it[s.id]={a:siseGuess(s.name),d:s.day||siseToday(),n:String(s.name||'').slice(0,20),k:B.k,ts:Date.now()};
     siseSave(o);sisePaint();if(siseBig())return;const d=fresh[0].day||siseToday(),t=siseToday();
-    setTimeout(()=>toast(d===t?`오늘 외식비 약 ${siseWon(siseDayTotal(t))} 방어!`:`${+d.slice(5,7)}월 ${+d.slice(8)}일 외식비 약 ${siseWon(siseDayTotal(d))} 방어!`),900)},0)});
+    const m=d.slice(0,7);setTimeout(()=>toast(`${siseMonName(m)} 외식비 약 ${siseWon(siseTotals(m).month)} 방어!`),900)},0)});
 function siseDrop(id){if(stkList().some(x=>x.id===id))return;const o=siseLoad();if(!o.it[id])return;delete o.it[id];siseSave(o);sisePaint()}
 /* 파티원이 내 스티커를 지운 경우 등: 지금 방 목록에 없는 내 기록은 빼요 */
 function siseReconcile(){if(typeof VISIT!=='undefined'&&VISIT)return;const k=stkKey(),L=stkList(),have=new Set(L.map(x=>x.id)),o=siseLoad();let ch=false;
@@ -46,13 +53,13 @@ const siseBig=()=>document.documentElement.dataset.ui==='big';
 
 /* ── 화면 ── */
 let SISE_OPEN=false;
-function siseLine(){const S=siseTotals();return `오늘 외식비 약 <b>${siseWon(S.today)}</b> 방어!`}
-function siseHTML(){const S=siseTotals(),o=siseLoad(),w=siseWeekStart();
-  const rows=siseMeals(o).filter(x=>x.d>=w).sort((a,b)=>b.d.localeCompare(a.d)||(b.ts||0)-(a.ts||0)).slice(0,12);
-  return `<button type="button" class="ss-line" id="ssTog" aria-expanded="${SISE_OPEN}"><span class="ss-tt">오늘의 냉털 시세</span><span class="ss-v">${siseLine()}</span><span class="ss-car" aria-hidden="true">▾</span></button>
+function siseLine(mon){const S=siseTotals(mon);return `${siseMonName(S.mon)} 외식비 약 <b>${siseWon(S.month)}</b> 방어!`}
+function siseHTML(){const m=siseViewMon(),S=siseTotals(m),o=siseLoad();
+  const rows=siseMeals(o).filter(x=>x.d.slice(0,7)===m).sort((a,b)=>b.d.localeCompare(a.d)||(b.ts||0)-(a.ts||0)).slice(0,31);
+  return `<button type="button" class="ss-line" id="ssTog" aria-expanded="${SISE_OPEN}"><span class="ss-tt">오늘의 냉털 시세</span><span class="ss-v">${siseLine(m)}</span><span class="ss-car" aria-hidden="true">▾</span></button>
   <div class="ss-more" ${SISE_OPEN?'':'hidden'}>
-    <dl class="ss-sum"><div><dt>오늘</dt><dd>${siseWon(S.today)}</dd></div><div><dt>이번 주</dt><dd>${siseWon(S.week)}</dd></div><div><dt>전체</dt><dd>${siseWon(S.all)}</dd></div></dl>
-    <p class="t-caption ss-cap">스티커 ${S.n}장 · ${S.meals}끼 기준이에요. 같은 날 같은 메뉴는 한 끼로 세요.</p>
+    <dl class="ss-sum"><div class="is-main"><dt>${siseMonName(m)}</dt><dd>${siseWon(S.month)}</dd></div><div><dt>오늘</dt><dd>${siseWon(S.today)}</dd></div><div><dt>전체</dt><dd>${siseWon(S.all)}</dd></div></dl>
+    <p class="t-caption ss-cap">${+m.slice(5,7)}월 스티커 ${S.n}장 · ${S.meals}끼 기준 · 하루 평균 약 ${siseWon(S.meals?Math.round(S.month/Math.max(1,new Set(siseMeals(o).filter(x=>x.d.slice(0,7)===m).map(x=>x.d)).size)/100)*100:0)}. 같은 날 같은 메뉴는 한 끼로 세요.</p>
     ${rows.length?`<ul class="ss-list">${rows.map(x=>`<li><span class="ss-n">${esc(x.n||'이름 없는 요리')}</span><span class="t-caption">${+x.d.slice(5,7)}.${+x.d.slice(8)}</span>
       <span class="ss-amt"><button type="button" class="ss-pm" data-ssa="${esc(x.id)}" data-ssd="-1000" aria-label="${esc(x.n||'요리')} 금액 1,000원 내리기">−</button><b>${siseWon(+x.a||0)}</b><button type="button" class="ss-pm" data-ssa="${esc(x.id)}" data-ssd="1000" aria-label="${esc(x.n||'요리')} 금액 1,000원 올리기">+</button></span></li>`).join('')}</ul>`:''}
     <div class="ss-fix"><input type="number" inputmode="numeric" id="ssAdj" step="1000" placeholder="오늘 보정 (예: 3000, -2000)" aria-label="오늘 금액 보정"><button type="button" class="chip" id="ssAdjGo">보정</button><button type="button" class="chip" id="ssReset">초기화</button></div>
@@ -60,7 +67,7 @@ function siseHTML(){const S=siseTotals(),o=siseLoad(),w=siseWeekStart();
 function sisePaint(){if(siseBig()){document.querySelectorAll('.ss-box').forEach(b=>b.hidden=true);return}
   const sec=$('#stkSec');if(sec){let b=$('#ssBox');if(!b){b=document.createElement('div');b.className='ss-box';b.id='ssBox';const h=sec.querySelector('.stk-head');(h||sec.firstChild)&&sec.insertBefore(b,h?h.nextSibling:sec.firstChild)}
     const vis=typeof VISIT!=='undefined'&&!!VISIT;b.hidden=vis;if(!vis){const a=document.activeElement&&document.activeElement.id==='ssAdj'?$('#ssAdj').value:null;b.innerHTML=siseHTML();if(a!==null){const i=$('#ssAdj');i.value=a;i.focus({preventScroll:true})}}}
-  const strip=document.querySelector('#mhRecent .stk-strip');if(strip&&!(typeof VISIT!=='undefined'&&VISIT)){let l=strip.querySelector('.ss-mini');if(!l){l=document.createElement('p');l.className='ss-mini ss-box';strip.appendChild(l)}l.innerHTML=siseLine()}}
+  const strip=document.querySelector('#mhRecent .stk-strip');if(strip&&!(typeof VISIT!=='undefined'&&VISIT)){let l=strip.querySelector('.ss-mini');if(!l){l=document.createElement('p');l.className='ss-mini ss-box';strip.appendChild(l)}l.innerHTML=siseLine(siseToday().slice(0,7))}}
 document.addEventListener('click',e=>{const box=e.target.closest('#ssBox');if(!box)return;
   if(e.target.closest('#ssTog')){SISE_OPEN=!SISE_OPEN;playSfx('select');sisePaint();return}
   const pm=e.target.closest('[data-ssa]');if(pm){const o=siseLoad(),x=o.it[pm.dataset.ssa];if(!x)return;x.a=Math.max(0,Math.min(SISE_MAX,(+x.a||0)+(+pm.dataset.ssd)));siseSave(o);playSfx('tap');sisePaint();return}
