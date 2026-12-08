@@ -2557,3 +2557,40 @@ nav .tl,.tabbar .tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;ma
 .res>.phead{margin-bottom:var(--s3)!important}
 .res>.rsearch .search{padding-left:2px!important}
 .res>.rsearch+.rtools,.res>.rsearch+*{margin-top:var(--s2)!important}
+
+/* ══ v150 메뉴추천 · 소셜 윗부분 덩어리 정리 ══
+   메뉴추천: [제목 + 내 레시피] / [검색 · 종류 칩 · 필터] / [목록] 세 덩어리. 덩어리 안은 8~12px, 덩어리 사이는 28~32px.
+             종류 칩 · 필터 줄이 안쪽으로 10px 들어가 있던 것 → 제목 · 검색창과 같은 왼쪽 줄에 맞춤
+   소셜:     [제목] / [파티 공유 안내] / [지금 업데이트 · 계정·설정 ……… 팔로우 목록 ▾] 한 줄 + 상태 한 줄 / [피드] */
+.res>.phead{margin-bottom:20px!important;gap:6px!important}
+.res>.phead .phead-row{align-items:center!important}
+.res>.phead .add-inline{min-height:32px!important;padding:6px 12px!important;font-size:12px!important;line-height:1.2}
+.res>.rsearch{margin:0!important}
+#rtools{padding:0!important;margin-top:12px!important;gap:10px!important;background:transparent!important;box-shadow:none!important;border:0!important}
+.res>#rtools{margin-top:12px!important}
+.res>#rtools+*,.res>#rtools~.sec:not([hidden]){margin-top:32px!important}
+#rtools .modes .mode,#rtools .modes .chip{min-height:30px!important;display:inline-flex!important;align-items:center}
+#rtools .rfold>summary{padding:4px 0!important;min-height:28px}
+#rtools .rfold .filters{padding:10px 0 4px!important}
+
+#pgInsta>.phead{margin-bottom:16px!important}
+#pgInsta .ssh-note{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:10px 0 0!important}
+#pgInsta .ssh-note .t-caption{margin:0;font-size:11px!important;line-height:1.5;opacity:.75}
+#pgInsta .ssh-note .chip{min-height:30px;padding:5px 12px!important;font-size:12px!important}
+#igSec{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:0}
+#igSec>*{grid-column:1/-1}
+#igSec>.ig-head{grid-column:1;margin:0!important;gap:6px!important}
+#igSec>#igWave{grid-column:2;margin:0!important;justify-content:flex-end}
+#igSec>.ig-head .chip{min-height:32px;padding:6px 12px!important;font-size:12px!important}
+#igWave .sw-wave .mv-wave-btn,#swBtn{min-height:32px;border:0!important;box-shadow:none!important;border-radius:8px!important;background:var(--soft)!important;padding:6px 10px!important;font-size:12px!important}
+#igSec>#igStat{margin:10px 0 18px!important;font-size:11px!important;line-height:1.5;opacity:.65}
+#igSec>#igFeed{margin-top:0!important}
+@media (max-width:340px){#igSec{grid-template-columns:1fr}#igSec>#igWave{grid-column:1;justify-content:flex-start;margin-top:8px!important}}
+/* v150: .res 그리드 간격(24px)이 여백에 더해져 덩어리가 흩어지던 것 → 간격은 margin으로만 */
+.res{row-gap:0!important}
+.res>*{margin-top:32px}
+.res>.phead{margin-top:0!important}
+.res>.rsearch{margin-top:0!important}
+#pgInsta .ssh-note{flex-direction:column!important;flex-wrap:nowrap!important;align-items:flex-start!important}
+#pgInsta .ssh-note .t-caption{flex:none!important}
+#pgInsta .ssh-note #sshGo{position:static!important;margin:0!important}
