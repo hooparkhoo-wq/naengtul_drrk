@@ -29,18 +29,28 @@ const bgmSave=()=>{try{localStorage.setItem('fridge-chef-bgm',JSON.stringify({mu
 // 예전 코드(nav.js)가 탭마다 부르는 함수 — 이제는 어느 탭이든 고른 곡 하나
 function trackFor(){return BGM.sel}
 let bgmWarned=false;
-function mkAudio(){const a=new Audio();a.preload='none';a.volume=0;a.loop=true;a.setAttribute('playsinline','');
+/* v155: 만들어진 오디오를 모두 기억해서, 한 번에 한 곡만 울리게 해요 */
+const BGM_ALL=new Set();
+function mkAudio(){const a=new Audio();BGM_ALL.add(a);a.preload='none';a.volume=0;a.loop=true;a.setAttribute('playsinline','');
   a.addEventListener('error',()=>{const k=a.dataset.k;if(!k||a!==BGM.a)return;BGM.missing.add(k);BGM.cur='';
     if(!bgmWarned){bgmWarned=true;toast(BGM.missing.size>=BGM_LIST.length||k===BGM.sel?'이 곡 파일이 없어요. GitHub의 app/src/main/assets/music 폴더를 확인해 주세요':'곡 파일을 찾지 못했어요')}
     bgmUI()});
   ['playing','pause'].forEach(ev=>a.addEventListener(ev,()=>{if(a===BGM.a)bgmUI()}));return a}
-function fade(a,to,ms,done){if(!a){done&&done();return}const from=a.volume,t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/ms);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k<1)requestAnimationFrame(step);else done&&done()};requestAnimationFrame(step)}
+/* v155: 같은 오디오에 페이드가 겹치면 앞의 것은 멈춰요(겹친 페이드가 끝나며 새 곡을 멈추거나, 옛 곡이 계속 울리던 문제) */
+function fade(a,to,ms,done){if(!a){done&&done();return}const tok=(a._ft=(a._ft||0)+1),from=a.volume,t0=performance.now();
+  const step=t=>{if(a._ft!==tok)return;const k=Math.min(1,(t-t0)/ms);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k<1)requestAnimationFrame(step);else done&&done()};requestAnimationFrame(step)}
 function bgmPlay(key){key=key||BGM.sel;BGM.want=key;if(BGM.muted||!BGM.started||BGM.missing.has(key))return bgmUI();
-  if(BGM.cur===key&&BGM.a&&!BGM.a.paused)return;
-  const old=BGM.a;const nw=BGM.b&&BGM.b!==old?BGM.b:mkAudio();nw.dataset.k=key;nw.loop=true;
-  nw.src=bgmUrl(key);nw.volume=0;const p=nw.play();if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotAllowedError'){BGM.started=false;BGM.cur='';bgmUI()}});BGM.b=old;BGM.a=nw;BGM.cur=key;
-  fade(nw,BGM.vol,600);if(old&&old!==nw)fade(old,0,600,()=>{old.pause()});bgmUI()}
-function bgmStop(){[BGM.a,BGM.b].forEach(a=>a&&fade(a,0,400,()=>{a.pause();bgmUI()}));BGM.cur=''}
+  /* 이미 그 곡이 울리고 있으면 다시 틀지 않아요(탭을 옮길 때마다 새로 겹쳐 틀던 문제) */
+  if(BGM.a&&!BGM.a.paused&&BGM.a.dataset.k===key){BGM.cur=key;BGM_ALL.forEach(x=>{if(x!==BGM.a&&!x.paused){x._ft=(x._ft||0)+1;x.pause()}});fade(BGM.a,BGM.vol,250);return bgmUI()}
+  const old=BGM.a;const nw=BGM.b&&BGM.b!==old?BGM.b:mkAudio();
+  /* 아이폰은 소리 크기(volume)를 코드로 못 바꿔서 겹쳐 줄이기(크로스페이드)가 안 돼요 → 다른 오디오는 바로 멈춰요 */
+  BGM_ALL.forEach(x=>{if(x!==nw){x._ft=(x._ft||0)+1;try{x.pause()}catch(e){}}});
+  nw.dataset.k=key;nw.loop=true;nw.src=bgmUrl(key);nw.volume=0;const p=nw.play();if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotAllowedError'){BGM.started=false;BGM.cur='';bgmUI()}});BGM.b=old;BGM.a=nw;BGM.cur=key;
+  fade(nw,BGM.vol,500);bgmUI()}
+function bgmStop(){BGM_ALL.forEach(a=>{if(!a.paused){fade(a,0,300,()=>{a.pause();bgmUI()});setTimeout(()=>{if(BGM.cur!==a.dataset.k||a!==BGM.a||!BGM.cur){a.pause();bgmUI()}},380)}});BGM.cur=''}
+/* v155: 앱이 두 군데(홈 화면 앱 + 사파리 탭 등) 열려 있으면 나중에 튼 쪽만 울려요 */
+const BGM_ID=Math.random().toString(36).slice(2);let BGM_BC=null;try{BGM_BC=new BroadcastChannel('fridge-chef-bgm');BGM_BC.onmessage=e=>{const d=e.data||{};if(d.play&&d.play!==BGM_ID){BGM_ALL.forEach(a=>{a._ft=(a._ft||0)+1;try{a.pause()}catch(x){}});BGM.cur='';bgmUI()}}}catch(e){}
+{const _bp=bgmPlay;bgmPlay=function(){const r=_bp.apply(this,arguments);try{if(BGM_BC&&BGM.a&&!BGM.a.paused||BGM_BC&&BGM.cur)BGM_BC.postMessage({play:BGM_ID})}catch(e){}return r}}
 function bgmPick(k){if(!BGM_FILES[k])return;BGM.sel=k;BGM.muted=false;BGM.started=true;BGM.missing.delete(k);bgmSave();BGM.cur='';bgmPlay(k);playSfx('select')}
 const bgmStep=d=>{const i=BGM_LIST.findIndex(x=>x[0]===BGM.sel);bgmPick(BGM_LIST[(i+d+BGM_LIST.length)%BGM_LIST.length][0])};
 const bgmIsPlaying=()=>!!(BGM.a&&!BGM.a.paused&&!BGM.muted&&BGM.cur);
