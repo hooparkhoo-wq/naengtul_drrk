@@ -122,7 +122,7 @@ async function igEmbedFollow(h){const go=$('#igGo');igMsg(`<span class="spin"></
     A=igAccts();const o2=A.find(a=>a.h===h);if(o2){if(!o2.feed||igIsEmbed(o2.feed))o2.feed=f;o2.err=''}else A.push({h,feed:f,ok:0,err:''});igW(IGK.a,A);
     const add=igMerge(h,items,!(o2&&o2.ok),'feed');igW(IGK.a,igAccts().map(a=>a.h===h?{...a,ok:Date.now(),err:''}:a));IG_PEND='';
     const rc=igPosts().filter(p=>p.a===h&&igRecipe(p).r).length;$('#igPaste').value='';
-    igMsg(o?`✓ <b>@${esc(h)}</b>은(는) 이미 팔로우 중이에요. 방금 다시 확인했어요 · 새 글 ${add.length}개 · 레시피 모두 <b>${rc}개</b>`:rc?`✓ <b>@${esc(h)}</b> 연결 완료! 최근 글 ${items.length}개에서 레시피 <b>${rc}개</b>를 가져왔어요. 앞으로 새 글은 자동으로 확인해요.`:`✓ <b>@${esc(h)}</b> 연결 완료! 최근 글 ${items.length}개 중에는 레시피(재료·만드는 순서)가 있는 글이 아직 없어요. 새 레시피 글이 올라오면 자동으로 가져와요.`,1);
+    igMsg(o?`✓ <b>@${esc(h)}</b>은(는) 이미 팔로우 중이에요. 방금 다시 확인했어요 · 새 글 ${add.length}개 · 레시피 모두 <b>${rc}개</b>`:rc?`✓ <b>@${esc(h)}</b> 연결 완료! 최근 글 ${items.length}개에서 레시피 <b>${rc}개</b>를 가져왔어요. 앞으로 새 글은 자동으로 확인해요.`:`✓ <b>@${esc(h)}</b> 연결 완료! 인스타가 보여 주는 최근 글 ${items.length}개를 가져왔는데, 모두 광고·일상 글이라 재료·만드는 법이 있는 레시피가 없어요. 글은 아래 「레시피가 아닌 글」에서 볼 수 있고, 새 레시피 글이 올라오면 자동으로 들어와요. 예전 레시피 글은 인스타가 보여 주지 않아서, 원하는 글의 캡션을 복사해 붙여 넣으면 바로 가져와요.`,1);
     if(add.length)igAfter(add,'test');else{playSfx('success');igRender()}return true}
   catch(e){igMsg(`✗ <b>@${esc(h)}</b> 계정을 읽지 못했어요 (${esc(igErr(e))}). 비공개 계정이 아닌지 확인하고 잠시 뒤 다시 해 주세요. 마음에 드는 게시물 캡션을 복사해 붙여 넣으면 그 글은 바로 가져올 수 있어요.`);playSfx('error');return false}
   finally{go&&(go.disabled=false)}}
