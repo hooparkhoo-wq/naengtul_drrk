@@ -389,7 +389,7 @@ function ytUnesc(s){try{return JSON.parse('"'+s+'"')}catch(e){return String(s||'
 function ytChanFromHtml(h){const m=h.match(/"(?:channelId|externalId|browseId)":"(UC[\w-]{22})"/)||h.match(/youtube\.com\/channel\/(UC[\w-]{22})/);return m?m[1]:''}
 function ytNameFromHtml(h){const m=h.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i)||h.match(/"ownerChannelName":"([^"]+)"/)||h.match(/"author":"([^"]+)"/);return m?ytUnesc(m[1]).replace(/&amp;/g,'&').slice(0,40):''}
 async function ytFollow(chan,name,home){const h='yt_'+chan.slice(2,14).toLowerCase(),f=ytFeedOf(chan);let A=igAccts();const o=A.find(a=>a.h===h);
-  const items=igParse(await igFetch(f));
+  const ft=await igFetch(f),items=igParse(ft);if(!name){const m=String(ft).match(/<title>([^<]{1,60})<\/title>/);if(m)name=m[1].replace(/&amp;/g,'&').trim()}
   if(o){o.feed=f;o.err='';o.name=name||o.name;o.home=home||o.home}else{if(A.length>=IG_MAXA)throw new Error(`계정은 ${IG_MAXA}개까지예요`);A.push({h,feed:f,ok:0,err:'',name:name||'유튜브 채널',home:home||`https://www.youtube.com/channel/${chan}`,yt:1})}
   igW(IGK.a,A);const add=igMerge(h,items,!(o&&o.ok),'feed');igW(IGK.a,igAccts().map(a=>a.h===h?{...a,ok:Date.now(),err:''}:a));return {h,items,add}}
 async function ytSmart(u){const vid=ytVid(u);
@@ -406,7 +406,7 @@ async function ytSmart(u){const vid=ytVid(u);
   try{const html=String(await igFetch(home));if(!chan)chan=ytChanFromHtml(html);name=ytNameFromHtml(html)}catch(e){}
   if(!chan){igMsg('채널을 찾지 못했어요. 채널 주소(예: https://www.youtube.com/@채널이름)가 맞는지 확인해 주세요.');playSfx('error');return}
   try{const {h,items}=await ytFollow(chan,name,home);$('#igPaste').value='';const rc=igPosts().filter(p=>p.a===h&&igRecipe(p).r).length;
-    igMsg(`✓ <b>${esc(igWho(h))}</b> 유튜브 채널 연결 완료! 최근 영상 ${items.length}개 중 레시피 <b>${rc}개</b>가 메뉴추천에 들어갔어요. 새 영상은 자동으로 확인해요.`,1);playSfx('success');igRender();typeof render==='function'&&render()}
+    igMsg(rc?`✓ <b>${esc(igWho(h))}</b> 유튜브 채널 연결 완료! 최근 영상 ${items.length}개 중 레시피 <b>${rc}개</b>가 메뉴추천에 들어갔어요. 새 영상은 자동으로 확인해요.`:`✓ <b>${esc(igWho(h))}</b> 채널을 연결했고 최근 영상 ${items.length}개를 가져왔어요. 다만 이 채널은 영상 <b>설명란에 재료·만드는 법을 쓰지 않아서</b> 레시피로 읽을 수 있는 영상이 없어요. 영상은 아래 「레시피가 아닌 글」에서 볼 수 있고, 새 영상 설명란에 레시피가 있으면 자동으로 들어와요.`,1);playSfx('success');igRender();typeof render==='function'&&render()}
   catch(e){igMsg(`✗ 채널 영상 목록을 읽지 못했어요 (${esc(igErr(e))}). 잠시 뒤 다시 해 주세요.`);playSfx('error')}}
 
 // 유튜브 영상 하나의 제목·설명·채널 (영상 페이지에서 읽어요)
