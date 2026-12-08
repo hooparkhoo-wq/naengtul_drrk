@@ -23,6 +23,12 @@ jobs:
         with: { path: .bot-auth.json, key: 'bot-auth-${{ github.run_id }}', restore-keys: 'bot-auth-' }
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
+      - name: AI 연결 확인 (시험 때만)
+        if: ${{ github.event.inputs.test_url != '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -i -X POST https://models.github.ai/inference/chat/completions -H "Content-Type: application/json" -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GITHUB_TOKEN" -d '{"model":"openai/gpt-4o-mini","messages":[{"role":"user","content":"say hi"}]}' | head -c 1500 || true
       - name: 정리 부탁 처리
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
