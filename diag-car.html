@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>diag</title><pre id="o">running…</pre><script>
+(async()=>{const o=document.getElementById('o');const out=[];
+for(const [lab,u,h] of [['html p','https://www.instagram.com/p/Ddbn4EhTtEC/',{'X-Return-Format':'html'}],['md p','https://www.instagram.com/p/Ddbn4EhTtEC/',{}],['html embed','https://www.instagram.com/p/Ddbn4EhTtEC/embed/captioned/',{'X-Return-Format':'html'}]]){
+ try{const r=await fetch('https://r.jina.ai/'+u,{headers:h});const t=await r.text();
+  const car=(t.match(/carousel_media/g)||[]).length,disp=[...new Set([...t.matchAll(/https:\\?\/\\?\/[^"'\s)]*?cdninstagram\.com[^"'\s)]*?\.jpg[^"'\s)]*/g)].map(m=>m[0].replace(/\\\//g,'/').split('?')[0]))];
+  out.push(lab+': status '+r.status+' len '+t.length+' carousel_media '+car+' edge_sidecar '+(t.match(/edge_sidecar_to_children/g)||[]).length+' jpgs '+disp.length+'\n  '+disp.slice(0,12).join('\n  '))}catch(e){out.push(lab+': ERR '+e)}}
+o.textContent=out.join('\n\n')})();
+</script>
