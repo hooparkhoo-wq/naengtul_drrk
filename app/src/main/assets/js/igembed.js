@@ -29,12 +29,31 @@ function igEmbSplit(raw){const s=String(raw||'').replace(/\s+/g,' ');const st=[]
 /* • 목록은 1. 2. … 번호로 바꿔요 */
 function igEmbNum(b){if(!/^\s*•/.test(b))return b;let n=0;return b.replace(/\s*•\s*/g,()=>`\n${++n}. `).trim()}
 function igEmbFirst(raw){const c=String(raw||'').split(/\p{Extended_Pictographic}/u)[0].trim();return c.length>=4&&c.length<=30?c:''}
+/* v134: 여러 레시피가 든 게시물은 슬라이드(캐러셀) 사진을 받아 레시피마다 다른 사진을 붙여요. 게시물마다 한 번 받아 2일 동안 기억해요. */
+const IGC_K='fridge-chef-ig-car';let IGC_Q=new Set();
+function igCarAll(){return igJ(IGC_K,{})||{}}
+function igCarGet(sc,n){const c=igCarAll()[sc];if(!c||!Array.isArray(c.u)||!c.u.length){IGC_Q.add(sc);return null}if(Date.now()-(c.t||0)>2*864e5)IGC_Q.add(sc);
+  const L=c.u,out=[];for(let k=0;k<n;k++){const i=n<=1?0:Math.min(L.length-1,Math.round(k*(L.length-1)/(n-1)));out.push(L[i])}
+  /* 사진이 레시피보다 적으면 겹치지 않게 앞에서부터 하나씩 */if(L.length<n)for(let k=0;k<n;k++)out[k]=L[k]||'';return out}
+async function igCarFetch(sc){const r=await fetch('https://r.jina.ai/https://www.instagram.com/p/'+sc+'/',{headers:{'X-Return-Format':'html'}});if(!r.ok)throw new Error('HTTP '+r.status);
+  let t=await r.text();const i=t.search(/carousel_media\\*":\s*\[/);if(i<0)return [];t=t.slice(i,i+400000).replace(/\\u0025/g,'%').replace(/\\u0026/g,'&').replace(/\\\//g,'/').replace(/\\"/g,'"');
+  const j=t.indexOf('"code":"');if(j>=0&&t.slice(j+8,j+8+sc.length)!==sc)return [];/* 다른 글의 슬라이드면 안 써요 */
+  const end=(()=>{const a=t.indexOf('[');let d=0,q=false;for(let k=a;k<t.length;k++){const ch=t[k];if(q){if(ch==='\\'){k++;continue}if(ch==='"')q=false;continue}if(ch==='"')q=true;else if(ch==='[')d++;else if(ch===']'){d--;if(!d)return k}}return Math.min(t.length,200000)})();
+  const seg=t.slice(0,end),U=[],seen=new Set();for(const m of seg.matchAll(/"display_uri":"(https:[^"]+)"/g)){const u=m[1].replace(/\\\\/g,'');const k=u.split('?')[0];if(seen.has(k))continue;seen.add(k);U.push(u)}return U}
+let IGC_RUN=false;async function igCarRun(){if(IGC_RUN||!IGC_Q.size)return;IGC_RUN=true;let ch=0;
+  try{for(const sc of [...IGC_Q].slice(0,4)){IGC_Q.delete(sc);let U=[];try{U=await igCarFetch(sc)}catch(e){}const C=igCarAll();C[sc]={u:U.slice(0,20),t:Date.now()};
+      const ks=Object.keys(C);if(ks.length>60)ks.sort((a,b)=>C[a].t-C[b].t).slice(0,ks.length-60).forEach(k=>delete C[k]);igW(IGC_K,C);if(!U.length)continue;
+      const url='https://www.instagram.com/p/'+sc+'/',P=igPosts();
+      const S=P.filter(p=>p.url===url&&/\n만드는 법\n/.test(p.cap||'')).sort((a,b)=>(b.ts||0)-(a.ts||0));const car=igCarGet(sc,S.length)||[];
+      S.forEach((p,k)=>{const u=car[k];if(u&&p.img!==u){p.img=u;ch++;if(p.saved){const m=MY.findIndex(x=>x.id===p.saved);if(m>=0){MY[m]={...MY[m],img:u};ALLING=null}}}});
+      if(ch){igW(IGK.p,P);saveMy()}}}finally{IGC_RUN=false}
+  if(ch){IG_POOLSIG='';igPool();igRender();typeof render==='function'&&render();setTimeout(()=>{try{igThumbRun()}catch(e){}},800)}if(IGC_Q.size)setTimeout(igCarRun,3000)}
 function igEmbedParse(t){const out=[],seen=new Set();const re=/\[!\[Image \d+:\s?([\s\S]*?)\]\((https:\/\/[^)\s]*(?:cdninstagram\.com|fbcdn\.net)[^)\s]*)\)\]\(/g;let m;
   while((m=re.exec(t))){const cap=m[1].trim(),img=m[2];if(/profile picture/i.test(cap))continue;
     let id='';const k=(img.match(/ig_cache_key=([^&]+)/)||[])[1];if(k){try{id=atob(decodeURIComponent(k).split('.')[0])}catch(e){}}
     const sc=/^\d{10,25}$/.test(id)?igShortcode(id):'',url=sc?`https://www.instagram.com/p/${sc}/`:'';const key=url||img.split('?')[0];if(seen.has(key))continue;seen.add(key);
     const ts=sc?igMediaTs(id):0,parts=igEmbSplit(cap);
-    if(parts&&parts.length>=2){parts.forEach((x,k)=>out.push({id:key+'#'+k,url,cap:igEmbCap(x.t+'\n만드는 법\n'+igEmbNum(x.body)),img,ts:ts?ts-k:0}));continue}
+    if(parts&&parts.length>=2){const car=sc?igCarGet(sc,parts.length):null;parts.forEach((x,k)=>out.push({id:key+'#'+k,url,cap:igEmbCap(x.t+'\n만드는 법\n'+igEmbNum(x.body)),img:(car&&car[k])||img,ts:ts?ts-k:0}));continue}
     const one=cap.replace(/\s+/g,' '),k1=one.search(/(^|\s)1[.)]\s?(?=[가-힣A-Za-z(])|•/),tt=(k1>0?igEmbTitle(one.slice(0,k1)):'')||igEmbFirst(cap);
     out.push({id:key,url,cap:igEmbCap((tt?tt+'\n':'')+cap),img,ts})}
   return out}
@@ -95,3 +114,19 @@ const igEmbAcct=h=>igAccts().some(a=>a.h===h&&igIsEmbed(a.feed));
   setTimeout(()=>{try{igCheck('auto')}catch(e){}try{igCoverFind()}catch(e){}},2200)}catch(e){}})();
 {const _goS=go;go=function(t){const r=_goS.apply(this,arguments);try{if(t==='insta'&&igAccts().some(a=>igHttps(a.feed))&&Date.now()-(igSet().last||0)>60e3)setTimeout(()=>igCheck('auto'),300)}catch(e){}return r}}
 document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&typeof TAB!=='undefined'&&TAB==='insta'&&Date.now()-(igSet().last||0)>60e3)igCheck('auto')}catch(e){}});
+
+{const _igCk=igCheck;igCheck=async function(){const r=await _igCk.apply(this,arguments);setTimeout(()=>{try{igCarRun()}catch(e){}},500);return r}}
+setTimeout(()=>{try{for(const p of igPosts())if(/\n만드는 법\n/.test(p.cap||'')){const m=String(p.url||'').match(/\/p\/([\w-]+)\//);if(m&&!igCarAll()[m[1]])IGC_Q.add(m[1])}igCarRun()}catch(e){}},3000);
+
+/* v134: 내 레시피에 같은 레시피가 여러 개 생긴 것 정리 + 다시 생기지 않게 */
+const igSig=r=>String((r&&r.steps||[]).join('')).replace(/[^가-힣a-z0-9]/gi,'').slice(0,160);
+function igMyDedupe(){const P=igPosts(),linked=new Set(P.map(p=>p.saved).filter(Boolean)),splitSrc=new Set(P.filter(p=>/\n만드는 법\n/.test(p.cap||'')).map(p=>p.url));
+  const seen=new Map(),drop=new Set();
+  for(const m of MY){if(!m||!m.src||!/instagram\.com|instagr\.am|youtu|blog\.naver|tistory/i.test(m.src))continue;
+    /* 여러 레시피 묶음 글을 예전에 통째로 저장한 것(지금은 레시피마다 나뉨) */if(splitSrc.has(m.src)&&!linked.has(m.id)&&/^my-ig-/.test(m.id)){drop.add(m.id);continue}
+    const k1=m.src+'|'+String(m.name||'').replace(/\s+/g,''),k2=m.src+'|'+igSig(m);const keep=seen.get(k1)||(igSig(m).length>=20?seen.get(k2):null);
+    if(keep&&keep!==m.id){drop.add(m.id);for(const p of P)if(p.saved===m.id)p.saved=keep;continue}seen.set(k1,m.id);if(igSig(m).length>=20)seen.set(k2,m.id)}
+  if(!drop.size)return 0;MY=MY.filter(m=>!drop.has(m.id));saveMy();ALLING=null;igW(IGK.p,P);try{for(const id of drop)FAV.delete&&FAV.delete(id)}catch(e){}return drop.size}
+{const _sv=igSave;igSave=function(p,quiet){try{const o=igRecipe(p),r=o&&o.r;if(r&&p&&p.url){const ex=MY.find(m=>m.src===p.url&&(String(m.name||'').replace(/\s+/g,'')===String(r.name||'').replace(/\s+/g,'')||(igSig(m).length>=20&&igSig(m)===igSig(r))));
+    if(ex&&ex.id!==r.id){igPatch(p.id,{saved:ex.id,seen:true});if(!quiet)toast(`'${ex.name}'은(는) 이미 내 레시피에 있어요`);return true}}}catch(e){}return _sv.apply(this,arguments)}}
+try{if(igMyDedupe()){IG_POOLSIG='';igPool();setTimeout(()=>{try{igRender();render()}catch(e){}},50)}}catch(e){}
