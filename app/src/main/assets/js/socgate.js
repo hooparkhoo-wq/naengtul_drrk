@@ -120,3 +120,6 @@ Object.assign(HEAL_AL,{'스파케티면':'스파게티면','스파게티':'스�
 {const _cd2=healCapDish;healCapDish=function(cap){const m=String(cap||'').match(/([가-힣]{1,8}(?:\s[가-힣]{1,8}){0,3})\s*레시피\s*\n?\s*재료/);
   if(m){const W=m[1].split(/\s+/);for(let k=Math.min(4,W.length);k>=1;k--){const t=W.slice(-k).join(' ');const L=W[W.length-1];if((socDishTok(L)||HEAL_DISHEND.test(L))&&!healBadName(t))return t}}
   return _cd2.apply(this,arguments)}}
+/* v173: 「차돌박이」「오이」처럼 '이'로 끝나는 재료를 조사(…이)로 보고 지우던 것 → 앞부분이 아는 재료일 때만 조사로 봐요 */
+{const _ho3=healOne;healOne=function(x){const r=_ho3.apply(this,arguments);if(r)return r;const s=String(x||'').replace(/\s+/g,'');
+  if(/^[가-힣]{2,8}이$/.test(s)&&!igKnown(s.slice(0,-1))&&!HEAL_JUNK.test(s)&&!/(같이|많이|깊이|높이|길이|넓이|조금씩이|사이|위에이)$/.test(s))return HEAL_AL[s]||s;return r}}
