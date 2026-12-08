@@ -51,3 +51,28 @@ try{renderPosts()}catch(e){}
 (function(){const b=$('#shuf');if(!b)return;b.onclick=()=>{const y0=b.getBoundingClientRect().top;
   seed=(seed*7+13)%1000003;rdN=24;st.sel=null;render();playSfx&&playSfx('select');
   const fix=()=>{const d=b.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy(0,d)};fix();requestAnimationFrame(fix);setTimeout(fix,120)}})();
+
+/* ── v123 ──
+   ① 「글쓰기」 버튼을 게시물 목록 맨 아래로(누르면 글쓰기 칸도 그 아래에서 펼쳐져요)
+   ② 모두의 갤러리 › 캐릭터: 눌러도 크게 보기 창은 안 뜨고 그 자리에서 콩 점프, 꾹 누르면(0.6초) 그 캐릭터를 내 캐릭터로 바꿔요.
+      「내가 올린 것」은 지우기 때문에 지금처럼 눌러서 창이 떠요. 미니룸 배경도 그대로예요. */
+(function(){const box=$('.hp-box'),w=$('.hp-wrow'),f=$('#mhPostForm'),fd=$('#mhFeed');if(!box||!w||!fd)return;box.append(w);f&&box.append(f)})();
+const GLP={t:0,id:'',done:false,x:0,y:0};
+const galCharTile=e=>{const t=e.target.closest&&e.target.closest('#galSec .gal-t.is-char');return t&&typeof GAL_K!=='undefined'&&GAL_K!=='mine'?t:null};
+function galJump(t){const im=t.querySelector('.gal-im');if(!im)return;im.classList.remove('gal-jump');void im.offsetWidth;im.classList.add('gal-jump');playSfx('tap')}
+function galApply(t){const g=(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===t.dataset.gal);if(!g||!g.img)return;
+  const c=AVATAR.clean({img:g.img});if(!c||!c.img){toast('이 그림은 캐릭터로 쓸 수 없어요');playSfx('error');return}
+  try{localStorage.setItem('fridge-chef-avatar-prev',JSON.stringify(MYAVA))}catch(x){}
+  MYAVA=c;saveAva();typeof renderChar==='function'&&renderChar();typeof renderParty==='function'&&renderParty();
+  const im=t.querySelector('.gal-im');im&&(im.classList.remove('gal-jump'),void im.offsetWidth,im.classList.add('gal-jump','gal-got'));setTimeout(()=>im&&im.classList.remove('gal-got'),900);
+  playSfx('success');navigator.vibrate&&navigator.vibrate(30);toast(`${String(g.nick||'익명').slice(0,10)}님의 캐릭터를 내 캐릭터로 바꿨어요`)}
+document.addEventListener('pointerdown',e=>{const t=galCharTile(e);if(!t)return;clearTimeout(GLP.t);GLP.id=t.dataset.gal;GLP.done=false;GLP.x=e.clientX;GLP.y=e.clientY;
+  t.classList.add('gal-hold');GLP.t=setTimeout(()=>{GLP.done=true;t.classList.remove('gal-hold');galApply(t)},600)},true);
+const glpEnd=()=>{clearTimeout(GLP.t);document.querySelectorAll('.gal-t.gal-hold').forEach(x=>x.classList.remove('gal-hold'))};
+document.addEventListener('pointermove',e=>{if(GLP.t&&Math.hypot(e.clientX-GLP.x,e.clientY-GLP.y)>10)glpEnd()},true);
+document.addEventListener('pointerup',glpEnd,true);document.addEventListener('pointercancel',glpEnd,true);
+document.addEventListener('contextmenu',e=>{if(galCharTile(e))e.preventDefault()},true);
+document.addEventListener('click',e=>{const t=galCharTile(e);if(!t)return;e.preventDefault();e.stopPropagation();if(GLP.done&&GLP.id===t.dataset.gal){GLP.done=false;return}galJump(t)},true);
+(function(){const s=$('#galSec');if(!s)return;const p=s.querySelector('.gal-up');p&&p.insertAdjacentHTML('afterend','<p class="t-caption gal-tip">캐릭터를 누르면 콩 점프 · 꾹 누르면 내 캐릭터로 바꿔요</p>')})();
+{const _gr=galRender;galRender=function(){_gr.apply(this,arguments);const tip=$('#galSec .gal-tip');tip&&(tip.hidden=GAL_K!=='char');
+  document.querySelectorAll('#galGrid .gal-t.is-char').forEach(b=>b.setAttribute('aria-label',(b.getAttribute('aria-label')||'').replace(' 크게 보기',GAL_K==='mine'?' 크게 보기':' · 꾹 누르면 내 캐릭터로')))}}

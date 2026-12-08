@@ -2298,3 +2298,18 @@ html:not([data-ui=big]) body #pSet .rb-set #rbSel{font-family:var(--font-pixel,G
 .gal-grid.k-char .gal-t.is-char .gal-im,.gal-grid.k-mix .gal-t.is-char .gal-im{aspect-ratio:auto;height:76px;background:none}
 .gal-grid .gal-t.is-char img{height:72px;width:100%;object-fit:contain;image-rendering:pixelated}
 .gal-grid.k-char .gal-cap{text-align:center;font-size:10px}
+
+/* v123: 모두의 갤러리 캐릭터 — 미니룸 속 캐릭터만큼 작게 · 누르면 점프 · 꾹 누르기 */
+.gal-grid.k-char{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))!important;gap:10px 4px!important}
+.gal-grid.k-char .gal-t.is-char .gal-im,.gal-grid.k-mix .gal-t.is-char .gal-im{aspect-ratio:auto!important;height:56px!important;background:none!important;overflow:visible!important;display:flex;align-items:flex-end;justify-content:center}
+.gal-grid .gal-t.is-char img{height:52px!important;width:auto!important;max-width:100%;object-fit:contain;image-rendering:pixelated}
+.gal-grid .gal-t.is-char{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.gal-grid .gal-t.is-char:active{transform:none}
+.gal-grid .gal-t.is-char img{-webkit-user-drag:none;pointer-events:none}
+.gal-im.gal-jump img{animation:galJump .55s cubic-bezier(.3,.7,.4,1)}
+@keyframes galJump{0%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.08,.9)}45%{transform:translateY(-18px) scale(.95,1.06)}70%{transform:translateY(0) scale(1.06,.94)}85%{transform:translateY(-3px) scale(1,1)}100%{transform:translateY(0)}}
+.gal-t.gal-hold .gal-im img{transition:transform .6s ease-in,filter .6s;transform:scale(1.15);filter:drop-shadow(0 0 4px var(--accent-point,#d9f24a))!important}
+.gal-im.gal-got{animation:pop .5s}
+.gal-tip{margin:2px 0 0}
+.gal-tip[hidden]{display:none}
+.hp-box .hp-wrow{margin-top:4px}
