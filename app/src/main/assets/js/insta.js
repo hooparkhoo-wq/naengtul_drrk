@@ -104,7 +104,8 @@ function igParse(txt){txt=String(txt||'').replace(/^\uFEFF/,'').trim();if(/^<!do
 function igMerge(h,items,first,via){const P=igPosts(),have=new Set(P.map(p=>p.id)),add=[];let fixed=0;
   const L=items.map(it=>({...it,cap:String(it.cap||'').slice(0,2200)})).filter(it=>it.cap.trim()||it.url).sort((a,b)=>(b.ts||0)-(a.ts||0));
   L.forEach((it,i)=>{const id=h+':'+igHash(it.id||it.url||it.cap.slice(0,120));
-    if(have.has(id)){const o=P.find(x=>x.id===id),ni=igHttps(it.img);if(o&&ni&&ni!==o.img&&(!igIsImg(o.img)||igIsCdn(o.img))){o.img=ni;fixed++}return}have.add(id);
+    if(have.has(id)){const o=P.find(x=>x.id===id),ni=igHttps(it.img);if(o&&ni&&ni!==o.img&&(!igIsImg(o.img)||igIsCdn(o.img))){o.img=ni;fixed++}
+      /* v172: 직접 다시 붙여 넣은 글이 예전보다 내용이 많으면(예전에 설명란을 못 읽었던 영상) 새 내용으로 바꿔요 */if(via==='manual'&&o&&it.cap&&!o.rx&&String(it.cap).length>String(o.cap||'').length+20){o.cap=it.cap;o.seen=false;fixed++;add.push(o)}return}have.add(id);
     const p={id,a:h,url:igHttps(it.url),cap:it.cap,img:igHttps(it.img),ts:it.ts||Date.now(),got:Date.now(),seen:!!(first&&i>=3),saved:'',via:via||'feed'};P.push(p);if(!p.seen)add.push(p)});
   if(add.length||L.length||fixed){P.sort((a,b)=>(b.ts||0)-(a.ts||0));igW(IGK.p,P.slice(0,IG_MAXP))}return add}
 

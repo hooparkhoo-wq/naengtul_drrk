@@ -19,7 +19,7 @@ async function igPostFetch(sc){const u=`https://www.instagram.com/p/${sc}/embed/
   igMsg('게시물을 읽는 중…',1);const go=$('#igGo');go&&(go.disabled=true);
   try{const o=await igPostFetch(sc);let h=o.h&&!IG_NOT_HANDLE.test(o.h)?o.h:'me';const url=`https://www.instagram.com/p/${sc}/`;
     if(h!=='me'&&!igAccts().some(a=>a.h===h)){const A=igAccts();if(A.length<IG_MAXA){A.push({h,feed:'',ok:0,err:''});igW(IGK.a,A)}}
-    const ex=igPosts().find(p=>p.url===url||p.id===url);if(ex){igMsg('이미 가져온 글이에요.',1);playSfx('tap');$('#igPaste').value='';igRender();return}
+    const ex=igPosts().find(p=>p.url===url||p.id===url);if(ex&&(ex.rx||String(ex.cap||'').length+20>=o.cap.length)){igMsg('이미 가져온 글이에요.',1);playSfx('tap');$('#igPaste').value='';igRender();return}
     const add=igMerge(h,[{id:url,url,cap:o.cap,img:o.img,ts:Date.now()}],false,'manual');$('#igPaste').value='';
     if(!add.length){igMsg('이미 가져온 글이에요.',1);playSfx('tap');return}
     const {r}=igRecipe(add[0]);igAfter(add,'manual');
