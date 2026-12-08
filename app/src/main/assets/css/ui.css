@@ -2313,3 +2313,10 @@ html:not([data-ui=big]) body #pSet .rb-set #rbSel{font-family:var(--font-pixel,G
 .gal-tip{margin:2px 0 0}
 .gal-tip[hidden]{display:none}
 .hp-box .hp-wrow{margin-top:4px}
+
+/* v124: 글자 칸 한 번에 지우기 ✕ */
+.clr-x{position:fixed;z-index:9000;width:26px;height:26px;min-height:0!important;min-width:0!important;padding:0!important;margin:0;border:0!important;border-radius:50%!important;
+  background:color-mix(in srgb,var(--c-text,#222) 18%,transparent)!important;color:var(--c-text,#222)!important;font:700 12px/26px Pretendard,system-ui,sans-serif!important;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:none!important}
+.clr-x::before{content:'';position:absolute;inset:-8px}
+.clr-x[hidden]{display:none!important}
+input.has-clr,textarea.has-clr{padding-right:38px!important}

@@ -1,0 +1,45 @@
+/* ── v124 손 터치 · 입력 손보기 ──
+   ① 소셜에서 누른 게 가끔 안 먹던 것: 영상 미리보기 · 자동 확인으로 화면이 바뀌는 순간에 누르면 눌림이 사라졌어요.
+      → 손가락을 뗐는데 0.35초 안에 눌림이 안 오면, 누른 그 자리의 버튼 · 카드를 대신 눌러 줘요(제대로 눌렸으면 아무것도 안 해요).
+      손가락이 닿아 있는 동안에는 영상 미리보기를 새로 붙이거나 떼지 않아요.
+   ② 글자 칸 오른쪽에 작은 ✕: 누르면 칸에 적힌 걸 한 번에 지워요(칸을 누르고 있을 때 · 글자가 있을 때만 보여요). */
+
+/* ── ① 사라진 눌림 살리기 (소셜 칸 안) ── */
+const TR={d:null,t:0,click:0};
+const TR_ACT='button,a[href],summary,label,[role=button],[data-id],.card,.gal-t,[data-socopen],[data-gal]';
+window.addEventListener('pointerdown',e=>{TR.d=null;if(!e.isPrimary||e.button>0)return;const sec=document.getElementById('igSec');if(!sec||!sec.contains(e.target))return;
+  if(e.target.closest('input,textarea,select,video.is-full,iframe,[contenteditable]'))return;const el=e.target.closest(TR_ACT);if(!el)return;
+  TR.d={el,x:e.clientX,y:e.clientY,t:Date.now()}},true);
+window.addEventListener('click',()=>{TR.click=Date.now()},true);
+window.addEventListener('pointerup',e=>{const d=TR.d;TR.d=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>12||Date.now()-d.t>700)return;
+  const up=Date.now(),x=e.clientX,y=e.clientY;clearTimeout(TR.t);
+  TR.t=setTimeout(()=>{if(TR.click>=up-30)return;/* 제대로 눌렸어요 */
+    if(typeof TAPF!=='undefined'&&Date.now()-TAPF.t<800)return;if(typeof IGM_T!=='undefined'&&Date.now()-IGM_T<800)return;
+    let el=d.el;if(!el.isConnected){const h=document.elementFromPoint(x,y);el=h&&h.closest(TR_ACT)}
+    if(!el||!el.isConnected||el.disabled||el.closest('[hidden]'))return;el.click()},350)},true);
+window.addEventListener('pointercancel',()=>{TR.d=null},true);
+/* 손가락이 닿아 있는 동안 영상 미리보기 붙이기/떼기 잠깐 멈춤 */
+const TR_TOUCH={on:0};window.addEventListener('pointerdown',()=>TR_TOUCH.on=Date.now(),true);window.addEventListener('pointerup',()=>TR_TOUCH.on=0,true);window.addEventListener('pointercancel',()=>TR_TOUCH.on=0,true);
+if(typeof socScan==='function'){const _ss=socScan;let tq=0;socScan=function(){if(TR_TOUCH.on&&Date.now()-TR_TOUCH.on<3000){clearTimeout(tq);tq=setTimeout(()=>socScan(),400);return}return _ss.apply(this,arguments)}}
+
+/* ── ② 한 번에 지우기 ✕ ── */
+const CLR=document.createElement('button');CLR.type='button';CLR.className='clr-x';CLR.hidden=true;CLR.setAttribute('aria-label','입력한 글자 모두 지우기');CLR.textContent='✕';document.body.appendChild(CLR);
+let CLR_EL=null;
+const clrOk=el=>!!(el&&((el.tagName==='TEXTAREA')||(el.tagName==='INPUT'&&/^(text|search|url|email|tel|)$/i.test(el.getAttribute('type')||'')))&&!el.readOnly&&!el.disabled&&!el.closest('.no-clr'));
+function clrPlace(){const el=CLR_EL;if(!el||!el.isConnected||document.activeElement!==el||!el.value){CLR.hidden=true;return}
+  const r=el.getBoundingClientRect();if(!r.width||r.width<60){CLR.hidden=true;return}
+  const sz=26,ta=el.tagName==='TEXTAREA',top=ta?r.top+6:r.top+(r.height-sz)/2;
+  CLR.style.left=(r.right-sz-6)+'px';CLR.style.top=top+'px';CLR.hidden=false;
+  el.classList.add('has-clr')}
+document.addEventListener('focusin',e=>{const el=e.target;if(!clrOk(el)){CLR_EL=null;CLR.hidden=true;return}CLR_EL=el;clrPlace()});
+document.addEventListener('input',e=>{if(e.target===CLR_EL)clrPlace()},true);
+document.addEventListener('focusout',e=>{if(e.target===CLR_EL)setTimeout(()=>{if(document.activeElement!==CLR_EL){CLR.hidden=true;CLR_EL&&CLR_EL.classList.remove('has-clr')}},150)});
+window.addEventListener('scroll',()=>{if(!CLR.hidden)clrPlace()},{passive:true,capture:true});window.addEventListener('resize',()=>{if(!CLR.hidden)clrPlace()});
+window.visualViewport&&visualViewport.addEventListener('resize',()=>{if(!CLR.hidden)clrPlace()});
+/* 칸의 포커스(키보드)를 놓치지 않게 pointerdown에서 바로 지워요 */
+CLR.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const el=CLR_EL;if(!el)return;
+  el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.focus({preventScroll:true});
+  CLR.hidden=true;typeof playSfx==='function'&&playSfx('tap')});
+CLR.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
+/* 칸이 움직여도(안내 문구가 생기는 등) ✕가 따라가게 */
+(function loop(){if(!CLR.hidden||(CLR_EL&&document.activeElement===CLR_EL&&CLR_EL.value))clrPlace();setTimeout(()=>requestAnimationFrame(loop),120)})();
