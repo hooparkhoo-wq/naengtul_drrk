@@ -2654,3 +2654,7 @@ html[data-ui=big] #pSub [data-sub="stk"],html[data-ui=big] #pStk{display:none!im
 #igTools .ig-search{margin:0 0 12px}
 #igTools .ig-search .search{width:100%}
 html[data-ui=big] #igTools .ig-search .search{font-size:19px}
+/* v174 복사한 링크 넣기 */
+.clip-in{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:60;display:flex;gap:6px;align-items:center;background:var(--bg,#fff);padding:6px 8px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.14)}
+.clip-in[hidden]{display:none}
+.clip-in .clip-x{background:none;border:0;font-size:14px;padding:4px 6px;color:var(--ink-3,#888)}

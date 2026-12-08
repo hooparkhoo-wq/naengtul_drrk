@@ -189,8 +189,25 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl("https://appassets.androidplatform.net/index.html");
+        String shared = sharedText(getIntent());
+        if (savedInstanceState != null && shared == null) web.restoreState(savedInstanceState);
+        else web.loadUrl("https://appassets.androidplatform.net/index.html" + (shared != null ? "?share_text=" + Uri.encode(shared) : ""));
+    }
+
+    // 다른 앱(인스타·유튜브 등)의 「공유」로 받은 글·링크
+    private static String sharedText(Intent it) {
+        if (it == null || !Intent.ACTION_SEND.equals(it.getAction())) return null;
+        String t = it.getStringExtra(Intent.EXTRA_TEXT), sub = it.getStringExtra(Intent.EXTRA_SUBJECT);
+        String all = ((sub != null ? sub + "\n" : "") + (t != null ? t : "")).trim();
+        return all.isEmpty() ? null : all;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        final String shared = sharedText(intent);
+        if (shared != null && web != null) web.evaluateJavascript("window.igShareIn&&igShareIn(" + org.json.JSONObject.quote(shared) + ")", null);
     }
 
     @Override
