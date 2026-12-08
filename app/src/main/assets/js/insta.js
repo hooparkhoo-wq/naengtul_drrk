@@ -206,13 +206,13 @@ function igRender(){const P=igPosts(),A=igAccts(),S=igSet();const un=P.filter(p=
   if(IG_LASTN>=0&&un>IG_LASTN){const t=$('#igTabNew');t&&fxPop(t)}IG_LASTN=un;
   $('#igStat').textContent=!A.length?'좋아하는 요리 계정을 팔로우하면 새 레시피가 올라올 때마다 여기로 모여요.'
     :`${A.length}개 계정 팔로우 중 · ${S.last?`마지막 확인 ${igAgo(S.last)}`:'아직 확인 전'}${S.iv?` · ${S.iv}분마다 자동 확인`:' · 자동 확인 꺼짐'}`;
-  const L=P.slice(0,IG_MORE?30:5);
+  const L=P.slice(0,IG_MORE?100:5);
   // 레시피 글은 메뉴추천과 똑같은 카드로 (사진 · 칩 · 메뉴명 · 한 줄 설명 · 보유 재료/추가 필요). 원문·공유·저장·숨기기는 상세 화면 안에서
   const RC=L.map(p=>({p,r:igCardR(p)})).filter(x=>x.r).filter((x,i,a)=>a.findIndex(y=>y.r.id===x.r.id)===i)/* v140: 같은 레시피 카드는 한 번만 */,NR=L.filter(p=>!igRecipe(p).r);
   igHTML($('#igFeed'),L.length?`<div class="grid ig-grid">${RC.map(({p,r})=>{const e=ev(r),nw=!p.seen||IG_FRESH.has(p.id);let h=card(e,e.reqMiss.length?'up':'ready',false);
       if(nw)h=h.replace('<div class="meta">','<div class="meta"><span class="pill newp">NEW</span>');return h.replace('class="card','class="card ig-card')}).join('')}</div>`
     +(NR.length?`<details class="ig-other"><summary class="t-caption">레시피가 아닌 글 ${NR.length}개</summary><ul>${NR.map(p=>`<li><b>${esc(igWho(p.a))}</b> <span class="t-caption">${igAgo(p.ts)}</span><p>${esc(p.cap.replace(/\s*\n\s*/g,' ').slice(0,90))}${p.cap.length>90?'…':''}</p><span class="ig-oa">${p.url?`<a class="btn--text" href="${esc(p.url)}" target="_blank" rel="noopener">원문 ↗</a>`:''}<button type="button" class="btn--text" data-ighide="${esc(p.id)}">숨기기</button></span></li>`).join('')}</ul></details>`:'')
-    +(P.length>5?`<button type="button" class="btn--text ig-more" id="igMore">${IG_MORE?'접기':`이전 글 더 보기 (${Math.min(30,P.length)-5})`}</button>`:'')
+    +(P.length>5?`<button type="button" class="btn--text ig-more" id="igMore">${IG_MORE?'접기':`이전 글 더 보기 (${Math.min(100,P.length)-5})`}</button>`:'')
     :`<p class="t-caption ig-empty">${A.length?'아직 가져온 글이 없어요. 「지금 업데이트」를 눌러 보세요.':'「계정·설정」에서 요리 계정을 팔로우해 보세요.'}</p>`);
   pxPaint(IG_SEC);
   igHTML($('#igAccts'),A.map(a=>`<li><a href="${igIsYt(a.h)?esc(a.home||'https://www.youtube.com/'):`https://www.instagram.com/${esc(a.h)}/`}" target="_blank" rel="noopener">${esc(igWho(a.h))}</a>
