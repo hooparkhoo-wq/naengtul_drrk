@@ -2514,3 +2514,46 @@ html[data-ui=big] .rc-sec{display:none!important}
 .town-sign,#igT{display:none!important}
 html[data-ui=big] #setAPSec{display:none!important}
 #setAPSec #socAP[aria-pressed=true]{background:var(--c-primary)}
+
+/* ══ v149 UI 정돈 (기능 변경 없음) ══════════════════════════════════════════
+   진단 → 수정
+   1) 모달 제목(설정 · 스티커 만들기 등)에 8px 검정 밑줄 → 없애고 제목 크기도 차분하게
+   2) 메뉴추천: 제목과 검색창 사이 88px 빈칸 → 간격 정리
+   3) 작은 칩 · 체크 칩 · 글자 버튼 터치 영역이 22~26px → 최소 34px (패딩으로 넓힘, 겉모습은 그대로)
+   4) 버튼 줄(원문 보기 · 공유하기 · 저장 · 숨기기 등)이 큰 글씨 · 좁은 화면에서 넘침 → 줄바꿈 허용
+   5) 레시피 상세 「재료」 칸 글씨만 14px로 튐 → 팁 칸과 같은 크기 · 줄 간격으로
+   6) 냉장고 「냉장고 비우기」가 입력창 바로 아래 큰 버튼 → 오터치 줄이게 글자 버튼처럼 작게
+   7) 섹션 구분선(점선 · 실선)이 많음 → 더 옅게, 여백으로 구분
+   8) 부모님 모드: 배경음악 버튼 · 아래쪽 저작권 글 · 꾸밈 요소 숨기기
+   9) 하단 탭 · 칩 글자가 글꼴 크기를 키우면 잘림 → 줄바꿈/말줄임 방어 */
+.modal h2{border-bottom:0!important;padding-bottom:0!important;margin-bottom:0!important;font-size:clamp(20px,5.6vw,24px)!important;line-height:1.25!important}
+#setOv .set-top{padding-bottom:var(--s2);margin-bottom:var(--s2)}
+#pgRecipe .rsearch,.res>.rsearch{margin-top:0!important}
+.res>.phead{margin-bottom:var(--s4)!important}
+/* 3) 터치 영역 */
+button.chip,label.chip,label.tool,.chip[role=button],a.chip{min-height:34px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.btn--text{padding-top:8px!important;padding-bottom:8px!important;min-height:34px}
+label.tool input,label.chip input{margin:0}
+.mh-acts .btn--text,.mr-foot .btn--text{min-height:30px;padding:6px 4px!important}
+/* 4) 버튼 줄 줄바꿈 */
+.ig-dacts,.sh-acts,.stk-btns,.cap-btns,.set-chips,.mh-acts,.mr-foot,.row,.presets,.dacts,.d-acts,.wish-quick,.ss-fix{flex-wrap:wrap!important;row-gap:8px}
+.ig-dacts>*,.sh-acts>*,.stk-btns>*{white-space:nowrap}
+/* 5) 상세 재료 칸 */
+#detail .box{font-size:12px!important;line-height:1.65!important}
+#detail .box b{display:block;margin-bottom:4px;font-size:12px}
+/* 6) 냉장고 비우기: 차분한 글자 버튼 */
+#clear{background:transparent!important;padding:8px 4px!important;font-size:12px!important;opacity:.7;text-decoration:underline;text-underline-offset:3px}
+/* 7) 구분선 옅게 */
+.mh-sh,.wish-h{border-bottom-color:color-mix(in srgb,var(--surface-sub) 10%,transparent)!important}
+.fridge .grp,.fridge>div{border-color:color-mix(in srgb,var(--surface-sub) 8%,transparent)!important}
+/* 8) 부모님 모드: 꾸밈 요소 숨김 */
+html[data-ui=big] footer.credit,html[data-ui=big] #bgmBtn,html[data-ui=big] .mr-cat,html[data-ui=big] .stack,html[data-ui=big] .ss-vw,html[data-ui=big] .sw-wave{display:none!important}
+/* 9) 글꼴 크기 방어 */
+nav .tl,.tabbar .tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.chip,.tool{max-width:100%}
+.chip>span,.tool>span{overflow-wrap:anywhere}
+/* 완료 순간이 또렷하게: 토스트는 0.2초 안에 · 화면 아래 탭 위로 */
+.toast{max-width:min(92vw,420px);text-align:center;line-height:1.45}
+.res>.phead{margin-bottom:var(--s3)!important}
+.res>.rsearch .search{padding-left:2px!important}
+.res>.rsearch+.rtools,.res>.rsearch+*{margin-top:var(--s2)!important}
