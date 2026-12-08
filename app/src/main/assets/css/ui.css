@@ -2335,3 +2335,6 @@ input.has-clr,textarea.has-clr{padding-right:38px!important}
   background:color-mix(in srgb,var(--c-text,#222) 70%,transparent);color:#fff;font:700 11px/1 Pretendard,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .gal-del::before{content:'';position:absolute;inset:-8px}
 .gal-del.is-arm{background:#d33;padding:0 8px}
+
+/* v127: 소셜 탭 — 누를 때 칸 전체가 통통 튀던 효과(fx-pop · fx-hl) 없애기 */
+#igSec.fx-pop,#igSec.fx-hl,#igSec .fx-pop,#igSec .fx-hl,#pgInsta.fx-pop,#pgInsta .fx-pop,#pgInsta .fx-hl{animation:none!important}
