@@ -24,9 +24,9 @@ async function clClaude(u,p){const shot=await clShot(u);const page=await clPageT
 function clEnsure(u){let p=clFind(u);if(p)return p;const id='link:'+clKey(u);igMerge('me',[{id,url:u,cap:u,img:'',ts:Date.now()}],false,'manual');return igPosts().find(x=>x.id===id)||clFind(u)}
 function clFreePrompt(u,p){const t=p&&p.cap&&p.cap!=='x'&&p.cap!==u?p.cap:'';return `이 링크를 직접 열어서 읽어 줘: ${u}\n(영상이면 설명란 · 고정 댓글 · 자막, 사진이면 사진 속 글자까지 봐 줘. 링크를 못 열면 화면을 캡처해 보내 달라고 말해 줘.)\n\n`+socPrompt(t||'(링크 안의 글)',u,true)}
 function clOffer(u,p,why){const m=$('#igQMsg');if(!m)return;const id=p?p.id:'';
-  m.insertAdjacentHTML('beforeend',`<span class="cl-box"><br>${esc(why||'레시피를 못 찾았어요.')} Claude에게 링크를 직접 읽어 달라고 할 수 있어요.<br>
+  m.insertAdjacentHTML('beforeend',`<span class="cl-box"><br>${esc(why||'')}<details class="cl-more"><summary class="t-caption">기다리기 싫으면: Claude 앱에서 바로 정리하기</summary>
     <a class="chip" href="https://claude.ai/new" target="_blank" rel="noopener" data-clopen="${esc(u)}">① Claude에게 읽어 달라고 하기 (무료) ↗</a> <button type="button" class="chip" data-clpaste="${esc(id)}" data-clurl="${esc(u)}">② 받은 답 붙여 넣기</button>
-    <textarea class="soc-pastebox" data-clbox="${esc(u)}" rows="3" hidden placeholder="Claude 답(코드 블록)을 여기에 붙여 넣어 주세요"></textarea></span>`)}
+    <textarea class="soc-pastebox" data-clbox="${esc(u)}" rows="3" hidden placeholder="Claude 답(코드 블록)을 여기에 붙여 넣어 주세요"></textarea></details></span>`)}
 document.addEventListener('click',e=>{const op=e.target.closest('[data-clopen]');if(op){const u=op.dataset.clopen,pr=clFreePrompt(u,clFind(u));try{navigator.clipboard.writeText(pr)}catch(x){}const q=encodeURIComponent(pr);op.href=q.length<7000?'https://claude.ai/new?q='+q:'https://claude.ai/new';playSfx('tap');return}
   const ps=e.target.closest('[data-clpaste]');if(ps){const u=ps.dataset.clurl,box=document.querySelector(`[data-clbox="${CSS.escape(u)}"]`);if(box&&box.hidden){box.hidden=false;box.focus();return}
     const t=box?box.value:'';if(!t.trim())return;const p=clEnsure(u);if(p&&socFreeFill(p.id,t)){igMsg(`✓ Claude가 읽은 내용으로 레시피를 채웠어요.`,1);igRender()}}});

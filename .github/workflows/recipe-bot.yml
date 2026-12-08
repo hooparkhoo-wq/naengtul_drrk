@@ -1,0 +1,30 @@
+name: Recipe Bot (무료 레시피 정리)
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_url:
+        description: '시험: 이 링크를 정리해서 로그로만 보여 주기 (비워 두면 실제 부탁 처리)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+  models: read
+concurrency: { group: recipe-bot, cancel-in-progress: false }
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "app/src/main/assets/firebase-config.js\n.github" }
+      - uses: actions/cache@v4
+        with: { path: .bot-auth.json, key: 'bot-auth-${{ github.run_id }}', restore-keys: 'bot-auth-' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: 정리 부탁 처리
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TEST_URL: ${{ github.event.inputs.test_url }}
+        run: node .github/recipe_bot.mjs
