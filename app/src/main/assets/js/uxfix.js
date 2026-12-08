@@ -114,3 +114,12 @@ function cfgFollowN(){const el=$('#cfgFollowN');if(!el)return;const n=igAccts().
   const d=$('#cfgFollow');d&&d.classList.toggle('is-empty',!n)}
 {const _igrF=igRender;igRender=function(){const r=_igrF.apply(this,arguments);try{cfgFollowN()}catch(e){}return r}}
 try{cfgFollowN()}catch(e){}
+
+/* ── v135 친구 홈피 구경 중에는 오른쪽 목록에서 식단일정 · 위시 · 꾸미기 · 설정 탭을 아예 숨겨요 (홈 · 게시물 · 방명록만) ── */
+const VHIDE=['plan','wish','deco','set'];
+function vtabPaint(){const vis=typeof VISIT!=='undefined'&&!!VISIT;let moved=false;
+  document.querySelectorAll('#pSub [data-sub]').forEach(b=>{const h=vis&&VHIDE.includes(b.dataset.sub);b.hidden=h;b.classList.toggle('vis-hide',h)});
+  if(vis&&typeof pSub!=='undefined'&&VHIDE.includes(pSub)&&!vtabPaint.busy){vtabPaint.busy=true;try{setSub('home')}finally{vtabPaint.busy=false}moved=true}return moved}
+{const _rtT=renderTown;renderTown=function(){const r=_rtT.apply(this,arguments);try{vtabPaint()}catch(e){}return r}}
+{const _ssT=setSub;setSub=function(k){if(typeof VISIT!=='undefined'&&VISIT&&VHIDE.includes(k)&&!vtabPaint.busy)k='home';const r=_ssT.call(this,k);try{vtabPaint()}catch(e){}return r}}
+try{vtabPaint()}catch(e){}

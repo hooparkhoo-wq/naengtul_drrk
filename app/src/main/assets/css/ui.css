@@ -2390,3 +2390,4 @@ input.has-clr,textarea.has-clr{padding-right:38px!important}
 #igCfg .cfg-follow .ig-accts li>a{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #igCfg .cfg-follow .ig-accts li .t-caption{flex:1 1 0!important;min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #igCfg .cfg-follow .ig-accts .ig-ab{flex:none}
+#pSub [data-sub].vis-hide,#pSub [data-sub][hidden]{display:none!important}
