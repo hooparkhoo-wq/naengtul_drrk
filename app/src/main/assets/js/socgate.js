@@ -42,7 +42,8 @@ function gateIngs(r,cap){const LN=gateIngLines(cap);if(!LN.length)return false;l
     const hit=flat().filter(g=>g.length>=1&&sq.includes(String(g).replace(/\s+/g,'')));
     const unk=hit.filter(g=>!igKnown(g));
     if(unk.length>=2&&unk.length===hit.length){r.req=(r.req||[]).filter(g=>!unk.includes(g));r.req.push(line);ch=true;continue}
-    if(!hit.length){let k='';try{k=healOne(line)}catch(e){}const nm=(k&&igKnown(k))?k:line;if(!healHas(r,nm)){r.req=[...(r.req||[]),nm];ch=true}}}
+    if(!hit.length){let k='';try{k=healOne(line)}catch(e){}const nm=k||line;if(!healHas(r,nm)&&!flat().some(g=>String(g).replace(/\s+/g,'')===nm.replace(/\s+/g,''))){r.req=[...(r.req||[]),nm];ch=true}}}
+  if((r.req||[]).includes('스파게티면')&&r.req.includes('파스타면')){r.req=r.req.filter(g=>g!=='파스타면');ch=true}
   return ch}
 /* 읽을 때마다: 정리(heal) 전에 조리 순서부터 걸러야 기본 조리법 채우기가 엉뚱한 글에 붙지 않아요 */
 {const _hr=healRecipe;healRecipe=function(r){const a=gateFilter(r);const b=_hr.apply(this,arguments);let c=false;try{const cp=healCapOf(r);c=gateName(r,cp);c=gateIngs(r,cp)||c}catch(e){}return a||b||c}}
@@ -113,3 +114,9 @@ function gateNameMethod(r){const st=(r.steps||[]).join(' ');const S=(r.req||[]).
   const how=/볶/.test(st)?'볶음':/(구워|굽|구이)/.test(st)?'구이':/(조려|졸|조림)/.test(st)?'조림':/(무쳐|버무|무침)/.test(st)?'무침':/(쪄|찜)/.test(st)?'찜':/(튀겨|튀김)/.test(st)?'튀김':/(삶|데쳐)/.test(st)?'수육':'';
   if(!how)return '';const sauce=S.find(g=>/^(고추장|간장|된장|굴소스)$/.test(g));return [sauce,M,how].filter(Boolean).join(' ')}
 {const _gn2=gateName;gateName=function(r,cap){const c=_gn2.apply(this,arguments);const n=String(r.name||'').trim();if(/(^|\s)요리$/.test(n)){const t=gateNameMethod(r);if(t&&t!==n){r.name=t;return true}}return c}}
+
+/* v170: 「스칼렛 파스타 레시피 재료 …」처럼 '재료' 머리말 바로 앞 「○○ 레시피」를 이름으로 */
+Object.assign(HEAL_AL,{'스파케티면':'스파게티면','스파게티':'스파게티면'});
+{const _cd2=healCapDish;healCapDish=function(cap){const m=String(cap||'').match(/([가-힣]{1,8}(?:\s[가-힣]{1,8}){0,3})\s*레시피\s*\n?\s*재료/);
+  if(m){const W=m[1].split(/\s+/);for(let k=Math.min(4,W.length);k>=1;k--){const t=W.slice(-k).join(' ');const L=W[W.length-1];if((socDishTok(L)||HEAL_DISHEND.test(L))&&!healBadName(t))return t}}
+  return _cd2.apply(this,arguments)}}
