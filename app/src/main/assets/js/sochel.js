@@ -55,9 +55,9 @@ setTimeout(healMy,1800);
    글 목록이 그대로면 다시 만들지 않아서 예전(정리 전) 이름 · 재료가 계속 보였어요 → 목록에도 정리를 적용해요 */
 function healPool(){let ch=false;try{for(const r of IGR)if(healRecipe(r))ch=true;if(ch)ALLING=null}catch(e){}return ch}
 {const _ip=igPool;igPool=function(){const x=_ip.apply(this,arguments);healPool();return x}}
-try{IG_POOLSIG='';igPool();healPool();healMy();render();typeof igRender==='function'&&igRender()}catch(e){}
+/* v165: 앱을 열 때 한 번만 다시 정리해요(socgate.js 끝) */
 /* 카드 이름 줄이기(socShortName)가 이미 멀쩡한 이름(「고추장 닭다리살 볶음」)을 「볶음」으로 잘라 버리지 않게: 정리된 이름은 그대로 */
 {const _sn=socShortName;socShortName=function(r){try{if(r&&!healBadName(r.name))return ''}catch(e){}const s=_sn.apply(this,arguments);return s&&!healBadName(s)&&s.length>=3?s:''}}
-try{render();typeof igRender==='function'&&igRender()}catch(e){}
+/* v165: 앱을 열 때 한 번만 다시 정리해요(socgate.js 끝) */
 {const _sd=socDish;socDish=function(t){try{if(!healBadName(t))return ''}catch(e){}const d=_sd.apply(this,arguments);return d&&d.length>=3?d:''}}
-try{render();typeof igRender==='function'&&igRender()}catch(e){}
+/* v165: 앱을 열 때 한 번만 다시 정리해요(socgate.js 끝) */

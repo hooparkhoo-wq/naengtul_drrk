@@ -432,7 +432,15 @@ document.addEventListener('click',e=>{const c=e.target.closest('#igFeed .card[da
 document.addEventListener('keydown',e=>{const c=e.target.closest('#igFeed .card[data-id]');if(!c||e.target!==c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();c.click()});
 
 /* ── 레시피 상세: 인스타·유튜브 레시피는 「원문 보기 · 공유하기 · 내 레시피로 저장 · 이 글 숨기기」를 상세 안에 모아요 ── */
-const igPostOf=r=>{if(!r)return null;const P=igPosts();return P.find(p=>p.id===r.igp)||P.find(p=>p.saved&&p.saved===r.id)||(r.src?(()=>{const S=P.filter(p=>p.url&&p.url===r.src);if(S.length<=1)return S[0]||null;const nk=x=>String(x||'').replace(/\s+/g,'');return S.find(p=>{const q=igRecipe(p).r;return q&&nk(q.name)===nk(r.name)})||S[0]})():null)||null};/* v141: 같은 주소 글이 여러 개면 이름이 맞는 글 */
+/* v165: 글 목록을 한 번만 읽어 색인으로 찾아요. 같은 주소 글이 여러 개일 때 레시피를 다시 해석하던 방식이
+   (글 A 해석 → 글 B 해석 → 다시 글 A …) 끝없이 맴돌아 글이 많으면 앱이 멈췄어요 → 이름이 캡션에 들어 있는 글로 골라요 */
+let IG_POIX={raw:null};
+function igPoIx(){let raw='';try{raw=localStorage.getItem(IGK.p)||''}catch(e){}if(raw===IG_POIX.raw)return IG_POIX;const ix={raw,id:new Map(),sv:new Map(),url:new Map()};
+  for(const p of igPosts()){ix.id.set(p.id,p);if(p.saved)ix.sv.set(p.saved,p);if(p.url){const L=ix.url.get(p.url)||[];L.push(p);ix.url.set(p.url,L)}}IG_POIX=ix;return ix}
+let IG_POBUSY=0;
+const igPostOf=r=>{if(!r)return null;const ix=igPoIx();const a=(r.igp&&ix.id.get(r.igp))||ix.sv.get(r.id);if(a)return a;if(!r.src)return null;const S=ix.url.get(r.src)||[];if(S.length<=1)return S[0]||null;
+  const nk=x=>String(x||'').replace(/\s+/g,'');const n=nk(r.name);let p=S.find(q=>q.rx&&nk(q.rx.name)===n)||S.find(q=>n&&nk(q.cap).includes(n));
+  if(!p&&!IG_POBUSY){IG_POBUSY++;try{p=S.find(q=>{const x=igRecipe(q).r;return x&&nk(x.name)===n})}finally{IG_POBUSY--}}return p||S[0]};/* v141: 같은 주소 글이 여러 개면 이름이 맞는 글 */
 {const _rdIg=renderDetail;renderDetail=function(e){_rdIg.apply(this,arguments);const r=e&&e.r;const soc=!!r&&(r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||(typeof socIsBlog==='function'&&socIsBlog(r.from)));$('#detail').dataset.soc=soc?'1':'';if(!soc)return;
   const d=$('#detail'),p=igPostOf(r),yt=/youtu/i.test(r.src||''),saved=!r.ig||(p&&igIsSaved(p));d.querySelectorAll('.sh-share').forEach(b=>b.remove());
   const acts=`<div class="ig-dacts" role="group" aria-label="${typeof socKind==='function'?socKind(r):yt?'유튜브':'인스타'} 레시피">${r.src?`<a class="chip ig-dsrc" href="${esc(r.src)}" target="_blank" rel="noopener" data-igdsrc>${yt?'유튜브로 보기':'원문 보기'} ↗</a>`:''}<button type="button" class="chip" data-igdshare="${esc(r.id)}">공유하기</button>${saved?'<span class="chip ig-dsaved" aria-disabled="true">✓ 내 레시피에 저장됨</span>':p?`<button type="button" class="chip" data-igdsave="${esc(p.id)}">내 레시피로 저장</button>`:''}${p?`<button type="button" class="btn--text" data-igdhide="${esc(p.id)}">이 글 숨기기</button>`:''}</div>`;

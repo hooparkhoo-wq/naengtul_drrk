@@ -39,8 +39,14 @@ function healMore(r,cap){let ch=false;const B=typeof BASIC!=='undefined'?BASIC:[
     const orig=(r.steps||[]).join(' ');for(const g of ing)if(!healHas(r,g))r.req=[...(r.req||[]),g];
     const jb=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c<11172&&c%28?b:a)};r.steps=st.map(s=>s.replace('{M}와',jb(M,'와','과')).replace('{M}를',jb(M,'를','을')).replace('{M}',M));r.tip=((orig?'원문: '+orig+' · ':'')+'원문에 조리 순서가 짧아 기본 방법으로 채웠어요'+(r.tip?' · '+r.tip:'')).slice(0,200);r.kb=1;ch=true}}
   return ch}
-function healCapOf(r){if(HEAL_CAP)return HEAL_CAP;try{const p=typeof igPostOf==='function'?igPostOf(r):null;return p&&p.cap&&p.cap!=='x'?p.cap:''}catch(e){return ''}}
+/* v165: 글 찾기는 저장된 글 목록을 한 번만 읽어 색인으로 찾아요(레시피마다 목록 전체를 다시 읽고 다시 해석하던 것 때문에 앱이 멈췄어요) */
+let HEAL_IX={raw:null,id:new Map(),sv:new Map(),url:new Map()};
+function healIx(){let raw='';try{raw=localStorage.getItem(IGK.p)||''}catch(e){}if(raw===HEAL_IX.raw)return HEAL_IX;const ix={raw,id:new Map(),sv:new Map(),url:new Map()};
+  let P=[];try{P=JSON.parse(raw||'[]')||[]}catch(e){}for(const p of P){if(!p||!p.id)continue;ix.id.set(p.id,p);if(p.saved)ix.sv.set(p.saved,p);if(p.url){const L=ix.url.get(p.url)||[];L.push(p);ix.url.set(p.url,L)}}HEAL_IX=ix;return ix}
+function healCapOf(r){if(HEAL_CAP)return HEAL_CAP;if(!r)return '';try{const ix=healIx();let p=(r.igp&&ix.id.get(r.igp))||ix.sv.get(r.id)||null;
+  if(!p&&r.src){const L=ix.url.get(r.src)||[];if(L.length===1)p=L[0];else if(L.length>1){const nk=x=>String(x||'').replace(/\s+/g,'');p=L.find(q=>nk(q.cap).includes(nk(r.name)))||L[0]}}
+  return p&&typeof p.cap==='string'&&p.cap!=='x'?p.cap:''}catch(e){return ''}}
 {const _hr=healRecipe;healRecipe=function(r){let ch=false;try{if(r&&typeof r==='object')ch=healMore(r,healCapOf(r))}catch(e){}return _hr.apply(this,arguments)||ch}}
 {const _sp=socParse;socParse=function(p){const o=HEAL_CAP;HEAL_CAP=p&&p.cap&&p.cap!=='x'?String(p.cap):'';try{return _sp.apply(this,arguments)}finally{HEAL_CAP=o}}}
 {const _ir=igRecipe;igRecipe=function(p){const o=HEAL_CAP;HEAL_CAP=p&&p.cap&&p.cap!=='x'?String(p.cap):'';try{return _ir.apply(this,arguments)}finally{HEAL_CAP=o}}}
-try{IG_POOLSIG='';igPool();healMy();render();typeof igRender==='function'&&igRender()}catch(e){}
+/* v165: 앱을 열 때 한 번만 다시 정리해요(socgate.js 끝) */

@@ -71,4 +71,5 @@ function gateMy(){try{let out=0;const P=igPosts();let pch=false;
   if(pch)igW(IGK.p,P);if(out){saveMy();ALLING=null;try{renderCats();render();igRender()}catch(e){}}return out}catch(e){return 0}}
 {const _ck=igCheck;igCheck=async function(){const r=await _ck.apply(this,arguments);gateMy();return r}}
 setTimeout(gateMy,2200);
-try{IG_POOLSIG='';igPool();healMy();render();typeof igRender==='function'&&igRender()}catch(e){}
+/* v165: 앱을 열 때 정리는 화면이 뜬 뒤 한 번만 (소셜 탭을 보고 있을 때만 소셜 목록을 다시 그려요) */
+setTimeout(()=>{try{IG_POOLSIG='';igPool();healPool();healMy();render();if(typeof TAB!=='undefined'&&TAB==='insta')igRender()}catch(e){}},30);
