@@ -49,3 +49,23 @@ CLR.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#igCfgBtn');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
   const c=$('#igCfg');if(!c)return;c.hidden=!c.hidden;b.setAttribute('aria-expanded',String(!c.hidden));b.setAttribute('aria-pressed',String(!c.hidden));playSfx('select')},true);
 window.addEventListener('change',e=>{if(!e.target||e.target.id!=='igWaveSel')return;e.stopImmediatePropagation();WAVE=e.target.value;playSfx('select');igRender()},true);
+
+/* ── v126 ──
+   ① 미니룸 캐릭터: 톡 누르면 제자리 점프(손가락이 살짝 움직여 끌기로 잘못 읽히거나 터치가 취소돼도 점프해요)
+   ② 모두의 갤러리: 내가 올린 캐릭터 · 미니룸에 작은 「✕」 → 한 번 더 누르면 지워져요. 미니룸 배경을 눌러도 튀는 효과 없이 바로 열려요. */
+{const _mj=mrJump;mrJump=function(s){if(s)s._jt=Date.now();return _mj.apply(this,arguments)}}
+document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('#townRows .mroom .slot');if(!s||s._noClick||e.target.closest('.st-badge,.bgm-note,.mr-bub'))return;
+  if(Date.now()-(s._jt||0)>500)mrJump(s)});
+window.addEventListener('pointercancel',e=>{const s=e.target.closest&&e.target.closest('#townRows .mroom .slot');if(s&&!s.classList.contains('mr-drag')&&Date.now()-(s._jt||0)>500)mrJump(s)},true);
+
+if(typeof galOpen==='function'){galOpen=function(id){GAL_VID=id;$('#galDel').dataset.arm='';galPaintView();$('#galVw').classList.add('on');document.body.style.overflow='hidden';playSfx('select')}}
+{const _gr2=galRender;galRender=function(){_gr2.apply(this,arguments);if(!GAL_UID)return;
+  document.querySelectorAll('#galGrid .gal-t[data-gal]').forEach(t=>{const g=GAL.find(x=>x.id===t.dataset.gal);if(!g||g.uid!==GAL_UID||t.querySelector('.gal-del'))return;
+    t.insertAdjacentHTML('beforeend','<span class="gal-del" role="button" tabindex="0" aria-label="내가 올린 그림 지우기">✕</span>')})}}
+async function galDelTile(x){const t=x.closest('.gal-t'),id=t&&t.dataset.gal;if(!id)return;
+  if(!x.dataset.arm){x.dataset.arm='1';x.textContent='지우기?';x.classList.add('is-arm');playSfx('tap');setTimeout(()=>{if(x.isConnected&&x.dataset.arm){x.dataset.arm='';x.textContent='✕';x.classList.remove('is-arm')}},4000);return}
+  x.dataset.arm='';try{const be=await backend();await be.galDel(id);GAL=GAL.filter(g=>g.id!==id);playSfx('reject');toast('갤러리에서 지웠어요');galRender()}catch(err){toast('지우지 못했어요. 인터넷 연결을 확인해 주세요');playSfx('error')}}
+for(const ev of ['pointerdown','pointerup','contextmenu'])window.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#galGrid .gal-del'))e.stopPropagation()},true);
+window.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('#galGrid .gal-del');if(!x)return;e.preventDefault();e.stopPropagation();galDelTile(x)},true);
+window.addEventListener('keydown',e=>{const x=e.target.closest&&e.target.closest('#galGrid .gal-del');if(!x||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();galDelTile(x)},true);
+try{galRender()}catch(e){}

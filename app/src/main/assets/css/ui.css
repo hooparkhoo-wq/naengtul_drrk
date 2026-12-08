@@ -2324,3 +2324,14 @@ input.has-clr,textarea.has-clr{padding-right:38px!important}
 /* v125: 소셜 팔로우 고르기 · 계정·설정 — 움직임 없이 */
 #igSec .ig-head :is(button,.chip),#igWave,#igWave *,#igCfg,#igCfg *{animation:none!important;transition:none!important}
 #igSec .ig-head :is(button,.chip):active,#igWave :is(button,select,.chip,a):active,#igCfg :is(button,.chip,a,summary,select,label):active{transform:none!important}
+
+/* v126: 미니룸 캐릭터 — 손가락이 닿으면 화면이 끌려가지 않고 점프 */
+#townRows .mroom .slot{touch-action:none}
+/* v126: 모두의 갤러리 — 누를 때 튀는 효과 없애기(캐릭터 점프는 그대로) · 내 그림 지우기 ✕ */
+.gal-t,.gal-t:active{transition:none!important;transform:none!important}
+#galVw .modal{animation:none!important}
+.gal-t{position:relative}
+.gal-del{position:absolute;top:2px;right:2px;z-index:3;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--c-text,#222) 70%,transparent);color:#fff;font:700 11px/1 Pretendard,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.gal-del::before{content:'';position:absolute;inset:-8px}
+.gal-del.is-arm{background:#d33;padding:0 8px}

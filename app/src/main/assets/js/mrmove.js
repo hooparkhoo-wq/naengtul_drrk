@@ -28,7 +28,7 @@ let MR_DRAG=null;
 document.addEventListener('pointerdown',e=>{const s=e.target.closest('#townRows .mroom .slot');if(!s||e.button>0||e.target.closest('.st-badge,.bgm-note,.mr-bub'))return;/* 상태 배지·말풍선은 원래대로 */const room=s.closest('.mroom');
   MR_DRAG={s,room,x0:e.clientX,y0:e.clientY,moved:false,mine:mrMine(s),id:e.pointerId};if(MR_DRAG.mine){try{s.setPointerCapture(e.pointerId)}catch(x){}}},true);
 document.addEventListener('pointermove',e=>{const D=MR_DRAG;if(!D||!D.mine||e.pointerId!==D.id)return;const dx=e.clientX-D.x0,dy=e.clientY-D.y0;
-  if(!D.moved&&Math.hypot(dx,dy)<7)return;if(!D.moved){D.moved=true;D.s.classList.add('mr-drag')}e.preventDefault();
+  if(!D.moved&&Math.hypot(dx,dy)<(e.pointerType==='mouse'?7:16))return;/* v126: 손가락이 살짝 떨려도 움직이지 않고 제자리 점프 */if(!D.moved){D.moved=true;D.s.classList.add('mr-drag')}e.preventDefault();
   const R=D.room.getBoundingClientRect(),x=clamp((e.clientX-R.left)/R.width*100,MR_X),y=clamp((R.bottom-e.clientY)/R.height*100-4,MR_Y);
   mrFace(D.s,x-(parseFloat(D.s.style.getPropertyValue('--x'))||50));D.s.style.setProperty('--x',x.toFixed(1)+'%');D.s.style.setProperty('--y',y.toFixed(1)+'%')},{passive:false});
 document.addEventListener('pointerup',e=>{const D=MR_DRAG;if(!D||e.pointerId!==D.id)return;MR_DRAG=null;
