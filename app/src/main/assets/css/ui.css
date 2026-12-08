@@ -2487,3 +2487,7 @@ html[data-ui=big] .sn-sec{display:none!important}
 /* ── v143 고양이 툭툭(삐침) ── */
 .mroom .mr-cat.cat-mad .cat-hop{animation:catMad .5s steps(4)}
 @keyframes catMad{0%,100%{transform:none}25%{transform:translateX(-3px) rotate(-6deg)}75%{transform:translateX(3px) rotate(6deg)}}
+/* v144: 스티커 크게 보기의 외식비 문구는 아주 작게 · 위시의 「즐겨찾기에서 담기」 줄은 숨겨요 · 맛보기 탭은 위 여백 없이 */
+.stk-vw-t .ss-vw{font-size:9px!important;opacity:.55!important;margin-top:2px!important}
+#wishQuick{display:none!important}
+#pDraw .sn-sec{margin-top:0}

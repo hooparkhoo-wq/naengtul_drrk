@@ -41,7 +41,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#stkOk')||!SISE_BEFO
   setTimeout(()=>{if(stkKey()!==B.k)return;const fresh=stkList().filter(x=>!B.ids.has(x.id));if(!fresh.length)return;const o=siseLoad();
     for(const s of fresh)if(!o.it[s.id])o.it[s.id]={a:siseGuess(s.name),d:s.day||siseToday(),n:String(s.name||'').slice(0,20),k:B.k,ts:Date.now()};
     siseSave(o);sisePaint();if(siseBig())return;const d=fresh[0].day||siseToday(),t=siseToday();
-    const m=d.slice(0,7);setTimeout(()=>toast(`${siseMonName(m)} 외식비 약 ${siseWon(siseTotals(m).month)} 방어!`),900)},0)});
+    const m=d.slice(0,7);setTimeout(()=>toast(`외식비 ${siseWon(siseStkWon(m))} 방어!`),900)},0)});
 function siseDrop(id){if(stkList().some(x=>x.id===id))return;const o=siseLoad();if(!o.it[id])return;delete o.it[id];siseSave(o);sisePaint()}
 /* 파티원이 내 스티커를 지운 경우 등: 지금 방 목록에 없는 내 기록은 빼요 */
 function siseReconcile(){if(typeof VISIT!=='undefined'&&VISIT)return;const k=stkKey(),L=stkList(),have=new Set(L.map(x=>x.id)),o=siseLoad();let ch=false;
@@ -69,7 +69,9 @@ function sisePaint(){document.querySelectorAll('#ssBox,.ss-mini').forEach(e=>e.r
 function siseVwPaint(){const t=document.querySelector('#stkVw .stk-vw-t');if(!t)return;let l=t.querySelector('.ss-vw');
   const id=typeof stkVid!=='undefined'?stkVid:'',s=id&&stkList().find(x=>x.id===id),show=!!s&&!siseBig()&&!(typeof VISIT!=='undefined'&&VISIT);
   if(!show){if(l)l.remove();return}if(!l){l=document.createElement('span');l.className='ss-vw';t.appendChild(l)}
-  l.innerHTML=siseLine(String(s.day||siseToday()).slice(0,7))}
+  l.innerHTML=`외식비 ${siseWon(siseStkWon(String(s.day||siseToday()).slice(0,7)))} 방어!`}
+/* v144: 그 달 스티커 개수 × 12,000원 */
+function siseStkWon(m){try{return stkList().filter(x=>String(x.day||'').slice(0,7)===m).length*12000}catch(e){return 0}}
 {const _ov=stkOpenView;stkOpenView=function(){const x=_ov.apply(this,arguments);try{siseVwPaint()}catch(e){}return x}}
 document.addEventListener('click',e=>{const box=e.target.closest('#ssBox');if(!box)return;
   if(e.target.closest('#ssTog')){SISE_OPEN=!SISE_OPEN;playSfx('select');sisePaint();return}

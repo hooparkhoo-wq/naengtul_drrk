@@ -42,7 +42,7 @@ function rdPct(r){try{const e=ev(r),t=r.req.length;return t?Math.round((t-e.reqM
 
 /* ── 화면 ── */
 (function(){const rail=$('#pSub'),main=$('#mhMain');if(!rail||!main||$('#pDraw'))return;
-  const before=rail.querySelector('[data-sub="guest"]');const html=`<button type="button" role="tab" data-sub="draw" aria-selected="false" aria-label="레시피 뽑기" hidden>${typeof pxi==='function'?pxi('spark'):''}<span>뽑기</span></button>`;
+  const before=rail.querySelector('[data-sub="guest"]');const html=`<button type="button" role="tab" data-sub="draw" aria-selected="false" aria-label="몰래 맛보기" hidden>${typeof pxi==='function'?pxi('spark'):''}<span>맛보기</span></button>`;
   before?before.insertAdjacentHTML('afterend',html):rail.insertAdjacentHTML('beforeend',html);
   const pane=document.createElement('div');pane.className='pane rd-pane';pane.id='pDraw';pane.hidden=true;main.appendChild(pane);
   if(typeof PANES==='object')PANES.draw='#pDraw';typeof pxPaint==='function'&&pxPaint(rail)})();
@@ -60,11 +60,8 @@ function rdResHTML(x){if(!x)return '';const r=x.r,raw=x.raw,fb=rpFallback(r),img
     <span class="pill mt rd-mt" style="--p:${pc}%">재료 매칭 ${pc}%</span>
     <p class="t-caption rd-who">${esc(who)}${who&&src?' · ':''}${src}</p>
     <button type="button" class="btn ${have?'btn2':'btn--primary'} rd-take" data-rdtake ${have?'aria-pressed="true"':''}>${have?'이미 내 레시피에 있어요 · 보기':'내 레시피로 가져오기'}</button></div>`}
-function rdRender(){const P=$('#pDraw');if(!P||P.hidden)return;const L=rdPool();if(RD_PICK&&!L.some(x=>x.rc===RD_PICK.rc))RD_PICK=null;
-  const who=(VROOM&&(VROOM.nick||'친구'))||'친구';
-  if(!L.length){P.innerHTML=`<section class="rd-sec"><p class="mh-sh"><b>레시피 뽑기</b></p><p class="rd-empty">이 미니룸엔 아직 가져갈 레시피가 없어요</p></section>`+snHTML();return}
-  P.innerHTML=`<section class="rd-sec"><p class="mh-sh"><b>레시피 뽑기</b><span class="t-caption">${esc(who)}네 레시피 ${L.length}개</span></p>
-    ${rdWheel(L)}<button type="button" class="btn btn--primary rd-go" id="rdGo">${RD_PICK?'다시 뽑기':'뽑기'}</button>${rdResHTML(RD_PICK)}</section>`+snHTML()}
+/* v144: 돌림판은 빼고 이 탭에는 「몰래 맛보기」만 보여요 */
+function rdRender(){const P=$('#pDraw');if(!P||P.hidden)return;P.innerHTML=snHTML()}
 
 /* ── v143 몰래 맛보기: 친구 냉장고 재료나 레시피 1개를 내 쪽으로 복사 (친구 것은 그대로) ──
    · 하루 3번 · 한 번 하고 30초 쉬기 · 'fridge-chef-sneak' = {d:날짜, n:횟수, t:마지막 시각} */
