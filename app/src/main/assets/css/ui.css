@@ -2338,3 +2338,10 @@ input.has-clr,textarea.has-clr{padding-right:38px!important}
 
 /* v127: 소셜 탭 — 누를 때 칸 전체가 통통 튀던 효과(fx-pop · fx-hl) 없애기 */
 #igSec.fx-pop,#igSec.fx-hl,#igSec .fx-pop,#igSec .fx-hl,#pgInsta.fx-pop,#pgInsta .fx-pop,#pgInsta .fx-hl{animation:none!important}
+
+/* v128: 꾸미기 › 고양이 그림 작게 */
+#dcCat .dc-body img{height:28px!important;width:auto!important;max-width:44px}
+#dcCat summary .dc-ico img{width:30px!important;height:30px!important;object-fit:contain}
+/* v128: 갤러리 「지우기?」 한 줄로 */
+.gal-del{white-space:nowrap;word-break:keep-all;right:0;font-size:10px;padding:0 5px}
+.gal-del.is-arm{padding:0 6px}

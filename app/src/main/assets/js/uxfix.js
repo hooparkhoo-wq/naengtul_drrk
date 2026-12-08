@@ -62,7 +62,7 @@ if(typeof galOpen==='function'){galOpen=function(id){GAL_VID=id;$('#galDel').dat
 {const _gr2=galRender;galRender=function(){_gr2.apply(this,arguments);if(!GAL_UID)return;
   document.querySelectorAll('#galGrid .gal-t[data-gal]').forEach(t=>{const g=GAL.find(x=>x.id===t.dataset.gal);if(!g||g.uid!==GAL_UID||t.querySelector('.gal-del'))return;
     t.insertAdjacentHTML('beforeend','<span class="gal-del" role="button" tabindex="0" aria-label="내가 올린 그림 지우기">✕</span>')})}}
-async function galDelTile(x){const t=x.closest('.gal-t'),id=t&&t.dataset.gal;if(!id)return;
+async function galDelTile(x){const t=x.closest('.gal-t'),id=t&&t.dataset.gal;if(!id)return;const g=GAL.find(v=>v.id===id);if(!g||!GAL_UID||g.uid!==GAL_UID){x.remove();toast('내가 올린 그림만 지울 수 있어요');return}/* v128: 본인 것만 */
   if(!x.dataset.arm){x.dataset.arm='1';x.textContent='지우기?';x.classList.add('is-arm');playSfx('tap');setTimeout(()=>{if(x.isConnected&&x.dataset.arm){x.dataset.arm='';x.textContent='✕';x.classList.remove('is-arm')}},4000);return}
   x.dataset.arm='';try{const be=await backend();await be.galDel(id);GAL=GAL.filter(g=>g.id!==id);playSfx('reject');toast('갤러리에서 지웠어요');galRender()}catch(err){toast('지우지 못했어요. 인터넷 연결을 확인해 주세요');playSfx('error')}}
 for(const ev of ['pointerdown','pointerup','contextmenu'])window.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#galGrid .gal-del'))e.stopPropagation()},true);
