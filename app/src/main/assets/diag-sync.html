@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>diag-sync</title><pre id="o" style="white-space:pre-wrap;font-size:10px">running…</pre>
+<iframe id="f" src="index.html?diag=1" style="width:390px;height:100px"></iframe><script>
+const IN=["dumanee_minitable","gommeal","save.eor","yeon__home"];
+const o=document.getElementById('o');
+document.getElementById('f').onload=async()=>{const w=document.getElementById('f').contentWindow,E=s=>w.eval(s);await new Promise(r=>setTimeout(r,2500));
+ E("['fridge-chef-ig-posts','fridge-chef-ig-accts','fridge-chef-ige-split','fridge-chef-ig-car','fridge-chef-my'].forEach(k=>localStorage.removeItem(k));MY=[]");
+ let out='';for(const h of IN){try{await E('igSmart('+JSON.stringify('https://www.instagram.com/'+h)+')')}catch(e){out+='ERR '+e+'\n'}await new Promise(r=>setTimeout(r,1500))}
+ out+=E(`igPosts().map(p=>{const o=igRecipe(p);const r=o&&(o.r||o.draft);if(!r)return '';return (o.r?'R ':'x ')+p.a+' ['+r.name+'] st='+r.steps.length+' req='+r.req.join(',')+'\\n    1)'+(r.steps[0]||'').slice(0,60)+'\\n    L)'+(r.steps[r.steps.length-1]||'').slice(0,70)}).join('\\n')`);
+ o.textContent=out+'\nDONE'};
+</script>
