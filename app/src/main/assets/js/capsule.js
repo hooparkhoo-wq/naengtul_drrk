@@ -7,8 +7,8 @@ let CAP_BUSY=false,CAP_LAST=null;
   const balls=['#FF8A80','#FFD54F','#81D4FA','#A5D6A7','#CE93D8','#FFAB91'].map((c,i)=>`<i style="--capc:${c};--i:${i}"></i>`).join('');
   host.insertAdjacentHTML('afterend',`<section class="cap-sec" id="capSec" aria-label="오늘의 냉털 캡슐">
     <div class="cap-row"><div class="cap-mc" id="capMc" aria-hidden="true"><div class="cap-dome">${balls}</div><div class="cap-base"><b class="cap-knob"></b><span class="cap-slot"></span></div></div>
-      <div class="cap-txt"><b>오늘의 냉털 캡슐</b><span class="t-caption">한 번 돌려서 오늘 뭐 먹을지 정해요</span>
-        <div class="cap-btns"><button type="button" class="chip" data-cap="ing">재료 뽑기</button><button type="button" class="chip" data-cap="rc">레시피 뽑기</button></div></div></div>
+      <div class="cap-txt"><b>오늘의 냉털 캡슐</b><span class="t-caption">지금 냉장고 재료로 바로 만들 수 있는 레시피 중 하나를 뽑아요</span>
+        <div class="cap-btns"><button type="button" class="chip" data-cap="rc">레시피 뽑기</button></div></div></div>
     <div class="cap-res" id="capRes" aria-live="polite"></div></section>`)})();
 function capPct(r){try{const e=ev(r),t=r.req.length;return t?Math.round((t-e.reqMiss.length)/t*100):100}catch(e){return 0}}
 function capRes(){const R=$('#capRes');if(!R)return;const c=CAP_LAST;if(!c){R.innerHTML='';return}
@@ -23,9 +23,9 @@ function capRes(){const R=$('#capRes');if(!R)return;const c=CAP_LAST;if(!c){R.in
       <button type="button" class="btn btn--primary cap-go" data-capgo="rc">레시피 보기</button></div></div>`}
 function capSpin(kind){if(CAP_BUSY)return;let c;
   if(kind==='ing'){const L=[...st.ing].filter(x=>x&&!BASIC.includes(x));c=L.length?{k:'ing',x:L[Math.floor(Math.random()*L.length)]}:{k:'none',msg:'냉장고가 비어 있어요. 재료를 먼저 넣어 주세요.'}}
-  else{const L=ALL().filter(r=>r&&r.name&&Array.isArray(r.req)&&r.req.length&&Array.isArray(r.steps)&&r.steps.length);
+  else{/* v145: 재료 100%(지금 바로 만들 수 있는 것)만 */const L=ALL().filter(r=>{if(!(r&&r.name&&Array.isArray(r.req)&&r.req.length&&Array.isArray(r.steps)&&r.steps.length))return false;try{return !ev(r).reqMiss.length}catch(e){return false}});
     /* 같은 게 연달아 나오지 않게 */let r=null;for(let i=0;i<4&&L.length;i++){r=L[Math.floor(Math.random()*L.length)];if(!CAP_LAST||!CAP_LAST.r||CAP_LAST.r.id!==r.id)break}
-    c=r?{k:'rc',r}:{k:'none',msg:'뽑을 레시피가 아직 없어요.'}}
+    c=r?{k:'rc',r}:{k:'none',msg:'지금 재료로 바로 만들 수 있는 레시피가 없어요. 냉장고에 재료를 더 넣어 주세요.'}}
   CAP_BUSY=true;const mc=$('#capMc'),R=$('#capRes');if(R)R.innerHTML='';if(mc){mc.classList.remove('is-spin');void mc.offsetWidth;mc.classList.add('is-spin')}
   let t=0;const tick=()=>{if(!CAP_BUSY)return;playSfx('tap');if(++t<7)setTimeout(tick,110+t*18)};tick();
   setTimeout(()=>{CAP_BUSY=false;mc&&mc.classList.remove('is-spin');CAP_LAST=c;capRes();playSfx(c.k==='none'?'reject':'success')},1150)}

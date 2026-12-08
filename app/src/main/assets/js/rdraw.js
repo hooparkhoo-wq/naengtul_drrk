@@ -61,7 +61,33 @@ function rdResHTML(x){if(!x)return '';const r=x.r,raw=x.raw,fb=rpFallback(r),img
     <p class="t-caption rd-who">${esc(who)}${who&&src?' · ':''}${src}</p>
     <button type="button" class="btn ${have?'btn2':'btn--primary'} rd-take" data-rdtake ${have?'aria-pressed="true"':''}>${have?'이미 내 레시피에 있어요 · 보기':'내 레시피로 가져오기'}</button></div>`}
 /* v144: 돌림판은 빼고 이 탭에는 「몰래 맛보기」만 보여요 */
-function rdRender(){const P=$('#pDraw');if(!P||P.hidden)return;P.innerHTML=snHTML()}
+function rdRender(){const P=$('#pDraw');if(!P||P.hidden){rcStop();return}const sig=rcSig()+'|'+JSON.stringify(snState())+'|'+(SN_LAST?SN_LAST.name:'')+'|'+(RC_LAST||'');
+  if(P.dataset.sig===sig&&P.querySelector('#rcArena'))return;P.dataset.sig=sig;P.innerHTML=rcHTML()+snHTML();rcStart()}
+/* ── v145 레시피 잡기: 친구 레시피 이름이 화면에서 빠르게 날아다니고, 톡 누르면 잡아서 내 레시피함으로 ──
+   · 이미 가진 레시피는 안 나와요 · 몰래 맛보기와 합쳐 하루 3번 */
+let RC_RAF=0,RC_B=[],RC_T=0,RC_LAST='';
+const rcList=()=>rdPool().filter(x=>!rdHave(x.r)).slice(0,8);
+const rcSig=()=>rcList().map(x=>x.r.name).join(',');
+function rcHTML(){const L=rcList(),who=(VROOM&&(VROOM.nick||'친구'))||'친구',S=snState(),left=Math.max(0,SN_MAX-S.n);
+  return `<section class="rc-sec"><p class="mh-sh"><b>레시피 잡기</b><span class="t-caption">오늘 ${left}번 남음</span></p>
+    <p class="t-caption sn-cap">${esc(who)}네 레시피가 휙휙 날아다녀요. 톡 눌러서 잡으면 내 레시피함에 들어가요.</p>
+    <div class="rc-arena" id="rcArena">${L.length&&left?L.map((x,i)=>`<button type="button" class="rc-fly" data-rci="${i}">${esc(x.r.name)}</button>`).join(''):`<p class="rc-empty">${!L.length?(rdPool().length?'친구 레시피를 다 가져왔어요':'이 미니룸엔 아직 가져갈 레시피가 없어요'):'오늘은 다 잡았어요. 내일 또 와요!'}</p>`}</div>
+    ${RC_LAST?`<p class="sn-res is-pop"><b>${esc(RC_LAST)}</b> 잡았다! 내 레시피함에 넣었어요</p>`:''}</section>`}
+function rcStop(){if(RC_RAF)cancelAnimationFrame(RC_RAF);RC_RAF=0}
+function rcStart(){rcStop();const A=$('#rcArena');if(!A)return;const F=[...A.querySelectorAll('.rc-fly')];if(!F.length)return;
+  const W=A.clientWidth,H=A.clientHeight;RC_B=F.map(el=>{const w=el.offsetWidth,h=el.offsetHeight,sp=200+Math.random()*120,a=Math.random()*Math.PI*2;
+    return {el,w,h,x:Math.random()*Math.max(1,W-w),y:Math.random()*Math.max(1,H-h),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.7,stop:false}});
+  RC_T=performance.now();const step=t=>{const dt=Math.min(.05,(t-RC_T)/1000);RC_T=t;const A2=$('#rcArena');if(!A2||!A2.isConnected||$('#pDraw').hidden){RC_RAF=0;return}
+    const W2=A2.clientWidth,H2=A2.clientHeight;for(const b of RC_B){if(b.stop)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;
+      if(b.x<0){b.x=0;b.vx=Math.abs(b.vx)}if(b.x>W2-b.w){b.x=W2-b.w;b.vx=-Math.abs(b.vx)}if(b.y<0){b.y=0;b.vy=Math.abs(b.vy)}if(b.y>H2-b.h){b.y=H2-b.h;b.vy=-Math.abs(b.vy)}
+      b.el.style.transform=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`}RC_RAF=requestAnimationFrame(step)};RC_RAF=requestAnimationFrame(step)}
+function rcCatch(el){const i=+el.dataset.rci,L=rcList(),x=L[i];if(!x||el.dataset.got)return;const S=snState();if(S.n>=SN_MAX){playSfx('error');toast('오늘은 다 잡았어요. 내일 또 와요!');return}
+  el.dataset.got='1';const b=RC_B.find(q=>q.el===el);if(b)b.stop=true;el.classList.add('is-got');
+  if(!rdHave(x.r)){MY.unshift({...x.r});saveMy();ALLING=null;try{renderCats();render()}catch(e){}}
+  try{localStorage.setItem(SN_K,JSON.stringify({d:S.d,n:S.n+1,t:S.t}))}catch(e){}RC_LAST=x.r.name;playSfx('copy');setTimeout(()=>playSfx('success'),140);
+  setTimeout(()=>{const P=$('#pDraw');if(P)P.dataset.sig='';rdRender()},650)}
+document.addEventListener('pointerdown',e=>{const f=e.target.closest('#rcArena .rc-fly');if(!f)return;e.preventDefault();rcCatch(f)},true);
+
 
 /* ── v143 몰래 맛보기: 친구 냉장고 재료나 레시피 1개를 내 쪽으로 복사 (친구 것은 그대로) ──
    · 하루 3번 · 한 번 하고 30초 쉬기 · 'fridge-chef-sneak' = {d:날짜, n:횟수, t:마지막 시각} */
@@ -70,21 +96,21 @@ const snJ=(w,a,b)=>{const c=String(w||'').slice(-1).charCodeAt(0)-0xAC00;return 
 function snState(){const o=lsJ(SN_K,null)||{},d=ymd(new Date());return o.d===d?{d,n:+o.n||0,t:+o.t||0}:{d,n:0,t:+o.t||0}}
 function snPool(){const V=(typeof VROOM!=='undefined'&&VROOM)||{};
   const ing=(Array.isArray(V.ing)?V.ing:[]).map(x=>String(x).trim().slice(0,20)).filter(x=>x&&!BASIC.includes(x)&&!st.ing.has(x)).map(x=>({k:'ing',x}));
-  const rc=rdPool().filter(x=>!rdHave(x.r)).map(x=>({k:'rc',x}));return [...ing,...rc]}
+  return ing}/* v145: 레시피는 「레시피 잡기」로, 몰래 맛보기는 냉장고 재료만 */
 function snHTML(){const S=snState(),left=Math.max(0,SN_MAX-S.n),who=(VROOM&&(VROOM.nick||'친구'))||'친구',hasIng=Array.isArray(VROOM&&VROOM.ing)&&VROOM.ing.length;
   const r=SN_LAST&&SN_LAST.code===VISIT?SN_LAST:null;
   return `<section class="sn-sec"><p class="mh-sh"><b>몰래 맛보기</b><span class="t-caption">오늘 ${left}번 남음</span></p>
-    <p class="t-caption sn-cap">${esc(who)}네 ${hasIng?'냉장고 재료나 ':''}레시피 중 하나를 살짝 가져와요. ${esc(who)}네 것은 그대로 남아요.</p>
+    <p class="t-caption sn-cap">${hasIng?`${esc(who)}네 냉장고 재료 하나를 살짝 가져와요. ${esc(who)}네 것은 그대로 남아요.`:`${esc(who)}네 냉장고 재료가 아직 안 보여요.`}</p>
     <button type="button" class="btn2 sn-go" id="snGo" ${left?'':'disabled'}>${left?'🤫 몰래 맛보기':'오늘은 다 맛봤어요'}</button>
     ${r?`<p class="sn-res is-pop">${r.k==='ing'?`<b>${esc(r.name)}</b>${esc(snJ(r.name,'을','를').slice(r.name.length))} 몰래 맛보고 내 냉장고에 넣었어요`:`<b>${esc(r.name)}</b> 레시피를 몰래 맛보고 내 레시피함에 넣었어요 <button type="button" class="btn--text" data-snopen="${esc(r.id)}">보기</button>`}</p>`:''}</section>`}
 function snGo(){const S=snState();if(S.n>=SN_MAX){playSfx('error');toast('몰래 맛보기는 하루 3번까지예요');return}
   const wait=SN_CD-(Date.now()-S.t);if(wait>0){playSfx('error');toast(`들킬 것 같아요… ${Math.ceil(wait/1000)}초 뒤에 다시 해 보세요`);return}
-  const P=snPool();if(!P.length){playSfx('tap');toast('가져올 게 없어요. 이미 다 가지고 있어요');return}
+  const P=snPool();if(!P.length){playSfx('tap');toast('가져올 재료가 없어요. 이미 다 가지고 있어요');return}
   const c=P[Math.floor(Math.random()*P.length)];
   if(c.k==='ing'){addIngs([c.x]);try{save();renderCats();render()}catch(e){}SN_LAST={code:VISIT,k:'ing',name:c.x}}
   else{const r=c.x.r;MY.unshift({...r});saveMy();ALLING=null;try{renderCats();render()}catch(e){}SN_LAST={code:VISIT,k:'rc',name:r.name,id:r.id}}
   try{localStorage.setItem(SN_K,JSON.stringify({d:S.d,n:S.n+1,t:Date.now()}))}catch(e){}
-  playSfx('copy');setTimeout(()=>playSfx('success'),160);rdRender();const el=document.querySelector('#pDraw .sn-res');el&&typeof fxPop==='function'&&fxPop(el)}
+  playSfx('copy');setTimeout(()=>playSfx('success'),160);{const P0=$('#pDraw');if(P0)P0.dataset.sig=''}rdRender();const el=document.querySelector('#pDraw .sn-res');el&&typeof fxPop==='function'&&fxPop(el)}
 document.addEventListener('click',e=>{if(!e.target.closest('#pDraw'))return;if(e.target.closest('#snGo')){snGo();return}
   const o=e.target.closest('[data-snopen]');if(o){playSfx('select');typeof igOpenRecipe==='function'&&igOpenRecipe(o.dataset.snopen)}});
 function rdSpin(){if(RD_SPIN)return;const L=rdPool();if(!L.length){rdRender();return}RD_SPIN=true;

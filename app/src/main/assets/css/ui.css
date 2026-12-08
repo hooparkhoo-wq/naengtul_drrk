@@ -2491,3 +2491,12 @@ html[data-ui=big] .sn-sec{display:none!important}
 .stk-vw-t .ss-vw{font-size:9px!important;opacity:.55!important;margin-top:2px!important}
 #wishQuick{display:none!important}
 #pDraw .sn-sec{margin-top:0}
+/* ── v145 레시피 잡기 (친구 방 맛보기 탭) ── */
+.rc-sec{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 4px;text-align:center}
+.rc-sec .mh-sh{align-self:stretch}
+.rc-arena{position:relative;width:100%;height:240px;border-radius:14px;background:var(--soft);overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.rc-fly{position:absolute;left:0;top:0;padding:8px 12px;border:0!important;border-radius:999px;background:var(--c-primary);color:var(--c-text);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer;will-change:transform;-webkit-tap-highlight-color:transparent;box-shadow:none!important}
+.rc-fly.is-got{background:var(--bg-main);animation:rcGot .6s ease-out forwards}
+@keyframes rcGot{0%{scale:1}40%{scale:1.35}100%{scale:0;opacity:0}}
+.rc-empty{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:13px;opacity:.7;padding:0 16px}
+html[data-ui=big] .rc-sec{display:none!important}
