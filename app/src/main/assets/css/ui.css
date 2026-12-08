@@ -2288,3 +2288,13 @@ html:not([data-ui=big]) body #pSet .rb-set #rbSel{font-family:var(--font-pixel,G
 #dcChar #charStage .ava,#dcChar #charStage img.ava-img,#dcChar #charStage canvas{height:72px!important;width:auto!important;image-rendering:pixelated}
 #dcChar #charStage{width:auto!important;height:auto!important;min-height:0!important;padding:6px 0!important}
 #dcChar #charStage .ava{margin-bottom:0!important}
+
+/* v122: 홈 게시물 — 글쓰기 버튼 · 글쓰기 칸 · 목록을 한 묶음으로 붙여요 */
+.hp-box{display:grid;gap:6px}
+.hp-box .hp-wrow{margin:0}
+.hp-box #mhFeed>.t-caption:first-child{margin-top:0}
+/* v122: 모두의 갤러리 캐릭터를 미니룸 속 캐릭터만큼 작게 */
+.gal-grid.k-char{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))!important;gap:8px 6px}
+.gal-grid.k-char .gal-t.is-char .gal-im,.gal-grid.k-mix .gal-t.is-char .gal-im{aspect-ratio:auto;height:76px;background:none}
+.gal-grid .gal-t.is-char img{height:72px;width:100%;object-fit:contain;image-rendering:pixelated}
+.gal-grid.k-char .gal-cap{text-align:center;font-size:10px}

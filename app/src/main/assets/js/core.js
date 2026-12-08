@@ -610,7 +610,7 @@ async function fbBackend(){
     addPost:(pid,p)=>F.addDoc(F.collection(db,'parties',pid,'posts'),{uid,name:NICK||'멤버',kind:p.kind==='photo'?'photo':p.kind==='recipe'?'recipe':'note',day:/^\d{4}-\d{2}-\d{2}$/.test(p.day||'')||p.day==='guestbook'||/^rm:[A-Za-z0-9_-]{1,7}$/.test(p.day||'')?p.day:'',text:String(p.text||'').slice(0,200),img:p.img||'',...(p.kind==='recipe'&&typeof p.rc==='string'?{rc:p.rc.slice(0,4000)}:{}),ts:F.serverTimestamp()}),
     delPost:(pid,id)=>F.deleteDoc(F.doc(db,'parties',pid,'posts',id)),
     // 모두의 갤러리: 사람들이 만든 캐릭터·미니룸 배경 (모든 사용자가 볼 수 있어요)
-    galWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'gallery'),F.orderBy('ts','desc'),F.limit(90)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    galWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'gallery'),F.orderBy('ts','desc'),F.limit(150)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],ts:F.serverTimestamp()}),
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
     galLike:(id,on)=>F.updateDoc(F.doc(db,'gallery',id),{likes:on?F.arrayUnion(uid):F.arrayRemove(uid)}),

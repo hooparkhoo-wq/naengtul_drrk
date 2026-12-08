@@ -43,3 +43,11 @@ try{renderPosts()}catch(e){}
 {const _rpC=renderPosts;renderPosts=function(){if(typeof postDay!=='undefined'&&postDay)postDay='';return _rpC.apply(this,arguments)}}
 (function(){const s=document.querySelector('#dcGal .mh-char-t');if(!s)return;const b=s.querySelector('b'),c=s.querySelector('.t-caption');b&&(b.textContent='모두의 갤러리');c&&(c.textContent='캐릭터 · 미니룸 구경하기')})();
 try{renderPosts()}catch(e){}
+
+/* ── v122 ── ① 「글쓰기」 버튼을 게시물 목록 바로 위에 붙여요(글쓰기 칸 · 목록과 한 묶음)
+   ② 메뉴추천 「↻ 다른 메뉴 추천」: 누른 버튼이 화면에서 그 자리에 그대로 있게 (전에는 목록이 바뀌며 화면 아래로 내려갔어요) */
+(function(){const w=$('.hp-wrow'),f=$('#mhPostForm'),fd=$('#mhFeed');if(!w||!fd||w.parentElement.classList.contains('hp-box'))return;
+  const box=document.createElement('div');box.className='hp-box';w.before(box);box.append(w);f&&box.append(f);box.append(fd)})();
+(function(){const b=$('#shuf');if(!b)return;b.onclick=()=>{const y0=b.getBoundingClientRect().top;
+  seed=(seed*7+13)%1000003;rdN=24;st.sel=null;render();playSfx&&playSfx('select');
+  const fix=()=>{const d=b.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy(0,d)};fix();requestAnimationFrame(fix);setTimeout(fix,120)}})();

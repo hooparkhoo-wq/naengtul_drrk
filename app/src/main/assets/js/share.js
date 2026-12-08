@@ -66,7 +66,7 @@ async function galUp(kind,btn){const img=kind==='char'?(MYAVA&&MYAVA.img):(PARTY
   if(!btn.dataset.arm){btn.dataset.arm='1';const t=btn.textContent;btn.dataset.t=t;btn.textContent='모두에게 공개돼요 · 한 번 더 누르면 올려요';playSfx('tap');setTimeout(()=>{if(btn.dataset.arm){btn.dataset.arm='';btn.textContent=btn.dataset.t}},5000);return}
   btn.dataset.arm='';btn.textContent=btn.dataset.t;
   try{const be=await backend();if(typeof be.galAdd!=='function')throw new Error('no');GAL_UID=be.uid||GAL_UID;
-    if(GAL.filter(g=>g.uid===GAL_UID&&g.kind===kind).length>=GAL_MAX_MINE){toast(`${kind==='char'?'캐릭터':'미니룸'}는 ${GAL_MAX_MINE}개까지 올릴 수 있어요. 「내가 올린 것」에서 하나를 지워 주세요`);return}
+    /* v122: 한 사람당 개수 제한 없이 계속 올릴 수 있어요 (같은 그림만 다시 못 올려요) */
     if(GAL.some(g=>g.uid===GAL_UID&&g.img===img)){toast('이미 올린 그림이에요');return}
     if(kind==='room'&&typeof publishMyRoom==='function'){try{publishMyRoom(true)}catch(x){}}
     await be.galAdd({nick:String(NICK||'익명').slice(0,10),kind,img,code:kind==='room'&&typeof myCode==='function'?myCode():''});
