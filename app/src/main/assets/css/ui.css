@@ -2391,3 +2391,48 @@ input.has-clr,textarea.has-clr{padding-right:38px!important}
 #igCfg .cfg-follow .ig-accts li .t-caption{flex:1 1 0!important;min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #igCfg .cfg-follow .ig-accts .ig-ab{flex:none}
 #pSub [data-sub].vis-hide,#pSub [data-sub][hidden]{display:none!important}
+
+/* ── v138 오늘의 냉털 시세 (기본 모드 전용 · 테두리 없음) ── */
+.ss-box{margin:6px 0 14px}
+.ss-line{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:12px;background:var(--soft);cursor:pointer;font-family:inherit;color:var(--c-text);-webkit-tap-highlight-color:transparent}
+.ss-tt{font-size:11px;opacity:.65;white-space:nowrap}
+.ss-v{flex:1;min-width:0;font-size:13px;line-height:1.4}
+.ss-car{font-size:11px;opacity:.6}
+.ss-line[aria-expanded=true] .ss-car{transform:rotate(180deg)}
+.ss-more{padding:12px 2px 2px}
+.ss-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.ss-sum div{background:var(--soft);border-radius:10px;padding:8px 4px;text-align:center}
+.ss-sum dt{font-size:11px;opacity:.65}
+.ss-sum dd{margin:3px 0 0;font-weight:700;font-size:13px}
+.ss-cap{margin:8px 0 4px}
+.ss-list{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
+.ss-list li{display:flex;align-items:center;gap:8px;padding:4px 0;border:0}
+.ss-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.ss-amt{display:flex;align-items:center;gap:6px;font-size:12px}
+.ss-pm{all:unset;box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--soft);text-align:center;line-height:28px;cursor:pointer;font-family:inherit;color:var(--c-text)}
+.ss-fix{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ss-fix input{flex:1;min-width:130px;border:0!important;background:var(--soft);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px}
+.ss-mini{margin:8px 0 0;font-size:12px;opacity:.85}
+html[data-ui=big] .ss-box{display:none!important}
+
+/* ── v138 친구 미니룸 전용 레시피 뽑기 (테두리 없음) ── */
+html[data-ui=big] #pSub [data-sub=draw],html[data-ui=big] #pDraw{display:none!important}
+.rd-sec{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 18px}
+.rd-sec .mh-sh{align-self:stretch}
+.rd-wh{position:relative;width:200px;height:200px;margin:10px auto 0}
+.rd-disc{position:absolute;inset:0;border-radius:50%;border:0!important;box-shadow:none!important;overflow:hidden}
+.rd-disc.is-spin{transition:transform 1.85s cubic-bezier(.12,.7,.18,1)}
+.rd-lab{position:absolute;left:50%;top:50%;width:64px;margin:-7px 0 0 -32px;text-align:center;font-size:11px;line-height:14px;color:var(--c-text);text-shadow:0 0 3px var(--bg-main),0 0 3px var(--bg-main);transform:rotate(var(--a)) translateY(-64px);pointer-events:none;white-space:nowrap}
+.rd-pin{position:absolute;left:50%;top:-14px;transform:translateX(-50%);z-index:2;font-style:normal;font-size:16px;color:var(--c-text)}
+.rd-hub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--bg-main);display:grid;place-items:center;font-size:16px;z-index:2}
+.rd-go{min-width:150px}
+.rd-res{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:320px;text-align:center;margin-top:4px}
+.rd-res.is-pop{animation:rdPop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes rdPop{0%{transform:scale(.86) translateY(8px);opacity:0}100%{transform:none;opacity:1}}
+.rd-ph{width:100%;aspect-ratio:4/3}
+.rd-n{font-size:15px;line-height:1.35}
+.rd-who{margin:0}
+.rd-src{color:inherit}
+.rd-take{min-width:190px}
+.rd-empty{padding:44px 8px;text-align:center;opacity:.75;font-size:13px}
+@media (prefers-reduced-motion:reduce){.rd-disc.is-spin{transition-duration:.35s}.rd-res.is-pop{animation:none}}

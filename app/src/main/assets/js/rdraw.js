@@ -1,0 +1,83 @@
+/* ── 친구 미니룸 전용 「레시피 뽑기」 (v138 · 기본 모드 전용) ──
+   · 내 미니홈피 정보(rooms/{코드})에 내 소셜 레시피(인스타·유튜브·블로그에서 가져온 것) 최근 12개를 soc 칸으로 같이 올려요.
+     (shPack 형식 · 레시피 하나 4천 자 이하) → 놀러 온 친구가 뽑기로 가져갈 수 있어요.
+     Firebase 규칙을 아직 안 올렸으면 soc 없이 올리고 한 번만 알려 줘요.
+   · 친구 미니룸에 놀러 갔을 때만 오른쪽 탭에 「레시피 뽑기」가 생겨요(내 미니룸 · 부모님 모드에서는 안 보여요).
+   · 뽑기 후보: 친구의 soc + 친구 게시물에 공유된 레시피. 같은 이름은 하나로.
+   · 「내 레시피로 가져오기」: 같은 레시피(같은 id · 같은 원문+이름 · 같은 조리순서)가 이미 있으면 다시 넣지 않아요. */
+const RD_MAX=12,RD_SOC_RE=/instagram\.com|instagr\.am|youtu|blog\.naver|tistory|brunch|10000recipe/i;
+let RD_RULE=false,RD_SPIN=false,RD_PICK=null,RD_ROT=0;
+const rdBig=()=>document.documentElement.dataset.ui==='big';
+const rdVis=()=>typeof VISIT!=='undefined'&&!!VISIT;
+
+/* ── 내 쪽: 소셜 레시피를 미니홈피 정보에 같이 올리기 ── */
+function rdMySoc(){const out=[],seen=new Set();
+  const pool=[...MY.filter(r=>r&&r.src&&RD_SOC_RE.test(r.src)),...(Array.isArray(IGR)?IGR:[])];
+  for(const r of pool){const k=String(r.name||'').replace(/\s+/g,'');if(!k||seen.has(k)||!r.req||!r.req.length||!r.steps||!r.steps.length)continue;
+    const lite={...r,steps:(r.steps||[]).filter(s=>!/^재료 준비:/.test(s)).slice(0,10).map(s=>String(s).slice(0,140)),tip:'',point:String(r.point||'').slice(0,40)};
+    const s=shPack(lite);if(!s)continue;seen.add(k);out.push(s);if(out.length>=RD_MAX)break}
+  return out}
+{const _mrd=myRoomData;myRoomData=function(){const d=_mrd.apply(this,arguments);if(!RD_RULE)try{const s=rdMySoc();if(s.length)d.soc=s}catch(e){}return d}}
+async function rdWrapBE(){try{const be=await roomBE();if(!be||be.__rdWrap)return;const put=be.roomPut;
+  be.roomPut=async(code,d)=>{if(!d||!d.soc)return put(code,d);const hasS=typeof STK_RULE!=='undefined',keep=hasS?STK_RULE:false;
+    if(hasS)STK_RULE=true;/* soc 때문에 막힌 걸 스티커 규칙 안내로 착각하지 않게 */
+    try{return await put(code,d)}catch(e){if(hasS)STK_RULE=keep;const o={...d};delete o.soc;const r=await put(code,o);
+      if(!RD_RULE&&/permission/i.test(String(e&&(e.code||e.message)||''))){RD_RULE=true;toast('친구가 내 레시피를 뽑아 가려면 Firebase 규칙을 새로 올려 주세요')}return r}
+    finally{if(hasS)STK_RULE=keep}};be.__rdWrap=1}catch(e){}}
+rdWrapBE();setTimeout(rdWrapBE,1500);
+/* 내 레시피가 바뀌면 다시 올려요(올릴 내용이 같으면 publishMyRoom이 알아서 건너뛰어요) */
+{const _rc=renderCats;renderCats=function(){const x=_rc.apply(this,arguments);try{if(!rdVis()&&typeof publishMyRoom==='function'){rdWrapBE();publishMyRoom()}}catch(e){}return x}}
+
+/* ── 친구 쪽: 뽑기 후보 ── */
+function rdPool(){const V=(typeof VROOM!=='undefined'&&VROOM)||{},L=[],seen=new Set();
+  const add=(rc,kind)=>{const u=shUnpack({rc});if(!u||!u.r)return;const k=u.r.name.replace(/\s+/g,'');if(seen.has(k))return;seen.add(k);L.push({...u,rc,kind})};
+  (Array.isArray(V.soc)?V.soc:[]).slice(0,RD_MAX).forEach(s=>typeof s==='string'&&add(s,'soc'));
+  (Array.isArray(V.posts)?V.posts:[]).forEach(p=>p&&p.kind==='recipe'&&typeof p.rc==='string'&&add(p.rc,'post'));
+  return L}
+const rdSig=r=>(r.steps||[]).join('|').replace(/\s+/g,'').slice(0,300);
+function rdHave(r){const nm=String(r.name||'').replace(/\s+/g,'');
+  return MY.find(m=>m.id===r.id||(r.src&&m.src===r.src&&String(m.name||'').replace(/\s+/g,'')===nm)||(rdSig(m).length>=20&&rdSig(m)===rdSig(r)))||null}
+function rdPct(r){try{const e=ev(r),t=r.req.length;return t?Math.round((t-e.reqMiss.length)/t*100):100}catch(e){return 0}}
+
+/* ── 화면 ── */
+(function(){const rail=$('#pSub'),main=$('#mhMain');if(!rail||!main||$('#pDraw'))return;
+  const before=rail.querySelector('[data-sub="guest"]');const html=`<button type="button" role="tab" data-sub="draw" aria-selected="false" aria-label="레시피 뽑기" hidden>${typeof pxi==='function'?pxi('spark'):''}<span>뽑기</span></button>`;
+  before?before.insertAdjacentHTML('afterend',html):rail.insertAdjacentHTML('beforeend',html);
+  const pane=document.createElement('div');pane.className='pane rd-pane';pane.id='pDraw';pane.hidden=true;main.appendChild(pane);
+  if(typeof PANES==='object')PANES.draw='#pDraw';typeof pxPaint==='function'&&pxPaint(rail)})();
+function rdTabPaint(){const on=rdVis()&&!rdBig(),b=document.querySelector('#pSub [data-sub="draw"]');if(b){b.hidden=!on;b.classList.toggle('vis-hide',!on)}
+  if(!on&&typeof pSub!=='undefined'&&pSub==='draw'&&!rdTabPaint.busy){rdTabPaint.busy=true;try{setSub('home')}finally{rdTabPaint.busy=false}}}
+function rdWheel(L){const n=Math.min(8,Math.max(2,L.length)),cols=n%2?['var(--c-primary)','color-mix(in srgb,var(--c-primary) 45%,var(--bg-main))','color-mix(in srgb,var(--c-primary) 18%,var(--bg-main))']:['var(--c-primary)','color-mix(in srgb,var(--c-primary) 30%,var(--bg-main))'],st=[];
+  for(let i=0;i<n;i++)st.push(`${cols[n%2&&i===n-1?2:i%2]} ${i*100/n}% ${(i+1)*100/n}%`);
+  const lab=L.slice(0,n).map((x,i)=>`<span class="rd-lab" style="--a:${(i+.5)*360/n}deg">${esc(x.r.name.replace(/\s+/g,'').slice(0,5))}</span>`).join('');
+  return `<div class="rd-wh"><i class="rd-pin" aria-hidden="true">▼</i><div class="rd-disc" id="rdDisc" style="background:conic-gradient(${st.join(',')});transform:rotate(${RD_ROT}deg)">${lab}</div><b class="rd-hub" aria-hidden="true">?</b></div>`}
+function rdResHTML(x){if(!x)return '';const r=x.r,raw=x.raw,fb=rpFallback(r),img=/^https:\/\//.test(raw.img||'')?raw.img:fb,pc=rdPct(r),have=rdHave(r);
+  const who=raw.from?(/^▶/.test(raw.from)?raw.from:'@'+raw.from):x.kind==='post'?'친구가 공유한 레시피':'';
+  const src=raw.src?`<a class="rd-src" href="${esc(raw.src)}" target="_blank" rel="noopener">${/youtu/i.test(raw.src)?'유튜브':/instagram|instagr/i.test(raw.src)?'인스타':/blog\.naver/i.test(raw.src)?'네이버 블로그':'원문'} 보기 ↗</a>`:'';
+  return `<div class="rd-res" id="rdRes"><figure class="rph rd-ph${img===fb?' is-basic':''}" style="--rp-bg:${RP_BG[rpKind(r)]}"><img src="${esc(img)}" alt="${esc(r.name)} 사진" referrerpolicy="no-referrer" data-fb="${esc(fb)}" onerror="this.onerror=null;this.src=this.dataset.fb;this.parentNode.classList.add('is-basic')"></figure>
+    <b class="rd-n">${esc(r.name)}</b>
+    <span class="pill mt rd-mt" style="--p:${pc}%">재료 매칭 ${pc}%</span>
+    <p class="t-caption rd-who">${esc(who)}${who&&src?' · ':''}${src}</p>
+    <button type="button" class="btn ${have?'btn2':'btn--primary'} rd-take" data-rdtake ${have?'aria-pressed="true"':''}>${have?'이미 내 레시피에 있어요 · 보기':'내 레시피로 가져오기'}</button></div>`}
+function rdRender(){const P=$('#pDraw');if(!P||P.hidden)return;const L=rdPool();if(RD_PICK&&!L.some(x=>x.rc===RD_PICK.rc))RD_PICK=null;
+  const who=(VROOM&&(VROOM.nick||'친구'))||'친구';
+  if(!L.length){P.innerHTML=`<section class="rd-sec"><p class="mh-sh"><b>레시피 뽑기</b></p><p class="rd-empty">이 미니룸엔 아직 가져갈 레시피가 없어요</p></section>`;return}
+  P.innerHTML=`<section class="rd-sec"><p class="mh-sh"><b>레시피 뽑기</b><span class="t-caption">${esc(who)}네 레시피 ${L.length}개</span></p>
+    ${rdWheel(L)}<button type="button" class="btn btn--primary rd-go" id="rdGo">${RD_PICK?'다시 뽑기':'뽑기'}</button>${rdResHTML(RD_PICK)}</section>`}
+function rdSpin(){if(RD_SPIN)return;const L=rdPool();if(!L.length){rdRender();return}RD_SPIN=true;
+  const n=Math.min(8,Math.max(2,L.length)),idx=Math.floor(Math.random()*L.length),pick=L[idx],slot=idx%n;
+  const target=360-((slot+.5)*360/n),cur=((RD_ROT%360)+360)%360;RD_ROT+=1440+((target-cur+360)%360)+(Math.random()*.5-.25)*(300/n);
+  const d=$('#rdDisc'),go=$('#rdGo'),res=$('#rdRes');if(go)go.disabled=true;if(res)res.remove();
+  if(d){const lb=d.querySelectorAll('.rd-lab')[slot];if(lb)lb.textContent=pick.r.name.replace(/\s+/g,'').slice(0,5);d.classList.add('is-spin');d.style.transform=`rotate(${RD_ROT}deg)`}
+  let t=0;const tick=()=>{if(!RD_SPIN)return;playSfx('tap');t++;setTimeout(tick,60+t*t*2.2)};tick();
+  setTimeout(()=>{RD_SPIN=false;RD_PICK=pick;rdRender();playSfx('success');const r=$('#rdRes');r&&r.classList.add('is-pop')},1900)}
+document.addEventListener('click',e=>{if(!e.target.closest('#pDraw'))return;
+  if(e.target.closest('#rdGo')){rdSpin();return}
+  if(e.target.closest('[data-rdtake]')&&RD_PICK){const r=RD_PICK.r,have=rdHave(r);
+    if(have){playSfx('select');if(typeof igOpenRecipe==='function')igOpenRecipe(have.id);return}
+    MY.unshift({...r,id:r.id||('my-sh-'+igHash(RD_PICK.rc))});saveMy();ALLING=null;try{renderCats();render()}catch(x){}
+    playSfx('success');toast(`'${r.name}'을(를) 내 레시피에 저장했어요`);rdRender();const b=document.querySelector('#rdRes [data-rdtake]');b&&fxPop(b)}});
+{const _ss=setSub;setSub=function(k){if(k==='draw'&&(!rdVis()||rdBig()))k='home';const x=_ss.call(this,k);try{rdTabPaint();if(k==='draw')rdRender()}catch(e){}return x}}
+{const _rt=renderTown;renderTown=function(){const x=_rt.apply(this,arguments);try{rdTabPaint();if(typeof pSub!=='undefined'&&pSub==='draw'&&!RD_SPIN)rdRender()}catch(e){}return x}}
+{const _vt=vtabPaint;vtabPaint=function(){const r=_vt.apply(this,arguments);try{rdTabPaint()}catch(e){}return r}}
+setInterval(()=>{try{rdTabPaint()}catch(e){}},2000);try{rdTabPaint()}catch(e){}
