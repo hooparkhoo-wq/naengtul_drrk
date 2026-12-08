@@ -45,12 +45,14 @@ ${text}
 규칙: 재료 이름에는 분량을 빼고 분량은 조리 순서 문장 안에 넣어. 소금·설탕·간장·식용유·후추·물은 재료 목록에서 빼. 둘 중 하나면 되는 재료는 "돼지고기|스팸"처럼 | 로 묶어. 조리 순서는 3~10단계, 한두 문장씩 담백하게(말투·이모지·광고 문구 빼고).`;
 async function ai(u, cap) {
   const page = await pageText(u), img = await shot(u);
-  const text = [cap, page].filter(Boolean).join('\n\n---\n\n').slice(0, 14000) || u;
+  const text = [cap, page].filter(Boolean).join('\n\n---\n\n').slice(0, 6000) || u;
   const content = [{ type: 'text', text: PROMPT(text, u) }]; if (img) content.push({ type: 'image_url', image_url: { url: img } });
   const call = c => fetch('https://models.github.ai/inference/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${GH}` },
     body: JSON.stringify({ model: MODEL, messages: [{ role: 'user', content: c }], temperature: 0.2, max_tokens: 1800, response_format: { type: 'json_object' } }) });
-  let r = await call(content); if (!r.ok && img) r = await call(content.slice(0, 1));
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error('AI 오류 ' + r.status + ' ' + JSON.stringify(j).slice(0, 160));
+  let r = await call(content), j = await r.json().catch(() => ({}));
+  const empty = x => !(x.choices && x.choices[0] && x.choices[0].message && x.choices[0].message.content);
+  if (TEST) console.log('[AI 원답]', r.status, JSON.stringify(j).slice(0, 500));
+  if ((!r.ok || empty(j)) && img) { r = await call(content.slice(0, 1)); j = await r.json().catch(() => ({})); if (TEST) console.log('[그림 없이]', r.status, JSON.stringify(j).slice(0, 500)); } if (!r.ok) throw new Error('AI 오류 ' + r.status + ' ' + JSON.stringify(j).slice(0, 160));
   const out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
   if (TEST) console.log('[페이지 글', page.length, '자 · 캡처', img ? (img.startsWith('data:') ? '그림 받음' : img) : '없음', ']\n[AI 답]', out.slice(0, 600));
   const m = out.match(/\{[\s\S]*\}/); if (!m) throw new Error('답 형식 오류: ' + out.slice(0, 120)); const o = JSON.parse(m[0]);
