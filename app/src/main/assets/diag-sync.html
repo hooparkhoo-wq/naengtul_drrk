@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>diag-sync</title><pre id="o" style="white-space:pre-wrap;font-size:10px">running…</pre>
+<iframe id="f" src="index.html?diag=1" style="width:390px;height:300px"></iframe><script>
+const IN=["https://www.instagram.com/save.eor?jplx=MXNpazBuZzU0YjExdQ==","https://www.instagram.com/yeon__home?fqnt=Y2xsMnlxNDAyYXlu","https://www.instagram.com/gommeal?avpt=NnRuMDZzbDZmd2Zn","https://www.instagram.com/gommeal?avpt=NnRuMDZzbDZmd2Zn","[네이버 블로그] 블로그를 소개합니다.\n축복받은 유전자 완소남매의 엄마표 먹거리 | 꼬마츄츄\nhttps://m.blog.naver.com/baby0817","https://m.blog.naver.com/firehouse79/224501290532"];
+const o=document.getElementById('o'),log=s=>{o.textContent=(o.textContent==='running…'?'':o.textContent)+s+'\n'};
+document.getElementById('f').onload=async()=>{const w=document.getElementById('f').contentWindow,E=s=>w.eval(s);await new Promise(r=>setTimeout(r,2500));
+ for(const s of IN){const before=new Set(E('igPosts().map(p=>p.id)'));const t0=Date.now();try{await E('igSmart('+JSON.stringify(s)+')')}catch(e){log('ERR '+e)}
+  const msg=E("document.querySelector('#igQMsg').textContent.replace(/\\s+/g,' ').trim()").slice(0,160);
+  const nw=E('igPosts()').filter(p=>!before.has(p.id));log('\n=== '+s.slice(-60).replace(/\n/g,' ')+' ('+((Date.now()-t0)/1000).toFixed(1)+'s)\nmsg: '+msg+'\nnew posts: '+nw.length);
+  for(const p of nw.slice(0,14)){const o2=E('igRecipe(igPosts().find(x=>x.id==='+JSON.stringify(p.id)+'))');const r=o2&&(o2.r||o2.draft);
+   log(' - '+(o2&&o2.r?'R':'x')+' ['+(r?(E('socShortName')({...r,igp:p.id})||r.name):'').slice(0,30)+'] req='+(r?r.req.length:0)+' st='+(r?r.steps.length:0)+' img='+(p.img?'Y':'n')+' | '+p.cap.split('\n')[0].slice(0,40))}}
+ log('\naccts: '+JSON.stringify(E('igAccts()').map(a=>[a.h,(a.feed||'').slice(0,50),!!a.ok,a.err])));log('DONE')};
+</script>
