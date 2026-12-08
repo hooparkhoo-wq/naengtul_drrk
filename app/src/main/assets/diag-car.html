@@ -1,8 +1,9 @@
-<!doctype html><meta charset="utf-8"><title>diag</title><pre id="o">running…</pre><script>
+<!doctype html><meta charset="utf-8"><title>diag</title><pre id="o" style="white-space:pre-wrap;font-size:10px">running…</pre><script>
 (async()=>{const o=document.getElementById('o');const out=[];
-for(const [lab,u,h] of [['html p','https://www.instagram.com/p/Ddbn4EhTtEC/',{'X-Return-Format':'html'}],['md p','https://www.instagram.com/p/Ddbn4EhTtEC/',{}],['html embed','https://www.instagram.com/p/Ddbn4EhTtEC/embed/captioned/',{'X-Return-Format':'html'}]]){
- try{const r=await fetch('https://r.jina.ai/'+u,{headers:h});const t=await r.text();
-  const car=(t.match(/carousel_media/g)||[]).length,disp=[...new Set([...t.matchAll(/https:\\?\/\\?\/[^"'\s)]*?cdninstagram\.com[^"'\s)]*?\.jpg[^"'\s)]*/g)].map(m=>m[0].replace(/\\\//g,'/').split('?')[0]))];
-  out.push(lab+': status '+r.status+' len '+t.length+' carousel_media '+car+' edge_sidecar '+(t.match(/edge_sidecar_to_children/g)||[]).length+' jpgs '+disp.length+'\n  '+disp.slice(0,12).join('\n  '))}catch(e){out.push(lab+': ERR '+e)}}
+try{const r=await fetch('https://r.jina.ai/https://www.instagram.com/p/Ddbn4EhTtEC/');const t=await r.text();out.push('MD images:\n'+[...t.matchAll(/!\[([^\]]{0,60})[^\]]*\]\((https:[^)]+)\)/g)].map(m=>m[1]+' | '+m[2].split('?')[0].split('/').pop()).join('\n'))}catch(e){out.push('md ERR '+e)}
+try{const r=await fetch('https://r.jina.ai/https://www.instagram.com/p/Ddbn4EhTtEC/',{headers:{'X-Return-Format':'html'}});const t=await r.text();
+ const i=t.indexOf('"carousel_media"');out.push('HTML first carousel_media at '+i+':\n'+t.slice(i,i+1500).replace(/\\\//g,'/'));
+ const seg=t.slice(i,i+200000);const ids=[...new Set([...seg.matchAll(/(\d{6,12}_\d{15,20}_\d{8,22}_n\.jpg)/g)].map(m=>m[1]))];out.push('jpg names in carousel seg: '+ids.slice(0,20).join('\n'));
+ const cm=[...t.matchAll(/"carousel_media_count":(\d+)/g)].map(m=>m[1]);out.push('counts: '+cm.join(','))}catch(e){out.push('html ERR '+e)}
 o.textContent=out.join('\n\n')})();
 </script>
