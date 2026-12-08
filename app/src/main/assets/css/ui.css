@@ -2647,3 +2647,6 @@ html[data-ui=big] #igTools{display:none!important}
 /* ════ v163 부모님 모드: 음식 스티커 빼기 (메뉴 5개) ════ */
 html[data-ui=big] .big-nav{grid-template-columns:repeat(5,1fr)}
 html[data-ui=big] :is(#stkSec,#pPost,.stk-strip,#rpStk,.mh-sh:has(+#rpStk),.ss-bub){display:none!important}
+/* v164 스티커 패널 */
+#pStk>#stkSec{margin-top:0}
+html[data-ui=big] #pSub [data-sub="stk"],html[data-ui=big] #pStk{display:none!important}

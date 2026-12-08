@@ -391,7 +391,7 @@ document.addEventListener('click',e=>{const f=e.target.closest('figure.sh-ph[dat
    영상 페이지는 크기가 작은 모바일 페이지(m.youtube.com)로 읽고, 그래도 안 되면 제목만이라도 oEmbed로 받아요. */
 {const _igF=igFetch;igFetch=async function(url,log){const u=String(url||'');
   if(/^https:\/\/(www\.|m\.)?youtube\.com\/|^https:\/\/youtu\.be\//i.test(u)){const feed=/\/feeds\/videos\.xml/i.test(u),uu=feed?u:u.replace(/^https:\/\/(www\.)?youtube\.com\/watch/i,'https://m.youtube.com/watch');
-    for(const h of [{'X-Return-Format':feed?'text':'html'},{'X-Return-Format':feed?'text':'html','X-No-Cache':'true'}]){
+    for(const h of [{'X-Return-Format':feed?'text':'html','X-No-Cache':'true'},{'X-Return-Format':feed?'text':'html'}]){
       try{const r=await fetch('https://r.jina.ai/'+uu,{headers:h});if(r.ok){const t=await r.text();if(t&&t.length>300&&(feed?/<entry|<feed/i.test(t):/ytInitial|"videoDetails"|channelId|externalId/.test(t))){log&&log.push&&log.push(['읽기 도우미',true]);return t}}}catch(e){}}}
   return _igF.apply(this,arguments)}}
 {const _ytI=ytVideoInfo;ytVideoInfo=async function(vid){let o={title:'',desc:'',chan:'',name:''};try{o=await _ytI.apply(this,arguments)}catch(e){}

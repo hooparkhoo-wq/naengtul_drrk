@@ -54,7 +54,7 @@ function igHtmlImgs(h){h=String(h||'');const o=[];for(const m of h.matchAll(/<(?
 const igIsYt=h=>/^yt_/.test(String(h||''));
 function igWho(h){if(h==='me')return '직접 등록';if(igIsYt(h)){const a=igAccts().find(x=>x.h===h);return '▶ '+((a&&a.name)||'유튜브')}return '@'+h}
 const igPosts=()=>{const L=igJ(IGK.p,[]);return Array.isArray(L)?L.filter(p=>p&&p.id&&p.a&&typeof p.cap==='string'):[]};
-const igSet=()=>{const s=igJ(IGK.s,{});return {iv:5,auto:false,last:0,relay:true,...(s&&typeof s==='object'?s:{})}};
+const igSet=()=>{const s=igJ(IGK.s,{});const o={iv:1440,auto:false,last:0,relay:true,...(s&&typeof s==='object'?s:{})};if(o.iv&&o.iv!==1440)o.iv=1440;return o};/* v164: 자동 확인은 하루 한 번(끄기도 가능) */
 const igSetPut=o=>igW(IGK.s,{...igSet(),...o});
 const igHandle=v=>{let s=String(v||'').trim();const m=s.match(/instagram\.com\/([\w.]{1,30})/i);if(m)s=m[1];s=s.replace(/^@/,'').replace(/\/.*$/,'');return /^[\w.]{1,30}$/.test(s)?s.toLowerCase():''};
 const igHttps=u=>{u=String(u||'').trim();return /^https:\/\/[^\s"'<>]{4,2500}$/.test(u)?u:''};/* v132: 인스타 사진 주소는 600자를 넘어서 길이 제한을 늘려요 */
@@ -190,7 +190,7 @@ IG_SEC.innerHTML=`<div class="ig-head"><h3 class="t-title" id="igT">팔로우 �
       <div class="row"><button type="button" class="chip" id="igMake">프로필 주소 복사 + RSS.app 열기 ↗</button></div>
       <p class="t-caption">인스타 프로필 주소(instagram.com/…)는 피드가 아니라서 그대로는 읽을 수 없어요. 피드가 없으면 아래 「새글 등록」에 캡션을 붙여 넣어도 돼요.</p></div>
     <ul class="ig-accts" id="igAccts"></ul>
-    <div class="ig-opts"><label>자동 확인 <select id="igIv"><option value="1">1분마다</option><option value="3">3분마다</option><option value="5">5분마다</option><option value="15">15분마다</option><option value="0">끄기</option></select></label>
+    <div class="ig-opts"><label>자동 확인 <select id="igIv"><option value="1440">하루 한 번</option><option value="0">끄기</option></select></label>
       <label class="ig-ck"><input type="checkbox" id="igAuto"> 새 레시피는 자동으로 '내 레시피'에 저장</label>
       <label class="ig-ck ig-relay"><input type="checkbox" id="igRelay"> 웹에서 막히면 공개 중계 서버(allorigins·corsproxy)를 거쳐 읽기</label></div>
     <details class="ig-man"><summary>새글 등록 · 가져오기</summary>
@@ -205,7 +205,7 @@ function igRender(){const P=igPosts(),A=igAccts(),S=igSet();const un=P.filter(p=
   for(const [sel,txt] of [['#igNew',`새글 ${un}`],['#igTabNew',String(un>99?'99+':un)]]){const e=$(sel);if(!e)continue;e.hidden=!un;e.textContent=txt}
   if(IG_LASTN>=0&&un>IG_LASTN){const t=$('#igTabNew');t&&fxPop(t)}IG_LASTN=un;
   $('#igStat').textContent=!A.length?'좋아하는 요리 계정을 팔로우하면 새 레시피가 올라올 때마다 여기로 모여요.'
-    :`${A.length}개 계정 팔로우 중 · ${S.last?`마지막 확인 ${igAgo(S.last)}`:'아직 확인 전'}${S.iv?` · ${S.iv}분마다 자동 확인`:' · 자동 확인 꺼짐'}`;
+    :`${A.length}개 계정 팔로우 중 · ${S.last?`마지막 확인 ${igAgo(S.last)}`:'아직 확인 전'}${S.iv?` · 하루 한 번 자동 확인`:' · 자동 확인 꺼짐'}`;
   const L=P.slice(0,IG_MORE?100:5);
   // 레시피 글은 메뉴추천과 똑같은 카드로 (사진 · 칩 · 메뉴명 · 한 줄 설명 · 보유 재료/추가 필요). 원문·공유·저장·숨기기는 상세 화면 안에서
   const RC=L.map(p=>({p,r:igCardR(p)})).filter(x=>x.r).filter((x,i,a)=>a.findIndex(y=>y.r.id===x.r.id)===i)/* v140: 같은 레시피 카드는 한 번만 */,NR=L.filter(p=>!igRecipe(p).r);
@@ -262,7 +262,7 @@ IG_SEC.addEventListener('click',e=>{const P=()=>igPosts();
   if(e.target.closest('#igMore')){IG_MORE=!IG_MORE;playSfx('select');igRender()}});
 
 /* 자동 확인: 시작 · 화면 복귀 · 주기 (여러 탭이 같이 열려 있어도 '마지막 확인 시각'을 같이 봐서 한 번만) */
-function igMaybe(why,gap){const s=igSet();if(Date.now()-(s.last||0)>=(gap||60000))igCheck(why)}
+function igMaybe(why,gap){const s=igSet();if(!s.iv)return;if(Date.now()-(s.lastAuto||0)>=24*3600*1000){igSetPut({lastAuto:Date.now()});igCheck(why)}}/* v164: 앱 시작 · 화면 복귀 때 마지막 자동 확인이 하루 지났으면 한 번. 「지금 업데이트」는 언제든 바로 */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){igMaybe('focus');igRender()}});
 window.addEventListener('focus',()=>igMaybe('focus'));
 setInterval(()=>{const s=igSet();if(s.iv&&!document.hidden)igMaybe('poll',s.iv*60000)},20000);
