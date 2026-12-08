@@ -3,11 +3,12 @@
    · 「레시피 뽑기」: 전체 레시피(내 레시피 · 명예의 전당 · 소셜 포함) 중 1개 → 레시피 상세로 바로 이어져요
    · 자판기가 덜컹덜컹 돌고(효과음) 캡슐이 톡 열리면서 결과가 나와요. 부모님 모드에서는 숨겨요(CSS). */
 let CAP_BUSY=false,CAP_LAST=null;
-(function(){const rs=document.querySelector('#rq');const host=rs&&rs.closest('.rsearch');if(!host||$('#capSec'))return;
+/* v146: 메뉴추천에서 홈(미니홈피 홈 패널, Mini Room 아래)으로 옮겼어요 · 친구 방 구경 중에는 숨겨요 */
+(function(){const host=document.querySelector('#townRows');if(!host||$('#capSec'))return;
   const balls=['#FF8A80','#FFD54F','#81D4FA','#A5D6A7','#CE93D8','#FFAB91'].map((c,i)=>`<i style="--capc:${c};--i:${i}"></i>`).join('');
-  host.insertAdjacentHTML('afterend',`<section class="cap-sec" id="capSec" aria-label="오늘의 냉털 캡슐">
+  host.insertAdjacentHTML('afterend',`<section class="cap-sec" id="capSec" aria-label="오늘의 냉털 캡슐"><p class="mh-sh"><b>오늘의 냉털 캡슐</b></p>
     <div class="cap-row"><div class="cap-mc" id="capMc" aria-hidden="true"><div class="cap-dome">${balls}</div><div class="cap-base"><b class="cap-knob"></b><span class="cap-slot"></span></div></div>
-      <div class="cap-txt"><b>오늘의 냉털 캡슐</b><span class="t-caption">지금 냉장고 재료로 바로 만들 수 있는 레시피 중 하나를 뽑아요</span>
+      <div class="cap-txt"><b>레시피 캡슐 뽑기</b><span class="t-caption">지금 냉장고 재료로 바로 만들 수 있는 레시피 중 하나를 뽑아요</span>
         <div class="cap-btns"><button type="button" class="chip" data-cap="rc">레시피 뽑기</button></div></div></div>
     <div class="cap-res" id="capRes" aria-live="polite"></div></section>`)})();
 function capPct(r){try{const e=ev(r),t=r.req.length;return t?Math.round((t-e.reqMiss.length)/t*100):100}catch(e){return 0}}
@@ -34,3 +35,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('#capSec [data-ca
   if(g.dataset.capgo==='rc'&&CAP_LAST.r){typeof igOpenRecipe==='function'?igOpenRecipe(CAP_LAST.r.id):(st.sel=CAP_LAST.r.id,render());return}
   if(g.dataset.capgo==='ing'&&CAP_LAST.x){const q=$('#rq');if(q){q.value=CAP_LAST.x;try{renderSearch()}catch(x){}q.dispatchEvent(new Event('input',{bubbles:true}))}
     setTimeout(()=>{const s=$('#srch');s&&!s.hidden&&s.scrollIntoView({block:'start',behavior:'smooth'})},80)}});
+{const _rt=renderTown;renderTown=function(){const x=_rt.apply(this,arguments);try{const c=$('#capSec');if(c)c.hidden=typeof VISIT!=='undefined'&&!!VISIT}catch(e){}return x}}

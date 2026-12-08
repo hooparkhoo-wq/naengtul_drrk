@@ -83,3 +83,6 @@ document.addEventListener('click',e=>{const box=e.target.closest('#ssBox');if(!b
 {const _rs=renderStk;renderStk=function(){const x=_rs.apply(this,arguments);try{siseReconcile();sisePaint()}catch(e){}return x}}
 {const _rr=renderRecent;renderRecent=function(){const x=_rr.apply(this,arguments);try{sisePaint()}catch(e){}return x}}
 try{sisePaint()}catch(e){}
+/* v146: 홈의 음식 스티커 미리보기를 눌러도 크게 보기가 열려서 외식비 문구가 보여요 */
+document.addEventListener('click',e=>{const g=e.target.closest('#mhRecent [data-stkgo]');if(!g||!g.dataset.stkgo)return;const id=g.dataset.stkgo;
+  setTimeout(()=>{try{if(stkList().some(x=>x.id===id))stkOpenView(id)}catch(x){}},150)});

@@ -2500,3 +2500,8 @@ html[data-ui=big] .sn-sec{display:none!important}
 @keyframes rcGot{0%{scale:1}40%{scale:1.35}100%{scale:0;opacity:0}}
 .rc-empty{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:13px;opacity:.7;padding:0 16px}
 html[data-ui=big] .rc-sec{display:none!important}
+/* v146: 캡슐은 홈 패널 안 · 스티커 외식비 문구는 잘 보이게 */
+#pHome .cap-sec{margin:22px 0 8px}
+#pHome .cap-sec .mh-sh{margin-bottom:10px}
+#capSec[hidden]{display:none!important}
+.stk-vw-t .ss-vw{display:inline-block!important;width:auto!important;margin-top:6px!important;padding:3px 10px!important;border-radius:999px;background:color-mix(in srgb,var(--c-primary) 35%,transparent);font-size:11px!important;opacity:1!important;color:var(--c-text)}
