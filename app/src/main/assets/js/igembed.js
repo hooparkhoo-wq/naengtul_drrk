@@ -13,9 +13,22 @@ const igEmbCap=c=>String(c||'').replace(/\\([\[\]()*_#])/g,'$1').replace(/\s+(?=
 /* v130: 한 게시물에 레시피가 여러 개면(1. 2. … 가 다시 1.부터, 또는 • 목록이 「완성/끝」 뒤에 새로 시작) 레시피마다 따로 나눠요.
    레시피 이름은 순서 바로 앞의 짧은 구절(이모지 앞)에서 찾아요: 「…짱 좋을 듯! 명란 감자 베이글 🥔🥯 1.」 → 명란 감자 베이글 */
 const IGE_EMO=/^[^\p{L}\p{N}]+$/u,IGE_END=/[.!?~…]$|(다|요|당|용|음|함|죠|듯|ㅋ|ㅎ|ㅠ|하고|하니|해서|는데|지만|니까|라서)[!.~…]*$/;
-function igEmbTitle(pre){const W=pre.trim().split(/\s+/);let i=W.length-1;const T=[];while(i>=0&&IGE_EMO.test(W[i]))i--;
-  for(;i>=0&&T.length<5;i--){const w=W[i];if(IGE_EMO.test(w)||!/[가-힣]/.test(w)&&T.length)break;if(IGE_END.test(w))break;T.unshift(w)}
-  const t=T.join(' ').replace(/[^\p{L}\p{N}\s&+·-]/gu,'').trim();return t.length>=2&&t.length<=30?t:''}
+const IGE_VKI=/(먹기|하기|넣기|주기|두기|놓기|보기|치기|섞기|굽기|볶기|썰기|담기|얹기|뿌리기|바르기|만들기)$/;
+const igTitleClean=t=>String(t||'').replace(/[\u{1D400}-\u{1D7FF}]+/gu,' ').replace(/[<>\[\]【】〈〉《》「」『』()]/g,' ').replace(/\b[A-Za-z][A-Za-z'’]*\b/g,' ')
+  .replace(/[^\p{L}\p{N}\s&+·-]/gu,' ').replace(/\s+(만드는\s*(방법|법)|레시피|만들기|황금\s*레시피|추천(\s*\d+\s*가지)?|기록|모음)\s*$/,'').replace(/^(만드는\s*법|레시피)\s+/,'').replace(/\s+/g,' ').trim();
+function igEmbTitle(pre){pre=String(pre||'');
+  /* ① 「< 닭곰탕 만드는 방법 >」 · 「[돼지고기 간장구이 덮밥 Recipe]」처럼 괄호로 묶은 제목 */
+  const b=pre.match(/[\[<【〈《「]\s*([^\]>】〉》」]{2,50})[\]>】〉》」][^\p{L}\p{N}]*$/u);if(b){const t=igTitleClean(b[1]);if(t.length>=2&&t.length<=30)return t}
+  /* ② 이모지로 끊어진 마지막 조각: 「…얹어먹기 🧄마늘다대기🧄」 → 마늘다대기 */
+  const C=pre.split(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u2B50\u2728\u25AB\u25AA\u25FD\u25FE\uFE0F\u200D]+/u).map(x=>x.trim()).filter(x=>/[가-힣]/.test(x));const last=C.length?C[C.length-1]:'';
+  const W=last.split(/\s+/);let i=W.length-1;const T=[];
+  for(;i>=0&&T.length<5;i--){const w=W[i];if(!/[가-힣]/.test(w)&&T.length)break;if(IGE_END.test(w)||IGE_VKI.test(w))break;T.unshift(w)}
+  const t=igTitleClean(T.join(' '));return t.length>=2&&t.length<=30?t:''}
+/* 번호 모양 맞추기: ⑴ ① ❶ (1) STEP1 → 1. · ▫️ ▪️ ◾ → • */
+function igEmbNorm(c){const n=(ch,base)=>' '+(ch.codePointAt(0)-base+1)+'. ';return String(c||'')
+  .replace(/[\u2474-\u2487]/g,ch=>n(ch,0x2474)).replace(/[\u2460-\u2473]/g,ch=>n(ch,0x2460)).replace(/[\u2776-\u277F]/g,ch=>n(ch,0x2776)).replace(/[\u278A-\u2793]/g,ch=>n(ch,0x278A)).replace(/[\u2780-\u2789]/g,ch=>n(ch,0x2780))
+  .replace(/(^|\s)\((\d{1,2})\)\s*(?=[가-힣])/g,'$1$2. ').replace(/(^|\s)(?:step|STEP|Step)\s*(\d{1,2})\s*[:.)]?\s*/g,'$1$2. ')
+  .replace(/[\u25AB\u25AA\u25FD\u25FE\u25E6\u2023\u2043]\uFE0F?/g,' • ')}
 function igEmbSplit(raw){const s=String(raw||'').replace(/\s+/g,' ');const st=[];let m;
   const re1=/(^|\s)1[.)]\s?(?=[가-힣A-Za-z(])/g;while((m=re1.exec(s)))st.push(m.index+m[1].length);
   const B=[...s.matchAll(/•/g)].map(x=>x.index);B.forEach((b,k)=>{if(k===0){if(!st.some(x=>Math.abs(x-b)<3))st.push(b);return}const gap=s.slice(B[k-1],b);
@@ -52,10 +65,11 @@ function igEmbedParse(t){const out=[],seen=new Set();const re=/\[!\[Image \d+:\s
   while((m=re.exec(t))){const cap=m[1].trim(),img=m[2];if(/profile picture/i.test(cap))continue;
     let id='';const k=(img.match(/ig_cache_key=([^&]+)/)||[])[1];if(k){try{id=atob(decodeURIComponent(k).split('.')[0])}catch(e){}}
     const sc=/^\d{10,25}$/.test(id)?igShortcode(id):'',url=sc?`https://www.instagram.com/p/${sc}/`:'';const key=url||img.split('?')[0];if(seen.has(key))continue;seen.add(key);
-    const ts=sc?igMediaTs(id):0,parts=igEmbSplit(cap);
+    const capN=igEmbNorm(cap);if(/#(광고|제품제공|협찬|ad)\b/i.test(cap)&&!/\d\.\s?[가-힣]/.test(capN))continue;/* 광고·협찬 글은 건너뛰어요 */
+    const ts=sc?igMediaTs(id):0,parts=igEmbSplit(capN);
     if(parts&&parts.length>=2){const car=sc?igCarGet(sc,parts.length):null;parts.forEach((x,k)=>out.push({id:key+'#'+k,url,cap:igEmbCap(x.t+'\n만드는 법\n'+igEmbNum(x.body)),img:(car&&car[k])||img,ts:ts?ts-k:0}));continue}
-    const one=cap.replace(/\s+/g,' '),k1=one.search(/(^|\s)1[.)]\s?(?=[가-힣A-Za-z(])|•/),tt=(k1>0?igEmbTitle(one.slice(0,k1)):'')||igEmbFirst(cap);
-    out.push({id:key,url,cap:igEmbCap((tt?tt+'\n':'')+cap),img,ts})}
+    const one=capN.replace(/\s+/g,' '),k1=one.search(/(^|\s)1[.)]\s?(?=[가-힣A-Za-z(])|•/),tt=(k1>0?igEmbTitle(one.slice(0,k1)):'')||igTitleClean(igEmbFirst(cap));
+    out.push({id:key,url,cap:igEmbCap((tt?tt+'\n':'')+(k1>0?one.slice(0,k1)+'\n조리 순서\n'+igEmbNum(one.slice(k1).trim()):capN)),img,ts})}
   return out}
 {const _igF2=igFetch;igFetch=async function(url,log){const u=String(url||'');if(!igIsEmbed(u))return _igF2.apply(this,arguments);const L=log||[];
   for(const h of [{'X-No-Cache':'true'},{}]){try{const r=await fetch('https://r.jina.ai/'+u,{headers:h,cache:'no-store'});if(r.ok){const t=await r.text();if(/Markdown Content/i.test(t)&&/cdninstagram|fbcdn/i.test(t)){L.push(['읽기 도우미',true]);return t}
@@ -69,14 +83,19 @@ async function igEmbedFollow(h){const go=$('#igGo');igMsg(`<span class="spin"></
     A=igAccts();const o2=A.find(a=>a.h===h);if(o2){if(!o2.feed||igIsEmbed(o2.feed))o2.feed=f;o2.err=''}else A.push({h,feed:f,ok:0,err:''});igW(IGK.a,A);
     const add=igMerge(h,items,!(o2&&o2.ok),'feed');igW(IGK.a,igAccts().map(a=>a.h===h?{...a,ok:Date.now(),err:''}:a));IG_PEND='';
     const rc=igPosts().filter(p=>p.a===h&&igRecipe(p).r).length;$('#igPaste').value='';
-    igMsg(`✓ <b>@${esc(h)}</b> 연결 완료! 최근 글 ${items.length}개 중 레시피 <b>${rc}개</b>를 가져왔어요. 앞으로 새 글은 자동으로 확인해요.`,1);
+    igMsg(o?`✓ <b>@${esc(h)}</b>은(는) 이미 팔로우 중이에요. 방금 다시 확인했어요 · 새 글 ${add.length}개 · 레시피 모두 <b>${rc}개</b>`:rc?`✓ <b>@${esc(h)}</b> 연결 완료! 최근 글 ${items.length}개에서 레시피 <b>${rc}개</b>를 가져왔어요. 앞으로 새 글은 자동으로 확인해요.`:`✓ <b>@${esc(h)}</b> 연결 완료! 최근 글 ${items.length}개 중에는 레시피(재료·만드는 순서)가 있는 글이 아직 없어요. 새 레시피 글이 올라오면 자동으로 가져와요.`,1);
     if(add.length)igAfter(add,'test');else{playSfx('success');igRender()}return true}
   catch(e){igMsg(`✗ <b>@${esc(h)}</b> 계정을 읽지 못했어요 (${esc(igErr(e))}). 비공개 계정이 아닌지 확인하고 잠시 뒤 다시 해 주세요. 마음에 드는 게시물 캡션을 복사해 붙여 넣으면 그 글은 바로 가져올 수 있어요.`);playSfx('error');return false}
   finally{go&&(go.disabled=false)}}
 {const _smE=igSmart;igSmart=async function(raw){const t=String(raw||'').trim(),urls=t.match(/https?:\/\/[^\s<>"']+/g)||[],rest=t.replace(/https?:\/\/[^\s<>"']+/g,'').trim();
   const igu=urls.find(u=>/instagram\.com|instagr\.am/i.test(u)),other=urls.find(u=>!/instagram\.com|instagr\.am/i.test(u));
-  const post=igu&&/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv|stories)\//i.test(igu);
-  let h='';if(igu&&!post&&!other&&rest.length<20)h=igHandle(igu);else if(!urls.length&&/^@?[\w.]{2,30}$/.test(t)&&/[a-z_]/i.test(t))h=igHandle(t);
+  /* 네이버 블로그: 블로그 첫 화면 주소 → 블로그 팔로우(새 글 자동) · 글 주소 + 공유 문구 → 그 글 읽기 */
+  const nb=urls.map(u=>igNaverBlog(u)).find(Boolean);const recipeish=/(재료|\d+\s*[.)]\s*[가-힣]|만드는\s*법|넣고|끓|볶|큰술|컵\b)/.test(rest);
+  if(nb&&!nb.no&&!igu){await igBlogFollow(nb.id,(rest.split(/\n/).map(l=>l.split('|').pop().trim()).filter(l=>l&&!/네이버 블로그|블로그를 소개/.test(l))[0]||'').slice(0,20));return}
+  if(nb&&nb.no&&!recipeish&&typeof socBlog==='function'){await socBlog(`https://m.blog.naver.com/${nb.id}/${nb.no}`);return}
+  const post=igu&&/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/[\w-]{5,}/i.test(igu);
+  const st=igu&&igu.match(/instagram\.com\/stories\/([\w.]{1,30})/i);
+  let h='';if(igu&&!post&&!other&&(rest.length<20||!recipeish))h=st?st[1].toLowerCase():igHandle(igu);else if(!urls.length&&/^@?[\w.]{2,30}$/.test(t)&&/[a-z_]/i.test(t))h=igHandle(t);
   if(h&&!IG_NOT_HANDLE.test(h)){await igEmbedFollow(h);return}
   return _smE.apply(this,arguments)}}
 /* 피드 없이 팔로우만 해 둔 인스타 계정은 이 방법으로 연결해요 */
@@ -107,7 +126,14 @@ const igEmbAcct=h=>igAccts().some(a=>a.h===h&&igIsEmbed(a.feed));
   if(N.length<2)return o;const PL=igEmbPlus(N);
   for(const x of [o.draft,o.r])if(x){if(!Array.isArray(x.steps)||x.steps.length<N.length){x.steps=N.map(typeof socStepFix==='function'?socStepFix:(y=>y));typeof socAddStepIngs==='function'&&socAddStepIngs(x)}
     const have=new Set([...(x.req||[]),...(x.opt||[])].flatMap(g=>String(g).split('|')));x.req=[...(x.req||[]),...PL.filter(n=>!have.has(n)&&![...have].some(h=>h.length>=2&&(h.endsWith(n)||n.endsWith(h))))].slice(0,30)}
-  if(!o.r&&o.draft&&o.draft.req&&o.draft.req.length){try{o.r=norm({...o.draft,id:'my-ig-'+igHash(p.id)},0)}catch(e){}}}catch(e){}return o}}
+  if(!o.r&&o.draft&&o.draft.req&&o.draft.req.length){try{o.r=norm({...o.draft,id:'my-ig-'+igHash(p.id)},0)}catch(e){}}
+  /* 요리 글이 맞는지 확인: 「1. 2.」로 쓴 일기 · 소품 소개는 레시피로 안 넣어요 */
+  if(o.r&&!igLooksRecipe(o.r))o.r=null}catch(e){}return o}}
+const IGE_COOK=/(볶|끓|굽|구워|구운|삶|섞|썰|넣|버무|재우|재워|데치|데쳐|튀기|튀겨|졸이|졸여|부치|부쳐|익히|익혀|익을|올리|올려|뿌리|뿌려|바르|발라|담그|담가|절이|절여|무치|무쳐|다지|다져|찌고|쪄|헹구|헹궈|불리|불려|풀어|녹이|녹여|갈아|채썰|손질|간을|양념|반죽|저어|비비|비벼|찧|으깨|부어|붓고|우려|데우|데워|식혀|오븐|에어프라이어|전자레인지|팬에|냄비|약불|중불|센불|물기|소스|드레싱)/;
+const IGE_DO=/(기|요|다|함|음|세요|줘|끝|완성|여|어|아|고|서|면)[.!~)\s]*$/,IGE_AMT=/\d+(\.\d+)?\s*(g|kg|ml|l|T|t|큰술|작은술|컵|개|알|쪽|분|시간|장|줌|대|모|스푼|숟가락|cc)(?![a-z])/i;
+function igLooksRecipe(r){const S=r.steps||[],st=S.filter(x=>IGE_COOK.test(x)).length,dn=S.filter(x=>IGE_DO.test(x)&&!/\s:\s/.test(x)).length,
+  known=(r.req||[]).filter(g=>String(g).split('|').some(x=>typeof igKnown==='function'&&igKnown(x))).length,amt=S.some(x=>IGE_AMT.test(x));
+  return st>=2&&dn>=2&&(amt||known>=2||st>=3)}
 /* v132: 사진 주소가 길어서 빠졌던 글은 한 번 다시 받아 사진을 채워요 · 소셜 탭을 열 때 1분 넘게 확인 안 했으면 바로 새 글 확인 */
 (function(){try{if(localStorage.getItem('fridge-chef-ige-img2'))return;localStorage.setItem('fridge-chef-ige-img2','1');
   try{const t=igJ(IG_CV2,{})||{};for(const p of igPosts())if(!p.img)delete t[p.id];igW(IG_CV2,t)}catch(e){}
@@ -130,3 +156,41 @@ function igMyDedupe(){const P=igPosts(),linked=new Set(P.map(p=>p.saved).filter(
 {const _sv=igSave;igSave=function(p,quiet){try{const o=igRecipe(p),r=o&&o.r;if(r&&p&&p.url){const ex=MY.find(m=>m.src===p.url&&(String(m.name||'').replace(/\s+/g,'')===String(r.name||'').replace(/\s+/g,'')||(igSig(m).length>=20&&igSig(m)===igSig(r))));
     if(ex&&ex.id!==r.id){igPatch(p.id,{saved:ex.id,seen:true});if(!quiet)toast(`'${ex.name}'은(는) 이미 내 레시피에 있어요`);return true}}}catch(e){}return _sv.apply(this,arguments)}}
 try{if(igMyDedupe()){IG_POOLSIG='';igPool();setTimeout(()=>{try{igRender();render()}catch(e){}},50)}}catch(e){}
+
+/* ── v136 네이버 블로그 팔로우: 블로그 RSS(rss.blog.naver.com/아이디.xml)로 새 글을 확인하고, 새 글은 본문을 끝까지 읽어서 레시피로 만들어요 ── */
+function igNaverBlog(u){u=String(u||'');let m=u.match(/^https?:\/\/(?:m\.)?blog\.naver\.com\/([A-Za-z0-9_-]{3,40})\/?(\d{6,})?(?:[/?#]|$)/i);
+  if(m&&!/^(PostView|PostList|prologue|BlogHome|section|SympathyHistoryList)/i.test(m[1]))return {id:m[1],no:m[2]||''};
+  m=u.match(/blog\.naver\.com\/(?:PostList|PostView|BlogHome)\.n[a-z]*\?[^#]*blogId=([\w-]+)/i);if(m){const n=(u.match(/logNo=(\d+)/)||[])[1]||'';return {id:m[1],no:n}}
+  m=u.match(/rss\.blog\.naver\.com\/([\w-]+)\.xml/i);return m?{id:m[1],no:''}:null}
+const igBlogH=id=>'blog_'+igHash('naver/'+id).slice(0,10);
+async function igBlogFollow(id,name){const go=$('#igGo');const h=igBlogH(id),f=`https://rss.blog.naver.com/${id}.xml`;igMsg(`<span class="spin"></span> 블로그 <b>${esc(name||id)}</b>의 글을 확인하는 중… (본문을 읽느라 30초쯤 걸려요)`,1);go&&(go.disabled=true);
+  try{let A=igAccts();const o=A.find(a=>a.h===h);if(!o&&A.length>=IG_MAXA)throw new Error(`계정은 ${IG_MAXA}개까지 팔로우할 수 있어요`);
+    const M=igJ(SOC_BLOGS,{})||{};if(name||!M[h]){M[h]=name||M[h]||id;igW(SOC_BLOGS,M)}
+    const items=igParse(await igFetch(f));if(!items.length)throw new Error('공개된 글이 없어요');
+    A=igAccts();const o2=A.find(a=>a.h===h);if(o2){o2.feed=f;o2.err=''}else A.push({h,feed:f,ok:0,err:'',home:`https://m.blog.naver.com/${id}`});igW(IGK.a,A);
+    const add=igMerge(h,items,!(o2&&o2.ok),'feed');igW(IGK.a,igAccts().map(a=>a.h===h?{...a,ok:Date.now(),err:''}:a));
+    const rc=igPosts().filter(p=>p.a===h&&igRecipe(p).r).length;$('#igPaste').value='';
+    igMsg(`✓ 블로그 <b>${esc(M[h]||id)}</b> ${o?'다시 확인했어요':'팔로우 완료'}! 최근 글 ${items.length}개에서 레시피 <b>${rc}개</b>를 가져왔어요. 새 글은 자동으로 확인해요.${rc?'':' (요리 글이 아니면 넣지 않아요)'}`,1);
+    if(add.length)igAfter(add,'test');else{playSfx('success');igRender()}}
+  catch(e){igMsg(`✗ 블로그를 읽지 못했어요 (${esc(igErr(e))}). 비공개 블로그가 아닌지 확인해 주세요. 글 하나만 가져오려면 그 글 주소를 붙여 넣어도 돼요.`);playSfx('error')}finally{go&&(go.disabled=false)}}
+const IGB_FULL='fridge-chef-blog-full';
+{const _igF3=igFetch;igFetch=async function(url,log){const u=String(url||''),m=u.match(/^https:\/\/rss\.blog\.naver\.com\/([\w-]+)\.xml$/i);if(!m)return _igF3.apply(this,arguments);
+  let xml='';for(const h of [{'X-Return-Format':'text'},{'X-Return-Format':'text','X-No-Cache':'true'}]){try{const r=await fetch('https://r.jina.ai/'+u,{headers:h});if(r.ok){const t=await r.text();if(/<item[\s>]/i.test(t)){xml=t.slice(t.search(/<\?xml|<rss/i));break}}}catch(e){}}
+  if(!xml)xml=await _igF3.apply(this,arguments);
+  const x=new DOMParser().parseFromString(xml,'text/xml'),its=[...x.getElementsByTagName('item')].slice(0,15);if(!its.length)throw new Error('블로그 글 목록을 읽지 못했어요');
+  const h=igBlogH(m[1]),have=new Set(igPosts().filter(p=>p.a===h).map(p=>p.url)),F=igJ(IGB_FULL,{})||{},out=[];let reads=0;
+  for(const n of its){const g=t=>{const e=n.getElementsByTagName(t)[0];return e?e.textContent.trim():''};const link=g('link'),nb=igNaverBlog(link);if(!nb||!nb.no)continue;
+    const url=`https://m.blog.naver.com/${nb.id}/${nb.no}`,title=g('title'),ts=Date.parse(g('pubDate'))||0;let cap=title+'\n'+igText(g('description')),img=igPickImg(igHtmlImgs(g('description')));
+    if(F[url]){cap=F[url].c;img=F[url].i||img}else if(!have.has(url)&&reads<4&&typeof socBlogRead==='function'){reads++;try{const B=await socBlogRead(url);if(B&&B.text&&B.text.length>=40){cap=((B.title||title)+'\n'+B.text).slice(0,8000);img=B.img||img;F[url]={c:cap,i:img,t:Date.now()}}}catch(e){}}
+    out.push({id:'blog:'+url,url,content_text:cap,image:img,date_published:ts?new Date(ts).toISOString():''})}
+  const ks=Object.keys(F);if(ks.length>80)ks.sort((a,b)=>F[a].t-F[b].t).slice(0,ks.length-80).forEach(k=>delete F[k]);igW(IGB_FULL,F);
+  if(log&&log.push)log.push(['블로그 글 목록',true]);return JSON.stringify({version:'https://jsonfeed.org/version/1',items:out})}}
+/* 블로그 팔로우 글은 본문 전체(최대 8000자)로 저장 · 팔로우 목록에서 블로그로 표시 */
+{const _mg=igMerge;igMerge=function(h,items){const add=_mg.apply(this,arguments);try{if(typeof socIsBlog==='function'&&socIsBlog(h)){const F=igJ(IGB_FULL,{})||{},P=igPosts();let ch=0;
+  for(const p of P)if(p.a===h&&F[p.url]&&!p.full){p.cap=F[p.url].c;p.full=1;if(!p.img&&F[p.url].i)p.img=F[p.url].i;ch++}if(ch){igW(IGK.p,P);IG_POOLSIG=''}}}catch(e){}return add}}
+if(typeof waveList==='function'){const _wl=waveList;waveList=function(){const A=igAccts();return _wl.apply(this,arguments).map(x=>{if(typeof socIsBlog==='function'&&socIsBlog(x.h)){const a=A.find(y=>y.h===x.h);return {...x,kind:'블로그',home:(a&&a.home)||x.home||''}}return x})}}
+{const _igrB=igRender;igRender=function(){const r=_igrB.apply(this,arguments);try{const A=igAccts();document.querySelectorAll('#igAccts li>a[href*="instagram.com/blog_"]').forEach(a=>{const h=(a.getAttribute('href').match(/instagram\.com\/(blog_[\w]+)/)||[])[1];const o=A.find(x=>x.h===h);a.href=(o&&o.home)||'https://m.blog.naver.com/'})}catch(e){}return r}}
+/* v136: 읽는 방법이 좋아졌으니(⑴ ① 번호 · 괄호 제목 · 일기/광고 거르기) 예전에 받은 인스타 글은 한 번 다시 받아요(내 레시피로 저장한 글은 그대로) */
+(function(){try{const K='fridge-chef-ige-ver';if(+(localStorage.getItem(K)||0)>=136)return;localStorage.setItem(K,'136');
+  const A=igAccts().filter(a=>igIsEmbed(a.feed)).map(a=>a.h);if(!A.length)return;const P=igPosts(),keep=P.filter(p=>!(A.includes(p.a)&&!p.saved&&!p.rx));
+  if(keep.length!==P.length){igW(IGK.p,keep);IG_POOLSIG='';igPool()}setTimeout(()=>{try{igCheck('auto')}catch(e){}},2000)}catch(e){}})();
