@@ -11,13 +11,17 @@ function recOverlap(a,b){const S=new Set((b.steps||[]).map(s=>recNk(s).slice(0,2
 function recFixSplit(){try{const P=igPosts(),E=new Set(igAccts().filter(a=>igIsEmbed(a.feed)).map(a=>a.h)),byUrl=new Map();
   for(const p of P){if(!E.has(p.a)||!p.url)continue;const r=igRecipe(p).r;if(!r)continue;if(!byUrl.has(p.url))byUrl.set(p.url,[]);byUrl.get(p.url).push({p,r})}
   let ch=false,chP=false,chF=false,n=0;const have=()=>new Set(MY.map(m=>m.id)),haveN=()=>new Set(MY.map(m=>(m.src||'')+'|'+recNk(m.name)));
-  for(const [url,C] of byUrl){if(C.length<2)continue;
-    const stale=MY.filter(m=>m&&m.src===url&&/^my-(ig|sh)-/.test(m.id)&&!C.some(c=>c.r.id===m.id||recNk(c.r.name)===recNk(m.name)||(igSig(m).length>=20&&igSig(m)===igSig(c.r))));
-    if(!stale.length)continue;
-    const H=have(),HN=haveN();for(const c of C){if(H.has(c.r.id)||HN.has(url+'|'+recNk(c.r.name)))continue;MY.unshift(c.r);H.add(c.r.id);HN.add(url+'|'+recNk(c.r.name));ch=true}
-    for(const m of stale){if(FAV.has(m.id)){let best=C[0],bs=-1;for(const c of C){const v=recOverlap(m,c.r);if(v>bs){bs=v;best=c}}FAV.delete(m.id);FAV.add(best.r.id);chF=true}
-      MY=MY.filter(x=>x.id!==m.id);ch=true;n++}
-    const ids=have();for(const c of C){const p=P.find(x=>x.id===c.p.id);if(!p)continue;if(p.saved!==c.r.id&&ids.has(c.r.id)){p.saved=c.r.id;p.seen=true;chP=true}}}
+  /* 계정마다: 지금 읽은 레시피 전체와 맞지 않는 내 레시피를 찾아서, 내용이 가장 많이 겹치는(또는 원문 주소가 같은) 여러 레시피 글에 붙여요.
+     (예전 버전은 원문 주소를 다르게 적은 적이 있어서 주소만으로는 못 찾을 때가 있어요) */
+  const byAcct=new Map();for(const [url,C] of byUrl){const h=C[0].p.a;if(!byAcct.has(h))byAcct.set(h,[]);byAcct.get(h).push([url,C])}
+  for(const [h,G] of byAcct){const all=G.flatMap(([,C])=>C),urls=new Set(G.map(([u])=>u));
+    const cand=MY.filter(m=>m&&/^my-(ig|sh)-/.test(m.id)&&(m.from===h||urls.has(m.src))&&!all.some(c=>c.r.id===m.id||recNk(c.r.name)===recNk(m.name)||(igSig(m).length>=20&&igSig(m)===igSig(c.r))));
+    for(const m of cand){let best=null,bs=0;for(const [url,C] of G){if(C.length<2)continue;let sc=(m.src===url?100:0);for(const c of C)sc+=recOverlap(m,c.r);if(sc>bs){bs=sc;best=[url,C]}}
+      if(!best||bs<2)continue;const [url,C]=best;
+      const H=have(),HN=haveN();for(const c of C){if(H.has(c.r.id)||HN.has(url+'|'+recNk(c.r.name)))continue;MY.unshift(c.r);H.add(c.r.id);HN.add(url+'|'+recNk(c.r.name));ch=true}
+      if(FAV.has(m.id)){let bc=C[0],bv=-1;for(const c of C){const v=recOverlap(m,c.r);if(v>bv){bv=v;bc=c}}FAV.delete(m.id);FAV.add(bc.r.id);chF=true}
+      MY=MY.filter(x=>x.id!==m.id);ch=true;n++;
+      const ids=have();for(const c of C){const p=P.find(x=>x.id===c.p.id);if(p&&p.saved!==c.r.id&&ids.has(c.r.id)){p.saved=c.r.id;p.seen=true;chP=true}}}}
   /* 저장 표시가 사라진 레시피를 가리키는 글은 표시를 풀어요(카드는 글 자체 레시피로 보여요) */
   {const ids=new Set(MY.map(m=>m.id));for(const p of P)if(p.saved&&!ids.has(p.saved)&&E.has(p.a)){const r=igRecipe(p).r;p.saved=r&&ids.has(r.id)?r.id:'';chP=true}}
   if(ch){saveMy();ALLING=null}if(chP)igW(IGK.p,P);if(chF)saveFav();

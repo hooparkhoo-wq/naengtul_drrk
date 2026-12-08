@@ -239,7 +239,7 @@ igCoverFind=async function(){const tried=igJ(IG_CV2,{})||{};let n=0,ch=0;
     if(u){const P=igPosts(),o=P.find(x=>x.id===p.id);if(o){o.img=u;igW(IGK.p,P);ch++;if(o.saved){const i=MY.findIndex(x=>x.id===o.saved);if(i>=0&&!MY[i].img){MY[i]={...MY[i],img:u};saveMy();ALLING=null}}}}}
   igW(IG_CV2,tried);if(ch){IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender();typeof render==='function'&&render()}return ch};
 /* 내 레시피로 저장된 인스타 레시피 중 사진 없는 것: 원문 글 사진으로 채우기 */
-(function(){const P=igPosts();let c=0;MY.forEach((r,i)=>{if(r.img||!r.src)return;const p=P.find(x=>x.url&&x.url===r.src&&igIsImg(x.img));if(p){MY[i]={...r,img:p.img};c++}});if(c){saveMy();ALLING=null;render()}})();
+(function(){const P=igPosts();let c=0;MY.forEach((r,i)=>{if(r.img||!r.src)return;const p=[P.find(x=>x.saved&&x.saved===r.id)].concat(P.filter(x=>x.url&&x.url===r.src).length===1?P.filter(x=>x.url===r.src):[]).find(x=>x&&igIsImg(x.img));if(p){MY[i]={...r,img:p.img};c++}});if(c){saveMy();ALLING=null;render()}})();
 setTimeout(()=>{try{igThumbRun()}catch(e){}},2500);
 
 /* ── 소셜 레시피를 영상으로 보기 (v95) ──
@@ -260,12 +260,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('#detail [data-so
   playSfx('select');f.outerHTML=`<div class="soc-video${v.tall?' is-tall':''}${v.kind==='ig'?' is-ig':''}"><iframe src="${esc(v.url)}" title="${esc(r.name)} ${v.label} 영상" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   document.querySelectorAll('#detail [data-socvid]').forEach(x=>x.remove())});
 
+/* v141: 한 게시물에서 레시피를 여러 개 나눠 읽으면 같은 원문 주소의 글이 여러 개예요.
+   예전엔 '원문 주소가 같으면 같은 레시피'로 짝을 지어서, 앱을 열 때마다 다른 레시피 내용으로 덮어써지고(중복 · 조리순서 뒤섞임) 있었어요.
+   → 저장 표시(saved)로 먼저 짝을 짓고, 주소로는 그 주소의 글이 하나뿐일 때만 짝을 지어요.
+   · 인스타 프로필(embed)로 팔로우한 계정 레시피는 igembed.js의 규칙으로 읽어야 해서, 앱을 열 때 하는 옛 정리에서는 빼요. */
+function socUrlOne(P,url){return !!url&&P.filter(x=>x.url===url).length===1}
+function socPostOfMy(P,r){return P.find(x=>x.saved&&x.saved===r.id)||(socUrlOne(P,r.src)?P.find(x=>x.url===r.src):null)}
+function socMyIdxOfPost(P,p){let i=p&&p.saved?MY.findIndex(x=>x.id===p.saved):-1;if(i<0&&p&&socUrlOne(P,p.url))i=MY.findIndex(x=>x.src===p.url);return i}
+function socEmbH(h){try{return !!h&&igAccts().some(a=>a.h===h&&/instagram\.com\/[\w.]+\/embed\/?$/i.test(a.feed||''))}catch(e){return false}}
 /* ── v96: 재료 칸에 분량 줄 · 예전에 저장한 소셜 레시피도 새 규칙으로 정리 ── */
 {const _rda=renderDetail;renderDetail=function(e){_rda.apply(this,arguments);const r=e&&e.r;if(!r||!r.amt)return;const b=[...document.querySelectorAll('#detail .box')].find(x=>{const t=x.querySelector('b');return t&&t.textContent.trim()==='재료'});
   if(b&&!b.querySelector('.soc-amt'))b.insertAdjacentHTML('beforeend',`<br><span class="small soc-amt">분량 · ${esc(r.amt)}</span>`)}}
 (function(){const P=igPosts();let ch=0;
-  MY.forEach((r,i)=>{if(!(r.from||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||socIsBlog(r.from)))return;
-    const p=P.find(x=>(x.saved&&x.saved===r.id)||(x.url&&x.url===r.src));if(p&&!p.rx){const n=igRecipe(p).r;if(n){MY[i]={...n,id:r.id,img:r.img||n.img};ch++;return}}
+  MY.forEach((r,i)=>{if(!(r.from||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||socIsBlog(r.from)))return;if(socEmbH(r.from))return;
+    const p=socPostOfMy(P,r);if(p&&!p.rx){const n=igRecipe(p).r;if(n){MY[i]={...n,id:r.id,img:r.img||n.img};ch++;return}}
     const st=(r.steps||[]).filter(s=>!/^(재료를 준비해요|재료 준비\s*[:：]|\[?재료\]?\s*[:：]?)/.test(s)&&!socIsIngLine(s)&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!SOC_NARR.test(s));
     const clean=a=>(a||[]).filter(g=>g.split('|').every(x=>socIngName(x)===x||igKnown(x)));
     const req=clean(r.req),opt=clean(r.opt),amt=String(r.amt||'').split(/,\s*/).filter(x=>x&&!SOC_NOTUNIT.test(x)&&!SOC_META.test(x)&&!/(추천\s*상황|밀프렙|자취)/.test(x)).join(', ');
@@ -326,15 +334,15 @@ document.addEventListener('click',e=>{if(!e.target.closest('#socAP'))return;try{
    · 예전엔 블로그 글을 앞 2200자까지만 저장해서, 앞쪽 이야기만 남고 실제 만드는 법이 잘린 글이 있었어요.
      그런 글은 앱을 열면 글 전체(8000자까지)를 다시 읽어서 레시피를 다시 정리하고, 내 레시피로 저장한 것도 같이 고쳐요.
    · API 키가 없어도: 상세 화면 「키 없이 무료로: Claude 앱에서 정리하기」 → 글이 복사되고 Claude가 열려요 → 답을 복사해 오면 채워요. */
-function socResave(id){const p=igPosts().find(x=>x.id===id);if(!p)return false;const n=igRecipe(p).r;
-  const i=MY.findIndex(x=>(p.saved&&x.id===p.saved)||(p.url&&x.src===p.url));if(i<0)return false;
+function socResave(id){const P=igPosts(),p=P.find(x=>x.id===id);if(!p)return false;const n=igRecipe(p).r;
+  const i=socMyIdxOfPost(P,p);if(i<0)return false;
   MY[i]=n?{...n,id:MY[i].id,img:MY[i].img||n.img}:{...MY[i],steps:(MY[i].steps||[]).filter(x=>socStepOK(x))};saveMy();ALLING=null;return true}
 setTimeout(async()=>{const P=igPosts().filter(p=>socIsBlog(p.a)&&!p.full&&!p.rx&&/^https?:/.test(p.url||'')&&p.cap.length>=1500).slice(0,5);let ch=0;
   for(const p of P){try{const B=await socBlogRead(socBlogUrl(p.url));if(!B.text||B.text.length<40)continue;
     igPatch(p.id,{cap:((B.title?B.title+'\n':'')+B.text).slice(0,8000),full:1,imgs:p.imgs&&p.imgs.length?p.imgs:B.imgs});socResave(p.id);ch++}catch(e){}}
   if(ch){IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender();typeof render==='function'&&render()}},3500);
 function socApplyRx(id,rx){igPatch(id,{rx});IG_POOLSIG='';const np=igPosts().find(x=>x.id===id),nr=igRecipe(np).r;
-  if(nr){const i=MY.findIndex(x=>(np.saved&&x.id===np.saved)||(np.url&&x.src===np.url));if(i>=0){MY[i]={...nr,id:MY[i].id,img:MY[i].img||nr.img};saveMy();ALLING=null}}
+  if(nr){const i=socMyIdxOfPost(igPosts(),np);if(i>=0){MY[i]={...nr,id:MY[i].id,img:MY[i].img||nr.img};saveMy();ALLING=null}}
   igPool();typeof igRender==='function'&&igRender();render();return nr}
 {const _rdf=renderDetail;renderDetail=function(e){_rdf.apply(this,arguments);const r=e&&e.r,d=$('#detail');if(!r||!d||getKey()||d.querySelector('.soc-free2'))return;
   const p=(r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||socIsBlog(r.from))?igPostOf(r):null;if(!p||p.cap.length<30)return;

@@ -9,7 +9,7 @@ const IGE_AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function igShortcode(id){try{let n=BigInt(id),s='';while(n>0n){s=IGE_AB[Number(n%64n)]+s;n/=64n}return s}catch(e){return ''}}
 function igMediaTs(id){try{return Number(BigInt(id)>>23n)+1314220021721}catch(e){return 0}}
 /* 캡션은 한 줄로 붙어 와서, 1. 2. · • 앞에서 줄을 다시 나눠요 */
-const igEmbCap=c=>String(c||'').replace(/\\([\[\]()*_#])/g,'$1').replace(/\s+(?=(?:\d{1,2}[.)]|[•▪·]\s*)\s*[가-힣A-Za-z(])/g,'\n').replace(/\s+(?=(재료|양념|소스|만드는\s*법|레시피|순서)\s*[:：])/g,'\n').trim();
+const igEmbCap=c=>String(c||'').replace(/\\([\[\]()*_#])/g,'$1').replace(/\s+(?=(?:\d{1,2}[.)]|[•▪·]\s*)\s*[가-힣A-Za-z(]|\d{1,2}\.\s\d)/g,'\n').replace(/\s+(?=(재료|양념|소스|만드는\s*법|레시피|순서)\s*[:：])/g,'\n').trim();
 /* v130: 한 게시물에 레시피가 여러 개면(1. 2. … 가 다시 1.부터, 또는 • 목록이 「완성/끝」 뒤에 새로 시작) 레시피마다 따로 나눠요.
    레시피 이름은 순서 바로 앞의 짧은 구절(이모지 앞)에서 찾아요: 「…짱 좋을 듯! 명란 감자 베이글 🥔🥯 1.」 → 명란 감자 베이글 */
 const IGE_EMO=/^[^\p{L}\p{N}]+$/u,IGE_END=/[.!?~…]$|(다|요|당|용|음|함|죠|듯|ㅋ|ㅎ|ㅠ|하고|하니|해서|는데|지만|니까|라서)[!.~…]*$/;
@@ -24,8 +24,15 @@ function igEmbTitle(pre){pre=String(pre||'');
   const W=last.split(/\s+/);let i=W.length-1;const T=[];
   for(;i>=0&&T.length<5;i--){const w=W[i];if(!/[가-힣]/.test(w)&&T.length)break;if(IGE_END.test(w)||IGE_VKI.test(w))break;T.unshift(w)}
   const t=igTitleClean(T.join(' '));return t.length>=2&&t.length<=30?t:''}
+/* v141: 「3. …넣어주기 4.1시간 이상 끓여주면」처럼 번호 뒤 띄어쓰기 없이 숫자가 붙으면 4번 단계가 3번에 붙어 버려요.
+   바로 앞 번호가 3이고, 그 뒤(다음 레시피의 1. 전까지)에 「4. 한글」이 따로 없을 때만 「4. 1시간」으로 떼요(「2.5큰술」 같은 양은 그대로). */
+function igEmbSeqFix(s){s=String(s||'');return s.replace(/(^|\s)(\d{1,2})\.(?=\d)/g,(m,sp,n,off)=>{n=+n;if(n<2)return m;
+  const L=[...s.slice(0,off).matchAll(/(^|\s)(\d{1,2})[.)]\s?(?=[가-힣])/g)].pop();if(!L||+L[2]!==n-1)return m;
+  const after=s.slice(off+m.length),nx=after.search(/(^|\s)1[.)]\s?[가-힣]/),seg=nx>=0?after.slice(0,nx):after;
+  if(new RegExp('(^|\\s)'+n+'[.)]\\s?[가-힣]').test(seg))return m;return sp+n+'. '})}
 /* 번호 모양 맞추기: ⑴ ① ❶ (1) STEP1 → 1. · ▫️ ▪️ ◾ → • */
-function igEmbNorm(c){const n=(ch,base)=>' '+(ch.codePointAt(0)-base+1)+'. ';return String(c||'')
+function igEmbNorm(c){return igEmbSeqFix(igEmbNorm0(c))}
+function igEmbNorm0(c){const n=(ch,base)=>' '+(ch.codePointAt(0)-base+1)+'. ';return String(c||'')
   .replace(/[\u2474-\u2487]/g,ch=>n(ch,0x2474)).replace(/[\u2460-\u2473]/g,ch=>n(ch,0x2460)).replace(/[\u2776-\u277F]/g,ch=>n(ch,0x2776)).replace(/[\u278A-\u2793]/g,ch=>n(ch,0x278A)).replace(/[\u2780-\u2789]/g,ch=>n(ch,0x2780))
   .replace(/(^|\s)\((\d{1,2})\)\s*(?=[가-힣])/g,'$1$2. ').replace(/(^|\s)(?:step|STEP|Step)\s*(\d{1,2})\s*[:.)]?\s*/g,'$1$2. ')
   .replace(/[\u25AB\u25AA\u25FD\u25FE\u25E6\u2023\u2043]\uFE0F?/g,' • ')}
@@ -119,13 +126,18 @@ let IGE_FIX=0;{const _re=rpImgErr;rpImgErr=function(im){const left=(im.dataset.a
 function igEmbPlus(steps){const out=[];for(const st of steps){if(!st.includes('+'))continue;const P=st.split('+').map(x=>x.trim());
   P.forEach((x,i)=>{const W=x.replace(/\([^)]*\)/g,'').split(/\s+/).filter(Boolean);const ok=v=>/^[가-힣]{2,8}$/.test(v)&&!/(한|른|진|운|은|에|서|고|며|면|게|히|던|아|어|기|다|요)$/.test(v);let w;
     if(i===0){const v=W[W.length-1];w=v&&ok(v)?[v]:[]}else if(i===P.length-1){const v=W[0];w=v&&ok(v)?[v]:[]}else w=W.filter(ok).slice(0,1);if(!w.length)return;
-    let n=w.join('').replace(/(을|를|이랑|랑|과|와|에|도|만|은|는|이|가)$/,'');n=ingClean(n)||'';if(n.length>=2&&n.length<=10&&!BASIC.includes(n)&&!out.includes(n)&&!/(약간|쬐끔|조금|듬뿍|살짝|조곰|쪼끔)/.test(n))out.push(n)})}return out}
+    let n=w.join('');if(!igKnown(n))n=n.replace(/(을|를|이랑|랑|과|와|에|도|만|은|는|이|가)$/,'');/* v141: 무화과의 '과'를 조사로 떼지 않게 */n=ingClean(n)||'';if(n.length>=2&&n.length<=10&&!BASIC.includes(n)&&!out.includes(n)&&!/(약간|쬐끔|조금|듬뿍|살짝|조곰|쪼끔)/.test(n))out.push(n)})}return out}
+const IG_EXTRA_NOT=/(덮밥|볶음|구이|조림|찌개|국|탕|무침|샐러드|샌디치|샌드위치|토스트|파스타|카레|김밥|레시피)$/;
+const IG_KNOWN_EXACT=w=>{try{igKnown('');return (typeof IG_KNOWN!=='undefined'&&IG_KNOWN&&IG_KNOWN.has(w))||(typeof IG_EXTRA!=='undefined'&&IG_EXTRA.has(w))}catch(e){return false}};
 const igEmbAcct=h=>igAccts().some(a=>a.h===h&&igIsEmbed(a.feed));
 {const _spE=socParse;socParse=function(p){const o=_spE.apply(this,arguments);try{if(!o||!p||!igEmbAcct(p.a))return o;
-  const N=String(p.cap||'').split(/\r?\n/).map(l=>l.trim()).map(l=>(l.match(/^\d{1,2}\s*[.)]\s*(.+)$/)||[])[1]).filter(Boolean).map(x=>x.replace(/\s*[→>]\s*나중에.*$/,'').replace(/\s+/g,' ').trim()).filter(x=>x.length>=4).slice(0,15);
+  const N=String(p.cap||'').split(/\r?\n/).map(l=>l.trim()).map(l=>(l.match(/^\d{1,2}\s*[.)]\s*(.+)$/)||[])[1]).filter(Boolean).map(x=>x.replace(/\s*[→>]\s*나중에.*$/,'').replace(/\s*[◆◇❖♦]\uFE0F?\s*/g,' · ').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+/gu,' ').replace(/^\s*·\s*/,'').replace(/\s+/g,' ').trim()).filter(x=>x.length>=4).slice(0,15);
   if(N.length<2)return o;const PL=igEmbPlus(N);
   for(const x of [o.draft,o.r])if(x){if(!Array.isArray(x.steps)||x.steps.length<N.length){x.steps=N.map(typeof socStepFix==='function'?socStepFix:(y=>y));typeof socAddStepIngs==='function'&&socAddStepIngs(x)}
-    const have=new Set([...(x.req||[]),...(x.opt||[])].flatMap(g=>String(g).split('|')));x.req=[...(x.req||[]),...PL.filter(n=>!have.has(n)&&![...have].some(h=>h.length>=2&&(h.endsWith(n)||n.endsWith(h))))].slice(0,30)}
+    const have=new Set([...(x.req||[]),...(x.opt||[])].flatMap(g=>String(g).split('|')));x.req=[...(x.req||[]),...PL.filter(n=>!have.has(n)&&![...have].some(h=>h.length>=2&&(h.endsWith(n)||n.endsWith(h))))].slice(0,30);
+    typeof socAddStepIngs==='function'&&socAddStepIngs(x);
+    {/* v141: 제목에 들어 있는 주재료(돼지고기 간장구이 덮밥 → 돼지고기)도 재료로 */const hv=new Set((x.req||[]).flatMap(g=>String(g).split('|')));const TW=String(x.name||'').split(/\s+/);const T=TW.filter((w,i)=>!/^(없는|없이|빼고|대신|노)/.test(TW[i+1]||'')&&/^[가-힣]{2,6}$/.test(w)&&!IG_EXTRA_NOT.test(w)&&IG_KNOWN_EXACT(w)&&!hv.has(w)&&![...hv].some(h=>h.endsWith(w)||w.endsWith(h))).slice(0,2);if(T.length)x.req=[...T,...(x.req||[])].slice(0,30)}
+    {const L=(x.req||[]).map(g=>String(g));x.req=L.filter(g=>!L.some(a=>a!==g&&g.startsWith(a)&&L.includes(g.slice(a.length))))}/* v141: '만들어둔 명란감자'처럼 재료 두 개를 붙인 중간 결과물은 빼요 */}
   if(!o.r&&o.draft&&o.draft.req&&o.draft.req.length){try{o.r=norm({...o.draft,id:'my-ig-'+igHash(p.id)},0)}catch(e){}}
   /* 요리 글이 맞는지 확인: 「1. 2.」로 쓴 일기 · 소품 소개는 레시피로 안 넣어요 */
   if(o.r&&!igLooksRecipe(o.r))o.r=null}catch(e){}return o}}

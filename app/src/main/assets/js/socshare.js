@@ -62,7 +62,7 @@ async function sshSync(){if(!SSH.pid||!SSH.ready||!BE||!BE.setFields)return;if(S
     for(const p of mine){const id=sshPid(p.id);put(id,sshPostDoc(p));p.rxs=sshRxs(p.rx);chP=true}
     if(W.length){for(let i=0;i<W.length;i+=40){const part=W.slice(i,i+40);(BE.socFields||BE.setFields)(pid,part).then(()=>{SSH.st.w=Date.now();SSH.st.err='';sshHead()}).catch(e=>{part.forEach(([[,,id]])=>{SSH.pend.delete(id);SSH.gone.delete(id)});SSH.st.err=String(e&&(e.code||e.message)||'오류').slice(0,40);sshHead();sshErr(e)})}}
     if(chA)igW(IGK.a,A);if(chP){P.sort((a,b)=>(b.ts||0)-(a.ts||0));igW(IGK.p,P.slice(0,IG_MAXP))}sshHaveSave(pid,have);[SSH.rawA,SSH.rawP]=sshRaw();
-    if(rxNew.length){const Q=igPosts();let m=0;for(const pid2 of rxNew){const q=Q.find(x=>x.id===pid2),nr=q&&igRecipe(q).r;if(!nr)continue;const i=MY.findIndex(x=>(q.saved&&x.id===q.saved)||(q.url&&x.src===q.url));if(i>=0){MY[i]={...nr,id:MY[i].id,img:MY[i].img||nr.img};m++}}if(m){saveMy();ALLING=null}}
+    if(rxNew.length){const Q=igPosts();let m=0;for(const pid2 of rxNew){const q=Q.find(x=>x.id===pid2),nr=q&&igRecipe(q).r;if(!nr)continue;const i=socMyIdxOfPost(Q,q);if(i>=0){MY[i]={...nr,id:MY[i].id,img:MY[i].img||nr.img};m++}}if(m){saveMy();ALLING=null}}
     if(chA||chP){IG_POOLSIG='';igPool();typeof igRender==='function'&&igRender();typeof render==='function'&&(TAB==='recipe'||TAB==='insta')&&render()}sshHead();
     const by=[...who].filter(Boolean).map(x=>String(x).slice(0,8)).slice(0,2).join('·');
     if(newA.length||got)toast(`🤝 ${by||'파티원'}님이 ${newA.length?`요리 계정 ${newA.length}개를 팔로우`:''}${newA.length&&got?'하고 ':''}${got?`레시피 ${got}개를 공유`:''}했어요`)}

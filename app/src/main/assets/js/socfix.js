@@ -27,7 +27,7 @@ const socStepFix=s=>String(s||'').replace(/(세요|어요|아요|해요|워요|�
   for(const x of [o&&o.r,o&&o.draft])if(x&&Array.isArray(x.steps))x.steps=x.steps.map(socStepFix);return o}}
 /* 이미 저장한 레시피: 원문이 남아 있으면 다시 정리, 없으면 재료 이름만 정리 */
 (function(){const bad=x=>/[가-힣][A-Za-z]{2,}/.test(String(x));let ch=0;
-  for(const p of igPosts()){if(p.rx)continue;const m=MY.find(x=>(p.saved&&x.id===p.saved)||(p.url&&x.src===p.url));
+  const P0=igPosts();for(const p of P0){if(p.rx||socEmbH(p.a))continue;const m=MY[socMyIdxOfPost(P0,p)];
     if(m&&([...(m.req||[]),...(m.opt||[])].some(bad)||/[가-힣][A-Za-z]{3,}/.test((m.steps||[]).join(' '))||(m.steps||[]).some(s=>/(세요|니다)(?=[가-힣])/.test(s)))){if(socResave(p.id))ch++}}
   for(const m of MY){let c=false;for(const k of ['req','opt'])if(Array.isArray(m[k])&&m[k].some(bad)){m[k]=[...new Set(m[k].map(g=>String(g).split('|').map(x=>bad(x)?ingClean(x)||x:x).join('|')))].filter(g=>!BASIC.includes(g));c=true}
     if(Array.isArray(m.steps)&&m.steps.some(s=>/(세요|니다)(?=[가-힣])/.test(s))){m.steps=m.steps.map(socStepFix);c=true}if(c)ch++}
@@ -92,10 +92,11 @@ function socShortName(r){const n=String(r&&r.name||'').trim();if(!socIsSocR(r))r
    재료 칸에 넣어서, 냉장고에 있으면 「보유 재료」로 보여요. */
 const SOC_AMTW=/^(듬뿍|약간|적당량|적당히|조금|조금씩|넉넉히|넉넉하게|취향껏|기호껏|살짝|한가득|가득|많이|적게|충분히|소량|넣고|반|한|두|세)$/;
 const SOC_STOPI=/^(듬뿍|약간|적당량|적당히|조금|넉넉히|취향껏|살짝|한가득|가득|많이|충분히|껍질|반숙|정육|조각|국물|양념|소스|간|불|위|밥물|약불|중불|센불|강불|팬|냄비|그릇|접시|기름|육수|물기|한번|반|전체|겉면|속|색|윗면|아랫면)$/;
-function socStepIngs(steps){const out=[];const push=x=>{let n=ingClean(x);if(!n||n.length<2||SOC_STOPI.test(n)||BASIC.includes(n)||IG_SECT.test(n))return;if(!out.includes(n))out.push(n)};
+const SOC_ONE=/^(닭|무|굴|파)$/;/* v141: 한 글자 재료도 (닭곰탕의 닭) */
+function socStepIngs(steps){const out=[];const push=x=>{let n=ingClean(x);if(!n||(n.length<2&&!SOC_ONE.test(n))||SOC_STOPI.test(n)||BASIC.includes(n)||IG_SECT.test(n))return;if(!out.includes(n))out.push(n)};
   for(const s0 of steps||[]){const s=String(s0);
     for(const m of s.matchAll(/([가-힣]{2,8})\s*(?:\d+(?:[.\/]\d+)?|반|한|두|세|네)\s*(g|kg|ml|개|알|쪽|대|줌|모|장|컵|큰술|작은술|T|t|마리|팩|봉지|줄기|뿌리|토막|조각)(?![가-힣])/g))push(m[1].replace(DISH_P,''));
-    for(const w of s.split(/[\s,.()·/]+/)){const t=w.replace(/(이랑|에서|으로|하고|까지|부터|을|를|이|가|은|는|과|와|랑|에|로|도|만|의)$/,'');if(t.length>=2&&t.length<=8&&/^[가-힣]+$/.test(t)&&igKnown(t)&&!SOC_VERB.test(t))push(t)}}
+    for(const w of s.split(/[\s,.()·/→]+/)){const t=/^[가-힣]{2,8}$/.test(w)&&igKnown(w)?w:w.replace(/(이랑|에서|으로|하고|까지|부터|을|를|이|가|은|는|과|와|랑|에|로|도|만|의)$/,'');if(((t.length>=2&&t.length<=8&&igKnown(t))||SOC_ONE.test(t))&&/^[가-힣]+$/.test(t)&&!SOC_VERB.test(t))push(t)}}
   return out}
 function socAddStepIngs(r){if(!r||!Array.isArray(r.steps))return false;const have=new Set([...(r.req||[]),...(r.opt||[])].flatMap(g=>String(g).split('|')));
   const add=socStepIngs(r.steps).filter(n=>!have.has(n)&&![...have].some(h=>h.length>=2&&(h.endsWith(n)||n.endsWith(h))));if(!add.length)return false;

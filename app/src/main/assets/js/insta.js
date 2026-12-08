@@ -121,6 +121,9 @@ function igIngName(t){let s=t.replace(/\([^)]*\)/g,' ').replace(IG_EMO,'');const
 // 양이 안 적힌 낱말은, 앱이 아는 재료일 때만 재료로 봐요 ('도딱'처럼 재료가 아닌 말이 끼지 않게)
 let IG_KNOWN=null;function igKnown(n){if(!IG_KNOWN){IG_KNOWN=new Set([...BASIC,...KNOWN,...Object.values(ALIAS)]);for(const r of [...R,...HALL])for(const g of [...(r.req||[]),...(r.opt||[])])for(const x of String(g).split('|'))IG_KNOWN.add(x)}
   return IG_KNOWN.has(n)||[...IG_KNOWN].some(k=>k.length>=2&&n.length<=k.length+3&&(n.endsWith(k)))}
+/* v141: 앱 재료 목록에 없던 흔한 재료(빵·과일·허브·치즈·견과·소스)도 재료로 알아봐요 — 인스타 브런치·샌드위치 레시피의 재료가 빠지던 문제 */
+const IG_EXTRA=new Set('사과 딸기 블루베리 체리 무화과 레몬 라임 오렌지 귤 자몽 키위 망고 복숭아 포도 파인애플 아보카도 방울토마토 바나나 배 감 홍시 샤인머스캣 바게트 베이글 식빵 치아바타 사워도우 크루아상 또띠아 토르티야 모닝빵 통밀빵 호밀빵 깜빠뉴 타르틴빵 잉글리시머핀 핫도그빵 버거번 모닝롤 루꼴라 바질 딜 파슬리 로즈마리 타임 고수 민트 버터헤드 로메인 양상추 케일 시금치 적양파 샬롯 리코타 브리치즈 부라타 마스카포네 그라나파다노 파마산 고르곤졸라 페타치즈 크림치즈 체다치즈 모짜렐라 피스타치오 아몬드 호두 캐슈넛 땅콩 피칸 꿀 메이플시럽 아가베시럽 알룰로스 연어 훈제연어 참치 새우 치킨텐더 닭가슴살 할라피뇨 올리브 피클 케이퍼 홀그레인머스타드 머스타드 치폴레소스 스리라차 치킨스톡 초콜릿 카카오닙스 시나몬가루 콘옥수수 옥수수 블루베리잼 딸기잼 땅콩버터 오트밀 그래놀라 요거트 그릭요거트 생크림 휘핑크림 베이컨 햄 소시지 살라미 프로슈토 명란 연어알 날치알'.split(' '));
+{const _k=igKnown;igKnown=function(n){return _k(n)||IG_EXTRA.has(n)||[...IG_EXTRA].some(k=>k.length>=2&&n.length<=k.length+3&&n.endsWith(k))}}
 function igRecipe(p){if(p.__r!==undefined)return p.__r;const lines=String(p.cap||'').split(/\r?\n/).map(l=>l.replace(/[​]/g,'').trim());
   let mode='';const ingT=[],steps=[],other=[],tips=[];
   for(const l0 of lines){const l=l0.replace(/^[-•·▪*✔✅👉]+\s*/u,'');if(!l)continue;
@@ -413,7 +416,10 @@ async function ytVideoInfo(vid){let html='';try{html=String(await igFetch(`https
 
 // 예전에 저장해 둔 인스타·유튜브 레시피도 새 규칙으로 다시 읽어요 (원래 글이 있으면 다시 해석, 없으면 이름만 다듬기)
 (function igFixSaved(){let ch=0;const P=igPosts();
-  MY.forEach((r,i)=>{if(!/instagram\.com|instagr\.am|youtu/i.test(r.src||'')&&!r.from)return;const p=P.find(x=>x.url&&x.url===r.src);
+  MY.forEach((r,i)=>{if(!/instagram\.com|instagr\.am|youtu/i.test(r.src||'')&&!r.from)return;
+    /* v141: 프로필(embed)로 팔로우한 계정 레시피는 igembed.js 규칙으로 읽어야 해서 여기선 건드리지 않아요 · 같은 주소의 글이 여러 개면(레시피 여러 개인 글) 저장 표시로만 짝지어요 */
+    if(r.from&&igAccts().some(a=>a.h===r.from&&/\/embed\/?$/.test(a.feed||'')))return;
+    const p=P.find(x=>x.saved&&x.saved===r.id)||(P.filter(x=>x.url&&x.url===r.src).length===1?P.find(x=>x.url===r.src):null);
     let req=r.req,opt=r.opt;if(p){const f=igRecipe(p).r;if(f){req=f.req;opt=f.opt}}
     req=ingList(req).filter(g=>g.split('|').some(x=>igKnown(x)));opt=ingList(opt).filter(g=>g.split('|').some(x=>igKnown(x)));
     if(JSON.stringify(req)!==JSON.stringify(r.req)||JSON.stringify(opt)!==JSON.stringify(r.opt)){MY[i]={...r,req,opt};ch++}});
@@ -426,7 +432,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('#igFeed .card[da
 document.addEventListener('keydown',e=>{const c=e.target.closest('#igFeed .card[data-id]');if(!c||e.target!==c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();c.click()});
 
 /* ── 레시피 상세: 인스타·유튜브 레시피는 「원문 보기 · 공유하기 · 내 레시피로 저장 · 이 글 숨기기」를 상세 안에 모아요 ── */
-const igPostOf=r=>{if(!r)return null;const P=igPosts();return P.find(p=>p.id===r.igp)||P.find(p=>p.saved&&p.saved===r.id)||(r.src?P.find(p=>p.url&&p.url===r.src):null)||null};
+const igPostOf=r=>{if(!r)return null;const P=igPosts();return P.find(p=>p.id===r.igp)||P.find(p=>p.saved&&p.saved===r.id)||(r.src?(()=>{const S=P.filter(p=>p.url&&p.url===r.src);if(S.length<=1)return S[0]||null;const nk=x=>String(x||'').replace(/\s+/g,'');return S.find(p=>{const q=igRecipe(p).r;return q&&nk(q.name)===nk(r.name)})||S[0]})():null)||null};/* v141: 같은 주소 글이 여러 개면 이름이 맞는 글 */
 {const _rdIg=renderDetail;renderDetail=function(e){_rdIg.apply(this,arguments);const r=e&&e.r;const soc=!!r&&(r.ig||/instagram\.com|instagr\.am|youtu/i.test(r.src||'')||(typeof socIsBlog==='function'&&socIsBlog(r.from)));$('#detail').dataset.soc=soc?'1':'';if(!soc)return;
   const d=$('#detail'),p=igPostOf(r),yt=/youtu/i.test(r.src||''),saved=!r.ig||(p&&igIsSaved(p));d.querySelectorAll('.sh-share').forEach(b=>b.remove());
   const acts=`<div class="ig-dacts" role="group" aria-label="${typeof socKind==='function'?socKind(r):yt?'유튜브':'인스타'} 레시피">${r.src?`<a class="chip ig-dsrc" href="${esc(r.src)}" target="_blank" rel="noopener" data-igdsrc>${yt?'유튜브로 보기':'원문 보기'} ↗</a>`:''}<button type="button" class="chip" data-igdshare="${esc(r.id)}">공유하기</button>${saved?'<span class="chip ig-dsaved" aria-disabled="true">✓ 내 레시피에 저장됨</span>':p?`<button type="button" class="chip" data-igdsave="${esc(p.id)}">내 레시피로 저장</button>`:''}${p?`<button type="button" class="btn--text" data-igdhide="${esc(p.id)}">이 글 숨기기</button>`:''}</div>`;

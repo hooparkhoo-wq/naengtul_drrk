@@ -64,10 +64,13 @@ function siseHTML(){const m=siseViewMon(),S=siseTotals(m),o=siseLoad();
       <span class="ss-amt"><button type="button" class="ss-pm" data-ssa="${esc(x.id)}" data-ssd="-1000" aria-label="${esc(x.n||'요리')} 금액 1,000원 내리기">−</button><b>${siseWon(+x.a||0)}</b><button type="button" class="ss-pm" data-ssa="${esc(x.id)}" data-ssd="1000" aria-label="${esc(x.n||'요리')} 금액 1,000원 올리기">+</button></span></li>`).join('')}</ul>`:''}
     <div class="ss-fix"><input type="number" inputmode="numeric" id="ssAdj" step="1000" placeholder="오늘 보정 (예: 3000, -2000)" aria-label="오늘 금액 보정"><button type="button" class="chip" id="ssAdjGo">보정</button><button type="button" class="chip" id="ssReset">초기화</button></div>
   </div>`}
-function sisePaint(){if(siseBig()){document.querySelectorAll('.ss-box').forEach(b=>b.hidden=true);return}
-  const sec=$('#stkSec');if(sec){let b=$('#ssBox');if(!b){b=document.createElement('div');b.className='ss-box';b.id='ssBox';const h=sec.querySelector('.stk-head');(h||sec.firstChild)&&sec.insertBefore(b,h?h.nextSibling:sec.firstChild)}
-    const vis=typeof VISIT!=='undefined'&&!!VISIT;b.hidden=vis;if(!vis){const a=document.activeElement&&document.activeElement.id==='ssAdj'?$('#ssAdj').value:null;b.innerHTML=siseHTML();if(a!==null){const i=$('#ssAdj');i.value=a;i.focus({preventScroll:true})}}}
-  const strip=document.querySelector('#mhRecent .stk-strip');if(strip&&!(typeof VISIT!=='undefined'&&VISIT)){let l=strip.querySelector('.ss-mini');if(!l){l=document.createElement('p');l.className='ss-mini ss-box';strip.appendChild(l)}l.innerHTML=siseLine(siseToday().slice(0,7))}}
+/* v141: 스티커 칸 · 홈의 시세 줄은 빼고, 스티커를 눌러 크게 볼 때만 작게 보여 줘요 */
+function sisePaint(){document.querySelectorAll('#ssBox,.ss-mini').forEach(e=>e.remove());siseVwPaint()}
+function siseVwPaint(){const t=document.querySelector('#stkVw .stk-vw-t');if(!t)return;let l=t.querySelector('.ss-vw');
+  const id=typeof stkVid!=='undefined'?stkVid:'',s=id&&stkList().find(x=>x.id===id),show=!!s&&!siseBig()&&!(typeof VISIT!=='undefined'&&VISIT);
+  if(!show){if(l)l.remove();return}if(!l){l=document.createElement('span');l.className='ss-vw';t.appendChild(l)}
+  l.innerHTML=siseLine(String(s.day||siseToday()).slice(0,7))}
+{const _ov=stkOpenView;stkOpenView=function(){const x=_ov.apply(this,arguments);try{siseVwPaint()}catch(e){}return x}}
 document.addEventListener('click',e=>{const box=e.target.closest('#ssBox');if(!box)return;
   if(e.target.closest('#ssTog')){SISE_OPEN=!SISE_OPEN;playSfx('select');sisePaint();return}
   const pm=e.target.closest('[data-ssa]');if(pm){const o=siseLoad(),x=o.it[pm.dataset.ssa];if(!x)return;x.a=Math.max(0,Math.min(SISE_MAX,(+x.a||0)+(+pm.dataset.ssd)));siseSave(o);playSfx('tap');sisePaint();return}

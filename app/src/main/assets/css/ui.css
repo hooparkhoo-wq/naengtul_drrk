@@ -2439,3 +2439,7 @@ html[data-ui=big] #pSub [data-sub=draw],html[data-ui=big] #pDraw{display:none!im
 /* v139 시세: 한 달 합계 강조 */
 .ss-sum div.is-main{background:color-mix(in srgb,var(--c-primary) 45%,var(--bg-main))}
 .ss-sum div.is-main dd{font-size:14px}
+/* v141 시세: 스티커 크게 보기 안에 작게 */
+.stk-vw-t .ss-vw{display:block;width:100%;margin-top:4px;font-size:11px;opacity:.7;text-align:center}
+.stk-vw-t .ss-vw b{font-weight:700}
+html[data-ui=big] .ss-vw{display:none!important}
