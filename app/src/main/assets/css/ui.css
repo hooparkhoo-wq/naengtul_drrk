@@ -2510,3 +2510,7 @@ html[data-ui=big] .rc-sec{display:none!important}
 .phead-row h2{margin:0}
 .add-inline{flex:0 0 auto;white-space:nowrap;padding:9px 12px!important;border:0!important;border-radius:10px;background:var(--soft);font-size:13px;box-shadow:none!important}
 .res>.bar.bar-gone{display:none!important}
+/* v148: 「우리 냉장고 마을」 표시 · 소셜 「팔로우 · 가져온 레시피」 제목 숨기기 · 자동재생은 설정 창 */
+.town-sign,#igT{display:none!important}
+html[data-ui=big] #setAPSec{display:none!important}
+#setAPSec #socAP[aria-pressed=true]{background:var(--c-primary)}
