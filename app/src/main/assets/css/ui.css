@@ -2276,3 +2276,15 @@ html:not([data-ui=big]) body #igWave #igWaveSel{min-height:34px!important;height
 .cy-cmt .hp-cf{display:flex;gap:6px;align-items:center;margin-top:4px}
 html:not([data-ui=big]) body .cy-cmt .hp-cf .sc-in{flex:1;min-width:0;height:34px;padding:4px 10px;font-size:16px!important;border:1px solid var(--c-line,#ddd);border-radius:8px;background:transparent}
 .cy-cmt .hp-cf .chip{flex:none;min-height:34px;font-size:12px}
+
+/* v121: 게시물 달력 없애기 */
+#mhFeed .cy-cal{display:none!important}
+/* v121: 홈피 BGM 설정 — 다른 설정 칸과 같은 글꼴(갈무리) · 작은 글씨 */
+html:not([data-ui=big]) body #pSet .rb-set #rbSel{font-family:var(--font-pixel,Galmuri11),Galmuri11,Pretendard,sans-serif!important;font-size:12px!important;height:34px;min-height:34px!important;padding:4px 26px 4px 8px!important;line-height:1.2!important}
+#pSet .rb-set .rb-row{display:flex;gap:8px;align-items:center}
+#pSet .rb-set .rb-row #rbSel{flex:1;min-width:0}
+#pSet .rb-set #rbTry{flex:none;min-height:34px}
+/* v121: 꾸미기 › 캐릭터 그림을 미니룸 속 캐릭터만큼 작게 */
+#dcChar #charStage .ava,#dcChar #charStage img.ava-img,#dcChar #charStage canvas{height:72px!important;width:auto!important;image-rendering:pixelated}
+#dcChar #charStage{width:auto!important;height:auto!important;min-height:0!important;padding:6px 0!important}
+#dcChar #charStage .ava{margin-bottom:0!important}

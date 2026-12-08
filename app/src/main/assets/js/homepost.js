@@ -38,3 +38,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#mhFeed .c
   if(PARTY.id&&BE){const keep=CMT[id];const o={...CMT};delete o[id];CMT=o;cmtPaint();try{await (BE.socFields||BE.setFields)(PARTY.id,[[['cmt',id],undefined]]);playSfx('reject')}catch(x){CMT={...CMT,[id]:keep};cmtPaint();toast('지우지 못했어요')}}
   else{const m=lsJ(CMT_L,{})||{};delete m[id];try{localStorage.setItem(CMT_L,JSON.stringify(m))}catch(x){}cmtPaint();playSfx('reject')}},true);
 try{renderPosts()}catch(e){}
+
+/* ── v121 ── ① 게시물 위 달력은 없애고 늘 전체 게시물을 보여요 ② 꾸미기 ④ 이름 바꾸기 */
+{const _rpC=renderPosts;renderPosts=function(){if(typeof postDay!=='undefined'&&postDay)postDay='';return _rpC.apply(this,arguments)}}
+(function(){const s=document.querySelector('#dcGal .mh-char-t');if(!s)return;const b=s.querySelector('b'),c=s.querySelector('.t-caption');b&&(b.textContent='모두의 갤러리');c&&(c.textContent='캐릭터 · 미니룸 구경하기')})();
+try{renderPosts()}catch(e){}
