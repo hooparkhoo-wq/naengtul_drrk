@@ -106,7 +106,7 @@ for (const a of asks) {
   if (ex && ex.fields && ex.fields.rx) { await fetch(`${FS}/asks/${a.id}`, { method: 'DELETE', headers: H }); console.log('이미 정리됨', a.url); continue; }
   try {
     const o = await ai(a.url, a.cap || '');
-    const doc = { fields: { k: fv(String(a.k || '').slice(0, 200)), url: fv(String(a.url).slice(0, 600)), rx: fv(JSON.stringify(o).slice(0, 8000)), name: fv(String(o.name).slice(0, 40)), src: fv('bot'), uid: fv(uid), ts: fv(Date.now()) } };
+    const doc = { fields: { k: fv(String(a.k || '').slice(0, 200)), url: fv(String(a.url).slice(0, 600)), rx: fv(JSON.stringify(o).slice(0, 8000)), name: fv(String(o.name).slice(0, 40)), src: fv('bot'), q: fv('ai'), uid: fv(uid), ts: fv(Date.now()) } };
     const w = await fetch(`${FS}/links/${a.id}`, { method: 'PATCH', headers: H, body: JSON.stringify(doc) });
     if (!w.ok) throw new Error('보관함 쓰기 실패 ' + w.status + ' ' + (await w.text()).slice(0, 160));
     await fetch(`${FS}/asks/${a.id}`, { method: 'DELETE', headers: H }); console.log('✓', o.name, '←', a.url);

@@ -30,9 +30,9 @@ async function igPostFetch(sc){const u=`https://www.instagram.com/p/${sc}/embed/
    유튜브가 읽기 도우미를 로봇으로 보고 막거나(로그인 요구), 해외 서버라 제목 · 설명을 영어로 자동 번역해 보여 줘서
    설명란 레시피를 못 읽던 문제 → 한국어(hl=ko)로 다시 읽고, 화면 글(마크다운)에서 펼친 설명란을 꺼내요. */
 function ytDescFromMd(t){t=String(t||'');const tm=t.match(/^Title:\s*(.+)$/m);let title=tm?tm[1].trim():'';
-  const M=[...t.matchAll(/(\d{4}년 \d{1,2}월 \d{1,2}일)([\s\S]*?)(?:…\.\.\.더보기|\.\.\.더보기|…더보기|간략히 콘텐츠|## 챕터|$)/g)];let d=M.length?M[M.length-1][2]:'';
+  const M=[...t.matchAll(/(\d{4}년 \d{1,2}월 \d{1,2}일)([\s\S]*?)(…\.\.\.더보기|\.\.\.더보기|…더보기|간략히 콘텐츠|## 챕터|$)/g)];let d=M.length?M[M.length-1][2]:'';const cut=M.length&&/더보기/.test(M[M.length-1][3]||'');
   d=d.replace(/\[(#[^\]]+)\]\([^)]*\)/g,' $1').replace(/\[\d{1,2}:\d{2}(?::\d{2})?\]\([^)]*\)\s*-\s*[^\[]*/g,' ').replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/🔻+[^🔻]*🔻+/g,' ').replace(/[ \t]+/g,' ').trim();
-  const cm=t.match(/youtube\.com\/channel\/(UC[\w-]{22})\/(?:videos|about)/);return {title,desc:d,chan:cm?cm[1]:''}}
+  if(cut&&d)d+='\n…더 보기';/* v180: 설명란이 잘린 채로 읽혔다는 표시(검사에서 「원문 확인 필요」) */const cm=t.match(/youtube\.com\/channel\/(UC[\w-]{22})\/(?:videos|about)/);return {title,desc:d,chan:cm?cm[1]:''}}
 /* 한 줄로 이어진 설명을 줄로 나눠요: 「재료 스파게티면 80g 마늘 20개 …」 「조리방법 1. … 2. …」 */
 function ytDescLines(d){d=String(d||'');if((d.match(/\n/g)||[]).length>=4)return d;
   d=d.replace(/\s*(재료|조리\s*방법|만드는\s*법|레시피|양념)\s*(?=[가-힣])/g,(m,h)=>`\n${h}\n`).replace(/\s+(\d{1,2})\.\s+(?=\S)/g,'\n$1. ');

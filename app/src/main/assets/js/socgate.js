@@ -92,7 +92,7 @@ function gateTitleRun(cap){const L=String(cap||'').split('\n').map(x=>x.trim()).
 {const _ho2=healOne;healOne=function(x){const s=String(x||'').replace(/\s+/g,'');if(/(올리기|넣기|뿌리기|굽기|볶기|섞기|하기|주기|두기|담기|바르기|썰기)$/.test(s)&&!igKnown(s))return '';return _ho2.apply(this,arguments)}}
 /* 파티로 받은 글 중 낡은 해석: 같은 주소 글을 내 폰이 직접 읽었거나(나눠 읽은 '#1 #2' 글이 있으면) 파티 사본은 빼요.
    예전 버전이 여러 레시피를 한 덩어리로 읽어 나눠 준 글(재료 30개짜리 「감자 샌디치」 등)이 다시 보이던 문제 */
-function gateDedupe(){try{const P=igPosts();const byUrl=new Map();for(const p of P){if(!p.url)continue;const L=byUrl.get(p.url)||[];L.push(p);byUrl.set(p.url,L)}
+function gateDedupe(){try{const P=igPosts();const byUrl=new Map();for(const p of P){if(!p.url)continue;const k=typeof clKey==='function'?clKey(p.url):p.url;const L=byUrl.get(k)||[];L.push(p);byUrl.set(k,L)}
   const drop=new Set();for(const L of byUrl.values()){if(L.length<2)continue;const split=L.some(p=>/#\d+$/.test(p.id));const own=L.some(p=>p.via!=='party');
     for(const p of L){if(p.saved)continue;if(p.via==='party'&&!(p.rx&&!p.rxp)&&own)drop.add(p.id);else if(split&&!/#\d+$/.test(p.id)&&!(p.rx&&!p.rxp))drop.add(p.id)}}
   if(!drop.size)return 0;igW(IGK.p,P.filter(p=>!drop.has(p.id)));try{const H=igJ('fridge-chef-ig-hid',[])||[];localStorage.setItem('fridge-chef-ig-hid',JSON.stringify([...H,...drop].slice(-800)))}catch(e){}

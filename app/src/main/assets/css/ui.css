@@ -2658,3 +2658,8 @@ html[data-ui=big] #igTools .ig-search .search{font-size:19px}
 .clip-in{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:60;display:flex;gap:6px;align-items:center;background:var(--bg,#fff);padding:6px 8px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.14)}
 .clip-in[hidden]{display:none}
 .clip-in .clip-x{background:none;border:0;font-size:14px;padding:4px 6px;color:var(--ink-3,#888)}
+/* v180 원문 확인 필요 · 임시 추천 배지 */
+#detail .meta .pill.pg-q,.meta .pill.pg-q,.pill.pg-q{background:#FFE3A6!important;color:#6B4000!important;border-color:transparent!important}
+#detail .box.pg-qbox{border-left:0;background:#FFF4DC!important;color:#5C3A00!important;border-radius:12px;padding:10px 12px}
+.pg-qbox a{color:inherit;text-decoration:underline}
+.pg-ingd ul{margin:6px 0 0;padding-left:1.2em;display:grid;gap:2px}

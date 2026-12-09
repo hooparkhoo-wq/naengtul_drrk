@@ -173,7 +173,9 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null
         && lid.matches('^l_[0-9a-z]{1,24}$')
-        && request.resource.data.keys().hasOnly(['k', 'url', 'rx', 'name', 'src', 'uid', 'ts'])
+        && request.resource.data.keys().hasOnly(['k', 'url', 'rx', 'name', 'src', 'q', 'uid', 'ts'])
+        // 신뢰도 등급: 불완전한(partial) 결과는 공용 보관함에 올릴 수 없어요
+        && (!('q' in request.resource.data) || request.resource.data.q in ['claude', 'ai', 'rule_verified', 'user'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.k is string && request.resource.data.k.size() <= 200
         && request.resource.data.url is string && request.resource.data.url.size() <= 600

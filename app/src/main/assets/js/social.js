@@ -117,20 +117,20 @@ function socParse(p){const yt=igIsYt(p.a),chap=[];
   /* 재료: 괄호·슬래시까지 나눠서 */
   const toks=[];for(let t of ingL){t=t.replace(/\(([^()]*?(선택|생략|취향|기호|옵션)[^()]*)\)/g,' 〔선택〕').replace(/[()（）\[\]【】<>{}]/g,',');
     for(let x of t.split(/[,，、·•|]|\s{2,}|\s\/\s|(?<!\d)\/|\/(?!\d)|\s+(?:및|그리고)\s+/)){x=x.trim();if(x)toks.push(x)}}
-  const req=[],opt=[],seen=new Set(),amt=[];
+  const req=[],opt=[],seen=new Set(),amt=[],ingd=[];
   for(const t of toks){if(SOC_NOTUNIT.test(t)||/(밀프렙|자취생|자취|제철|밑반찬|반찬|도시락|다이어트|캠핑|손님상|집들이|간식|야식|술안주|안주|메뉴|레시피|요리|비빔밥\s*재료)\s*$/.test(t.replace(/\s*(재료|용)\s*$/,''))&&!ING_AMT.test(t.replace(SOC_NOTUNIT,'')))continue;
-    const alts=ingAlts(t.replace(/〔선택〕/g,'')).map(socIngName).filter(Boolean);const ns=[...new Set(alts)].filter(n=>(ING_AMT.test(t)||igKnown(n))&&!ING_FREE.test(n));
+    const alts=ingAlts(t.replace(/〔선택〕/g,'')).map(x=>socIngName(x.replace(/\s*(채\s*썰기|채\s*썬\s*것|다지기|다진\s*것|송송\s*썰기|깍둑\s*썰기|어슷\s*썰기|반달\s*썰기|얇게\s*썰기|썰기|손질(하기)?|슬라이스|으깨기|갈기)\s*$/,''))).filter(Boolean);/* v180: '양파 1/2개 채썰기' → 이름은 양파, 원문은 그대로 */const ns=[...new Set(alts)].filter(n=>(ING_AMT.test(t)||igKnown(n))&&!ING_FREE.test(n));
     const shown=t.replace(/〔선택〕/g,'(선택)').replace(/\s+/g,' ').trim();{const bn=igIngName(t.replace(/〔선택〕/g,''));if(ns.length||ING_FREE.test(bn)||BASIC.includes(bn))if(ING_AMT.test(t)&&shown.length<=30)amt.push(shown)}
-    if(!ns.length||ns.some(n=>seen.has(n)))continue;ns.forEach(n=>seen.add(n));if(ns.every(n=>BASIC.includes(n)))continue;
+    if(!ns.length||ns.some(n=>seen.has(n)))continue;ns.forEach(n=>seen.add(n));if(shown.length<=40)ingd.push([ns.join('|'),shown]);if(ns.every(n=>BASIC.includes(n)))continue;
     (/〔선택〕|선택|옵션|생략|기호|취향/.test(t)?opt:req).push(ns.filter(n=>!BASIC.includes(n)).join('|'))}
-  const st=steps.map(s=>s.replace(/^\d{1,2}\s*[.)]\s*/,'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim()).filter(s=>s.length>=2&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!SOC_NARR.test(s)&&(!socIsIngLine(s)||/(기|요|다|세요|줘|함|끝)[.!~]*$/.test(s))&&!/^(재료|양념|준비물)/.test(s)).slice(0,15);
+  const st=steps.map(s=>s.replace(/^\d{1,2}\s*[.)]\s*/,'').replace(/\s*(꿀팁|팁|tip)!?\s*$/i,'').trim()).filter(s=>s.length>=2&&SOC_VERB.test(s)&&!SOC_NOTSTEP.test(s)&&!SOC_NARR.test(s)&&(!socIsIngLine(s)||/(기|요|다|세요|줘|함|끝)[.!~]*$/.test(s))&&!/^(재료|양념|준비물)\s*([:：\]】)]|$|(을|를|은|는)?\s*(모두\s*|미리\s*)?(준비|손질|계량))/.test(s)).slice(0,15);/* v180: '양념을 붓고 졸여요'는 순서로 살려요 */
   const tclean=l=>String(l||'').replace(/\[[^\]]*\]|【[^】]*】/g,'').replace(/(초간단|간단|자취|황금)?\s*레시피\s*$/,'').replace(/[!~.\s]+$/,'').trim().slice(0,40);
   const title=[...other.filter(l=>!SOC_VERB.test(l)||l.length<20),...other].map(tclean).find(l=>l.length>=2)||'';
   const all=[...st,...tips].join(' ');let mins=0;for(const q of all.matchAll(/(\d{1,3})\s*분/g))mins+=+q[1];
   const tools=[];if(/에어\s*프라이어/.test(p.cap))tools.push('air');if(/전자\s*레인지/.test(p.cap))tools.push('micro');if(/끓|냄비|삶/.test(all))tools.push('pot');if(/팬|볶|굽|부치/.test(all))tools.push('pan');
   const time=Math.min(120,Math.max(5,mins||20)),kind=igIsYt(p.a)?'유튜브':socIsBlog(p.a)?'블로그':'인스타';
   const draft={name:title||`${igWho(p.a)} 레시피`,time,diff:st.length>6?'중':'하',tools,tags:time<=15?['quick']:[],req:req.slice(0,30),opt:opt.slice(0,30),
-    point:p.a==='me'?`${kind}에서 가져온 레시피`:`${igWho(p.a)} ${kind} 레시피`,steps:st,tip:tips.slice(0,2).join(' · ').slice(0,160),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':p.a,amt:[...new Set(amt)].join(', ').slice(0,300)};
+    point:p.a==='me'?`${kind}에서 가져온 레시피`:`${igWho(p.a)} ${kind} 레시피`,steps:st,tip:tips.slice(0,2).join(' · ').slice(0,160),src:p.url,img:igIsImg(p.img)?p.img:'',from:p.a==='me'?'':p.a,amt:[...new Set(amt)].join(', ').slice(0,300),ingd:ingd.slice(0,30)};
   const r=req.length>=1&&st.length>=1?norm({...draft,id:'my-ig-'+igHash(p.id)},0):null;return {r,draft}}
 
 /* 표로 적힌 재료(| 무 | 500g | 고춧가루 | 3큰술 |)는 '무 500g, 고춧가루 3큰술' 한 줄로 */

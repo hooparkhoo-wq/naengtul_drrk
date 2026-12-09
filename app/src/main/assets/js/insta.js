@@ -170,7 +170,11 @@ let IG_BUSY=false,IG_FRESH=new Set();
 const igErr=e=>{const m=String(e&&e.message||e);return /HTTP 40[13]/.test(m)?'접근이 막혔어요('+m+')':/HTTP 404/.test(m)?'없는 주소예요(HTTP 404)':/HTTP/.test(m)?m:/웹페이지/.test(m)?m:/형식|parsererror|JSON/.test(m)?'피드 형식이 아니에요':/Failed to fetch|NetworkError|Load failed|TypeError/.test(m)?'브라우저가 막았어요(CORS)':/abort|시간/.test(m)?'시간 초과':m.slice(0,40)};
 async function igCheck(why){if(IG_BUSY)return 0;const A=igAccts().filter(a=>igHttps(a.feed));igSetPut({last:Date.now()});igRender();if(!A.length)return 0;
   IG_BUSY=true;igSpin(true);const added=[],state={};
-  await Promise.all(A.map(async a=>{try{const items=igParse(await igFetch(a.feed));added.push(...igMerge(a.h,items,!a.ok,'feed'));state[a.h]={ok:Date.now(),err:''}}catch(e){state[a.h]={err:igErr(e)}}}));
+  /* v180: 계정을 한꺼번에 부르지 않고 한 계정씩 차례로(1.2초 간격) · 실패하면 3초 뒤 한 번만 다시 · 같은 피드 주소는 한 번만 */
+  const seenF=new Set(),Q=A.filter(a=>{const k=String(a.feed).replace(/[?#].*$/,'').toLowerCase();if(seenF.has(k))return false;seenF.add(k);return true});
+  for(let i=0;i<Q.length;i++){const a=Q[i];if(i)await new Promise(r=>setTimeout(r,1200));
+    for(let t=0;t<2;t++){try{const items=igParse(await igFetch(a.feed));added.push(...igMerge(a.h,items,!a.ok,'feed'));state[a.h]={ok:Date.now(),err:''};break}
+      catch(e){state[a.h]={err:igErr(e)};if(t||/HTTP 40[134]/.test(String(e&&e.message||e)))break;await new Promise(r=>setTimeout(r,3000))}}}
   igW(IGK.a,igAccts().map(a=>state[a.h]?{...a,...state[a.h]}:a));IG_BUSY=false;igSpin(false);igAfter(added,why);return added.length}
 function igAfter(added,why){if(!added.length){if(why==='manual'){playSfx('tap');toast('새 글이 없어요')}igRender();return}
   let k=0;if(igSet().auto)for(const p of added)if(igSave(p,true))k++;

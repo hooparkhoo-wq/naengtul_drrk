@@ -44,7 +44,7 @@ const lfAutoIds=()=>igJ(LF_AK,[])||[];
 const lfIsAuto=p=>!!p&&lfAutoIds().includes(p.id);
 function lfMark(id,on){let L=lfAutoIds().filter(x=>x!==id);if(on)L.push(id);try{localStorage.setItem(LF_AK,JSON.stringify(L.slice(-200)))}catch(e){}}
 /* 자동 레시피 만들기: 성공하면 레시피 이름, 못 하면 '' */
-async function lfAuto(u){const p0=clFind(u);if(p0&&p0.rx&&!lfIsAuto(p0))return '';
+async function lfAuto(u){const p0=clFind(u);if(p0&&p0.rx&&!lfIsAuto(p0))return '';if(p0&&!p0.rx&&igRecipe(p0).r)return '';/* v180: 글에서 읽은 레시피(챕터 목차 포함)가 있으면 그걸 둬요 */
   const cap=p0&&p0.cap&&p0.cap!==u&&p0.cap!=='x'?p0.cap:'';const title=await lfTitle(u);const txt=[title,cap].filter(Boolean).join('\n');
   LF_TXT=txt;const name=lfName(title||cap);const ti=lfIngs(txt);let sim=lfSimilar(name),byIng=false;if(!sim){sim=lfByIngs(ti);byIng=true}if(!sim)return '';
   const base=sim.req.slice();for(const x of ti)if(!base.some(g=>g.split('|').some(y=>y===x||y.includes(x)||x.includes(y))))base.push(x);

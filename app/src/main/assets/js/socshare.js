@@ -20,12 +20,12 @@ function sshErr(e){const m=String(e&&(e.code||e.message)||'');if(SSH.warn)return
   toast(/permission/i.test(m)?'소셜 레시피를 파티원과 나누지 못했어요. 파티에서 나갔다가 다시 들어와 보세요':'소셜 레시피 공유가 잠시 안 돼요. 인터넷이 연결되면 다시 맞춰요')}
 const sshShareable=p=>!!(p&&p.id&&p.a&&(p.rx||igRecipe(p).r));
 function sshAcctDoc(a){return {t:'a',h:a.h,feed:igHttps(a.feed)||'',nm:String(a.name||a.nm||'').slice(0,40)}}
-function sshPostDoc(p){const bn=socIsBlog(p.a)?String((igJ(SOC_BLOGS,{})||{})[p.a]||'').slice(0,30):'';const r=igRecipe(p).r;
+function sshPostDoc(p){const bn=socIsBlog(p.a)?String((igJ(SOC_BLOGS,{})||{})[p.a]||'').slice(0,30):'';const low=typeof pgQ==='function'&&['temp','partial'].includes(pgQ(p).q);/* v180: 임시 · 불완전 레시피는 파티에 진짜처럼 공유하지 않아요 */const r=low?null:igRecipe(p).r;
   /* 원문 전체 대신 앱이 읽어 낸 레시피(rp)만 담아서 파티 문서를 가볍게 (글 하나 1~2KB) */
-  const rp=r?JSON.stringify({name:r.name,time:r.time,diff:r.diff,tools:r.tools,tags:r.tags,req:r.req,opt:r.opt,point:r.point,steps:(r.steps||[]).slice(0,12),tip:r.tip||'',amt:r.amt||''}):'';
+  const rp=r?JSON.stringify({name:r.name,time:r.time,diff:r.diff,tools:r.tools,tags:r.tags,req:r.req,opt:r.opt,point:r.point,steps:(r.steps||[]).slice(0,12),tip:r.tip||'',amt:r.amt||'',ingd:(r.ingd||[]).slice(0,20)}):'';
   return {t:'p',pid:String(p.id).slice(0,90),a:p.a,url:igHttps(p.url)||'',cap:String(p.cap||'').slice(0,300),
     img:igIsImg(p.img)&&/^https:/.test(p.img)?String(p.img).slice(0,1500):'',imgs:(Array.isArray(p.imgs)?p.imgs:[]).filter(u=>/^https:\/\//.test(u)).slice(0,3).map(u=>u.slice(0,1500)),
-    rx:p.rx&&!p.rxp?sshRxs(p.rx).slice(0,6000):'',rp:rp.slice(0,6000),bn,pts:Math.floor(+p.ts||Date.now())}}
+    rx:p.rx&&!p.rxp&&!low?sshRxs(p.rx).slice(0,6000):'',rp:rp.slice(0,6000),bn,pts:Math.floor(+p.ts||Date.now())}}
 function sshRaw(){return [localStorage.getItem(IGK.a)||'',localStorage.getItem(IGK.p)||'']}
 
 /* v104: 안전하게 맞추기 — 서버에 "없다"는 이유만으로는 절대 내 폰의 팔로우·글을 지우지 않아요.
@@ -50,7 +50,7 @@ async function sshSync(){if(!SSH.pid||!SSH.ready||!BE||!BE.setFields)return;if(S
     const LP=new Map(P.map(p=>[sshPid(p.id),p]));
     for(const [id,d] of RL){if(d.t!=='p')continue;const lp=LP.get(id);
       if(lp){have.add(id);const ls=sshRxs(lp.rx);
-        if(d.rx&&d.rx!==ls&&(!lp.rx||lp.rxs===ls)){try{lp.rx=JSON.parse(d.rx);lp.rxs=sshRxs(lp.rx);delete lp.rxp;chP=true;rxNew.push(lp.id)}catch(e){}}
+        if(d.rx&&d.rx!==ls&&(!lp.rx||lp.rxs===ls||typeof lfIsAuto==='function'&&lfIsAuto(lp))){try{lp.rx=JSON.parse(d.rx);lp.rxs=sshRxs(lp.rx);delete lp.rxp;try{lfMark(lp.id,false)}catch(x){}chP=true;rxNew.push(lp.id)}catch(e){}}
         else if(ls&&!lp.rxp&&ls!==d.rx&&lp.rxs!==ls){put(id,sshPostDoc(lp));lp.rxs=ls;chP=true}
         if(d.uid!==me&&d.by&&!lp.by&&lp.via==='party'){lp.by=d.by;chP=true}continue}
       if((have.has(id)&&(!SSH_RESTORE||sshHid().has(String(d.pid))))||deadH.has(d.a))continue;/* 내 폰에서 숨긴 글 · 언팔로우된 계정 글 (v163: 읽기 규칙을 바꾸며 지워졌던 파티원 글은 한 번 되살려요) */

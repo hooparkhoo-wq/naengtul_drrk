@@ -103,7 +103,8 @@ function norm(o,i){
     steps:(Array.isArray(o.steps)?o.steps:[]).map(s=>str(s,200)).filter(Boolean).slice(0,15),tip:str(o.tip,140),keep:str(o.keep,40),pair:str(o.pair,40)};
   // 인스타 등에서 가져온 레시피: 원문 주소(https)와 계정 이름을 함께 기억
   if(/^https:\/\/[^\s"'<>]{4,300}$/.test(String(o.src||'')))r.src=String(o.src);if(/^https:\/\/[^\s"'<>]{4,2500}$/.test(String(o.img||'')))r.img=String(o.img);const fr=str(o.from,30).replace(/[^\w.]/g,'');if(fr)r.from=fr;
-  const am=str(o.amt,300);if(am)r.amt=am;/* 소셜 레시피의 분량(재료 칸에만 보여요) */
+  const am=str(o.amt,300);if(am)r.amt=am;/* v180: 재료 원문 쌍 [냉장고 매칭용 이름(matchingName), 화면 표시용 원문(displayText)] */
+  if(Array.isArray(o.ingd)){const D=o.ingd.filter(x=>Array.isArray(x)&&x.length===2).map(x=>[str(x[0],40),str(x[1],40)]).filter(x=>x[0]&&x[1]).slice(0,30);if(D.length)r.ingd=D}/* 소셜 레시피의 분량(재료 칸에만 보여요) */
   return r.name&&r.req.length&&r.steps.length?r:null;
 }
 let MY=[];
@@ -632,7 +633,9 @@ async function fbBackend(){
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
     /* v175 모든 사용자 공용: 링크별 정리된 레시피(links) · 정리 부탁(asks) */
     linkGet:async lid=>{const d=await F.getDoc(F.doc(db,'links',lid));return d.exists()?d.data():null},
-    linkSet:(lid,d)=>F.setDoc(F.doc(db,'links',lid),{k:String(d.k||'').slice(0,200),url:String(d.url||'').slice(0,600),rx:String(d.rx||'').slice(0,8000),name:String(d.name||'').slice(0,40),src:['claude','user'].includes(d.src)?d.src:'rule',uid,ts:Date.now()}),
+    /* v180: 출처 · 신뢰도 등급(q)을 함께 기록하고, 불완전한(partial) 결과는 공용 보관함에 올리지 않아요 */
+    linkSet:(lid,d)=>{const src=['claude','user'].includes(d.src)?d.src:'rule',q=d.q||(src==='claude'?'claude':src==='user'?'user':'rule_verified');if(!['claude','ai','rule_verified','user'].includes(q))return Promise.resolve(false);
+      return F.setDoc(F.doc(db,'links',lid),{k:String(d.k||'').slice(0,200),url:String(d.url||'').slice(0,600),rx:String(d.rx||'').slice(0,8000),name:String(d.name||'').slice(0,40),src,q,uid,ts:Date.now()})},
     linkWatch:(lid,cb,err)=>F.onSnapshot(F.doc(db,'links',lid),d=>cb(d.exists()?d.data():null),err),
     askAdd:(lid,d)=>F.setDoc(F.doc(db,'asks',lid),{k:String(d.k||'').slice(0,200),url:String(d.url||'').slice(0,600),cap:String(d.cap||'').slice(0,3000),img:String(d.img||'').slice(0,1500),uid,ts:Date.now(),tries:0}),
     askWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'asks'),F.orderBy('ts','asc'),F.limit(15)),qs=>cb(qs.docs.map(d=>({...d.data(),id:d.id}))),err),
