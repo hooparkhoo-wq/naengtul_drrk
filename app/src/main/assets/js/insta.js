@@ -5,12 +5,12 @@
    「새글 등록」으로 붙여 넣은 글도 같은 저장소(localStorage)에 들어가고, 다른 탭은 storage 이벤트로 바로 갱신돼요.
    저장: fridge-chef-ig-accts [{h,feed,ok,err}] · fridge-chef-ig-posts [{id,a,url,cap,img,ts,seen,saved}] · fridge-chef-ig-set {iv,auto,last} */
 // 내용이 같으면 다시 그리지 않아요(누르는 중에 버튼이 바뀌어 터치가 사라지지 않게)
-const igHTML=(el,h)=>{if(el&&el.__h!==h){el.innerHTML=h;el.__h=h}};
+const igHTML=(el,h)=>{if(el&&el.__h!==h){el.__h=h;el.innerHTML=String(h).replace(/<img(?![^>]*\bloading=)/g,'<img loading="lazy" decoding="async"')}};
 const IG_DIAG={};let IG_POOLSIG='';
 const IGK={a:'fridge-chef-ig-accts',p:'fridge-chef-ig-posts',s:'fridge-chef-ig-set'},IG_MAXP=200,IG_MAXA=20;
 const igJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
-const igW=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){playSfx('error');toast('폰 저장 공간이 부족해요');return false}};
-const igAccts=()=>{const L=igJ(IGK.a,[]);return Array.isArray(L)?L.filter(a=>a&&/^[\w.]{1,30}$/.test(a.h)):[]};
+const igW=(k,v)=>{if(k===IGK.p&&typeof lsDefer==='function')return lsDefer(k,v);/* v182: 소셜 글은 0.4초 모아서 저장 */try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){playSfx('error');toast('폰 저장 공간이 부족해요');return false}};
+const igAccts=()=>{const L=typeof lsCached==='function'?lsCached(IGK.a):igJ(IGK.a,[]);return Array.isArray(L)?L.filter(a=>a&&/^[\w.]{1,30}$/.test(a.h)).map(a=>({...a})):[]};
 /* ── 인스타 게시물 사진 ──
    인스타 사진 서버(cdninstagram·fbcdn)는 다른 사이트에서 사진을 바로 띄우지 못하게 막고, 사진 주소도 며칠 뒤 만료돼요.
    그래서 ① 처음 받을 때 작은 사진(320px)으로 이 폰에 저장해 두고 'fridge-chef-ig-thumb' (최근 40장)
@@ -53,7 +53,7 @@ function igHtmlImgs(h){h=String(h||'');const o=[];for(const m of h.matchAll(/<(?
 // 유튜브 채널은 계정 이름이 'yt_…'이고, 화면에는 ▶ 채널 이름으로 보여요
 const igIsYt=h=>/^yt_/.test(String(h||''));
 function igWho(h){if(h==='me')return '직접 등록';if(igIsYt(h)){const a=igAccts().find(x=>x.h===h);return '▶ '+((a&&a.name)||'유튜브')}return '@'+h}
-const igPosts=()=>{const L=igJ(IGK.p,[]);return Array.isArray(L)?L.filter(p=>p&&p.id&&p.a&&typeof p.cap==='string'):[]};
+const igPosts=()=>{const L=typeof lsCached==='function'?lsCached(IGK.p):igJ(IGK.p,[]);return Array.isArray(L)?L.filter(p=>p&&p.id&&p.a&&typeof p.cap==='string').map(p=>({...p})):[]};/* v182: 메모리에 둔 값을 복사해서(매번 JSON 다시 읽지 않아요) */
 const igSet=()=>{const s=igJ(IGK.s,{});const o={iv:1440,auto:false,last:0,relay:true,...(s&&typeof s==='object'?s:{})};if(o.iv&&o.iv!==1440)o.iv=1440;return o};/* v164: 자동 확인은 하루 한 번(끄기도 가능) */
 const igSetPut=o=>igW(IGK.s,{...igSet(),...o});
 const igHandle=v=>{let s=String(v||'').trim();const m=s.match(/instagram\.com\/([\w.]{1,30})/i);if(m)s=m[1];s=s.replace(/^@/,'').replace(/\/.*$/,'');return /^[\w.]{1,30}$/.test(s)?s.toLowerCase():''};
@@ -125,6 +125,7 @@ let IG_KNOWN=null;function igKnown(n){if(!IG_KNOWN){IG_KNOWN=new Set([...BASIC,.
 /* v141: 앱 재료 목록에 없던 흔한 재료(빵·과일·허브·치즈·견과·소스)도 재료로 알아봐요 — 인스타 브런치·샌드위치 레시피의 재료가 빠지던 문제 */
 const IG_EXTRA=new Set('사과 딸기 블루베리 체리 무화과 레몬 라임 오렌지 귤 자몽 키위 망고 복숭아 포도 파인애플 아보카도 방울토마토 바나나 배 감 홍시 샤인머스캣 바게트 베이글 식빵 치아바타 사워도우 크루아상 또띠아 토르티야 모닝빵 통밀빵 호밀빵 깜빠뉴 타르틴빵 잉글리시머핀 핫도그빵 버거번 모닝롤 루꼴라 바질 딜 파슬리 로즈마리 타임 고수 민트 버터헤드 로메인 양상추 케일 시금치 적양파 샬롯 리코타 브리치즈 부라타 마스카포네 그라나파다노 파마산 고르곤졸라 페타치즈 크림치즈 체다치즈 모짜렐라 피스타치오 아몬드 호두 캐슈넛 땅콩 피칸 꿀 메이플시럽 아가베시럽 알룰로스 연어 훈제연어 참치 새우 치킨텐더 닭가슴살 할라피뇨 올리브 피클 케이퍼 홀그레인머스타드 머스타드 치폴레소스 스리라차 치킨스톡 초콜릿 카카오닙스 시나몬가루 콘옥수수 옥수수 블루베리잼 딸기잼 땅콩버터 오트밀 그래놀라 요거트 그릭요거트 생크림 휘핑크림 베이컨 햄 소시지 살라미 프로슈토 명란 연어알 날치알 포카치아 바질페스토 페스토 모르타델라 잠봉 썬드라이토마토 사과잼 라즈베리잼 크로와상 샤워도우 피넛버터 또띠야 에어룸토마토 그릭리코타'.split(' '));
 {const _k=igKnown;igKnown=function(n){return _k(n)||IG_EXTRA.has(n)||[...IG_EXTRA].some(k=>k.length>=2&&n.length<=k.length+3&&n.endsWith(k))}}
+/* v182: 같은 낱말은 한 번만 확인(재료 목록 전체를 매번 펼쳐 훑던 것이 가장 큰 계산이었어요) */{const _k2=igKnown,M=new Map();igKnown=function(n){n=String(n);let v=M.get(n);if(v===undefined){v=!!_k2(n);if(M.size>8000)M.clear();M.set(n,v)}return v}}
 function igRecipe(p){if(p.__r!==undefined)return p.__r;const lines=String(p.cap||'').split(/\r?\n/).map(l=>l.replace(/[​]/g,'').trim());
   let mode='';const ingT=[],steps=[],other=[],tips=[];
   for(const l0 of lines){const l=l0.replace(/^[-•·▪*✔✅👉]+\s*/u,'');if(!l)continue;

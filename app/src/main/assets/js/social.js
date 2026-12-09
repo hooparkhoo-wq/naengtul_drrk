@@ -79,6 +79,7 @@ function socIngName(tok){let t=String(tok||'').replace(/^(양념\s*장?|소스|�
   if(!n||n.length>10||SOC_UNIT.test(n)||/^(part|step|tip)$/i.test(n)||/\d/.test(n)||/^약[\d가-힣]{0,3}토막/.test(n)||/^[A-Za-z]{1,3}$/.test(n)&&!igKnown(n)||/(에서|으로|에다|하고|해서|하면|까지|부터)$/.test(n)||IG_SECT.test(n)||ING_SECT.test(n))return '';
   if(/(밀프렙|자취|제철|밑반찬|도시락|다이어트|캠핑|손님상|집들이|야식|안주|메뉴|레시피|요리|추천|상황|난이도|시간|분량|인분|보관|칼로리|후기|비교|순위|방식|식감)/.test(n)&&!igKnown(n))return '';
   if(n.length===1&&!igKnown(n))return '';return n}
+{const _sn=socIngName,M=new Map();socIngName=function(t){const k=String(t??'');let v=M.get(k);if(v===undefined){v=_sn(k);if(M.size>8000)M.clear();M.set(k,v)}return v}}/* v182 */
 /* v98: 블로그는 한 문장을 여러 줄로 끊어 써요('막상 무생채를 무치면' / '마늘·액젓 냄새 때문에' …) → 이어지는 줄은 한 문장으로 합쳐요.
    조리 순서는 ① 번호 붙은 순서가 2개 이상이면 그것만 ② 없으면 '만드는 법' 같은 제목 아래 문장 ③ 그래도 없으면 글 전체에서
    '~썰어요/넣어 주세요/볶는다'처럼 실제로 하라는 문장만 (글쓴이 이야기·핵심·치트키·~인데요·~방법 같은 문장은 빼요). */

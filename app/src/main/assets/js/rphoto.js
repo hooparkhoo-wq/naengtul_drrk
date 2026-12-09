@@ -4,7 +4,7 @@
    목록 카드: 왼쪽 정사각형 썸네일 + 오른쪽 글(만개의레시피 목록처럼) · 상세: 위쪽 큰 사진
    사진은 테마 색 영향 없이 원본 색 그대로 보여요(.rph img{filter:none}). */
 const RP_KEY='fridge-chef-rphoto',RP_W=480,RP_H=360;
-const rpMap=()=>{const m=lsJ(RP_KEY,{});return m&&typeof m==='object'&&!Array.isArray(m)?m:{}};
+const rpMap=()=>{const m0=typeof lsCached==='function'?lsCached(RP_KEY):lsJ(RP_KEY,{}),m=m0&&typeof m0==='object'&&!Array.isArray(m0)?{...m0}:{};return m&&typeof m==='object'&&!Array.isArray(m)?m:{}};
 const rpOkImg=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
 // 인스타 레시피는 저장 전(ig-)·저장 후(my-ig-) id가 달라서 둘 다 찾아봐요
 function rpGet(id){const m=rpMap();id=String(id||'');const v=m[id]||m[id.replace(/^my-ig-/,'ig-')]||m[id.replace(/^ig-/,'my-ig-')];return v&&rpOkImg(v.img)?v:null}
@@ -120,7 +120,7 @@ $('#form').addEventListener('submit',()=>{if(!RP_PENDING)return;if($('#ov').clas
 const HP_KEY='fridge-chef-hallimg2',HP_Q=[],HP_ING=new Set();let HP_RUN=false,HP_N=0,HP_LIST=null;
 try{localStorage.removeItem('fridge-chef-hallimg')}catch(e){}// 예전 실패 기록은 지워요
 fetch('hall-img.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{HP_LIST=j&&typeof j==='object'&&!Array.isArray(j)?j:{};rpRefresh()});
-const hpMap=()=>{const m=lsJ(HP_KEY,{});return m&&typeof m==='object'&&!Array.isArray(m)?m:{}};
+const hpMap=()=>{const m0=typeof lsCached==='function'?lsCached(HP_KEY):lsJ(HP_KEY,{}),m=m0&&typeof m0==='object'&&!Array.isArray(m0)?{...m0}:{};return m&&typeof m==='object'&&!Array.isArray(m)?m:{}};
 function hpGet(r){const b=HP_LIST&&HP_LIST[String(r.id).replace(/^h/,'')];if(typeof b==='string'&&/^https:\/\/[^\s"'<>]+$/.test(b))return b;const v=hpMap()[r.id];return v&&v.u&&/^https:\/\//.test(v.u)?v.u:''}
 function hpWant(r){if(!HP_LIST)return;// 목록 파일을 먼저 읽고 나서
   if(!r||!r.hall||!/^https:\/\/m\.10000recipe\.com\/recipe\/\d+$/.test(r.src||''))return;const v=hpMap()[r.id];

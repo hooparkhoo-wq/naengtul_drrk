@@ -95,6 +95,7 @@ function ingNoun(s){const W=String(s||'').replace(ING_LEADAMT,'').replace(/[^가
   if(N.length===1)return N[0];
   return N.join('')}
 function ingClean(x){let s=String(x||'').replace(/\([^)]*\)/g,' ').trim();const k=s.search(ING_AMT);if(k>0)s=s.slice(0,k);{const h=s.search(/[가-힣]/);if(h>=0)s=s.slice(0,h)+s.slice(h).replace(/[A-Za-z][A-Za-z'’-]*/g,' ')}/* v117: '감자Potatoes'·'닭다리살 Chicken thigh'처럼 한글 뒤 영어 번역은 빼요 */s=ingNoun(s);s=s.replace(/[^가-힣A-Za-z]/g,'');if(!s||s.length>12||ING_SECT.test(s))return '';return canon(s)}
+/* v182: 같은 글자는 한 번만 다듬어요(순수 함수라 결과를 기억) */{const _ic=ingClean,M=new Map();ingClean=function(x){const k=String(x??'');let v=M.get(k);if(v===undefined){v=_ic(k);if(M.size>8000)M.clear();M.set(k,v)}return v}}
 const ingAlts=g=>String(g).split(/\||\s+or\s+|(?<=[가-힣])or(?=[가-힣])|또는|(?<=[가-힣])\/(?=[가-힣])/i);
 const ingList=v=>(Array.isArray(v)?v:[]).map(g=>[...new Set(ingAlts(g).map(x=>ingClean(str(x,24))).filter(Boolean))].join('|')).filter(Boolean).slice(0,30);
 function norm(o,i){

@@ -68,7 +68,7 @@ document.addEventListener('click',e=>{const fab=e.target.closest('#timerFab');if
 $('.tp-new').addEventListener('submit',e=>{e.preventDefault();const m=Math.max(0,Math.min(180,+$('#tMin').value||0)),s=Math.max(0,Math.min(59,+$('#tSec').value||0));
   tAdd($('#tName').value.trim()||'내 타이머',m*60+s);$('#tName').value='';$('#tMin').value='';$('#tSec').value=''});
 let tRing=null;
-function tTick(){let changed=false;for(const t of TIMERS){if(t.run&&tLeft(t)<=0){t.run=false;t.left=0;t.done=true;changed=true;
+function tTick(){if(!TIMERS.length||!TIMERS.some(t=>t.run||t.done))return;/* v182: 도는 타이머가 없으면 쉬어요 */let changed=false;for(const t of TIMERS){if(t.run&&tLeft(t)<=0){t.run=false;t.left=0;t.done=true;changed=true;
     playSfx('alarm');setTimeout(()=>playSfx('alarm'),900);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}toast(`⏱ ${t.name} 다 됐어요!`)}}
   if(changed){tSave();if($('#timerPanel').hidden)timerOpen(true)}
   // 표시만 갱신 (DOM 다시 만들지 않고 숫자만)

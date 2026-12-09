@@ -42,7 +42,8 @@ CLR.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();co
   CLR.hidden=true;typeof playSfx==='function'&&playSfx('tap')});
 CLR.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
 /* 칸이 움직여도(안내 문구가 생기는 등) ✕가 따라가게 */
-(function loop(){if(!CLR.hidden||(CLR_EL&&document.activeElement===CLR_EL&&CLR_EL.value))clrPlace();setTimeout(()=>requestAnimationFrame(loop),120)})();
+/* v182: 늘 돌던 반복(초당 8번)을 ✕가 보일 때만 돌려요 */let CLR_LOOP=false;function clrLoop(){const on=!CLR.hidden||(CLR_EL&&document.activeElement===CLR_EL&&CLR_EL.value);if(!on||document.hidden){CLR_LOOP=false;return}clrPlace();setTimeout(()=>requestAnimationFrame(clrLoop),120)}
+function clrKick(){if(!CLR_LOOP){CLR_LOOP=true;requestAnimationFrame(clrLoop)}}['focusin','input','resize'].forEach(ev=>window.addEventListener(ev,()=>setTimeout(clrKick,0),true));clrKick();
 
 /* ── v125 소셜 「팔로우 고르기」 · 「계정·설정」 · 「지금 업데이트」 움직임 없애기 ──
    누를 때 튀는 효과 · 펼칠 때 통통 효과 · 고른 뒤 화면이 미끄러지는 스크롤을 없애고, 바로 바뀌기만 해요. */

@@ -38,7 +38,7 @@ function healRecipe(r){if(!r||typeof r!=='object')return false;let ch=false;
    if(/고형\s*카레|카레\s*가루|카레가루|카레\s*블록|카레\s*루/.test(S)&&!has('카레'))add.push('카레');
    if(/(^|\s)고기(를|와|랑|는|가|도|\s)/.test(S)&&!R.some(g=>/(고기|살$|삼겹|목살|차돌|등심|양지|스팸|베이컨|햄)/.test(g)))add.push('고기');
    if(add.length){r.req=[...R,...add];ch=true}}
-  const rq=healIngs(r.req),op=healIngs(r.opt).filter(g=>!rq.includes(g));if(JSON.stringify(rq)!==JSON.stringify(r.req||[])){r.req=rq;ch=true}if(JSON.stringify(op)!==JSON.stringify(r.opt||[])){r.opt=op;ch=true}
+  const rq=healIngs(r.req),op=healIngs(r.opt).filter(g=>!rq.includes(g));const aeq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);/* v182: 문자열로 바꿔 비교하지 않아요 */if(!aeq(rq,r.req||[])){r.req=rq;ch=true}if(!aeq(op,r.opt||[])){r.opt=op;ch=true}
   if(Array.isArray(r.steps)){const st=r.steps.filter(s=>!HEAL_STEP_BAD.test(String(s).trim()));if(st.length&&st.length!==r.steps.length){r.steps=st;ch=true}}
   if(healBadName(r.name)){const n=healName(r);if(n&&n!==r.name){r.name=n;ch=true}}
   return ch}

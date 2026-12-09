@@ -26,7 +26,7 @@ function pgMark(p,o){if(!o||PG_QM.has(o))return;let q='not',why='';const cap=Str
       if(pgIsYt(p)&&PG_SHELL.test(cap)){q='partial';why='shell'}
       else if(!ad&&((d.req||[]).length>=2||pgChaps(cap).length>=2||(d.steps||[]).length===1&&(d.req||[]).length>=1)){q='partial';why='thin'}}}
   PG_QM.set(o,{q,why});if(o.r)try{o.r.qa=q}catch(e){}}
-function pgQ(p){if(!p)return {q:'not',why:''};const o=igRecipe(p);if(!PG_QM.has(o))pgMark(p,o);return PG_QM.get(o)||{q:'not',why:''}}
+function pgQ(p){if(!p)return {q:'not',why:''};const o=igRecipe(p);if(p.rx&&!p.rxp){const q=typeof lfIsAuto==='function'&&lfIsAuto(p)?'temp':'ok';if(o.r)try{o.r.qa=q}catch(e){}return {q,why:''}}/* 자동 채우기 표시는 그때그때 */if(!PG_QM.has(o))pgMark(p,o);return PG_QM.get(o)||{q:'not',why:''}}
 {const _rg=igRecipe;igRecipe=function(p){const o=_rg.apply(this,arguments);try{pgMark(p,o)}catch(e){}return o}}
 const PG_LABEL={temp:'임시 추천 레시피 · 원문 확인 필요',chap:'챕터 목차 · 원문 확인 필요',cut:'글이 잘려 있어요 · 원문 확인 필요',wall:'로그인 화면만 읽혔어요 · 원문 확인 필요',shell:'설명란에 레시피 없음 · 원문 확인 필요',thin:'원문 확인 필요'};
 const pgLabel=s=>!s||s.q==='ok'||s.q==='not'?'':s.q==='temp'?PG_LABEL.temp:PG_LABEL[s.why]||'원문 확인 필요';
@@ -154,3 +154,19 @@ document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IM
     const rank=p=>(p.rx&&!p.rxp?3:p.rx?2:0)+(p.rx?0:(()=>{try{return igRecipe(p).r?1:0}catch(e){return 0}})());const drop=new Set();
     for(const L of G.values()){if(L.length<2)continue;L.sort((a,b)=>rank(b)-rank(a)||(b.ts||0)-(a.ts||0));L.slice(1).forEach(p=>drop.add(p.id))}
     if(drop.size){igW(IGK.p,P.filter(p=>!drop.has(p.id)));try{const H=igJ('fridge-chef-ig-hid',[])||[];localStorage.setItem('fridge-chef-ig-hid',JSON.stringify([...H,...drop].slice(-800)))}catch(e){}n+=drop.size}}catch(e){}return n}}
+
+/* ══ v182 성능 · 발열 ══ */
+/* 이미 읽은 글은 다시 읽지 않아요: 글 내용(원문 · 정리된 레시피 · 사진 · 계정)이 같으면 전에 만든 결과를 그대로 */
+const PG_RC=new Map();
+{const _rc=igRecipe;igRecipe=function(p){if(!p||p.__r!==undefined)return _rc.apply(this,arguments);
+  let rxs='';try{rxs=p.rx?(typeof p.rx==='string'?p.rx:JSON.stringify(p.rx)):''}catch(e){}
+  const c=PG_RC.get(p.id);if(c&&c.cap===p.cap&&c.rxs===rxs&&c.rxp===!!p.rxp&&c.a===p.a&&c.url===p.url&&c.img===p.img){try{Object.defineProperty(p,'__r',{value:c.o,enumerable:false,configurable:true})}catch(e){}return c.o}
+  const o=_rc.apply(this,arguments);if(PG_RC.size>1500)PG_RC.clear();PG_RC.set(p.id,{cap:p.cap,rxs,rxp:!!p.rxp,a:p.a,url:p.url,img:p.img,o});return o}}
+/* 하루 한 번 자동 확인은 첫 화면이 다 뜬 뒤(약 4초 후 · 한가할 때) */
+{const _ck3=igCheck;igCheck=function(why){const t=performance.now();if(why!=='manual'&&t<4000){return new Promise(ok=>setTimeout(()=>pgIdle(()=>ok(_ck3.call(this,why))),4000-t))}return _ck3.apply(this,arguments)}}
+/* 카드 사진은 보일 때 불러와요 */
+{const _cd2=card;card=function(){return String(_cd2.apply(this,arguments)).replace(/<img(?![^>]*\bloading=)/g,'<img loading="lazy" decoding="async"')}}
+/* 화면 밖이면 배경음악 · 효과음 엔진을 쉬게 하고, 돌아오면 이어서 */
+let PG_BGM_WAS=false;
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){PG_BGM_WAS=!!(typeof BGM!=='undefined'&&BGM.a&&!BGM.a.paused);if(PG_BGM_WAS)BGM.a.pause();if(typeof AC!=='undefined'&&AC&&AC.state==='running'&&!(typeof TIMERS!=='undefined'&&TIMERS.some(t=>t.run||t.done)))AC.suspend()}
+  else{if(PG_BGM_WAS&&!BGM.muted){PG_BGM_WAS=false;const a=BGM.a;a&&a.play().catch(()=>{})}}}catch(e){}});

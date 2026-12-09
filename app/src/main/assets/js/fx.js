@@ -6,7 +6,9 @@
 let toastT=null;
 function toast(t){const el=$('#toast');if(!el)return;el.textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
 const reduceMotion=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-function fxRun(el,cls){if(!el||reduceMotion())return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true})}
+function fxRun(el,cls){if(!el||reduceMotion())return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);
+  /* v182: 애니메이션이 안 끝나는(숨은) 요소에 끝 알림 리스너가 계속 쌓이던 것 → 하나만 두고 1.2초 뒤 정리 */if(el.__fxEnd)el.removeEventListener('animationend',el.__fxEnd);clearTimeout(el.__fxT);
+  const end=()=>{el.classList.remove(cls);el.removeEventListener('animationend',end);el.__fxEnd=null};el.__fxEnd=end;el.addEventListener('animationend',end);el.__fxT=setTimeout(end,1200)}
 const fxPop=el=>fxRun(el,'fx-pop');
 const sfx=k=>{if(typeof playSfx==='function')playSfx(k)};
 const fxShake=el=>{fxRun(el,'fx-shake');sfx('error')};

@@ -82,8 +82,8 @@
 @font-face{font-family:"Pretendard";font-weight:600;font-display:swap;src:url("../fonts/Pretendard-SemiBold.woff2") format("woff2")}
 @font-face{font-family:"Pretendard";font-weight:800;font-display:swap;src:url("../fonts/Pretendard-ExtraBold.woff2") format("woff2")}
 @font-face{font-family:"Pretendard";font-weight:900;font-display:swap;src:url("../fonts/Pretendard-Black.woff2") format("woff2")}
-@font-face{font-family:"NEXON Lv1 Gothic";font-weight:400;font-display:swap;src:url("../fonts/NEXONLv1GothicRegular.ttf") format("truetype")}
-@font-face{font-family:"NEXON Lv1 Gothic";font-weight:700;font-display:swap;src:url("../fonts/NEXONLv1GothicBold.ttf") format("truetype")}
+@font-face{font-family:"NEXON Lv1 Gothic";font-weight:400;font-display:swap;src:url("../fonts/NEXONLv1GothicRegular.woff") format("woff"),url("../fonts/NEXONLv1GothicRegular.ttf") format("truetype")}
+@font-face{font-family:"NEXON Lv1 Gothic";font-weight:700;font-display:swap;src:url("../fonts/NEXONLv1GothicBold.woff") format("woff"),url("../fonts/NEXONLv1GothicBold.ttf") format("truetype")}
 .f-ui{font-family:var(--font-ui)!important}.f-game{font-family:var(--font-game)!important}
 
 /* ── 기본 ── */
@@ -2664,3 +2664,5 @@ html[data-ui=big] #igTools .ig-search .search{font-size:19px}
 .pg-qbox a{color:inherit;text-decoration:underline}
 .pg-ingd ul{margin:6px 0 0;padding-left:1.2em;display:grid;gap:2px}
 img.pg-imgerr{visibility:hidden}
+/* v182 화면 밖이면 반복 애니메이션 정지 */
+html.pg-bg *,html.pg-bg *::before,html.pg-bg *::after{animation-play-state:paused!important}
