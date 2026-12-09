@@ -74,7 +74,24 @@ const str=(v,n)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
 const ING_AMT=/(\d|½|¼|¾|⅓|⅔|약간|적당량|적당히|조금|소량|듬뿍|넉넉히|넉넉하게|많이|살짝|톡톡|솔솔|취향껏|기호에\s*따라|한\s*(줌|꼬집|컵|큰술|작은술|스푼|숟가락|국자|주먹|바퀴|봉|팩|모|개)|두\s*(꼬집|줌|큰술|스푼|숟가락)|세\s*(꼬집|줌)|반\s*(개|컵|모|봉|큰술|스푼)|꼬집)/;
 const ING_SECT=/^(준비|준비물|양념|양념장|양념재료|소스|소스재료|재료|주재료|부재료|기본재료|필수|필수재료|선택|선택재료|기본|육수|토핑|고명|드레싱|반죽|밑간|기타|옵션|베이스|인분|계량|재료준비|도딱|딱|준비완료)$/;
 const ING_FREE=/^(물|얼음|찬물|냉수|뜨거운물|따뜻한물|끓는물|미지근한물|생수|정수물)$/;// 물은 늘 있다고 봐요
-function ingClean(x){let s=String(x||'').replace(/\([^)]*\)/g,' ').trim();const k=s.search(ING_AMT);if(k>0)s=s.slice(0,k);{const h=s.search(/[가-힣]/);if(h>=0)s=s.slice(0,h)+s.slice(h).replace(/[A-Za-z][A-Za-z'’-]*/g,' ')}/* v117: '감자Potatoes'·'닭다리살 Chicken thigh'처럼 한글 뒤 영어 번역은 빼요 */s=s.replace(/[^가-힣A-Za-z]/g,'');if(!s||s.length>12||ING_SECT.test(s))return '';return canon(s)}
+/* v179 재료는 명사만: 조사(을·를·은·는·에…) · 부사(살짝·잘게…) · 동사/형용사(넣고·볶아·다진·삶은…)는 빼요.
+   '다진마늘'·'묵은지'처럼 그 자체가 재료 이름인 건 그대로 두고, '김치를'→김치, '다진 돼지고기'→돼지고기, '고기를 넣고'→고기 */
+const ING_WL=['다진마늘','다진파','다진고기','다진소고기','다진돼지고기','묵은지','깐마늘','꽃게','대게','홍게','망고','표고','표고버섯','다시다','사이다','소다','치킨','마가린','와인','라면','냉면','쫄면','당면','소면','우동면','짜장면','오이','팽이','팽이버섯','새송이','새송이버섯','차돌박이','연어','장어','문어','오징어','고등어','감자','유자','피자','가지','모짜렐라','콜라','삶은계란','구운김','볶은깨','볶음김치','생크림','휘핑크림','다진양파','튀김가루','부침가루','빵가루','찹쌀가루','고춧가루','쪽파','부추','숭어','농어','은어','전어','민어','청어','방어','광어','잉어','붕어','상어','홍어','날치알','명란','명태','동태','코다리','황태','북어','먹태','파프리카','도라지','미나리','고사리','시래기','우거지','호박','애호박','단호박','양배추','배추','상추','깻잎','시금치','콩나물','숙주','청경채','쑥갓','고구마','토마토','방울토마토','바나나','사과','배','포도','아보카도','레몬','라임'];
+let ING_KEEP=null;const ingKeep=w=>(ING_KEEP||(ING_KEEP=new Set([...KNOWN,...BASIC,...Object.keys(ALIAS),...Object.values(ALIAS),...ING_WL]))).has(w);
+const ING_ADV=/^(약간|살짝|잘게|곱게|듬뿍|충분히|적당히|조금|많이|넉넉히|미리|바로|같이|함께|따로|먼저|다시|또|계속|대충|골고루|얇게|굵게|크게|작게|잘|푹|꼭|좀|더|덜|다|모두|전부|송송|어슷|어슷하게|듬성듬성|큼직하게|큼직큼직|각각|그냥|대략|아주|너무|진짜|정말|완전|한번|반|각|및|또는|그리고|혹은|등|기타|취향|기호|선택|필수|생략|생략가능|가능|없으면|있으면|대신|추가|여분|남은|넣을|넣는|만큼|정도|분량|기준|인분용|용)$/;
+const ING_PRT_ALL=/(에서|으로|이랑|하고|까지|부터|처럼|보다|에게|한테|이나|이든|을|를|은|는|에)$/,ING_PRT_KNOWN=/(이|가|도|만|과|와|로|의|에|랑|나)$/;
+const ING_PRED=/(있|없|같은|좋은|하다|한다|해요|하고|하면|해서|하게|하는|한|할|된|되는|돼서|돼|다|요|고|서|으면|며|니|게|히|지만|도록|려고|세요|던|진|친|운|썬|깐|아|어|여|워|라서|어서|아서|여서|쳐|져|켜|혀|겨|려|춰|궈|봐)$/;
+function ingWord(w){if(!w)return {n:''};if(ingKeep(w))return {n:w};if(ING_ADV.test(w))return {n:'',adv:1};
+  let x=w,m,obj=0,loc=0;if((m=x.match(ING_PRT_ALL))&&x.length>m[0].length+(m[0]==='에'?1:0)){obj=/^(을|를)$/.test(m[0]);loc=/^(에|에서|으로|에게|한테)$/.test(m[0]);x=x.slice(0,-m[0].length);if(ingKeep(x))return {n:x,prt:1,obj,loc}}
+  else if((m=x.match(ING_PRT_KNOWN))&&ingKeep(x.slice(0,-m[0].length)))return {n:x.slice(0,-m[0].length),prt:1};
+  if(ING_ADV.test(x))return {n:'',adv:1};if(!ingKeep(x)&&ING_PRED.test(x))return {n:'',pred:1};if(x.length<2&&!ingKeep(x)&&x!==w)return {n:'',pred:1};return {n:x,prt:x!==w,obj,loc}}
+function ingNoun(s){const W=String(s||'').replace(/[^가-힣A-Za-z\s]/g,' ').split(/\s+/).filter(Boolean);if(!W.length)return '';const whole=W.join('');if(ingKeep(whole))return whole;
+  const R=W.map(ingWord),N=R.filter(r=>r.n).map(r=>r.n),verb=R.some(r=>r.pred)||R.filter(r=>r.prt).length>1;
+  if(!N.length)return '';
+  if(verb){const k=N.filter(ingKeep);if(k.length)return k[k.length-1];const o=R.filter(r=>r.n&&r.obj);if(o.length===1)return o[0].n;const f=R.filter(r=>r.n&&!r.loc&&!r.prt);return f.length===1?f[0].n:''}
+  if(N.length===1)return N[0];
+  return N.join('')}
+function ingClean(x){let s=String(x||'').replace(/\([^)]*\)/g,' ').trim();const k=s.search(ING_AMT);if(k>0)s=s.slice(0,k);{const h=s.search(/[가-힣]/);if(h>=0)s=s.slice(0,h)+s.slice(h).replace(/[A-Za-z][A-Za-z'’-]*/g,' ')}/* v117: '감자Potatoes'·'닭다리살 Chicken thigh'처럼 한글 뒤 영어 번역은 빼요 */s=ingNoun(s);s=s.replace(/[^가-힣A-Za-z]/g,'');if(!s||s.length>12||ING_SECT.test(s))return '';return canon(s)}
 const ingAlts=g=>String(g).split(/\||\s+or\s+|(?<=[가-힣])or(?=[가-힣])|또는|(?<=[가-힣])\/(?=[가-힣])/i);
 const ingList=v=>(Array.isArray(v)?v:[]).map(g=>[...new Set(ingAlts(g).map(x=>ingClean(str(x,24))).filter(Boolean))].join('|')).filter(Boolean).slice(0,30);
 function norm(o,i){
