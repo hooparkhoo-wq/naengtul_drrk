@@ -92,7 +92,9 @@ function ingWord(w){if(!w)return {n:''};if(ingKeep(w))return {n:w};if(ING_ADV.te
 const ING_ADDR=/(특별시|광역시|특별자치|[가-힣]{1,4}시[가-힣]{1,4}(구|군)|[가-힣]{1,4}(구|군)[가-힣]{1,5}(동|읍|면|리|로|길)$|^(서울|부산|대구시|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(시|도|특별|광역)?[가-힣]*(구|군|동|읍)$|^[가-힣]{1,4}(동|읍)$|^(경기|강원|충청|충청북|충청남|전라|전라북|전라남|경상|경상북|경상남|제주|충북|충남|전북|전남|경북|경남)도$)/;
 const ING_JUNK=/^(재료|주재료|부재료|메인재료|양념재료|소스재료|도우재료|토핑재료|민원|공유|댓글|이웃|이웃추가|블로그|검색|메뉴|카테고리|프로필|구독|공감|스크랩|신고|목록|본문|이전|다음|전체|글쓰기|방문|일상|후기|리뷰|협찬|광고|체험단|내돈내산|가전|주방가전|생활가전|가전제품|에어프라이어|전자레인지|오븐|냄비|프라이팬|후라이팬|팬|웍|믹서기|믹서|블렌더|밥솥|전기밥솥|인덕션|가스레인지|식기세척기|냉장고|김치냉장고|토스터|커피머신|도마|칼|그릇|접시|볼|국자|주걱|집게|뒤집개|키친타월|랩|호일|종이호일|지퍼백|용기|밀폐용기|숟가락|젓가락|계량컵|계량스푼|체망|채반|뚝배기|매장|가게|식당|주소|장소|지도|전화|영업시간)$/;
 const ING_OKADDR=new Set(['대구','동태','동치미','동그랑땡','우동','볶음우동','냉우동','유부우동']);
-function ingNoun(s){const v=ingNoun0(s);if(!v)return v;const k=v.replace(/\s+/g,'');if(ING_JUNK.test(k)||(!ING_OKADDR.has(k)&&!ingKeep(k)&&ING_ADDR.test(k)))return '';return v}
+/* v199: '소금만드는방법' · '만드는법' · '레시피' 같은 말은 재료가 아니에요(앞에 붙은 재료 이름만 남겨요) */
+const ING_HOWTO=/(만드는\s*방?법|만들기|만드는|요리\s*방?법|조리\s*방?법|조리\s*순서|레시피|방법|순서)$/;
+function ingNoun(s){let v=ingNoun0(s);if(!v)return v;if(/만드|만들|방법|레시피|조리순서/.test(v.replace(/\s+/g,''))){const z=v.replace(/\s+/g,'').replace(ING_HOWTO,'').replace(/(만드|만들|방법|레시피|조리순서).*$/,'');if(!z||z.length<1||!/[가-힣]/.test(z))return '';v=z}const k=v.replace(/\s+/g,'');if(ING_JUNK.test(k)||(!ING_OKADDR.has(k)&&!ingKeep(k)&&ING_ADDR.test(k)))return '';return v}
 function ingNoun0(s){const W=String(s||'').replace(ING_LEADAMT,'').replace(/[^가-힣A-Za-z\s]/g,' ').split(/\s+/).filter(Boolean);if(!W.length)return '';const whole=W.join('');if(ingKeep(whole))return whole;
   const R=W.map(ingWord),N=R.filter(r=>r.n).map(r=>r.n),verb=R.some(r=>r.pred)||R.filter(r=>r.prt).length>1;
   if(!N.length)return '';

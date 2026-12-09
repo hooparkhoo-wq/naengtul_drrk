@@ -35,6 +35,8 @@ Object.assign(HEAL_AL,{'올리브오일':'올리브유','엑스트라버진올�
 function gateIngLines(cap){const L=String(cap||'').split('\n');const a=L.findIndex(x=>/^\s*(재료|재료\s*준비|\[재료\])\s*$/.test(x));if(a<0)return [];const out=[];
   for(let i=a+1;i<L.length;i++){const x=L[i].trim();if(/^(조리\s*순서|만드는\s*법|레시피|만들기)/.test(x)||/^\d{1,2}[.)]/.test(x))break;if(/^(양념장|양념|소스|드레싱|토핑|반죽|육수|고명|기타|선택|밑간)$/.test(x))continue;
     const n=x.split(/\s+or\s+|\s*\/\s*|\s+또는\s+/)[0].replace(/\([^)]*\)/g,' ').replace(/\d[\d./~-]*\s*(kg|g|ml|L|l|T|t|컵|큰술|작은술|스푼|숟가락|개|봉지|봉|대|줌|꼬집|장|쪽|알|팩|모|cm|mm|인분)?/g,' ').replace(/(약간|한\s*줌|한\s*꼬집|두\s*꼬집|조금|적당량|듬뿍|취향껏|반\s*개|반)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+    /* v199: '소금 만드는 방법'처럼 재료 뒤에 다음 칸 제목이 붙은 줄은 앞 재료만 남기고 재료 칸을 끝내요 */
+    const hw=n.search(/(만드는|만들기|만드|방법|레시피|조리\s*순서)/);if(hw>=0){const pre=n.slice(0,hw).trim();if(pre&&/[가-힣]/.test(pre))out.push(pre);break}
     if(n&&/[가-힣]/.test(n)&&n.length<=14)out.push(n)}return out}
 function gateIngs(r,cap){const LN=gateIngLines(cap);if(!LN.length)return false;let ch=false;const B=typeof BASIC!=='undefined'?BASIC:[];
   const flat=()=>(r.req||[]).flatMap(g=>String(g).split('|'));
