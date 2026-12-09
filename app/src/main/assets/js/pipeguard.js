@@ -170,3 +170,50 @@ const PG_RC=new Map();
 let PG_BGM_WAS=false;
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){PG_BGM_WAS=!!(typeof BGM!=='undefined'&&BGM.a&&!BGM.a.paused);if(PG_BGM_WAS)BGM.a.pause();if(typeof AC!=='undefined'&&AC&&AC.state==='running'&&!(typeof TIMERS!=='undefined'&&TIMERS.some(t=>t.run||t.done)))AC.suspend()}
   else{if(PG_BGM_WAS&&!BGM.muted){PG_BGM_WAS=false;const a=BGM.a;a&&a.play().catch(()=>{})}}}catch(e){}});
+
+/* ══ v184 블로그 오류 4가지 ══ */
+/* ① 레시피 판별: 실제 식재료 2가지 이상 + 조리 단계 2개 이상. 제목이 가전 · 후기 · 일상 글이면 재료/만드는 법 구조가 뚜렷할 때만 */
+const PG_NONFOOD=/(가전|후기|리뷰|일상|언박싱|내돈내산|협찬|체험단|광고|추천템|살림템|인테리어|브이로그|vlog|생일|생신|파티|여행|나들이|육아|일기|데이트|맛집|카페\s*투어|쇼핑|하울|이사|청소|정리\s*수납|민원)/i;
+const PG_RECIPE_SHAPE=/(^|\n)\s*[\[【<(]?\s*(재료|준비물|만드는\s*(법|방법)|조리\s*(법|순서|방법)|레시피)\s*[\]】>)]?\s*[:：]?/;
+function pgRealIng(r,cap){if(PG_RECIPE_SHAPE.test(String(cap||'')))return (r.req||[]).length+(r.opt||[]).length;/* 재료 · 만드는 법이 따로 적힌 글은 적힌 재료를 모두 인정 */let n=0;for(const g of [...(r.req||[]),...(r.opt||[])]){if(String(g).split('|').some(x=>x&&(igKnown(x)||(typeof KNOWN!=='undefined'&&KNOWN.has(x)))))n++}return n}
+{const _gok=gateOK;gateOK=function(r,cap){if(!_gok.apply(this,arguments))return false;try{const st=(r.steps||[]).length,real=pgRealIng(r,cap),c=String(cap||''),t=c.split('\n').find(l=>l.trim())||'';
+    if(real<2||st<2)return false;
+    if(PG_NONFOOD.test(String(r.name||'')))return false;
+    if(PG_NONFOOD.test(t)&&!(st>=3&&real>=3&&PG_RECIPE_SHAPE.test(c)))return false}catch(e){}return true}}
+
+/* ② 블로그 본문만: 글 제목 위(블로그 메뉴 · 프로필 · 카테고리)와 본문 끝 아래(공감 · 댓글 · 다른 글 목록)는 버리고, 주소 · 화면 문구 줄도 빼요 */
+const PG_BLOG_END=/^(공감한 사람|공감\s*\d+|댓글\s*\d+|이 블로그 .{0,12}(카테고리 )?(인기)?\s*글|.{0,20}카테고리의 다른 글|이웃추가|이전\s*글|다음\s*글|맨\s*위로|블로그 앱|저작자 명시|copyright|태그\s*#)/i;
+const PG_BLOG_LINE=/(^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)[가-힣]*\s*[가-힣]+(시|구|군)\s|특별시|광역시|[가-힣]+구\s+[가-힣]+동(\s|$)|^(주소|장소|위치|영업\s*시간|전화|지도|길찾기|네이버\s*지도)\s*[:：]?|^민원$|^검색\s*MY\s*메뉴|^본문\s*기타\s*기능$)/;
+function pgBlogBody(B){if(!B||!B.text)return B;let L=B.text.split('\n');const nt=s=>String(s||'').replace(/[\s=#*_\-]+/g,'');const tt=nt(B.title);
+  if(tt){const i=L.findIndex((l,k)=>k<40&&nt(l)===tt);if(i>=0)L=L.slice(i+1)}
+  const j=L.findIndex((l,k)=>k>=3&&PG_BLOG_END.test(l.trim()));if(j>0)L=L.slice(0,j);
+  L=L.filter(l=>!PG_BLOG_LINE.test(l.trim()));return {...B,text:L.join('\n')}}
+/* ③ 썸네일: 프로필(blogpfthumb · profile · avatar · buddy) · 스킨 · 로고 · 배너, 같은 블로그의 여러 글에 반복되는 사진은 빼고 본문 음식 사진을 골라요 */
+const PG_IMG_BAD=/(blogpfthumb|pfthumb|profile|avatar|buddy|blogskin|skin|blogimgs|\/title|banner|logo|ico[n_.]|emoji|sticker|storep|static\/|type=s\d|type=f\d{2,3}(_|$)|channel)/i;
+const pgImgK=u=>String(u||'').split('?')[0].replace(/^https?:\/\/[^/]+/,'');
+const pgBlogOf=u=>{const m=String(u||'').match(/blog\.naver\.com\/([\w-]+)\//);if(m)return 'nb:'+m[1];try{return new URL(u).hostname}catch(e){return ''}};
+function pgRepeated(P,blog,exceptUrl){const C=new Map();for(const p of P){if(!p.url||pgBlogOf(p.url)!==blog||p.url===exceptUrl)continue;for(const u of new Set([p.img,...(p.imgs||[])].filter(Boolean).map(pgImgK)))C.set(u,(C.get(u)||0)+1)}return C}
+function pgPickImg(imgs,rep,minRep){for(const u of imgs||[]){if(!u||PG_IMG_BAD.test(u))continue;if((rep.get(pgImgK(u))||0)>=minRep)continue;return u}return ''}
+{const _sbr=socBlogRead;socBlogRead=async function(url){let B=await _sbr.apply(this,arguments);try{B=pgBlogBody(B);const P=igPosts(),rep=pgRepeated(P,pgBlogOf(url),socBlogUrl(url));
+    const imgs=(B.imgs||[]).filter(u=>!PG_IMG_BAD.test(u)&&!(rep.get(pgImgK(u))>=1));B={...B,imgs:imgs.length?imgs:(B.imgs||[]).filter(u=>!PG_IMG_BAD.test(u)),img:imgs[0]||''}}catch(e){}return B}}
+/* 이미 저장된 블로그 글: 반복 · 프로필 · 배너 사진이면 바꾸거나(본문 사진) 비워서 기본 음식 그림으로 */
+function pgFixBlogImgs(){try{const P=igPosts();let n=0;const fixed=new Map();
+  for(const p of P){if(!pgIsBlog(p.a,p.url))continue;const rep=pgRepeated(P,pgBlogOf(p.url),p.url);const bad=u=>!!u&&(PG_IMG_BAD.test(u)||(rep.get(pgImgK(u))||0)>=1);
+    if(!bad(p.img)&&!(p.imgs||[]).some(bad))continue;const imgs=(p.imgs||[]).filter(u=>!bad(u));const ni=imgs[0]||'';
+    if(ni!==p.img||imgs.length!==(p.imgs||[]).length){fixed.set(p.url,{old:p.img,ni});p.img=ni;p.imgs=imgs;n++}}
+  if(!n)return 0;igW(IGK.p,P);IG_POOLSIG='';
+  let m=0;for(let i=0;i<MY.length;i++){const r=MY[i];const f=r&&r.src&&fixed.get(r.src);if(f&&(!r.img||r.img===f.old)){const o={...r};if(f.ni)o.img=f.ni;else delete o.img;MY[i]=o;m++}}if(m){saveMy();ALLING=null}
+  try{igPool();igRender()}catch(e){}return n}catch(e){return 0}}
+setTimeout(()=>pgIdle(pgFixBlogImgs),5000);
+{const _sbg=socBlog;socBlog=async function(){const r=await _sbg.apply(this,arguments);pgFixBlogImgs();return r}}
+{const _ck4=igCheck;igCheck=async function(){const r=await _ck4.apply(this,arguments);pgFixBlogImgs();return r}}
+/* ④ 재료 보완: 재료 칸에 주재료만 있고 조리 문장에 나오는 부재료(대파 · 마늘 · 두부 …)가 빠졌으면 채워요(기본 양념 · 물은 원래 빼요) */
+const PG_SEAS=new Set(typeof CATS!=='undefined'?(CATS.find(c=>c[0]==='양념')||[0,[]])[1]:[]);
+function pgFillIngs(r,cap){if(!r||r.kb||(r.req||[]).length>2)return false;/* 주재료만 한두 개 잡힌 경우에만 */const text=[...(r.steps||[])].join('\n')+'\n'+String(cap||'').split('\n').filter(l=>/(재료|준비|양념|넣|올려|뿌려|곁들)/.test(l)).join('\n');let ch=false;
+  for(const g of KNOWN){if(g.length<2||BASIC.includes(g)||healHas(r,g))continue;const re=new RegExp('(^|[^가-힣])'+g.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^가-힣]|을|를|이|가|은|는|과|와|도|만|에|으로|로|랑|하고|까지|\\s)');
+    if(!re.test(text))continue;if(g==='가지'&&/(한|두|세|네|몇|여러|\d)\s*가지/.test(text))continue;if(PG_SEAS.has(g))r.opt=[...(r.opt||[]),g];else r.req=[...(r.req||[]),g];ch=true}
+  /* '파' · '쪽파' · '실파'는 냉장고의 대파로 */
+  if(!healHas(r,'대파')&&!healHas(r,'쪽파')&&/(쪽파|실파|송송\s*썬\s*파|파\s*(를|도|와|랑|송송|약간|조금|한\s*줌|\d))/.test(text)){r.req=[...(r.req||[]),'대파'];ch=true}
+  return ch}
+{const _hrF=healRecipe;healRecipe=function(r){const a=_hrF.apply(this,arguments);let b=false;try{if(r&&healIsSoc(r)&&!r.rxAI)b=pgFillIngs(r,typeof healCapOf==='function'?healCapOf(r):'')}catch(e){}return a||b}}
+{const _ibf=igBlogFollow;igBlogFollow=async function(){const r=await _ibf.apply(this,arguments);pgFixBlogImgs();return r}}

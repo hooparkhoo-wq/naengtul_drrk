@@ -88,7 +88,12 @@ function ingWord(w){if(!w)return {n:''};if(ingKeep(w))return {n:w};if(ING_ADV.te
   let x=w,m,obj=0,loc=0;if((m=x.match(ING_PRT_ALL))&&x.length>m[0].length+(m[0]==='에'?1:0)){obj=/^(을|를)$/.test(m[0]);loc=/^(에|에서|으로|에게|한테)$/.test(m[0]);x=x.slice(0,-m[0].length);if(ingKeep(x))return {n:x,prt:1,obj,loc}}
   else if((m=x.match(ING_PRT_KNOWN))&&ingKeep(x.slice(0,-m[0].length)))return {n:x.slice(0,-m[0].length),prt:1};
   if(ING_ADV.test(x))return {n:'',adv:1};if(!ingKeep(x)&&ING_PRED.test(x))return {n:'',pred:1};if(x.length<2&&!ingKeep(x)&&x!==w)return {n:'',pred:1};return {n:x,prt:x!==w,obj,loc}}
-function ingNoun(s){const W=String(s||'').replace(ING_LEADAMT,'').replace(/[^가-힣A-Za-z\s]/g,' ').split(/\s+/).filter(Boolean);if(!W.length)return '';const whole=W.join('');if(ingKeep(whole))return whole;
+/* v184: 재료 칸에 절대 들어가면 안 되는 말 — 주소(서울시 영등포구 양평동) · 블로그 화면 말(민원 · 공유 · 댓글 · 이웃) · 가전 · 도구 */
+const ING_ADDR=/(특별시|광역시|특별자치|[가-힣]{1,4}시[가-힣]{1,4}(구|군)|[가-힣]{1,4}(구|군)[가-힣]{1,5}(동|읍|면|리|로|길)$|^(서울|부산|대구시|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(시|도|특별|광역)?[가-힣]*(구|군|동|읍)$|^[가-힣]{1,4}(동|읍)$|^(경기|강원|충청|충청북|충청남|전라|전라북|전라남|경상|경상북|경상남|제주|충북|충남|전북|전남|경북|경남)도$)/;
+const ING_JUNK=/^(민원|공유|댓글|이웃|이웃추가|블로그|검색|메뉴|카테고리|프로필|구독|공감|스크랩|신고|목록|본문|이전|다음|전체|글쓰기|방문|일상|후기|리뷰|협찬|광고|체험단|내돈내산|가전|주방가전|생활가전|가전제품|에어프라이어|전자레인지|오븐|냄비|프라이팬|후라이팬|팬|웍|믹서기|믹서|블렌더|밥솥|전기밥솥|인덕션|가스레인지|식기세척기|냉장고|김치냉장고|토스터|커피머신|도마|칼|그릇|접시|볼|국자|주걱|집게|뒤집개|키친타월|랩|호일|종이호일|지퍼백|용기|밀폐용기|숟가락|젓가락|계량컵|계량스푼|체망|채반|뚝배기|매장|가게|식당|주소|장소|지도|전화|영업시간)$/;
+const ING_OKADDR=new Set(['대구','동태','동치미','동그랑땡','우동','볶음우동','냉우동','유부우동']);
+function ingNoun(s){const v=ingNoun0(s);if(!v)return v;const k=v.replace(/\s+/g,'');if(ING_JUNK.test(k)||(!ING_OKADDR.has(k)&&!ingKeep(k)&&ING_ADDR.test(k)))return '';return v}
+function ingNoun0(s){const W=String(s||'').replace(ING_LEADAMT,'').replace(/[^가-힣A-Za-z\s]/g,' ').split(/\s+/).filter(Boolean);if(!W.length)return '';const whole=W.join('');if(ingKeep(whole))return whole;
   const R=W.map(ingWord),N=R.filter(r=>r.n).map(r=>r.n),verb=R.some(r=>r.pred)||R.filter(r=>r.prt).length>1;
   if(!N.length)return '';
   if(verb){const k=N.filter(ingKeep);if(k.length)return k[k.length-1];const o=R.filter(r=>r.n&&r.obj);if(o.length===1)return o[0].n;const f=R.filter(r=>r.n&&!r.loc&&!r.prt);return f.length===1?f[0].n:''}
