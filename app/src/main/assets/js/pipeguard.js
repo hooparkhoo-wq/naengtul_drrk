@@ -193,11 +193,11 @@ function pgBlogBody(B){if(!B||!B.text)return B;let L=B.text.split('\n');const nt
 const PG_IMG_BAD=/(blogpfthumb|pfthumb|\/profile|profile[_.-]|avatar|buddy|emoticon|emoji|sticker|storep-phinf|ssl\.pstatic\.net\/static|blogimgs\.pstatic\.net|[?&]type=s\d{1,3}(?:_|&|$)|[?&]type=f\d{2,3}(?:_|&|$)|\/logo[._-]|favicon|spacer|blank\.gif)/i;
 const pgImgK=u=>String(u||'').split('?')[0].replace(/^https?:\/\/[^/]+/,'');
 const pgBlogOf=u=>{const m=String(u||'').match(/blog\.naver\.com\/([\w-]+)\//);if(m)return 'nb:'+m[1];try{return new URL(u).hostname}catch(e){return ''}};
-function pgRepeated(P,blog,exceptUrl){const C=new Map();for(const p of P){if(!p.url||pgBlogOf(p.url)!==blog||p.url===exceptUrl)continue;const L=[...new Set([p.img,...(p.imgs||[])].filter(Boolean).map(pgImgK))];
+function pgRepeated(P,blog,exceptUrl){const C=new Map(),ek=exceptUrl?clKey(exceptUrl):'';for(const p of P){if(!p.url||pgBlogOf(p.url)!==blog||(ek&&clKey(p.url)===ek))continue;/* v187: 같은 글(주소 모양만 다른 사본 포함)은 비교에서 빼요 */const L=[...new Set([p.img,...(p.imgs||[])].filter(Boolean).map(pgImgK))];
     L.forEach((u,i)=>{const o=C.get(u)||{n:0,first:0};o.n++;if(i===0)o.first++;C.set(u,o)})}return C}
 const pgIsBanner=(rep,u,isFirst)=>{const o=rep.get(pgImgK(u));return !!o&&(o.n>=2||(isFirst&&o.first>=1))};
 /* 한 번 배너로 확인된 사진은 블로그마다 기억해요(글에서 지워진 뒤에도) */
-const PG_BAN='fridge-chef-pg-banner';const pgBans=()=>igJ(PG_BAN,{})||{};
+const PG_BAN='fridge-chef-pg-banner2';/* v187: 예전 판단(자기 사진을 배너로 잘못 본 것)은 버리고 새로 */const pgBans=()=>igJ(PG_BAN,{})||{};
 function pgBan(blog,u){try{const M=pgBans(),k=pgImgK(u);const L=M[blog]||[];if(!L.includes(k)){L.push(k);M[blog]=L.slice(-30);localStorage.setItem(PG_BAN,JSON.stringify(M))}}catch(e){}}
 function pgGoodImgs(list,rep,blog){const ban=new Set((pgBans()[blog]||[]));const L=[...new Set((list||[]).filter(Boolean))];const out=[];
   L.forEach((u,i)=>{if(PG_IMG_BAD.test(u))return;if(ban.has(pgImgK(u))||pgIsBanner(rep,u,i===0)){if(blog)pgBan(blog,u);return}out.push(u)});return out}
@@ -207,7 +207,7 @@ const PG_RAW=new Map();
     const raw=(B.imgs||[]).filter(u=>!PG_IMG_BAD.test(u)),good=pgGoodImgs(raw,rep,blog);PG_RAW.set(socBlogUrl(url),raw);B={...B,imgs:raw,img:good[0]||''}}catch(e){}return B}}
 {const _mg3=igMerge;igMerge=function(h,items){try{if(Array.isArray(items)&&pgIsBlog(h,''))items=items.map(it=>{const u=it&&it.url&&socBlogUrl(it.url),raw=u&&PG_RAW.get(u);return raw&&!(it.imgs&&it.imgs.length)?{...it,imgs:raw}:it})}catch(e){}const A=[...arguments];A[1]=items;return _mg3.apply(this,A)}}
 /* 저장된 블로그 글: 사진 목록에서 프로필 · 배너가 아닌 첫 사진을 대표로. 목록이 없거나 쓸 사진이 없으면 본문을 한 번 다시 읽어요(차례로 한 글씩) */
-const PG_RR='fridge-chef-pg-reread',PG_RQ=[];let PG_RRUN=false,PG_RN=0;
+const PG_RR='fridge-chef-pg-reread2',PG_RQ=[];let PG_RRUN=false,PG_RN=0;
 function pgFixBlogImgs(){try{const P=igPosts();let n=0;const fixed=new Map(),need=[];
   for(const p of P){if(!pgIsBlog(p.a,p.url)||!p.url)continue;const blog=pgBlogOf(p.url),rep=pgRepeated(P,blog,p.url);
     const list=(p.imgs&&p.imgs.length?p.imgs:[p.img]).filter(Boolean);const good=pgGoodImgs(list,rep,blog);const ni=good[0]||'';
