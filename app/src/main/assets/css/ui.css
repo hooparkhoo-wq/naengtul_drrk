@@ -2663,3 +2663,4 @@ html[data-ui=big] #igTools .ig-search .search{font-size:19px}
 #detail .box.pg-qbox{border-left:0;background:#FFF4DC!important;color:#5C3A00!important;border-radius:12px;padding:10px 12px}
 .pg-qbox a{color:inherit;text-decoration:underline}
 .pg-ingd ul{margin:6px 0 0;padding-left:1.2em;display:grid;gap:2px}
+img.pg-imgerr{visibility:hidden}

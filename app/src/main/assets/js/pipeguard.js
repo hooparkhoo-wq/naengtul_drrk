@@ -80,3 +80,77 @@ function pgBlogClean(cap){const s=String(cap||'');if(!s)return s;
 setTimeout(()=>{try{const K='fridge-chef-pg-blog1';if(localStorage.getItem(K))return;const P=igPosts();let n=0;
   for(const p of P){if(!p.cap||!pgIsBlog(p.a,p.url))continue;const c=pgBlogClean(p.cap);if(c&&c!==p.cap){p.cap=c;delete p.__r;n++}}
   if(n){igW(IGK.p,P);IG_POOLSIG='';igPool();igRender()}localStorage.setItem(K,'1')}catch(e){}},4000);
+
+/* ══ v181 추가 예외 처리 ══ */
+/* 1) 링크 정규화: 추적 값(utm_* · igshid · si · mibextid …)을 빼고, 같은 글은 같은 주소 · 같은 키로 */
+const PG_TRACK=/^(utm_[\w]+|igshid|igsh|si|mibextid|fbclid|gclid|dclid|yclid|ref|ref_src|ref_url|feature|share|shared|from|fromid|trackingid|_branch_match_id)$/i;
+function pgCanonUrl(u){u=String(u||'').trim();if(!/^https?:\/\//i.test(u))return u;let x;try{x=new URL(u)}catch(e){return u}
+  const host=x.hostname.toLowerCase().replace(/^(www\.|m\.)/,'');let m;
+  if(/(^|\.)youtube\.com$|^youtu\.be$|^youtube-nocookie\.com$/.test(host)){const id=(u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/)||[])[1];if(id)return 'https://www.youtube.com/watch?v='+id}
+  if(/(^|\.)instagram\.com$|^instagr\.am$/.test(host)){m=x.pathname.match(/^\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]{5,})/i);if(m)return 'https://www.instagram.com/'+(/^reels?$/i.test(m[1])?'reel':m[1].toLowerCase())+'/'+m[2]+'/'}
+  if(host==='blog.naver.com'){const id=x.searchParams.get('blogId'),no=x.searchParams.get('logNo');if(id&&no)return 'https://blog.naver.com/'+id+'/'+no;m=x.pathname.match(/^\/([\w-]+)\/(\d{6,})/);if(m)return 'https://blog.naver.com/'+m[1]+'/'+m[2]}
+  for(const k of [...x.searchParams.keys()])if(PG_TRACK.test(k))x.searchParams.delete(k);x.hash='';x.hostname=x.hostname.toLowerCase();return x.toString().replace(/\?$/,'')}
+{const _ck=clKey;clKey=function(u){const c=pgCanonUrl(u);let m=c.match(/^https:\/\/blog\.naver\.com\/([\w-]+)\/(\d+)/);if(m)return 'nb:'+m[1]+'/'+m[2];
+  if(/^https?:\/\//i.test(c)&&!/^https:\/\/www\.(youtube\.com\/watch|instagram\.com\/(p|reel|tv)\/)/.test(c))return 'u:'+c.replace(/^https?:\/\/(www\.|m\.)?/i,'').replace(/\/+(?=\?|$)/,'');return _ck(c)}}
+{const _mg2=igMerge;igMerge=function(h,items,first,via){if(!Array.isArray(items))return _mg2.apply(this,arguments);
+  const P=igPosts(),byK=new Map();for(const p of P)if(p.a===h&&p.url&&!/#\d+$/.test(p.id))byK.set(clKey(p.url),p);const keep=[],upd=[];
+  for(const it0 of items){if(!it0)continue;const it={...it0};if(it.url)it.url=pgCanonUrl(it.url);const split=/#\d+$/.test(String(it.id||''));if(!split&&typeof it.id==='string'&&/^https?:\/\//i.test(it.id))it.id=pgCanonUrl(it.id);
+    const idLike=!split&&(!it.id||/^https?:\/\//i.test(String(it.id))||/^link:/.test(String(it.id)));/* 한 게시물을 여러 레시피로 나눈 글(…#2)은 건드리지 않아요 */
+    const o=idLike&&it.url&&byK.get(clKey(it.url));
+    if(o&&igHash(String(it.id||it.url||''))!==o.id.split(':').pop()){/* 같은 글이 다른 주소 모양으로 다시 들어옴 → 새로 만들지 않고 있던 글을 갱신 */
+      if(via==='manual'&&it.cap&&!o.rx&&String(it.cap).length>String(o.cap||'').length+20){o.cap=String(it.cap).slice(0,2200);o.seen=false;upd.push(o)}continue}
+    keep.push(it)}
+  if(upd.length)igW(IGK.p,P);const A=[...arguments];A[1]=keep;const r=_mg2.apply(this,A)||[];return upd.length?[...r,...upd]:r}}
+
+/* 2) 이모지 · 장식 기호: 1️⃣ → "1." (순서 번호), 🍳🔥✨▶★ 같은 장식은 줄 어디에 있든 지워요 */
+const PG_KEYCAP=/([0-9])️?⃣/g,PG_DECO=/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{25A0}-\u{25FF}\u{2600}-\u{27BF}\u{2900}-\u{297F}\u{2B00}-\u{2BFF}\u{3030}\u{303D}\u{3297}\u{3299}\u{E000}-\u{F8FF}\u{FE0F}\u{200D}\u{20E3}]/gu;
+function pgEmoji(l){let s=String(l||'');if(!s)return s;s=s.replace(/^\s*([0-9])️?⃣\s*/,'$1. ').replace(/^\s*(🔟)\s*/u,'10. ').replace(PG_KEYCAP,'$1').replace(PG_DECO,' ');return s.replace(/[ \t]{2,}/g,' ')}
+{const _sl2=socLine;socLine=function(l){return _sl2.call(this,pgEmoji(l))}}
+
+/* 3) 부정 · 질문 · 고민 문장은 조리 순서가 아니에요 ("타지 않도록 저어 주세요"처럼 하라는 문장은 살려요) */
+const PG_NEGQ=/((지|진)\s*(마세요|마요|마시고요|말아요|말기|마십시오)|(면|으면)\s*안\s*(돼요|돼|됩니다|되요)|(할|을|일|볼|갈|될|좋을|넣을|만들|먹을|해\s*볼|ㄹ)까요|어떨까요|어때요|(했|하|되|있|없)나요|인가요|일까|\?)\s*[.!~?♡♥]*\s*$/;
+{const _gs2=gateStep;gateStep=function(s){if(PG_NEGQ.test(String(s||'').trim()))return false;return _gs2.apply(this,arguments)}}
+
+/* 4) 조리 시간: 글에 「조리시간 5분 · 총 20분 · 10분 컷」이 있으면 그걸 먼저. 조회수 · 구독자 · 영상 길이 · "3분 전"은 빼요 */
+function pgExplicitTime(cap){const s=String(cap||'');let m=s.match(/(조리|소요|요리|총|전체|준비\s*\+?\s*조리)\s*시간\s*[:：]?\s*(약\s*)?(\d{1,3})\s*(분|시간)(\s*(\d{1,2})\s*분)?/);
+  if(m){const v=m[4]==='시간'?+m[3]*60+(+m[6]||0):+m[3];if(v>=3&&v<=240)return v}
+  m=s.match(/(?:^|[\s(\[])(?:총\s*)?(\d{1,3})\s*분\s*(컷|완성|요리|레시피|만에)/);if(m&&+m[1]>=3&&+m[1]<=120)return +m[1];return 0}
+const PG_TNOISE=[/(조회수|조회|구독자?|영상\s*길이|영상|재생\s*시간|재생|러닝\s*타임|업로드|라이브|스트리밍)\s*[^\s\d]{0,6}\s*\d[\d.,]*\s*(만|천)?\s*(분|시간|초|회|명)?/g,/\d+\s*(분|시간|초)\s*(전에?|짜리|영상|분량의\s*영상)/g,/\d+\s*(분|시간)\s*(컷|완성)/g];
+{const _gd=gateDur;gateDur=function(s){let t=String(s||'');for(const re of PG_TNOISE)t=t.replace(re,' ');return _gd.call(this,t)}}
+{const _gt=gateTime;gateTime=function(r){const g=_gt.apply(this,arguments);try{const ex=pgExplicitTime(typeof healCapOf==='function'?healCapOf(r):'');if(ex)return {t:Math.max(5,Math.min(180,ex)),wait:g?g.wait:0}}catch(e){}return g}}
+
+/* 5) 저장 공간: 가득 차서 저장이 실패하면 → 레시피 아닌 오래된 글 · 정리된 글의 원문 · 오래된 글 순서로 줄이고 한 번 더 */
+const pgQuota=e=>!!e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014);
+function pgPrunePosts(P,lv){if(!Array.isArray(P))return P;const now=Date.now(),old=t=>now-(+t||now)>14*864e5;
+  const isRec=p=>{try{const o=igRecipe({...p});return !!o.r}catch(e){return true}};
+  let L=P.filter(p=>p.saved||p.rx||!p.seen||!old(p.got||p.ts)||isRec(p));
+  if(lv>=1)L=L.map(p=>p.rx&&p.cap&&p.cap.length>400?{...p,cap:p.cap.slice(0,400)}:p);
+  if(lv>=2){const S=L.filter(p=>p.saved),O=L.filter(p=>!p.saved).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,Math.max(60,Math.floor(L.length*0.6)));L=[...S,...O].sort((a,b)=>(b.ts||0)-(a.ts||0))}
+  return L}
+let PG_QWARN=0;
+{const SP=Storage.prototype,_set=SP.setItem;let busy=false;
+  SP.setItem=function(k,v){try{return _set.call(this,k,v)}catch(e){if(busy||!pgQuota(e))throw e;busy=true;
+      try{for(let lv=0;lv<3;lv++){try{if(k===IGK.p){v=JSON.stringify(pgPrunePosts(JSON.parse(v),lv))}else{const cur=JSON.parse(localStorage.getItem(IGK.p)||'[]');_set.call(localStorage,IGK.p,JSON.stringify(pgPrunePosts(cur,lv)))}
+          const r=_set.call(this,k,v);if(Date.now()-PG_QWARN>60000){PG_QWARN=Date.now();try{toast('폰 저장 공간이 부족해서 오래된 소셜 글을 정리했어요')}catch(x){}}return r}catch(e2){if(!pgQuota(e2))throw e2}}
+        throw e}finally{busy=false}}}}
+
+/* 6) 네트워크: 외부 읽기 도우미 · 미리보기는 20초가 넘으면 끊고, 오프라인이면 바로 알려요 */
+const PG_EXT=/r\.jina\.ai|youtube\.com\/oembed|noembed\.com|instagram\.com\/(p|reel|tv)\/[\w-]+\/embed|allorigins|corsproxy|codetabs|rss\.app\/feeds/;
+{const _f=window.fetch.bind(window);window.fetch=function(input,init){const u=typeof input==='string'?input:(input&&input.url)||'';if(!PG_EXT.test(u)||(init&&init.signal))return _f(input,init);
+  if(navigator.onLine===false)return Promise.reject(new TypeError('인터넷 연결이 없어요'));const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  return _f(input,{...(init||{}),signal:c.signal}).finally(()=>clearTimeout(t))}}
+const pgOffline=()=>navigator.onLine===false;
+{const _ck2=igCheck;igCheck=async function(why){if(pgOffline()){if(why==='manual')toast('인터넷 연결이 없어요. 연결되면 다시 확인할게요');return 0}return _ck2.apply(this,arguments)}}
+{const _sm2=igSmart;igSmart=async function(raw){if(pgOffline()&&/https?:\/\//.test(String(raw||''))){igMsg('인터넷 연결이 없어서 링크를 읽을 수 없어요. 연결되면 다시 붙여 넣어 주세요.');return}return _sm2.apply(this,arguments)}}
+window.addEventListener('offline',()=>{try{toast('인터넷 연결이 끊겼어요 — 저장된 레시피는 그대로 볼 수 있어요')}catch(e){}});
+window.addEventListener('online',()=>{try{igMaybe('online')}catch(e){}});
+/* 이미지가 깨지면: 원래 대체 사진이 있는 곳(onerror)은 그대로, 없는 곳은 빈 상자로 */
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||im.getAttribute('onerror')||im.dataset.pgerr)return;const src=im.currentSrc||im.src;
+  setTimeout(()=>{if((im.currentSrc||im.src)===src&&im.complete&&!im.naturalWidth){im.dataset.pgerr='1';im.classList.add('pg-imgerr')}},60)},true);
+
+/* 7) 파티: 같은 글(정규화한 키)의 파티 사본이 여럿이면 하나만 — 정리된 레시피(rx) > 앱이 읽은 레시피 > 최신 */
+{const _dd=gateDedupe;gateDedupe=function(){let n=_dd.apply(this,arguments)||0;try{const P=igPosts(),G=new Map();
+    for(const p of P){if(p.via!=='party'||!p.url||p.saved)continue;const k=clKey(p.url);const L=G.get(k)||[];L.push(p);G.set(k,L)}
+    const rank=p=>(p.rx&&!p.rxp?3:p.rx?2:0)+(p.rx?0:(()=>{try{return igRecipe(p).r?1:0}catch(e){return 0}})());const drop=new Set();
+    for(const L of G.values()){if(L.length<2)continue;L.sort((a,b)=>rank(b)-rank(a)||(b.ts||0)-(a.ts||0));L.slice(1).forEach(p=>drop.add(p.id))}
+    if(drop.size){igW(IGK.p,P.filter(p=>!drop.has(p.id)));try{const H=igJ('fridge-chef-ig-hid',[])||[];localStorage.setItem('fridge-chef-ig-hid',JSON.stringify([...H,...drop].slice(-800)))}catch(e){}n+=drop.size}}catch(e){}return n}}

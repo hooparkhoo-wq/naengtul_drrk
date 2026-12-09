@@ -81,11 +81,14 @@ let ING_KEEP=null;const ingKeep=w=>(ING_KEEP||(ING_KEEP=new Set([...KNOWN,...BAS
 const ING_ADV=/^(약간|살짝|잘게|곱게|듬뿍|충분히|적당히|조금|많이|넉넉히|미리|바로|같이|함께|따로|먼저|다시|또|계속|대충|골고루|얇게|굵게|크게|작게|잘|푹|꼭|좀|더|덜|다|모두|전부|송송|어슷|어슷하게|듬성듬성|큼직하게|큼직큼직|각각|그냥|대략|아주|너무|진짜|정말|완전|한번|반|각|및|또는|그리고|혹은|등|기타|취향|기호|선택|필수|생략|생략가능|가능|없으면|있으면|대신|추가|여분|남은|넣을|넣는|만큼|정도|분량|기준|인분용|용)$/;
 const ING_PRT_ALL=/(에서|으로|이랑|하고|까지|부터|처럼|보다|에게|한테|이나|이든|을|를|은|는|에)$/,ING_PRT_KNOWN=/(이|가|도|만|과|와|로|의|에|랑|나)$/;
 const ING_PRED=/(있|없|같은|좋은|하다|한다|해요|하고|하면|해서|하게|하는|한|할|된|되는|돼서|돼|다|요|고|서|으면|며|니|게|히|지만|도록|려고|세요|던|진|친|운|썬|깐|아|어|여|워|라서|어서|아서|여서|쳐|져|켜|혀|겨|려|춰|궈|봐)$/;
-function ingWord(w){if(!w)return {n:''};if(ingKeep(w))return {n:w};if(ING_ADV.test(w))return {n:'',adv:1};
+/* v181: 단위 조각(g · ml · T · 분 · 도 · 컵 · 큰술 …)은 재료 이름이 아니에요 */
+const ING_UNITW=/^(g|kg|mg|ml|l|cc|T|t|Ts|ts|tbsp|tsp|oz|lb|cm|mm|분|초|도|시간|개|컵|큰술|작은술|스푼|숟가락|인분|약|봉지|줌|꼬집|팩|토막|조각|조회수?|구독자?|구독|좋아요|댓글|공유|저장|팔로워|팔로잉|시청|조리시간|소요시간|난이도|분량|영상|채널)$/i;
+const ING_LEADAMT=/^\s*(약\s*)?[\d½¼¾⅓⅔⅛.,\/~\-]+\s*(kg|g|mg|ml|l|cc|T|t|컵|큰술|작은술|스푼|숟가락|개|인분|봉지|봉|대|줌|장|모|팩|쪽|알|토막|마리|조각)?\s*/i;
+function ingWord(w){if(!w)return {n:''};if(ingKeep(w))return {n:w};if(ING_ADV.test(w)||ING_UNITW.test(w))return {n:'',adv:1};
   let x=w,m,obj=0,loc=0;if((m=x.match(ING_PRT_ALL))&&x.length>m[0].length+(m[0]==='에'?1:0)){obj=/^(을|를)$/.test(m[0]);loc=/^(에|에서|으로|에게|한테)$/.test(m[0]);x=x.slice(0,-m[0].length);if(ingKeep(x))return {n:x,prt:1,obj,loc}}
   else if((m=x.match(ING_PRT_KNOWN))&&ingKeep(x.slice(0,-m[0].length)))return {n:x.slice(0,-m[0].length),prt:1};
   if(ING_ADV.test(x))return {n:'',adv:1};if(!ingKeep(x)&&ING_PRED.test(x))return {n:'',pred:1};if(x.length<2&&!ingKeep(x)&&x!==w)return {n:'',pred:1};return {n:x,prt:x!==w,obj,loc}}
-function ingNoun(s){const W=String(s||'').replace(/[^가-힣A-Za-z\s]/g,' ').split(/\s+/).filter(Boolean);if(!W.length)return '';const whole=W.join('');if(ingKeep(whole))return whole;
+function ingNoun(s){const W=String(s||'').replace(ING_LEADAMT,'').replace(/[^가-힣A-Za-z\s]/g,' ').split(/\s+/).filter(Boolean);if(!W.length)return '';const whole=W.join('');if(ingKeep(whole))return whole;
   const R=W.map(ingWord),N=R.filter(r=>r.n).map(r=>r.n),verb=R.some(r=>r.pred)||R.filter(r=>r.prt).length>1;
   if(!N.length)return '';
   if(verb){const k=N.filter(ingKeep);if(k.length)return k[k.length-1];const o=R.filter(r=>r.n&&r.obj);if(o.length===1)return o[0].n;const f=R.filter(r=>r.n&&!r.loc&&!r.prt);return f.length===1?f[0].n:''}
