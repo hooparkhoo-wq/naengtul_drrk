@@ -1,8 +1,7 @@
-/* ── v177 다같이 채우기 (키 · 요금 없이 앱 안에서) ──
-   링크를 붙여 넣었는데 글에 레시피가 적혀 있지 않으면(영상 말 · 화면으로만 나오는 레시피 등):
-   ① 「✍️ 직접 채우기」: 제목 · 재료를 미리 짐작해 채운 쉬운 입력칸이 열려요. 비슷한 앱 레시피가 있으면 초안으로 불러올 수도 있어요.
-   ② 한 사람이 채우면 공용 보관함(links, src 'user')에 올라가서, 같은 링크를 넣는 모든 사용자가 바로 받아요.
-   ③ 「🙋 다같이 채우기」 목록: 레시피를 기다리는 링크가 모두에게 보여요. 아무나 영상을 보고 채워 주면 부탁한 사람 앱에 자동으로 들어가요. */
+/* ── v178 알아서 채우기 (키 · 요금 · 사람 손 없이) ──
+   링크를 붙여 넣었는데 글에 레시피가 적혀 있지 않으면(영상 말 · 화면으로만 나오는 레시피 등)
+   영상 제목 · 글에서 메뉴 이름과 재료를 짐작하고, 앱에 있는 같은(비슷한) 메뉴의 조리 순서로 레시피를 자동으로 채워요.
+   나중에 진짜 레시피(Claude · 정리 로봇 · 공용 보관함)가 오면 그걸로 바꿔요. 자동으로 채운 레시피는 팁에 「영상과 다를 수 있어요」라고 적어 둬요. */
 const LF_STOP=new Set(['레시피','요리','만들기','만드는','방법','초간단','간단','자취','자취요리','집밥','꿀팁','브이로그','vlog','shorts','쇼츠','먹방','황금레시피','백종원','편스토랑','반찬','밥도둑','다이어트','완성','초스피드','존맛','jmt','강추','인생']);
 /* 메뉴 이름 짐작: 해시태그 · 괄호 · 이모지 · 채널 꼬리표를 걷어 내고 음식 이름 같은 조각을 골라요 */
 function lfName(t){const s=String(t||'').split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^https?:/.test(x))[0]||'';
@@ -15,7 +14,11 @@ function lfName(t){const s=String(t||'').split(/\r?\n/).map(x=>x.trim()).filter(
   {const w=best.split(' '),k=w.findIndex(x=>food.test(x));if(k>=0)best=w.slice(Math.max(0,k-2),k+1).join(' ')}
   return best.slice(0,30)}
 /* 재료 짐작: 앱이 아는 재료 이름이 글 · 제목에 나오면 */
+/* 앱에 없는 부위 · 종류 이름은 큰 재료로 바꿔 읽어요(차돌박이 → 소고기) */
+const LF_FAM=[[/차돌|우삼겹|채끝|등심|안심|부채살|살치살|갈비살|토시살|양지|사태|불고기감|홍두깨|우둔|큐브스테이크|한우|와규/,'소고기'],[/삼겹|목살|항정|가브리살|앞다리|뒷다리|돼지갈비|대패/,'돼지고기'],[/닭다리|닭가슴|닭봉|닭날개|윙|북채|닭안심|닭껍질/,'닭고기'],
+  [/새우|칵테일새우|대하/,'새우'],[/오징어|한치|갑오징어/,'오징어'],[/쭈꾸미|주꾸미|낙지/,'낙지'],[/연어/,'연어'],[/고등어|삼치|갈치|꽁치/,'생선'],[/스파게티|링귀니|펜네|푸실리|파스타/,'파스타면'],[/소면|중면|국수/,'소면'],[/우동/,'우동면'],[/떡국떡|떡볶이떡|가래떡/,'떡']];
 function lfIngs(t){const s=String(t||'');if(!s)return [];const out=[];
+  {const known=new Set(allIngs());for(const [re,to] of LF_FAM)if(re.test(s)&&known.has(to)&&!out.includes(to))out.push(to)}
   for(const x of allIngs()){if(out.length>=14)break;if(x.length<2||BASIC.includes(x))continue;if(s.includes(x)&&!out.some(o=>o.includes(x)||x.includes(o)))out.push(x)}
   return out}
 /* 비슷한 앱 레시피(조리 순서가 있는 것) */
@@ -24,50 +27,38 @@ function lfSimilar(name){const n=String(name||'').replace(/\s+/g,'');if(n.length
     let s=0;if(rn===n)s=100;else if(n.includes(rn))s=50+rn.length;else if(rn.includes(n))s=40+n.length;else{const tail=n.slice(-3);if(tail.length>=2&&rn.endsWith(tail))s=10+tail.length}
     if(s>sc){sc=s;best=r}}
   return sc>=12?best:null}
+const LF_MTH=/(볶음밥|볶음|찌개|국|탕|조림|구이|찜|무침|전|덮밥|비빔|파스타|카레|국수|샐러드|토스트|샌드위치|스테이크|죽|말이)/g;
+let LF_TXT='';
+const lfMethod=(rn,t)=>{const a=String(rn).match(LF_MTH)||[];return a.some(m=>LF_TXT.includes(m))};
+/* 메뉴 이름을 모르면: 제목 · 글에 나온 재료가 가장 많이 겹치는 앱 레시피 */
+function lfByIngs(ti){if(!ti||!ti.length)return null;let best=null,sc=0;
+  for(const r of ALL()){if(!r||!r.steps||r.steps.length<2||IGR.includes(r))continue;const R2=[...r.req,...(r.opt||[])].flatMap(g=>g.split('|'));
+    const hit=ti.filter(x=>R2.some(y=>y===x||y.includes(x)||x.includes(y))).length,main=ti.filter(x=>r.req.some(g=>g.split('|').some(y=>y===x||y.includes(x)||x.includes(y)))).length;if(!main||hit<Math.min(2,ti.length)||hit<2&&!lfMethod(r.name,ti.join(' ')))continue;
+    const s=hit*10+main*5-r.req.length*0.1;if(s>sc){sc=s;best=r}}
+  return best}
 async function lfTitle(u){const v=(String(u).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/)([\w-]{11})/)||[])[1];if(!v)return '';
   try{const r=await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent('https://www.youtube.com/watch?v='+v)}&format=json`);if(r.ok){const j=await r.json();return String(j.title||'')}}catch(e){}return ''}
-const LF_SIM=new Map();
-async function lfForm(u,host){if(!host)return;const p=clFind(u);const cap=p&&p.cap&&p.cap!==u&&p.cap!=='x'?p.cap:'';const title=await lfTitle(u);
-  const txt=[title,cap].filter(Boolean).join('\n');const name=lfName(title||cap),ings=lfIngs(txt),sim=lfSimilar(name);if(sim)LF_SIM.set(u,sim);
-  host.innerHTML=`<div class="lf-form" data-lfu="${esc(u)}">
-    <p class="t-caption">글 · 영상에 나온 대로 적어 주세요. 한 번 채우면 같은 링크를 넣는 <b>모든 사용자</b>가 바로 받아요.</p>
-    <a class="chip" href="${esc(u)}" target="_blank" rel="noopener">▶ 원래 글 · 영상 열어 보기 ↗</a>
-    ${sim?`<button type="button" class="chip" data-lfsim="${esc(u)}">📖 비슷한 앱 레시피 「${esc(sim.name)}」로 초안 채우기</button>`:''}
-    <label>메뉴 이름<input type="text" data-lf="name" maxlength="40" value="${esc(name)}" placeholder="예) 순두부찌개"></label>
-    <label>필수 재료 <span class="t-caption">(쉼표로 구분 · 소금 · 간장 같은 기본양념은 빼도 돼요)</span><input type="text" data-lf="req" maxlength="300" value="${esc(ings.join(', '))}" placeholder="예) 순두부, 돼지고기, 대파, 계란"></label>
-    <label>조리 순서 <span class="t-caption">(한 줄에 한 단계)</span><textarea data-lf="steps" rows="5" maxlength="1500" placeholder="예)&#10;냄비에 기름을 두르고 고기를 볶아요.&#10;고춧가루를 넣고 물을 부어 끓여요.&#10;순두부와 대파를 넣고 5분 더 끓여요."></textarea></label>
-    <label class="lf-time">걸리는 시간<input type="number" data-lf="time" min="1" max="240" value="20"> 분</label>
-    <button type="button" class="chat-send" data-lfsave="${esc(u)}">레시피로 저장하고 모두와 나누기</button>
-    <p class="t-caption" data-lfmsg></p></div>`}
-async function lfSave(u,form){const g=k=>(form.querySelector(`[data-lf="${k}"]`)||{}).value||'';const msg=form.querySelector('[data-lfmsg]');
-  const req=g('req').split(/[,，、\n]/).map(x=>x.trim()).filter(Boolean),steps=g('steps').split(/\n/).map(x=>x.replace(/^\s*(\d+[.)]|[-*•·]|step\s*\d+[:.]?)\s*/i,'').trim()).filter(x=>x.length>=2);
-  const time=Math.min(240,Math.max(1,parseInt(g('time'))||20)),name=g('name').trim();
-  const bad=!name?'메뉴 이름을 적어 주세요.':!req.length?'재료를 하나 이상 적어 주세요.':!steps.length?'조리 순서를 한 줄 이상 적어 주세요.':'';
-  if(bad){msg.textContent=bad;msg.dataset.ok='0';return}
-  let rx;try{rx=socRx({name,time,diff:steps.length>6?'중':'하',tools:[],req,opt:[],tags:time<=15?['quick']:[],point:'',steps,tip:''})}catch(e){msg.textContent=errText(e)||'저장할 수 없어요.';msg.dataset.ok='0';return}
-  const p=clEnsure(u);if(!p){msg.textContent='글을 만들 수 없어요.';return}const nr=socApplyRx(p.id,rx);playSfx('success');
-  let shared=false;try{const be=await backend();if(be&&be.linkSet){await be.linkSet(lsLid(u),{k:clKey(u),url:u,rx:JSON.stringify(rx),name:rx.name,src:'user'});shared=true;be.askDel&&be.askDel(lsLid(u)).catch(()=>{})}}catch(e){}
-  lsMineSave(lsMine().filter(x=>x.u!==u));
-  document.querySelectorAll('#igQMsg .ls-ask,#igQMsg .cl-box').forEach(x=>x.remove());form.outerHTML=`<p class="lf-done">✓ <b>${esc(nr?nr.name:rx.name)}</b> 레시피로 저장했어요${shared?' · 같은 링크를 넣는 모든 사용자도 이제 바로 받아요':''}. 고마워요!</p>`;igRender();lfPaint()}
-document.addEventListener('click',e=>{
-  const o=e.target.closest('[data-lfopen]');if(o){const u=o.dataset.lfopen,h=o.parentElement.querySelector('[data-lfhost]')||o.nextElementSibling;o.hidden=true;playSfx('tap');lfForm(u,h);return}
-  const s=e.target.closest('[data-lfsim]');if(s){const r=LF_SIM.get(s.dataset.lfsim),f=s.closest('.lf-form');if(!r||!f)return;
-    const q=k=>f.querySelector(`[data-lf="${k}"]`);if(!q('name').value.trim())q('name').value=r.name;q('req').value=[...new Set([...q('req').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean),...r.req.map(x=>x.split('|')[0])])].join(', ');
-    q('steps').value=r.steps.join('\n');q('time').value=r.time||20;s.textContent='📖 초안을 채웠어요 — 영상과 다른 부분만 고쳐 주세요';s.disabled=true;playSfx('tap');return}
-  const v=e.target.closest('[data-lfsave]');if(v){lfSave(v.dataset.lfsave,v.closest('.lf-form'));return}});
-/* 못 읽음 안내에 「직접 채우기」 */
-{const _ofF=clOffer;clOffer=function(u,p,why){_ofF.apply(this,arguments);const m=$('#igQMsg');if(!m)return;
-  m.insertAdjacentHTML('beforeend',`<span class="lf-box"><br><button type="button" class="chip lf-go" data-lfopen="${esc(u)}">✍️ 영상 · 글 보고 직접 채우기 (1분)</button><span data-lfhost></span></span>`)}}
-/* ── 🙋 다같이 채우기 목록 ── */
-let LF_ASKS=[],LF_UN=null;
-function lfLabel(a){const c=String(a.cap||'').split(/\r?\n/).map(x=>x.trim()).find(x=>x&&!/^https?:/.test(x));if(c)return c.replace(/#[^\s#]+/g,'').trim().slice(0,40)||c.slice(0,40);
-  const u=String(a.url||'');return /youtu/.test(u)?'유튜브 영상':/instagram/.test(u)?'인스타 게시물':u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]}
-function lfPaint(){const box=$('#lfHelp');if(!box)return;const L=LF_ASKS.filter(a=>/^https?:\/\//.test(a.url||'')&&!(clFind(a.url)||{}).rx);
-  box.hidden=!L.length;const s=box.querySelector('summary');if(s)s.innerHTML=`🙋 다같이 채우기 <span class="t-caption">레시피를 기다리는 글 ${L.length}개</span>`;
-  const list=box.querySelector('.lf-list');if(!list||list.contains(document.activeElement)||list.querySelector('.lf-form'))return;
-  list.innerHTML=L.slice(0,15).map(a=>`<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(lfLabel(a))} ↗</a> <button type="button" class="chip" data-lfopen="${esc(a.url)}">✍️ 채우기</button><div data-lfhost></div></li>`).join('')}
-async function lfWatch(){if(LF_UN)return;let be=null;try{be=await backend()}catch(e){return}if(!be||!be.askWatch)return;
-  try{LF_UN=be.askWatch(L=>{LF_ASKS=L||[];lfPaint()},()=>{LF_UN=null})}catch(e){}}
-{const q=$('#igQuick');if(q&&!$('#lfHelp'))q.insertAdjacentHTML('beforeend',`<details class="lf-help" id="lfHelp" hidden><summary>🙋 다같이 채우기</summary>
-  <p class="t-caption">글에 레시피가 안 적혀 있어서 자동으로 못 읽은 링크예요. 영상을 보고 채워 주면 부탁한 사람과 모든 사용자에게 레시피가 들어가요.</p><ul class="lf-list"></ul></details>`);
-  setTimeout(lfWatch,3000);setInterval(lfWatch,20000)}
+const lfJosa=w=>{const c=String(w).charCodeAt(String(w).length-1);return c>=0xAC00&&c<=0xD7A3?((c-0xAC00)%28?'을':'를'):'을(를)'};
+const LF_AK='fridge-chef-lf-auto';
+const lfAutoIds=()=>igJ(LF_AK,[])||[];
+const lfIsAuto=p=>!!p&&lfAutoIds().includes(p.id);
+function lfMark(id,on){let L=lfAutoIds().filter(x=>x!==id);if(on)L.push(id);try{localStorage.setItem(LF_AK,JSON.stringify(L.slice(-200)))}catch(e){}}
+/* 자동 레시피 만들기: 성공하면 레시피 이름, 못 하면 '' */
+async function lfAuto(u){const p0=clFind(u);if(p0&&p0.rx&&!lfIsAuto(p0))return '';
+  const cap=p0&&p0.cap&&p0.cap!==u&&p0.cap!=='x'?p0.cap:'';const title=await lfTitle(u);const txt=[title,cap].filter(Boolean).join('\n');
+  LF_TXT=txt;const name=lfName(title||cap);const ti=lfIngs(txt);let sim=lfSimilar(name),byIng=false;if(!sim){sim=lfByIngs(ti);byIng=true}if(!sim)return '';
+  const base=sim.req.slice();for(const x of ti)if(!base.some(g=>g.split('|').some(y=>y===x||y.includes(x)||x.includes(y))))base.push(x);
+  const nm=!byIng&&name&&name.length<=24&&name.replace(/\s+/g,'').includes(String(sim.name).replace(/\s+/g,'').slice(-2))?name:sim.name;
+  let rx;try{rx=socRx({name:nm,time:sim.time||20,diff:sim.diff||'하',tools:sim.tools||[],req:base.slice(0,14),opt:(sim.opt||[]).slice(0,8),tags:sim.tags||[],point:sim.point||'',steps:sim.steps,tip:'영상 · 글에 레시피가 적혀 있지 않아서 '+(byIng?'나온 재료('+ti.slice(0,3).join(' · ')+')를 보고 ':'')+'앱의 「'+sim.name+'」 레시피로 자동으로 채웠어요. 영상과 다를 수 있어요.'})}catch(e){return ''}
+  const p=clEnsure(u);if(!p)return '';socApplyRx(p.id,rx);lfMark(p.id,true);return rx.name}
+/* 진짜 레시피가 오면 자동 표시를 지워요 */
+{const _ap=socApplyRx;socApplyRx=function(id,rx){const r=_ap.apply(this,arguments);try{lfMark(id,false)}catch(e){}return r}}
+/* 못 읽음 안내 → 바로 자동으로 채우기 */
+{const _ofF=clOffer;clOffer=function(u,p,why){_ofF.apply(this,arguments);
+  lfAuto(u).then(nm=>{const m=$('#igQMsg');if(!m)return;
+    if(nm){m.querySelectorAll('.cl-box,.ls-ask,.cl-ask').forEach(x=>x.remove());igMsg(`✓ 글에 레시피가 안 적혀 있어서, 제목을 보고 앱 레시피로 <b>${esc(nm)}</b>${lfJosa(nm)} 자동으로 채웠어요. (영상과 다를 수 있어요)`,1);playSfx('success');igRender()}
+    else m.insertAdjacentHTML('beforeend','<span class="lf-none"><br>제목만으로는 어떤 메뉴인지 알 수 없어서 자동으로 채우지 못했어요.</span>')}).catch(()=>{})}}
+/* 공용 정리 부탁 안내 문구는 숨겨요(사람이 채우지 않아요) */
+{const st=document.createElement('style');st.textContent='#igQMsg .ls-ask{display:none}';document.head.appendChild(st)}
+/* 앱을 열 때: 전에 못 읽은 내 링크도 자동으로 채워 두기 */
+setTimeout(async()=>{for(const x of (lsMine()||[]).slice(-15)){try{const p=clFind(x.u);if(p&&p.rx)continue;const nm=await lfAuto(x.u);if(nm)igRender()}catch(e){}}},5000);

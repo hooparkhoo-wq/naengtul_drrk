@@ -2658,14 +2658,3 @@ html[data-ui=big] #igTools .ig-search .search{font-size:19px}
 .clip-in{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:60;display:flex;gap:6px;align-items:center;background:var(--bg,#fff);padding:6px 8px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.14)}
 .clip-in[hidden]{display:none}
 .clip-in .clip-x{background:none;border:0;font-size:14px;padding:4px 6px;color:var(--ink-3,#888)}
-/* v177 다같이 채우기 */
-.lf-form{display:grid;gap:8px;margin-top:8px;padding:12px;border-radius:14px;background:var(--surface-2,#f6f3ee);color:var(--ink,#1d1b19)}
-.lf-form label{display:grid;gap:4px;font:var(--t-caption);font-weight:600}
-.lf-form input,.lf-form textarea{width:100%;font:inherit;font-weight:400;padding:8px 10px;border-radius:10px;border:1px solid var(--hair,rgba(0,0,0,.15));background:var(--bg-main,#fff);color:inherit}
-.lf-form .lf-time{display:flex;align-items:center;gap:6px}.lf-form .lf-time input{width:80px}
-.lf-form [data-lfmsg][data-ok="0"]{color:#B3261E}
-.lf-done{color:#1E6B3A;margin-top:6px}
-.lf-help{margin-top:10px;padding:8px 10px;border-radius:12px;background:var(--surface-2,#f6f3ee)}
-.lf-help summary{cursor:pointer;font-weight:600}
-.lf-list{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:8px}
-.lf-list li a{font-weight:600}
