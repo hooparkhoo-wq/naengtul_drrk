@@ -615,7 +615,7 @@ async function fbBackend(){
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
     /* v175 모든 사용자 공용: 링크별 정리된 레시피(links) · 정리 부탁(asks) */
     linkGet:async lid=>{const d=await F.getDoc(F.doc(db,'links',lid));return d.exists()?d.data():null},
-    linkSet:(lid,d)=>F.setDoc(F.doc(db,'links',lid),{k:String(d.k||'').slice(0,200),url:String(d.url||'').slice(0,600),rx:String(d.rx||'').slice(0,8000),name:String(d.name||'').slice(0,40),src:d.src==='claude'?'claude':'rule',uid,ts:Date.now()}),
+    linkSet:(lid,d)=>F.setDoc(F.doc(db,'links',lid),{k:String(d.k||'').slice(0,200),url:String(d.url||'').slice(0,600),rx:String(d.rx||'').slice(0,8000),name:String(d.name||'').slice(0,40),src:['claude','user'].includes(d.src)?d.src:'rule',uid,ts:Date.now()}),
     linkWatch:(lid,cb,err)=>F.onSnapshot(F.doc(db,'links',lid),d=>cb(d.exists()?d.data():null),err),
     askAdd:(lid,d)=>F.setDoc(F.doc(db,'asks',lid),{k:String(d.k||'').slice(0,200),url:String(d.url||'').slice(0,600),cap:String(d.cap||'').slice(0,3000),img:String(d.img||'').slice(0,1500),uid,ts:Date.now(),tries:0}),
     askWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'asks'),F.orderBy('ts','asc'),F.limit(15)),qs=>cb(qs.docs.map(d=>({...d.data(),id:d.id}))),err),
