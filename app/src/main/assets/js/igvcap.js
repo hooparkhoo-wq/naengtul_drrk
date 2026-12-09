@@ -129,26 +129,42 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!IGV_FORE&
 const IGT_K='fridge-chef-thname';let IGT=null;const igtMap=()=>IGT||(IGT=igJ(IGT_K,{})||{});
 function igtSave(){const T=igtMap();const ks=Object.keys(T);if(ks.length>600)ks.sort((a,b)=>T[a].t-T[b].t).slice(0,ks.length-600).forEach(k=>delete T[k]);try{localStorage.setItem(IGT_K,JSON.stringify(T))}catch(e){}}
 const IGT_END=/(김밥|덮밥|비빔밥|볶음밥|주먹밥|솥밥|유부초밥|초밥|밥|조림|김치|물김치|깍두기|겉절이|장아찌|피클|국|탕|찌개|전골|볶음|무침|나물|전|부침개|튀김|구이|찜|샐러드|파스타|리조또|라면|국수|우동|냉면|쌀국수|떡볶이|카레|스튜|수프|스프|샌드위치|토스트|버거|피자|그라탕|오믈렛|덮죽|죽|케이크|쿠키|빵|소스|드레싱|딥|차지키|후무스|스테이크|강정|볶이|잡채|수육|보쌈|족발|만두|전병|떡|무스|푸딩|라떼|에이드|청|잼|절임|장|롤|말이|덮밥)$/;
-async function igtImg(p){const u=String(p.img||'');const L=[];if(/^https:/.test(u)){L.push(`https://wsrv.nl/?url=${encodeURIComponent(u)}&w=1080&output=jpg&q=85`,u)}
-  for(const x of L){try{const r=await fetch(x,{mode:'cors',referrerPolicy:'no-referrer'});if(!r.ok)continue;const b=await r.blob();if(!/^image\//.test(b.type||'')||b.size<3000)continue;const bm=await createImageBitmap(b);if(bm.width>=200)return bm}catch(e){}}
+async function igtImgFrom(x){try{const r=await fetch(x,{mode:'cors',referrerPolicy:'no-referrer'});if(!r.ok)return null;const b=await r.blob();if(!/^image\//.test(b.type||'')||b.size<3000)return null;const bm=await createImageBitmap(b);return bm.width>=200?bm:null}catch(e){return null}}
+async function igtImg(p){const u=String(p.img||'');const L=[];if(/^https:/.test(u)){L.push(`https://wsrv.nl/?url=${encodeURIComponent(u)}&w=1080&output=jpg&q=85`,u,`https://i0.wp.com/${u.replace(/^https:\/\//,'').replace(/\?.*$/,'')}?w=1080`)}
+  for(const x of L){const bm=await igtImgFrom(x);if(bm)return bm}
+  /* 사진 주소가 만료됐으면 게시물에서 대표 사진을 새로 찾아요 */
+  try{const sc=typeof igPostCode==='function'?igPostCode(p.url||''):'';if(sc&&typeof igPostFetch==='function'){const o=await igPostFetch(sc);if(o&&o.img){const bm=await igtImgFrom(`https://wsrv.nl/?url=${encodeURIComponent(o.img)}&w=1080&output=jpg&q=85`)||await igtImgFrom(o.img);if(bm)return bm}}}catch(e){}
   try{const m=IMF_MEM&&IMF_MEM.get(imfKey(p));if(m&&m.d){const b=await (await fetch(m.d)).blob();return await createImageBitmap(b)}}catch(e){}return null}
-async function igtRead(p){const bm=await igtImg(p);if(!bm)return null;const W=Math.min(1100,Math.max(800,bm.width)),H=Math.round(W*bm.height/bm.width);const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(bm,0,0,W,H);try{bm.close&&bm.close()}catch(e){}
-  /* 흰 글씨(채도 낮고 밝은 픽셀)만 검게 남겨 글씨 띠를 찾고, 띠마다 한 줄로 읽어요. 못 찾으면 사진 전체를 흩어진 글씨 모드로 */
-  const g=cv.getContext('2d',{willReadFrequently:true}),img=g.getImageData(0,0,W,H),d=img.data;let on=0;
-  for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),l=d[i]*.3+d[i+1]*.59+d[i+2]*.11;const k=l>200&&mx-mn<45;if(k)on++;const v=k?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}
-  const bands=on/(W*H)<0.25?igvBands(d,W,H,260):[];const mc=document.createElement('canvas');mc.width=W;mc.height=H;mc.getContext('2d').putImageData(img,0,0);
-  const take=(t,c)=>{t=String(t||'').replace(/[^가-힣\s,]/g,' ').replace(/\s+/g,' ').trim();const ko=(t.match(/[가-힣]/g)||[]).length;return ko>=2&&(c||0)>=55?igvFix(t):''};
-  return igvUse(async()=>{const w=await igvWorker();const out=[];try{
-      if(bands.length){await w.setParameters({tessedit_pageseg_mode:'7'});const bc=document.createElement('canvas');
-        for(const [x0,y0,x1,y1] of bands.slice(0,5)){bc.width=x1-x0;bc.height=y1-y0;const bg=bc.getContext('2d');bg.fillStyle='#fff';bg.fillRect(0,0,bc.width,bc.height);bg.drawImage(mc,x0,y0,x1-x0,y1-y0,0,0,bc.width,bc.height);
+/* 글씨 지도 3가지: ① 흰 글씨 + 바로 옆이 더 어두움(사진 위 흰 글씨) ② 밝고 채도 낮은 글씨 전체 ③ 진한 글씨(밝은 배경 위) */
+function igtMaskOf(src,W,H,kind){const d=new Uint8ClampedArray(src),n=W*H,L=new Uint8Array(n),S=new Uint8Array(n);for(let i=0,j=0;i<n;i++,j+=4){L[i]=d[j]*.3+d[j+1]*.59+d[j+2]*.11;S[i]=Math.max(d[j],d[j+1],d[j+2])-Math.min(d[j],d[j+1],d[j+2])}
+  let mean=null;if(kind===4){/* 주변 평균보다 확 밝은 픽셀(밝은 배경 위 흰 글씨) */const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let rs=0;for(let x=0;x<W;x++){rs+=L[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+rs}}
+    mean=new Uint8Array(n);const R=18;for(let y=0;y<H;y++){const y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1);mean[y*W+x]=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0))}}}
+  let near=null;if(kind===1){const dk=new Uint8Array(n),t=new Uint8Array(n);for(let i=0;i<n;i++)dk[i]=L[i]<170?1:0;const R=3;
+    for(let y=0;y<H;y++){let c=0;const o=y*W;for(let x=0;x<Math.min(W,R);x++)c+=dk[o+x];for(let x=0;x<W;x++){if(x+R<W)c+=dk[o+x+R];if(x-R-1>=0)c-=dk[o+x-R-1];t[o+x]=c>0?1:0}}
+    for(let x=0;x<W;x++){let c=0;for(let y=0;y<Math.min(H,R);y++)c+=t[y*W+x];for(let y=0;y<H;y++){if(y+R<H)c+=t[(y+R)*W+x];if(y-R-1>=0)c-=t[(y-R-1)*W+x];dk[y*W+x]=c>0?1:0}}near=dk}
+  let on=0;for(let i=0,j=0;i<n;i++,j+=4){const k=kind===4?(L[i]>=228&&S[i]<40&&L[i]-mean[i]>=14):kind===3?(L[i]<60&&S[i]<60):(L[i]>(kind===1?212:200)&&S[i]<(kind===1?50:45)&&(kind!==1||near[i]));if(k)on++;const v=k?0:255;d[j]=d[j+1]=d[j+2]=v;d[j+3]=255}
+  return {d,frac:on/n}}
+async function igtRead(p){const bm=await igtImg(p);if(!bm)throw new Error('img');const W=Math.min(1100,Math.max(800,bm.width)),H=Math.round(W*bm.height/bm.width);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,W,H);try{bm.close&&bm.close()}catch(e){}
+  const raw=g.getImageData(0,0,W,H).data;const jobs=[];
+  for(const kind of [1,2,4,3]){const m=igtMaskOf(raw,W,H,kind);if(m.frac<0.0008||m.frac>0.25)continue;const B=igvBands(m.d,W,H,260);if(!B.length)continue;const mc=document.createElement('canvas');mc.width=W;mc.height=H;mc.getContext('2d').putImageData(new ImageData(m.d,W,H),0,0);for(const b of B.slice(0,5))jobs.push([mc,b])}
+  const take=(t,c)=>{t=String(t||'').replace(/[^가-힣\s,]/g,' ').replace(/\s+/g,' ').trim();const ko=(t.match(/[가-힣]/g)||[]).length;return ko>=2&&(c||0)>=45?igvFix(t):''};
+  const w=await igvUse(()=>igvWorker());/* 도구를 못 받으면 여기서 실패(나중에 다시) */
+  return igvUse(async()=>{const out=[];try{
+      if(jobs.length){await w.setParameters({tessedit_pageseg_mode:'7'});const bc=document.createElement('canvas');
+        for(const [mc,[x0,y0,x1,y1]] of jobs){const h=y1-y0,sc=Math.max(1,Math.min(3,90/h));bc.width=Math.round((x1-x0)*sc);bc.height=Math.round(h*sc);const bg=bc.getContext('2d');bg.fillStyle='#fff';bg.fillRect(0,0,bc.width,bc.height);bg.drawImage(mc,x0,y0,x1-x0,h,0,0,bc.width,bc.height);
           const {data}=await w.recognize(bc);const t=take(data&&data.text,data&&data.confidence);if(t)out.push(t)}}
-      if(!out.length){await w.setParameters({tessedit_pageseg_mode:'11'});const {data}=await w.recognize(cv);for(const ln of (data&&data.lines)||[]){const t=take(ln.text,ln.confidence);if(t)out.push(t)}}}
-    catch(e){}finally{try{await w.setParameters({tessedit_pageseg_mode:'6'})}catch(e){}}return out})}
+      await w.setParameters({tessedit_pageseg_mode:'11'});const {data}=await w.recognize(cv);for(const ln of (data&&data.lines)||[]){const t=take(ln.text,ln.confidence);if(t)out.push(t)}}
+    finally{try{await w.setParameters({tessedit_pageseg_mode:'6'})}catch(e){}}return out})}
 const igtBad=c=>{try{if(typeof HEAL_BADN!=='undefined'&&HEAL_BADN.test(c))return true}catch(e){}try{if(typeof pgIsHead==='function'&&pgIsHead(c))return true}catch(e){}return /^(오늘|이번|요즘|초간단|간단|자취|집밥|저녁|아침|점심|주말|다이어트)\s*(메뉴|요리|레시피)?$/.test(c)};
 const igtZ=s=>String(s||'').replace(/[^가-힣]/g,'');
-function igtPick(lines,p){const capz=igtZ(p.cap);const L=lines.map(x=>x.replace(/,/g,' ').replace(/\s+/g,' ').trim()).filter(x=>igtZ(x).length>=2);const C=[];
+/* 캡션 속 같은 말 찾기(글자 읽기 실수 한두 글자는 캡션 쪽 글자로 바로잡아요) */
+function igtCapFix(c,capz){const z=igtZ(c);if(!z||!capz)return '';if(capz.includes(z))return c;const n=z.length,lim=n>=6?2:n>=3?1:0;if(!lim)return '';let best=null,bm=99;
+  for(let i=0;i+n<=capz.length;i++){let m=0;for(let k=0;k<n&&m<=lim;k++)if(capz[i+k]!==z[k])m++;if(m<=lim&&m<bm){bm=m;best=capz.slice(i,i+n)}}
+  if(!best)return '';let k=0;return c.replace(/[가-힣]/g,()=>best[k++]||'')}
+function igtPick(lines,p){const capz=igtZ(p.cap);const L=[];for(const x0 of lines){const x=x0.replace(/,/g,' ').replace(/\s+/g,' ').trim();if(igtZ(x).length<2)continue;const j=L.findIndex(y=>igvSim(x,y)>=0.7);if(j<0)L.push(x);else if(igtZ(x).length>igtZ(L[j]).length)L[j]=x}const C=[];
   for(let i=0;i<L.length;i++){C.push(L[i]);if(i+1<L.length)C.push(L[i]+' '+L[i+1]);if(i+2<L.length)C.push(L[i]+' '+L[i+1]+' '+L[i+2])}
-  let best='',bs=0;for(const c0 of C){const c=c0.replace(/\s+/g,' ').trim(),z=igtZ(c);if(z.length<2||z.length>18)continue;try{if(igtBad(c))continue}catch(e){}if(/(곁들인|만들기|레시피|팔로우|저장|구독|좋아요|댓글)$/.test(c))continue;
+  let best='',bs=0;for(let c0 of C){const c=c0.replace(/\s+/g,' ').trim(),z=igtZ(c);if(z.length<2||z.length>18)continue;try{if(igtBad(c))continue}catch(e){}if(/(곁들인|만들기|레시피|팔로우|저장|구독|좋아요|댓글)$/.test(c))continue;
+    {const fx=igtCapFix(c,capz);if(fx&&fx!==c){c0=fx}}const cc=c0.replace(/\s+/g,' ').trim();if(cc!==c){const z2=igtZ(cc);if(capz.includes(z2)){const sc=10+(IGT_END.test(cc.split(' ').pop()||'')?6:0)+Math.min(z2.length,10)*0.3;if(sc>bs){bs=sc;best=cc}continue}}
     const inCap=capz.includes(z),end=IGT_END.test(c.split(' ').pop()||'')||IGT_END.test(z);if(!inCap&&!end)continue;const sc=(inCap?10:0)+(end?6:0)+Math.min(z.length,10)*0.3;if(sc>bs){bs=sc;best=c}}
   return best}
 function igtBetter(T,N,cap){const t=igtZ(T),n=igtZ(N),capz=igtZ(cap);if(!t)return false;if(!n)return true;try{if(healBadName(N))return true}catch(e){}if(t===n)return false;if(n.length<=2)return true;
@@ -156,15 +172,16 @@ function igtBetter(T,N,cap){const t=igtZ(T),n=igtZ(N),capz=igtZ(cap);if(!t)retur
 {const _rgT=igRecipe;igRecipe=function(p){const o=_rgT.apply(this,arguments);try{const x=p&&igtMap()[p.id];if(o&&o.r&&x&&x.n&&igtBetter(x.n,o.r.name,p.cap))return {...o,r:{...o.r,name:x.n}}}catch(e){}return o}}
 let IGT_RUN=false,IGT_N=0;const IGT_Q=[];
 async function igtRun(){if(IGT_RUN||navigator.onLine===false||document.hidden)return;IGT_RUN=true;let ch=0;
-  try{const T=igtMap();const P=igPosts().filter(p=>/instagram\.com|instagr\.am/.test(p.url||'')&&igIsImg(p.img)&&!T[p.id]);const hasR=p=>{try{return !!igRecipe(p).r}catch(e){return false}};
+  try{const T=igtMap();const P=igPosts().filter(p=>/instagram\.com|instagr\.am/.test(p.url||'')&&igIsImg(p.img)&&(!T[p.id]||(T[p.id].f&&Date.now()-T[p.id].t>(T[p.id].f>3?24:2)*3600e3)||(!T[p.id].L&&!T[p.id].n&&!T[p.id].v2)));/* 실패한 것은 2시간(여러 번이면 하루) 뒤 다시 · v199에서 못 읽은 것도 새 방법으로 한 번 더 */const hasR=p=>{try{return !!igRecipe(p).r}catch(e){return false}};
     const L=[...IGT_Q.map(id=>P.find(p=>p.id===id)).filter(Boolean),...P.filter(hasR).sort((a,b)=>{const ba=igRecipe(a).r,bb=igRecipe(b).r;const bad=r=>{try{return healBadName(r.name)||igtZ(r.name).length<=3?1:0}catch(e){return 0}};return bad(bb)-bad(ba)||(b.ts||0)-(a.ts||0)})];IGT_Q.length=0;
-    const seen=new Set();for(const p of L){if(seen.has(p.id))continue;seen.add(p.id);if(IGT_N>=10||document.hidden)break;IGT_N++;let lines=null;try{lines=await igtRead(p)}catch(e){}
-      const n=lines?igtPick(lines,p):'';T[p.id]={n,t:Date.now()};igtSave();
+    const seen=new Set();for(const p of L){if(seen.has(p.id))continue;seen.add(p.id);if(IGT_N>=15||document.hidden)break;IGT_N++;let lines=null;try{lines=await igtRead(p)}catch(e){T[p.id]={n:'',t:Date.now(),f:(T[p.id]&&T[p.id].f||0)+1};igtSave();try{localStorage.setItem('fridge-chef-thname-err',String(e&&e.message||e).slice(0,80))}catch(x){}continue}
+      const n=igtPick(lines,p);T[p.id]={n,t:Date.now(),L:lines.slice(0,8),v2:1};igtSave();
       if(n){const P2=igPosts(),q=P2.find(x=>x.id===p.id);if(q&&q.saved){const i=MY.findIndex(m=>m.id===q.saved);if(i>=0&&igtBetter(n,MY[i].name,q.cap)){MY[i]={...MY[i],name:n};saveMy();ALLING=null}}ch++}
       await igvSleep(800)}}finally{IGT_RUN=false;if(!IGV_FORE&&!IGV_RUN)setTimeout(igvFree,20000)}
   if(ch){IG_POOLSIG='';try{igPool();igRender();if(typeof render==='function')render()}catch(e){}}}
 {const _afT=igAfter;igAfter=function(added){const r=_afT.apply(this,arguments);try{if(Array.isArray(added))for(const p of added)if(p&&p.id)IGT_Q.push(p.id);if(added&&added.length)setTimeout(()=>pgIdle(igtRun),4000)}catch(e){}return r}}
-setTimeout(()=>pgIdle(igtRun),20000);
+setTimeout(()=>pgIdle(igtRun),9000);
+/* 소셜 탭을 열 때도 한 번 */{const _goT=go;go=function(t){const r=_goT.apply(this,arguments);if(t==='insta')setTimeout(()=>pgIdle(igtRun),2500);return r}}
 /* v199: 재료 칸에 '소금만드는방법' · '만드는법' 같은 말이 붙지 않게(소셜 레시피 재료 이름 다듬기 마지막 단계) */
 {const _snH=socIngName;socIngName=function(t){const v=_snH.apply(this,arguments);try{const z=String(v||'').replace(/\s+/g,'');if(/만드|만들|방법|레시피|조리순서/.test(z)){const k=z.replace(/(만드|만들|방법|레시피|조리순서).*$/,'');return k&&/[가-힣]/.test(k)?k:''}}catch(e){}return v}}
 /* v199: '튀김에 찍어 먹어도 좋아요'처럼 곁들임으로만 나온 말이 이름이 되면, 캡션 첫 줄(짧은 제목)을 이름으로 */
@@ -172,3 +189,23 @@ function igtCtxOnly(name,cap){const z=igtZ(name);if(!z||z.length>6)return false;
   const re2=new RegExp(z.split('').join('\\s*')+'\\s*(만들|레시피|만드는|완성)','');return !re2.test(c)}
 function igtFirstLine(cap){const l=String(cap||'').split('\n').map(x=>x.replace(/[^가-힣A-Za-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()).find(x=>x);if(!l)return '';const z=igtZ(l);if(z.length<2||z.length>16||/(요|다|죠|니다|세요)$/.test(l)||igtBad(l))return '';return l.replace(/[A-Za-z]+/g,' ').replace(/\s+/g,' ').trim()}
 {const _rgC=igRecipe;igRecipe=function(p){const o=_rgC.apply(this,arguments);try{if(o&&o.r&&p&&p.cap&&!(igtMap()[p.id]||{}).n&&igtCtxOnly(o.r.name,p.cap)){const f=igtFirstLine(p.cap);if(f&&igtZ(f)!==igtZ(o.r.name))return {...o,r:{...o.r,name:f}}}}catch(e){}return o}}
+/* ══ v200 글씨를 못 읽어도 캡션만으로 고치는 이름 규칙 ══
+   ① 앞에 붙은 깨진 한 글자 빼기: '쩨 과메기 김밥' → '과메기 김밥' (콩 · 무 · 김 · 떡 · 굴처럼 재료 한 글자는 그대로)
+   ② 캡션에 이름 바로 뒤에 덮밥 · 김밥 · 정식 같은 말이 붙어 있으면 그 이름으로: '무조림' → '무조림 덮밥'
+   ③ 이름이 '튀김' · '볶음' · '조림'처럼 조리법 한 단어뿐이면 캡션 첫 줄 제목으로 */
+const IGT_ONE=/^(콩|무|김|떡|굴|게|꿀|배|쌀|소|닭|알|파|밥|귤|밤|잣|깨|쑥|팥|면|죽|빵|전|국|탕|햄|육|생|왕|미니|통|꼬마|대|새|참|흑|백|홍|청|황|녹|된|매|단|짠|순|찐|군|구운|튀긴|볶은|삶은|냉|온|핫)$/;
+const IGT_GEN=/^(튀김|볶음|구이|무침|조림|찜|전|국|탕|찌개|요리|반찬|밥|면|덮밥|샐러드|소스|간식|안주|디저트)$/;
+const IGT_TAIL='덮밥|김밥|비빔밥|볶음밥|주먹밥|솥밥|정식|샌드위치|파스타|국수|라면|덮죽|토스트|샐러드|우동|리조또|비빔면|쌈밥|한상|도시락';
+function igtTextFix(name,cap){let n=String(name||'').replace(/\s+/g,' ').trim();if(!n)return '';const c=String(cap||'');let ch=false;
+  const W=n.split(' ');if(W.length>=2&&/^[가-힣]$/.test(W[0])&&!IGT_ONE.test(W[0])&&igtZ(W.slice(1).join('')).length>=2){let ok=true;try{ok=!(typeof KNOWN!=='undefined'&&KNOWN.has(W[0]))}catch(e){}if(ok){n=W.slice(1).join(' ');ch=true}}
+  if(IGT_GEN.test(igtZ(n))){const f=typeof igtFirstLine==='function'?igtFirstLine(c):'';if(f&&igtZ(f)!==igtZ(n)&&!IGT_GEN.test(igtZ(f))){n=f;ch=true}}
+  try{const re=new RegExp(igtZ(n).split('').join('\\s*')+'\\s*('+IGT_TAIL+')(?![가-힣])');const m=c.match(re);if(m&&!new RegExp('('+IGT_TAIL+')$').test(igtZ(n))){n=n+' '+m[1];ch=true}}catch(e){}
+  return ch?n:''}
+{const _rgX=igRecipe;igRecipe=function(p){const o=_rgX.apply(this,arguments);try{if(o&&o.r&&p&&p.cap){const f=igtTextFix(o.r.name,p.cap);if(f&&f!==o.r.name)return {...o,r:{...o.r,name:f}}}}catch(e){}return o}}
+{const _gb=igtBetter;igtBetter=function(T,N,cap){if(IGT_GEN.test(igtZ(N))&&igtZ(T)&&!IGT_GEN.test(igtZ(T)))return true;return _gb.apply(this,arguments)}}
+/* 저장된 내 레시피(소셜에서 가져온 것)도 같은 규칙 + 썸네일 이름으로 한 번 고쳐요 */
+function igtFixMy(){try{const P=igPosts(),T=igtMap();let m=0;for(const p of P){if(!p.saved)continue;const i=MY.findIndex(x=>x.id===p.saved);if(i<0)continue;const r=MY[i];let n=r.name;
+    const x=T[p.id];if(x&&x.n&&igtBetter(x.n,n,p.cap))n=x.n;const f=igtTextFix(n,p.cap);if(f)n=f;if(n&&n!==r.name){MY[i]={...r,name:n};m++}}
+  if(m){saveMy();ALLING=null;try{render();if(TAB==='insta')igRender()}catch(e){}}}catch(e){}}
+setTimeout(()=>pgIdle(igtFixMy),8000);
+{const _trX=igtRun;igtRun=async function(){const r=await _trX.apply(this,arguments);igtFixMy();return r}}
