@@ -260,3 +260,34 @@ const PG_NAME_HEAD=/^(도우|메인|토핑|소스|양념|반죽|서브|베이스
 /* 이미 내 레시피에 저장된 소셜 레시피 중 이상한 이름(도우 재료 · 메인 재료 · 크림 볶음 …)은 새로 읽은 이름으로 바꿔요 */
 setTimeout(()=>pgIdle(()=>{try{let m=0;for(let i=0;i<MY.length;i++){const r=MY[i];if(!r||!r.src||!isSocR(r))continue;const bad=PG_NAME_HEAD.test(String(r.name||'').trim())||/(^|\s)(강력분|밀가루|도우)\s/.test(String(r.name||''));if(!bad)continue;
     const p=clFind(r.src);const c=p&&igCardR(p);if(c&&c.name&&c.name!==r.name&&!PG_NAME_HEAD.test(c.name)){MY[i]={...r,name:c.name};m++}}if(m){saveMy();ALLING=null;try{render()}catch(e){}}}catch(e){}}),7000);
+
+/* ══ v192 유튜브 채널(@핸들) 불러오기 강화 ══
+   채널 번호(UC…)를 여러 길로 찾아요: 채널 페이지(HTML · 글자 · /videos · 모바일 · /about) → 페이지에 보이는 영상 하나에서 채널 번호 → 예전 사용자 이름 피드.
+   찾은 번호는 기억해 두고, 공식 영상 피드(videos.xml)를 못 읽으면 채널 페이지의 최근 영상들을 하나씩 읽어 가져와요. */
+const YT_HK='fridge-chef-yt-handles';
+const ytChanIn=t=>{const s=String(t||'');const m=s.match(/"(?:channelId|externalId|browseId)"\s*:\s*"(UC[\w-]{22})"/)||s.match(/channel_id=(UC[\w-]{22})/)||s.match(/itemprop=["']?(?:identifier|channelId)["']?\s+content=["'](UC[\w-]{22})/)||s.match(/youtube\.com\/channel\/(UC[\w-]{22})/);return m?m[1]:''};
+const ytVidsIn=t=>[...new Set([...String(t||'').matchAll(/(?:watch\?v=|\/shorts\/|youtu\.be\/|\/vi\/)([\w-]{11})/g)].map(m=>m[1]))];
+async function ytJina(u,fmt){const h={'X-No-Cache':'true'};if(fmt)h['X-Return-Format']=fmt;const c=new AbortController(),tm=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch('https://r.jina.ai/'+u,{headers:h,signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text()}finally{clearTimeout(tm)}}
+const YT_VIDS=new Map();
+async function ytResolve(u){const home=String(u).split(/[?#]/)[0].replace(/\/(videos|shorts|featured|streams|about|playlists|community)\/?$/,'').replace(/\/$/,'');
+  const hm=home.match(/\/@([^/?#]+)/),handle=hm?decodeURIComponent(hm[1]):'';const M=igJ(YT_HK,{})||{};if(handle&&M[handle.toLowerCase()])return {chan:M[handle.toLowerCase()],home};
+  const vids=[];let name='';
+  const tries=[()=>igFetch(home),()=>ytJina(home,'html'),()=>ytJina(home),()=>ytJina(home+'/videos','html'),()=>ytJina(home.replace('://www.','://m.'),'html'),()=>ytJina(home+'/about')];
+  for(const f of tries){let t='';try{t=String(await f())}catch(e){continue}const c=ytChanIn(t);if(!name)name=ytNameFromHtml(t)||((t.match(/^Title:\s*(.+?)\s*(?:-\s*YouTube)?$/m)||[])[1]||'');vids.push(...ytVidsIn(t));
+    if(c){if(handle){M[handle.toLowerCase()]=c;try{localStorage.setItem(YT_HK,JSON.stringify(M))}catch(e){}}YT_VIDS.set(c,[...new Set(vids)]);return {chan:c,name,home}}}
+  for(const v of [...new Set(vids)].slice(0,3)){try{const o=await ytVideoInfo(v);if(o&&o.chan){if(handle){M[handle.toLowerCase()]=o.chan;try{localStorage.setItem(YT_HK,JSON.stringify(M))}catch(e){}}YT_VIDS.set(o.chan,[...new Set(vids)]);return {chan:o.chan,name:name||o.name||'',home}}}catch(e){}}
+  if(handle){try{const t=String(await igFetch(`https://www.youtube.com/feeds/videos.xml?user=${encodeURIComponent(handle)}`));const m=t.match(/<yt:channelId>(UC[\w-]{22})</)||t.match(/channel_id=(UC[\w-]{22})/);if(m)return {chan:m[1],name,home}}catch(e){}}
+  return {chan:'',name,home,vids:[...new Set(vids)]}}
+{const _ys=ytSmart;ytSmart=async function(u){const s=String(u||'');if(ytVid(s)||/\/channel\/UC[\w-]{22}/.test(s)||!/youtube\.com\/(@|c\/|user\/)/i.test(s))return _ys.apply(this,arguments);
+  igMsg('유튜브 채널을 찾는 중…',1);const R=await ytResolve(s);
+  if(R.chan)return _ys.call(this,`https://www.youtube.com/channel/${R.chan}`);
+  if(R.vids&&R.vids.length){igMsg('채널 번호는 못 찾았지만 채널의 최근 영상을 하나씩 읽어 올게요…',1);let n=0;for(const v of R.vids.slice(0,6)){try{await _ys.call(this,`https://www.youtube.com/watch?v=${v}`);n++}catch(e){}}
+    if(n)return}
+  igMsg('채널을 찾지 못했어요. 유튜브 앱에서 이 채널의 <b>영상 하나</b>를 공유해서 넣어 주시면, 그 영상과 채널을 함께 불러올게요.');playSfx('error')}}
+/* 공식 영상 피드를 못 읽으면 채널 페이지의 영상들로 */
+{const _yf=ytFollow;ytFollow=async function(chan,name,home){try{return await _yf.apply(this,arguments)}catch(e){let V=YT_VIDS.get(chan)||[];
+    if(!V.length){for(const u of [`https://www.youtube.com/channel/${chan}/videos`,home].filter(Boolean)){try{V=ytVidsIn(await ytJina(u));if(V.length)break}catch(x){}}}
+    if(!V.length)throw e;const h='yt_'+chan.slice(2,14).toLowerCase();let A=igAccts();if(!A.some(a=>a.h===h)){if(A.length>=IG_MAXA)throw new Error(`계정은 ${IG_MAXA}개까지예요`);A.push({h,feed:ytFeedOf(chan),ok:0,err:'',name:name||'유튜브 채널',home:home||`https://www.youtube.com/channel/${chan}`,yt:1});igW(IGK.a,A)}
+    const items=[];let an='';for(const v of V.slice(0,8)){try{const o=await ytVideoInfo(v);if(o&&o.name&&!an)an=o.name;if(o&&(o.title||o.desc))items.push({id:'yt:video:'+v,url:`https://www.youtube.com/watch?v=${v}`,cap:((o.title||'')+'\n'+(o.desc||'')).trim(),img:`https://i.ytimg.com/vi/${v}/hqdefault.jpg`,ts:Date.now()-items.length*60000})}catch(x){}}
+    if(!items.length)throw e;const add=igMerge(h,items,true,'feed');igW(IGK.a,igAccts().map(a=>a.h===h?{...a,ok:Date.now(),err:'',name:(!name||a.name==='유튜브 채널')&&an?an:a.name}:a));return {h,items,add}}}}
