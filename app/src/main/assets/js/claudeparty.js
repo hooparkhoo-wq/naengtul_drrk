@@ -36,7 +36,7 @@ window.igShareIn=igShareIn;
 (function(){let tm=0,last='';const show=()=>{if(document.documentElement.dataset.ui==='big')return;let c=$('#clipIn');
     if(!c){document.body.insertAdjacentHTML('beforeend','<div id="clipIn" class="clip-in" hidden><button type="button" class="chip" id="clipGo">📋 복사한 링크 넣기</button><button type="button" class="clip-x" id="clipX" aria-label="닫기">✕</button></div>');c=$('#clipIn')}
     c.hidden=false;clearTimeout(tm);tm=setTimeout(()=>{c.hidden=true},15000)};
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')show()});setTimeout(show,1200);
+  /* v197: 앱으로 돌아올 때마다 뜨던 「복사한 링크 넣기」는 이제 자동으로 띄우지 않아요(소셜 탭의 링크 붙여넣기 칸을 써요) */
   document.addEventListener('click',async e=>{if(e.target.closest('#clipX')){$('#clipIn').hidden=true;return}if(!e.target.closest('#clipGo'))return;$('#clipIn').hidden=true;
     let t='';try{t=await navigator.clipboard.readText()}catch(x){}
     const u=(String(t).match(/https?:\/\/[^\s<>"']+/)||[])[0];if(!u){toast('복사한 링크가 없어요. 인스타 · 유튜브에서 「공유 → 링크 복사」를 먼저 해 주세요');return}

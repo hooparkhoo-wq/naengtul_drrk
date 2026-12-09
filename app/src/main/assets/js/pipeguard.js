@@ -291,3 +291,39 @@ async function ytResolve(u){const home=String(u).split(/[?#]/)[0].replace(/\/(vi
     if(!V.length)throw e;const h='yt_'+chan.slice(2,14).toLowerCase();let A=igAccts();if(!A.some(a=>a.h===h)){if(A.length>=IG_MAXA)throw new Error(`계정은 ${IG_MAXA}개까지예요`);A.push({h,feed:ytFeedOf(chan),ok:0,err:'',name:name||'유튜브 채널',home:home||`https://www.youtube.com/channel/${chan}`,yt:1});igW(IGK.a,A)}
     const items=[];let an='';for(const v of V.slice(0,8)){try{const o=await ytVideoInfo(v);if(o&&o.name&&!an)an=o.name;if(o&&(o.title||o.desc))items.push({id:'yt:video:'+v,url:`https://www.youtube.com/watch?v=${v}`,cap:((o.title||'')+'\n'+(o.desc||'')).trim(),img:`https://i.ytimg.com/vi/${v}/hqdefault.jpg`,ts:Date.now()-items.length*60000})}catch(x){}}
     if(!items.length)throw e;const add=igMerge(h,items,true,'feed');igW(IGK.a,igAccts().map(a=>a.h===h?{...a,ok:Date.now(),err:'',name:(!name||a.name==='유튜브 채널')&&an?an:a.name}:a));return {h,items,add}}}}
+
+/* ══ v197 소셜 레시피 이름 지킴이(배우는 방식) ══
+   '도우 재료' · '<메인 재료>' · '🍕 토핑 재료 🍕' · '소스재료' · '양념장' 처럼 재료 머리말이 요리 이름으로 들어오지 않게 해요.
+   ① 기호 · 이모지 · 괄호를 걷어 낸 뒤 판단해요.
+   ② 배우기: 글을 읽을 때 '○○ 재료' 꼴의 줄을 머리말로 기억해(이 폰에 최대 200개) 다음부터 '○○' · '○○ 재료'는 이름으로 쓰지 않아요.
+   ③ 이름이 머리말이면: 글 제목의 음식 이름 → 재료 · 마지막 조리법으로 지은 이름 → 본문 음식 이름 → 주재료 + 조리법 순서로 다시 지어요.
+   ④ 이미 저장된 내 레시피 · 함께 쓰는 레시피 이름도 앱을 켤 때 한 번 고쳐요. */
+const PG_HK='fridge-chef-name-heads';let PG_HEADS=null;
+const pgHeads=()=>PG_HEADS||(PG_HEADS=new Set((()=>{try{return JSON.parse(localStorage.getItem(PG_HK)||'[]')}catch(e){return []}})()));
+const PG_HEAD_BASE=/^(도우|메인|주|부|서브|토핑|소스|크림\s?소스|양념|양념장|반죽|필링|드레싱|가니쉬|베이스|기본|추가|곁들임|튀김옷|육수|국물|고명|마리네이드|밑간|재움|절임|시럽|글레이즈|소|속|주재료|부재료|준비|준비물|재료|양념재료|소스재료)$/;
+const pgNameTxt=n=>String(n||'').replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】|<[^>]*>|《[^》]*》/g,m=>/재료/.test(m)?m.replace(/[()\[\]【】<>《》]/g,' '):' ').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+const pgDishy=w=>{try{if(typeof HEAL_DISHEND!=='undefined'&&HEAL_DISHEND.test(w))return true;if(typeof socDishTok==='function'&&socDishTok(w))return true;return /(밥|면|국|탕|찌개|볶음|볶이|구이|조림|찜|전|무침|튀김|피자|파스타|샌드위치|샌디치|토스트|샐러드|덮밥|김밥|카레|스테이크|떡|만두|라면|우동|리조또|그라탕|빵|케이크|쿠키|수프|스프)$/.test(w)}catch(e){return false}};
+function pgLearnHeads(cap){try{const H=pgHeads();let add=0;for(const l of String(cap||'').split('\n')){const t=pgNameTxt(l);if(!t||t.length>14)continue;const m=t.match(/^([가-힣]{1,6}(?:\s?[가-힣]{1,4})?)\s?재료(?:\s?\d.*)?$/);if(!m)continue;const w=m[1].replace(/\s/g,'');if(w.length<1||H.has(w))continue;/* 음식 이름('떡볶이 재료')은 배우지 않아요 */if(pgDishy(w))continue;H.add(w);add++}
+  if(add){const L=[...H].slice(-200);PG_HEADS=new Set(L);try{localStorage.setItem(PG_HK,JSON.stringify(L))}catch(e){}}}catch(e){}}
+function pgIsHead(n){const t=pgNameTxt(n);if(!t)return true;const z=t.replace(/\s/g,'');
+  if(/재료(\s?\d.*)?$/.test(t)||/^(만드는\s?법|레시피|조리\s?순서|요리\s?순서|준비물|재료\s?준비)$/.test(t))return true;
+  if(PG_HEAD_BASE.test(z)||PG_HEAD_BASE.test(t))return true;if(pgHeads().has(z))return true;
+  if(PG_NAME_HEAD.test(t))return true;return false}
+function pgTitleDish(p){try{let t=String(p&&(p.title||'')||'');if(!t){const L=String(p&&p.cap||'').split('\n').map(x=>x.trim()).filter(Boolean);t=L[0]||''}
+    t=t.replace(/\s*[:|]\s*네이버\s*블로그.*$/,'').replace(/\s*\|.*$/,'');let d='';try{d=socDish(t)}catch(e){}if(!d){try{d=healCapDish(t+'\n')}catch(e){}}
+    d=String(d||'').trim();return d&&!pgIsHead(d)&&!healBadName(d)?d:''}catch(e){return ''}}
+function pgFixName(r,p){if(!r||!pgIsHead(r.name))return false;const cap=p&&p.cap||'';const C=[()=>pgTitleDish(p),()=>pgGuessName(r),()=>healGuess(r),()=>healCapDish(cap)];
+  for(const f of C){let n='';try{n=f()}catch(e){}n=String(n||'').trim();if(n&&!pgIsHead(n)&&!healBadName(n)&&n!==r.name){r.name=n;return true}}
+  /* 마지막: 주재료 + 조리법 */const R=(r.req||[]).map(g=>String(g).split('|')[0]);const prot=PG_PROT.find(x=>R.some(g=>g===x||g.startsWith(x)))||R.find(g=>!PG_NAME_BASE.test(g)&&!PG_HEAD_BASE.test(g))||'';
+  const S=(r.steps||[]).join(' ');const m=/(오븐|에어프라이어)/.test(S)?'오븐구이':/(구워|굽)/.test(S)?'구이':/볶/.test(S)?'볶음':/(끓|삶)/.test(S)?'국':/(무쳐|무치)/.test(S)?'무침':'요리';
+  if(prot){r.name=prot+' '+m;return true}return false}
+{const _rgN=igRecipe;igRecipe=function(p){if(p&&p.cap&&!p.__lh){try{pgLearnHeads(p.cap);p.__lh=1}catch(e){}}const o=_rgN.apply(this,arguments);try{if(o&&o.r&&pgIsHead(o.r.name)){const r={...o.r};if(pgFixName(r,p))return {...o,r}}}catch(e){}return o}}
+{const _hbN=healBadName;healBadName=function(n){if(_hbN.apply(this,arguments))return true;try{return pgIsHead(n)}catch(e){return false}}}
+/* 앱을 켤 때 한 번: 저장된 레시피 · 받아 둔 글의 이름 고치기 */
+setTimeout(()=>pgIdle(()=>{try{const P=igPosts();for(const p of P)if(p.cap)pgLearnHeads(p.cap);let m=0,pc=0;
+  for(let i=0;i<MY.length;i++){const r=MY[i];if(!r||!pgIsHead(r.name))continue;const p=(r.src&&clFind(r.src))||null;const c=p&&igCardR(p);if(c&&c.name&&!pgIsHead(c.name)){MY[i]={...r,name:c.name};m++;continue}
+    const y={...r};if(pgFixName(y,p)){MY[i]=y;m++}}
+  for(const p of P){if(p.rx&&p.rx.name&&pgIsHead(p.rx.name)){const y={...p.rx};if(pgFixName(y,p)){p.rx=y;delete p.__r;pc++}}else if(p.__r&&p.__r.r&&pgIsHead(p.__r.r.name)){delete p.__r;pc++}}
+  if(pc){igW(IGK.p,P);IG_POOLSIG='';igPool()}if(m){saveMy();ALLING=null}if(m||pc){try{render();if(TAB==='insta')igRender()}catch(e){}}}catch(e){}}),7500);
+/* 이름 다듬기(heal)가 끝난 뒤에도 한 번 더 확인 */
+{const _hrN=healRecipe;healRecipe=function(r){const a=_hrN.apply(this,arguments);let b=false;try{if(r&&pgIsHead(r.name)){const p=r.igp?igPosts().find(x=>x.id===r.igp):(r.src?clFind(r.src):null);b=pgFixName(r,p)}}catch(e){}return a||b}}
