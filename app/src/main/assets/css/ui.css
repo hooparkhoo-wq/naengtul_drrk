@@ -2681,3 +2681,6 @@ html.pg-bg *,html.pg-bg *::before,html.pg-bg *::after{animation-play-state:pause
 html[data-ui=big] .pair-it{flex-basis:46%;max-width:none}
 html[data-ui=big] .pair-it b{font-size:18px}
 html[data-ui=big] .pair-it .pair-m{font-size:15px}
+/* v185 페어링 이유 한 줄 */
+.pair-it .pair-why{font-size:12px;line-height:1.35;color:var(--accent-ink,var(--text-sub,#6b6b6b));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-ui=big] .pair-it .pair-why{font-size:15px}
