@@ -17,10 +17,10 @@ function prInfo(r){const k=r.id;let c=PR_CACHE.get(k);if(c&&c.n===r.name)return 
   else if(/(국수|파스타|스파게티|우동|라면|라볶이|냉면|쫄면|소바|올리오|짜장면|짬뽕|면)$/.test(n)||/파스타|스파게티/.test(n))cat='noodle';
   else if(/(찌개|짜글이|전골|국밥|국|탕|수프|스프|육개장|해장국)$/.test(n))cat='soup';
   else if(/(떡볶이|토스트|샌드위치|샌디치|피자|핫도그|만두|웨지감자|군고구마|버거|김말이|튀김|핫바|떡꼬치|콘치즈|강정|치킨|그라탕)$/.test(n))cat=PR_MEAT.test(all)&&/(강정|치킨)$/.test(n)?'main':'snack';
-  else if(/(조림|장조림|무침|겉절이|김치|장아찌|나물|전|부침개|말이|샐러드|계란찜|달걀찜|마약계란|생채|피클|볶음)$/.test(n))cat=(/볶음$|전$/.test(n)&&PR_MEAT.test(all))?'main':'side';
+  else if(/(조림|장조림|무침|겉절이|김치|장아찌|나물|전|부침개|말이|샐러드|계란찜|달걀찜|마약계란|생채|냉채|피클|볶음)$/.test(n))cat=(/볶음$|전$/.test(n)&&PR_MEAT.test(all))?'main':'side';
   else if(/(구이|찜|스테이크|제육|불고기|갈비|수육|보쌈|까스|커틀릿|감바스|두부김치|족발|닭갈비|삼겹살)$/.test(n))cat='main';
   else cat=PR_MEAT.test(all)?'main':'side';
-  const west=/(파스타|스파게티|올리오|크림|리조또|그라탕|감바스|피자|스테이크|샐러드|수프|스프|토스트|샌드위치|샌디치|버터|오믈렛|브런치|베이글|치아바타|포카치아|부라타|리코타|바게트)/.test(n);
+  const west=/(파스타|스파게티|올리오|크림|리조또|피클|라자냐|뇨끼|부르스케타|카프레제|코울슬로|웨지감자|매시|미트볼|빠네|라구|타코|부리또|퀘사디아|그라탕|감바스|피자|스테이크|샐러드|수프|스프|토스트|샌드위치|샌디치|버터|오믈렛|브런치|베이글|치아바타|포카치아|부라타|리코타|바게트)/.test(n);
   c={n:r.name,cat,kind:kindOf(r),west,soupy:cat==='soup',
     spicy:/(김치찌개|김치찜|고추장|고춧가루|청양|매운|매콤|얼큰|칼칼|불닭|떡볶이|짬뽕|육개장|제육|닭볶음탕|닭도리탕|비빔|마라|낙지|쭈꾸미|주꾸미|닭갈비)/.test(all),
     oily:/(튀김|까스|치킨|강정|전$|부침|크림|마요|삼겹|항정|감바스|피자|콘치즈|만두|스팸|베이컨|치즈|버터|제육|보쌈|족발|갈비)/.test(all),
@@ -37,7 +37,7 @@ function prInfo(r){const k=r.id;let c=PR_CACHE.get(k);if(c&&c.n===r.name)return 
   /* v186 요리 단위 세부 특성: 조리법 · 맛의 결 · 주재료 묶음 */
   c.method=cat==='soup'?'soup':/(파스타|스파게티|올리오|국수|면$|우동|라면|쫄면|냉면|소바)/.test(n)?'noodle':/(피자|빵|토스트|샌드위치|샌디치|그라탕|라자냐|베이글|치아바타|포카치아|바게트|오븐|키쉬|머핀)/.test(n)?'bake':
     /(무침|겉절이|샐러드|생채|피클|냉채|나물|장아찌)$/.test(n)?'raw':/(전|튀김|부침개|까스|강정|치킨|커틀릿)$/.test(n)?'fry':/(구이|스테이크|오븐구이|바베큐)$/.test(n)?'grill':/(찜|수육|보쌈)$/.test(n)?'steam':/볶음$|볶음밥|제육|불고기|감바스/.test(n)?'stir':cat==='rice'?'rice':'other';
-  c.creamy=/(크림|치즈|까르보|버터|마요|리코타|부라타|모짜|그라탕|알프레도|로제)/.test(all);
+  c.creamy=/(크림|치즈|까르보|버터|리코타|부라타|모짜|그라탕|알프레도|로제)/.test(all);
   c.tomato=/(토마토|아라비아따|마리나라|볼로네제|로제|살사|미트소스)/.test(all);
   c.acid=/(피클|초무침|겉절이|무생채|생채|샐러드|레몬|식초|냉채|오이|양배추|라임|발사믹|새콤|상큼)/.test(all.replace(/요거트/,''));
   c.nutty=/(전$|부침|계란말이|달걀말이|계란찜|들기름|참기름|깨|고소|볶음$|감자|두부구이|버섯)/.test(n);
@@ -48,8 +48,8 @@ function prInfo(r){const k=r.id;let c=PR_CACHE.get(k);if(c&&c.n===r.name)return 
   c.ctx=west?'brunch':c.drink&&cat!=='soup'&&cat!=='rice'?'drink':(cat==='rice'||cat==='noodle'||cat==='snack')?'bowl':'table';
   PR_CACHE.set(k,c);return c}
 /* 갈래끼리 기본 짝(상차림 구조) — 점수 ×10 */
-const PR_W={soup:{main:3,side:2.6,rice:.8,snack:.6},rice:{soup:3,side:2.2,main:.6,snack:.4},noodle:{side:2.4,soup:1.4,main:1.2,snack:1.6},
-  main:{soup:3,side:2.6,rice:.6,noodle:.4},side:{main:2.6,soup:2.4,rice:1},snack:{soup:2,side:1.6,snack:1.2,main:.6,rice:.6}};
+const PR_W={soup:{main:3,side:2.6,rice:.8,snack:.6},rice:{soup:3,side:2.2,main:.6,snack:.4},noodle:{side:2.4,soup:1.6,main:1.2,snack:1.6,rice:1.2},
+  main:{soup:3,side:2.6,rice:.6,noodle:.4},side:{main:3,soup:1.6,rice:.8},snack:{soup:2,side:1.6,snack:1.2,main:.6,rice:.6}};
 /* 전문가 원칙 표: [이름, 조건(b=선택 메뉴, c=후보), 점수, 이유 한 줄] — 맞는 원칙의 점수를 모두 더하고, 이유는 가장 큰 것 */
 const PR_RULE=[
   ['매운맛 ↔ 부드러움',(b,c)=>b.spicy&&(c.mild||c.soft)&&!c.spicy,7,'매운맛을 달래 주는 부드러운 곁들임'],
@@ -74,6 +74,11 @@ const PR_RULE=[
   ['라면 짝꿍',(b,c)=>/라면/.test(b.n)&&/(김치|단무지|계란|주먹밥|김밥|만두)/.test(c.n),8,'라면과 늘 함께하는 곁들임'],
   ['브런치 ↔ 브런치',(b,c)=>b.ctx==='brunch'&&c.west,6,'함께 차리기 좋은 브런치 구성'],
   ['같은 끼니 맥락',(b,c)=>b.ctx===c.ctx&&b.ctx!=='bowl',2,''],
+  /* v189 */
+  ['파스타 ↔ 양식 곁들임',(b,c)=>b.west&&b.method==='noodle'&&c.west&&(c.soupy||c.cat==='rice'||/(샌드위치|샌디치|토스트|빵|바게트|포카치아|치아바타|부르스케타|샐러드|피클|감바스|스테이크|미트볼|웨지감자|코울슬로|카프레제)/.test(c.n)),9,'파스타와 함께 차리기 좋은 양식 곁들임'],
+  ['국물 면 ↔ 국물 겹침',(b,c)=>/(라면|우동|칼국수|국수|짬뽕|쌀국수|잔치국수|수제비)$/.test(b.n)&&!/비빔|볶음/.test(b.n)&&c.soupy,-16,''],
+  ['반찬 ↔ 고기 메인',(b,c)=>b.cat==='side'&&c.cat==='main'&&c.grp==='meat',10,'밑반찬과 함께 차리는 고기 메인 반찬'],
+  ['반찬 ↔ 해물 · 생선 메인',(b,c)=>b.cat==='side'&&c.cat==='main'&&c.grp==='sea',5,'밑반찬과 함께 차리는 든든한 메인'],
   ['밥상 ↔ 브런치 맥락 어긋남',(b,c)=>(b.ctx==='table'&&c.ctx==='brunch')||(b.ctx==='brunch'&&c.ctx==='table'&&c.method!=='raw'),-9,''],
   ['한 그릇 · 안주 ↔ 브런치 어긋남',(b,c)=>((b.ctx==='bowl'||b.ctx==='drink')&&!b.west&&c.ctx==='brunch')||(b.ctx==='brunch'&&(c.ctx==='bowl'||c.ctx==='drink')&&!c.west),-6,''],
   /* v186 요리별 세부 페어링 */
@@ -95,7 +100,7 @@ function prScore(b,c,loose){const w=(PR_W[b.cat]||{})[c.cat]||(loose?.5:0);if(w<
   for(const [nm,f,pt,txt] of PR_RULE){let ok=false;try{ok=f(b,c)}catch(e){}if(!ok)continue;if(loose&&pt<0&&pt>-15)continue;s+=pt;hit.push(nm);if(txt&&pt>top){top=pt;why=txt}}
   return {s,why:why||(c.cat===b.cat?'함께 차리기 좋은 메뉴':c.cat==='main'&&b.cat==='side'?'반찬과 함께 차리는 든든한 메인':PR_STRUCT[c.cat]||'함께 먹기 좋은 메뉴'),hit}}
 function prPairs(r,max){if(!r)return [];const b0=prInfo(r);if(b0.cat==='sauce')return [];const b=b0.cat==='dessert'?{...b0,cat:'snack'}:b0,bk=nameKey(r);
-  const pass=loose=>{const out=[];for(const c of ALL()){try{if(!c||!c.name||c.id===r.id)continue;if(c.qa&&c.qa!=='ok')continue;const ci=prInfo(c);if(ci.cat==='dessert'||ci.cat==='sauce')continue;if(!loose&&ci.kind===b.kind)continue;
+  const pass=loose=>{const out=[];for(const c of ALL()){try{if(!c||!c.name||c.id===r.id)continue;if(c.qa&&c.qa!=='ok')continue;const ci=prInfo(c);if(ci.cat==='dessert'||ci.cat==='sauce')continue;if(!loose&&ci.kind===b.kind&&ci.cat===b.cat)continue;/* 같은 종류라도 갈래가 다르면 OK(진미채볶음 ↔ 제육볶음) */if(!loose&&((b.west&&!ci.west&&!prNeutral(b,ci))||(!b.west&&ci.west)))continue;/* v189: 파스타엔 양식(스프 · 리조또 · 샌드위치 · 샐러드), 한식엔 한식 */
       const nk=nameKey(c);if(nk.includes(bk)||bk.includes(nk))continue;const sc=prScore(b,ci,loose);if(!sc||(!loose&&sc.s<12))continue;
       const soc=isSocR(c)||!!c.ig;out.push({r:c,ci,soc,why:sc.why,hit:sc.hit,s0:sc.s,s:sc.s+(soc?5:0)+(c.mine&&!soc?3:0)+(c.hall?0:1)+((c.steps||[]).length?1:-1)-prSeenPen(c.id,r.id)})}catch(e){}}return out};
   /* 갈래마다 상위 12개만 냉장고 재료와 비교 → 페어링 점수 + 재료 매칭 + 내 레시피 */
@@ -106,6 +111,7 @@ function prPairs(r,max){if(!r)return [];const b0=prInfo(r);if(b0.cat==='sauce')r
     return fin.sort((a,c)=>c.f-a.f)};
   const fin=finish(pass(false));
   /* 비슷한 것끼리 하나만 · 국물 · 밥 · 면은 하나씩 · 먼저 꼭 어울리는 갈래에서 하나씩 */
+  const clash2=(x,P)=>P.some(y=>y.ci.kind===x.ci.kind||x.ci.fam.some(f=>y.ci.fam.includes(f)));
   const clash=(x,P)=>P.some(y=>y.ci.kind===x.ci.kind||x.ci.fam.some(f=>y.ci.fam.includes(f))||(['soup','rice','noodle'].includes(x.ci.cat)&&y.ci.cat===x.ci.cat));
   /* 상위 후보 안에서 날마다 돌려 가며(같은 2개만 고정되지 않게) */
   const day=prDay();fin.forEach(x=>{x.f+=(typeof rnd==='function'?rnd(day+x.r.id+r.id):Math.random())*7});fin.sort((a,c)=>c.f-a.f);
@@ -113,6 +119,8 @@ function prPairs(r,max){if(!r)return [];const b0=prInfo(r);if(b0.cat==='sauce')r
   const best0=Math.max(0,...fin.map(x=>x.s0||0)),okSoc=x=>x.soc&&x.s0>=22&&x.s0>=best0-10;/* 소셜은 「잘 어울릴 때」 먼저 */
   const socFirst=[...fin.filter(okSoc),...fin.filter(x=>!okSoc(x))];fin.length=0;fin.push(...socFirst);
   const W=PR_W[b.cat]||PR_W.snack,pick=[],used=new Set();
+  /* v189: 밑반찬엔 고기 · 해물 메인을 먼저(최대 3개, 주재료가 다른 것으로) */
+  if(b.cat==='side')for(const x of fin){if(pick.length>=Math.max(1,max-1))break;if(x.ci.cat==='main'&&(x.ci.grp==='meat'||x.ci.grp==='sea')&&!clash2(x,pick))pick.push(x)}
   for(const x of fin){if(pick.length>=max)break;if((W[x.ci.cat]||0)>=2&&!used.has(x.ci.cat)&&!clash(x,pick)){pick.push(x);used.add(x.ci.cat)}}
   for(const x of fin){if(pick.length>=max)break;if(!pick.includes(x)&&!clash(x,pick)&&x.s>=15)pick.push(x)}
   /* 맞는 짝이 2개가 안 되면 원칙을 풀어서 채워요 */
