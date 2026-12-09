@@ -188,22 +188,41 @@ function pgBlogBody(B){if(!B||!B.text)return B;let L=B.text.split('\n');const nt
   if(tt){const i=L.findIndex((l,k)=>k<40&&nt(l)===tt);if(i>=0)L=L.slice(i+1)}
   const j=L.findIndex((l,k)=>k>=3&&PG_BLOG_END.test(l.trim()));if(j>0)L=L.slice(0,j);
   L=L.filter(l=>!PG_BLOG_LINE.test(l.trim()));return {...B,text:L.join('\n')}}
-/* ③ 썸네일: 프로필(blogpfthumb · profile · avatar · buddy) · 스킨 · 로고 · 배너, 같은 블로그의 여러 글에 반복되는 사진은 빼고 본문 음식 사진을 골라요 */
-const PG_IMG_BAD=/(blogpfthumb|pfthumb|profile|avatar|buddy|blogskin|skin|blogimgs|\/title|banner|logo|ico[n_.]|emoji|sticker|storep|static\/|type=s\d|type=f\d{2,3}(_|$)|channel)/i;
+/* ③ 썸네일(v186 완화): 명확한 프로필(blogpfthumb · profile · avatar · buddy)과 작은 아이콘 · 배지(type=s… / f… 썸네일 · 이모티콘)만 빼요.
+   배너는 「여러 글에 반복된 사진」으로만 판단해요(다른 글 2개 이상, 또는 다른 글에서도 첫 사진이었던 첫 사진). 본문 음식 사진은 그대로 써요. */
+const PG_IMG_BAD=/(blogpfthumb|pfthumb|\/profile|profile[_.-]|avatar|buddy|emoticon|emoji|sticker|storep-phinf|ssl\.pstatic\.net\/static|blogimgs\.pstatic\.net|[?&]type=s\d{1,3}(?:_|&|$)|[?&]type=f\d{2,3}(?:_|&|$)|\/logo[._-]|favicon|spacer|blank\.gif)/i;
 const pgImgK=u=>String(u||'').split('?')[0].replace(/^https?:\/\/[^/]+/,'');
 const pgBlogOf=u=>{const m=String(u||'').match(/blog\.naver\.com\/([\w-]+)\//);if(m)return 'nb:'+m[1];try{return new URL(u).hostname}catch(e){return ''}};
-function pgRepeated(P,blog,exceptUrl){const C=new Map();for(const p of P){if(!p.url||pgBlogOf(p.url)!==blog||p.url===exceptUrl)continue;for(const u of new Set([p.img,...(p.imgs||[])].filter(Boolean).map(pgImgK)))C.set(u,(C.get(u)||0)+1)}return C}
-function pgPickImg(imgs,rep,minRep){for(const u of imgs||[]){if(!u||PG_IMG_BAD.test(u))continue;if((rep.get(pgImgK(u))||0)>=minRep)continue;return u}return ''}
-{const _sbr=socBlogRead;socBlogRead=async function(url){let B=await _sbr.apply(this,arguments);try{B=pgBlogBody(B);const P=igPosts(),rep=pgRepeated(P,pgBlogOf(url),socBlogUrl(url));
-    const imgs=(B.imgs||[]).filter(u=>!PG_IMG_BAD.test(u)&&!(rep.get(pgImgK(u))>=1));B={...B,imgs:imgs.length?imgs:(B.imgs||[]).filter(u=>!PG_IMG_BAD.test(u)),img:imgs[0]||''}}catch(e){}return B}}
-/* 이미 저장된 블로그 글: 반복 · 프로필 · 배너 사진이면 바꾸거나(본문 사진) 비워서 기본 음식 그림으로 */
-function pgFixBlogImgs(){try{const P=igPosts();let n=0;const fixed=new Map();
-  for(const p of P){if(!pgIsBlog(p.a,p.url))continue;const rep=pgRepeated(P,pgBlogOf(p.url),p.url);const bad=u=>!!u&&(PG_IMG_BAD.test(u)||(rep.get(pgImgK(u))||0)>=1);
-    if(!bad(p.img)&&!(p.imgs||[]).some(bad))continue;const imgs=(p.imgs||[]).filter(u=>!bad(u));const ni=imgs[0]||'';
-    if(ni!==p.img||imgs.length!==(p.imgs||[]).length){fixed.set(p.url,{old:p.img,ni});p.img=ni;p.imgs=imgs;n++}}
-  if(!n)return 0;igW(IGK.p,P);IG_POOLSIG='';
-  let m=0;for(let i=0;i<MY.length;i++){const r=MY[i];const f=r&&r.src&&fixed.get(r.src);if(f&&(!r.img||r.img===f.old)){const o={...r};if(f.ni)o.img=f.ni;else delete o.img;MY[i]=o;m++}}if(m){saveMy();ALLING=null}
-  try{igPool();igRender()}catch(e){}return n}catch(e){return 0}}
+function pgRepeated(P,blog,exceptUrl){const C=new Map();for(const p of P){if(!p.url||pgBlogOf(p.url)!==blog||p.url===exceptUrl)continue;const L=[...new Set([p.img,...(p.imgs||[])].filter(Boolean).map(pgImgK))];
+    L.forEach((u,i)=>{const o=C.get(u)||{n:0,first:0};o.n++;if(i===0)o.first++;C.set(u,o)})}return C}
+const pgIsBanner=(rep,u,isFirst)=>{const o=rep.get(pgImgK(u));return !!o&&(o.n>=2||(isFirst&&o.first>=1))};
+/* 한 번 배너로 확인된 사진은 블로그마다 기억해요(글에서 지워진 뒤에도) */
+const PG_BAN='fridge-chef-pg-banner';const pgBans=()=>igJ(PG_BAN,{})||{};
+function pgBan(blog,u){try{const M=pgBans(),k=pgImgK(u);const L=M[blog]||[];if(!L.includes(k)){L.push(k);M[blog]=L.slice(-30);localStorage.setItem(PG_BAN,JSON.stringify(M))}}catch(e){}}
+function pgGoodImgs(list,rep,blog){const ban=new Set((pgBans()[blog]||[]));const L=[...new Set((list||[]).filter(Boolean))];const out=[];
+  L.forEach((u,i)=>{if(PG_IMG_BAD.test(u))return;if(ban.has(pgImgK(u))||pgIsBanner(rep,u,i===0)){if(blog)pgBan(blog,u);return}out.push(u)});return out}
+/* 본문에서 읽은 사진 목록(프로필 · 아이콘만 뺀 원래 순서)은 글에 같이 저장해요 → 나중에 배너를 다시 판단할 수 있게 */
+const PG_RAW=new Map();
+{const _sbr=socBlogRead;socBlogRead=async function(url){let B=await _sbr.apply(this,arguments);try{B=pgBlogBody(B);const blog=pgBlogOf(url),rep=pgRepeated(igPosts(),blog,socBlogUrl(url));
+    const raw=(B.imgs||[]).filter(u=>!PG_IMG_BAD.test(u)),good=pgGoodImgs(raw,rep,blog);PG_RAW.set(socBlogUrl(url),raw);B={...B,imgs:raw,img:good[0]||''}}catch(e){}return B}}
+{const _mg3=igMerge;igMerge=function(h,items){try{if(Array.isArray(items)&&pgIsBlog(h,''))items=items.map(it=>{const u=it&&it.url&&socBlogUrl(it.url),raw=u&&PG_RAW.get(u);return raw&&!(it.imgs&&it.imgs.length)?{...it,imgs:raw}:it})}catch(e){}const A=[...arguments];A[1]=items;return _mg3.apply(this,A)}}
+/* 저장된 블로그 글: 사진 목록에서 프로필 · 배너가 아닌 첫 사진을 대표로. 목록이 없거나 쓸 사진이 없으면 본문을 한 번 다시 읽어요(차례로 한 글씩) */
+const PG_RR='fridge-chef-pg-reread',PG_RQ=[];let PG_RRUN=false,PG_RN=0;
+function pgFixBlogImgs(){try{const P=igPosts();let n=0;const fixed=new Map(),need=[];
+  for(const p of P){if(!pgIsBlog(p.a,p.url)||!p.url)continue;const blog=pgBlogOf(p.url),rep=pgRepeated(P,blog,p.url);
+    const list=(p.imgs&&p.imgs.length?p.imgs:[p.img]).filter(Boolean);const good=pgGoodImgs(list,rep,blog);const ni=good[0]||'';
+    if(ni!==(p.img||'')){fixed.set(p.url,{old:p.img,ni});p.img=ni;n++}
+    if(!ni)need.push(p.id)}
+  if(n){igW(IGK.p,P);IG_POOLSIG='';pgFixMy(fixed);try{igPool();igRender()}catch(e){}}
+  for(const id of need)if(!PG_RQ.includes(id))PG_RQ.push(id);pgReread();return n}catch(e){return 0}}
+function pgFixMy(fixed){let m=0;for(let i=0;i<MY.length;i++){const r=MY[i];const f=r&&r.src&&fixed.get(r.src);if(f&&(!r.img||r.img===f.old)){const o={...r};if(f.ni)o.img=f.ni;else delete o.img;MY[i]=o;m++}}if(m){saveMy();ALLING=null}}
+async function pgReread(){if(PG_RRUN||navigator.onLine===false)return;PG_RRUN=true;const T=igJ(PG_RR,{})||{};let got=0;
+  try{while(PG_RQ.length&&PG_RN<10){const id=PG_RQ.shift();const p=igPosts().find(x=>x.id===id);if(!p||!p.url||p.img)continue;if(Date.now()-(T[p.url]||0)<3*864e5)continue;
+      T[p.url]=Date.now();PG_RN++;try{localStorage.setItem(PG_RR,JSON.stringify(T))}catch(e){}
+      let B=null;try{B=await socBlogRead(socBlogUrl(p.url))}catch(e){}
+      if(B&&B.imgs&&B.imgs.length){const P=igPosts(),q=P.find(x=>x.id===id);if(q){q.imgs=B.imgs;q.img=B.img||'';igW(IGK.p,P);IG_POOLSIG='';got++;
+          try{const F=igJ(IGB_FULL,{})||{};if(F[q.url]&&B.img){F[q.url].i=B.img;localStorage.setItem(IGB_FULL,JSON.stringify(F))}}catch(e){}}}
+      await new Promise(r=>setTimeout(r,1500))}}finally{PG_RRUN=false;if(got)pgFixBlogImgs()}}
 setTimeout(()=>pgIdle(pgFixBlogImgs),5000);
 {const _sbg=socBlog;socBlog=async function(){const r=await _sbg.apply(this,arguments);pgFixBlogImgs();return r}}
 {const _ck4=igCheck;igCheck=async function(){const r=await _ck4.apply(this,arguments);pgFixBlogImgs();return r}}

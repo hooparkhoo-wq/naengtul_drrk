@@ -20,7 +20,7 @@ const igIsCdn=u=>/(cdninstagram\.com|fbcdn\.net)/i.test(u||'');
 const igProxy=u=>`https://wsrv.nl/?url=${encodeURIComponent(u)}&w=640&h=640&fit=cover&output=jpg&q=80`;
 const igThKey=u=>String(u||'').split('?')[0];
 function igThumbs(){try{const m=JSON.parse(localStorage.getItem(IG_TH)||'{}');return m&&typeof m==='object'?m:{}}catch(e){return {}}}
-function igImgSrcs(u){if(!igIsImg(u))return [];const t=igThumbs()[igThKey(u)],L=[];if(t&&t.d)L.push(t.d);if(igIsCdn(u))L.push(igProxy(u));L.push(u);return [...new Set(L)]}
+function igImgSrcs(u){if(!igIsImg(u))return [];const t=igThumbs()[igThKey(u)],L=[];if(t&&t.d)L.push(t.d);if(igIsCdn(u))L.push(igProxy(u));L.push(u);if(!igIsCdn(u)&&/pstatic\.net|daumcdn|kakaocdn|tistory/i.test(u))L.push(igProxy(u));/* v186: 블로그 사진이 막히면 중계로 한 번 더 */return [...new Set(L)]}
 function igImgTag(u,fb,extra){const L=igImgSrcs(u);if(!L.length)return '';return `<img src="${esc(L[0])}" data-alt="${esc(L.slice(1).join('|'))}" data-fb="${esc(fb||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="window.rpImgErr&&rpImgErr(this)"${extra||''}>`}
 let IG_TH_RUN=false;
 // 피드에 사진이 안 온 글(릴스 등): 인스타 게시물 페이지의 대표 이미지(og:image)를 찾아 넣어요. 글마다 하루 한 번만 시도
