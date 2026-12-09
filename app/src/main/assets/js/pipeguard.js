@@ -236,3 +236,27 @@ function pgFillIngs(r,cap){if(!r||r.kb||(r.req||[]).length>2)return false;/* 주
   return ch}
 {const _hrF=healRecipe;healRecipe=function(r){const a=_hrF.apply(this,arguments);let b=false;try{if(r&&healIsSoc(r)&&!r.rxAI)b=pgFillIngs(r,typeof healCapOf==='function'?healCapOf(r):'')}catch(e){}return a||b}}
 {const _ibf=igBlogFollow;igBlogFollow=async function(){const r=await _ibf.apply(this,arguments);pgFixBlogImgs();return r}}
+
+/* ══ v191 소셜 레시피 이름 ══ */
+/* 제목에 음식 이름이 없을 때 재료 · 조리로 이름을 지어요: 마지막(완성) 조리법 기준 · 오븐 + 치즈/크림소스 → 그라탕 · 도우 + 토마토소스 + 치즈 → 피자.
+   '도우 재료' · '메인 재료' 같은 머리말, 강력분 · 바질 같은 바탕 재료 · 허브는 이름에 쓰지 않아요("크림 볶음" · "강력분 피자" 같은 이름 방지) */
+const PG_NAME_BASE=/^(강력분|중력분|박력분|밀가루|도우|반죽|이스트|드라이이스트|전분|부침가루|튀김가루|바질|타임|로즈마리|파슬리|딜|민트|고수|메인|토핑|크림|생크림|소스|양념|우유|버터|치즈|물|육수)(\s|$)/;
+const PG_PROT=['닭다리살','닭가슴살','닭봉','닭날개','닭','삼겹살','목살','항정살','앞다리살','등갈비','갈비','차돌박이','우삼겹','소고기','돼지고기','오리','양고기','스팸','베이컨','소시지','햄','참치','연어','새우','오징어','낙지','쭈꾸미','주꾸미','문어','굴','대구살','대구','조개','홍합','바지락','전복','관자','가리비','꽃게','게살','고등어','삼치','갈치','명태','동태','코다리','장어','광어','도미','어묵','두부','계란','달걀','떡','만두','감자','고구마','단호박','애호박','가지','버섯','양배추','브로콜리','토마토','콩나물','숙주','시금치','배추','김치'];
+function pgGuessName(r){const R=(r.req||[]).map(g=>String(g).split('|')[0]),St=r.steps||[],S=St.join(' '),T=R.join(' ')+' '+S;const has=k=>R.some(g=>g.includes(k))||T.includes(k);
+  const oven=/(오븐|에어프라이어|에프에|에프로)/.test(S);
+  if(oven&&/(도우|반죽|강력분|또띠아)/.test(T)&&/(토마토소스|피자소스|토마토 소스)/.test(T)&&/(치즈|모짜렐라)/.test(T))return /바질/.test(T)&&/(모짜렐라|생모짜)/.test(T)?'마르게리타 피자':'피자';
+  const prot=PG_PROT.find(p=>R.some(g=>g===p||g.startsWith(p)))||'';
+  if(oven&&/(치즈|크림소스|화이트소스|베샤멜|파마산)/.test(T)&&/(크림|우유|화이트소스|베샤멜)/.test(T))return (prot?prot+' ':'')+'그라탕';
+  let meth='';for(let i=St.length-1;i>=0&&!meth;i--){const s=St[i];meth=/(구워|굽|구운)/.test(s)?(oven?'오븐구이':'구이'):/(볶아|볶은|볶다|볶으)/.test(s)?'볶음':/(끓여|끓이|끓인)/.test(s)?'끓임':/(졸여|조려|졸이)/.test(s)?'조림':/(튀겨|튀기)/.test(s)?'튀김':/(무쳐|무치|버무)/.test(s)?'무침':/(쪄|찜기)/.test(s)?'찜':/(부쳐|부치)/.test(s)?'전':''}
+  if(!prot||!meth)return '';if(meth==='끓임'){const sauce=['고추장','된장','김치','순두부'].find(x=>has(x));return sauce?(prot&&prot!==sauce?prot+' ':'')+sauce+'찌개':prot+(has('미역')?' 미역국':' 국')}
+  const sauce=['고추장','간장','된장','마라','카레','데리야끼','칠리'].find(x=>R.some(g=>g.startsWith(x)));return [sauce,prot,meth].filter(Boolean).join(' ')}
+{const _hg=healGuess;healGuess=function(r){let g='';try{g=pgGuessName(r)}catch(e){}if(/(피자|그라탕)$/.test(g))return g;/* 오븐 요리는 먼저 */const o=_hg.apply(this,arguments);if(o&&!PG_NAME_HEAD.test(o)&&!PG_NAME_BASE.test(o))return o;return g||''}}
+const PG_NAME_HEAD=/^(도우|메인|토핑|소스|양념|반죽|서브|베이스)(\s|$)|재료$|^(크림|치즈|버터|우유|강력분|밀가루)\s(볶음|구이|조림|무침|찜|튀김|요리)$/;
+{const _hb=healBadName;healBadName=function(n){if(_hb.apply(this,arguments))return true;return PG_NAME_HEAD.test(String(n||'').trim())}}
+{const _gni=gateNameIng;gateNameIng=function(r,n){const old=r.name;const ok=_gni.apply(this,arguments);if(ok&&PG_NAME_BASE.test(String(r.name||''))){r.name=old;return false}return ok}}
+/* '도우 재료' · '메인 재료' · '크림 소스 재료' 같은 줄은 재료 머리말로 */
+{const _sl3=socLine;socLine=function(l){const t=String(l||'').trim();const m=t.match(/^[\[【(<]?\s*([가-힣]{1,6}(?:\s?[가-힣]{1,4})?)\s*재료\s*[\]】)>]?\s*[:：]?\s*(.*)$/);
+  if(m&&/^(도우|토핑|메인|서브|부|주|소스|크림\s?소스|양념|반죽|필링|드레싱|가니쉬|베이스|기본|추가|곁들임|튀김옷|육수)$/.test(m[1].trim()))if(m[2])return _sl3.call(this,'재료: '+m[2]);return _sl3.apply(this,arguments)}}
+/* 이미 내 레시피에 저장된 소셜 레시피 중 이상한 이름(도우 재료 · 메인 재료 · 크림 볶음 …)은 새로 읽은 이름으로 바꿔요 */
+setTimeout(()=>pgIdle(()=>{try{let m=0;for(let i=0;i<MY.length;i++){const r=MY[i];if(!r||!r.src||!isSocR(r))continue;const bad=PG_NAME_HEAD.test(String(r.name||'').trim())||/(^|\s)(강력분|밀가루|도우)\s/.test(String(r.name||''));if(!bad)continue;
+    const p=clFind(r.src);const c=p&&igCardR(p);if(c&&c.name&&c.name!==r.name&&!PG_NAME_HEAD.test(c.name)){MY[i]={...r,name:c.name};m++}}if(m){saveMy();ALLING=null;try{render()}catch(e){}}}catch(e){}}),7000);
