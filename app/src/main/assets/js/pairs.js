@@ -25,7 +25,7 @@ function prInfo(r){const k=r.id;let c=PR_CACHE.get(k);if(c&&c.n===r.name)return 
   else if(/(조림|장조림|무침|겉절이|김치|장아찌|나물|전|부침개|말이|샐러드|계란찜|달걀찜|마약계란|생채|냉채|피클|볶음)$/.test(n))cat=(/볶음$|전$/.test(n)&&PR_MEAT.test(all))?'main':'side';
   else if(/(구이|찜|스테이크|제육|불고기|갈비|수육|보쌈|까스|커틀릿|감바스|두부김치|족발|닭갈비|삼겹살)$/.test(n))cat='main';
   else cat=PR_MEAT.test(all)?'main':'side';
-  const west=/(파스타|스파게티|올리오|크림|리조또|피클|라자냐|뇨끼|부르스케타|카프레제|코울슬로|웨지감자|매시|미트볼|빠네|라구|타코|부리또|퀘사디아|그라탕|감바스|피자|스테이크|샐러드|수프|스프|토스트|샌드위치|샌디치|버터|오믈렛|브런치|베이글|치아바타|포카치아|부라타|리코타|바게트)/.test(n);
+  const west=/(파스타|스파게티|올리오|크림|리조또|피클|라자냐|뇨끼|부르스케타|카프레제|코울슬로|웨지감자|매시|미트볼|빠네|라구|타코|부리또|퀘사디아|그라탕|감바스|피자|스테이크|샐러드|수프|스프|토스트|샌드위치|샌디치|버터|오믈렛|브런치|베이글|치아바타|포카치아|부라타|리코타|바게트|마스카포네|브리|잠봉|모르타델라|프로슈토|하몽|살라미|크루아상|크로와상|크로플|모닝빵|머핀|팬케이크|와플|프렌치|크림치즈|그릭|요거트|그래놀라|후무스|타르틴|파니니|버거|핫도그|베네딕트|샥슈카|키슈|프리타타|시저|페스토|바질|올리브|아보카도|파르메산|파마산|고르곤졸라|모짜렐라|모차렐라|피스타치오|브레드|빵$|타르트|쿠스쿠스|퀴노아|오트밀|포리지)/.test(n)||/(마스카포네|브리치즈|부라타|모르타델라|프로슈토|바질페스토|발사믹|올리브오일|크림치즈|리코타)/.test(all);
   c={n:r.name,cat,kind:kindOf(r),west,soupy:cat==='soup',
     spicy:/(김치찌개|김치찜|고추장|고춧가루|청양|매운|매콤|얼큰|칼칼|불닭|떡볶이|짬뽕|육개장|제육|닭볶음탕|닭도리탕|비빔|마라|낙지|쭈꾸미|주꾸미|닭갈비)/.test(all),
     oily:/(튀김|까스|치킨|강정|전$|부침|크림|마요|삼겹|항정|감바스|피자|콘치즈|만두|스팸|베이컨|치즈|버터|제육|보쌈|족발|갈비)/.test(all),
@@ -105,7 +105,7 @@ const PR_RULE=[
   ['안주 ↔ 해장 국물',(b,c)=>b.ctx==='drink'&&c.soupy&&!c.oily,5,'술자리 끝에 좋은 해장 국물'],
   ['분식 짝꿍',(b,c)=>/떡볶이|라볶이/.test(b.n)&&/(어묵탕|어묵국|김밥|튀김|만두|순대|삶은\s*계란|주먹밥)$/.test(c.n),12,'떡볶이와 찰떡인 분식 짝꿍'],
   ['라면 짝꿍',(b,c)=>/라면/.test(b.n)&&/(김치|단무지|계란|주먹밥|김밥|만두)/.test(c.n),8,'라면과 늘 함께하는 곁들임'],
-  ['브런치 ↔ 브런치',(b,c)=>b.ctx==='brunch'&&c.west,6,'함께 차리기 좋은 브런치 구성'],
+  ['브런치 ↔ 브런치',(b,c)=>b.ctx==='brunch'&&c.west,6,(b,c)=>c.soupy?'따뜻한 수프로 한 상을 부드럽게 채워 주는 짝':/(스테이크|미트볼|구이)/.test(c.n)?'든든한 메인으로 한 끼를 완성하는 짝':c.crispy||/(웨지|감자튀김|토스트|크로플|와플)/.test(c.n)?'바삭한 식감으로 리듬을 더하는 브런치 곁들임':(c.acid||c.fresh)?'상큼함으로 입안을 정리해 주는 곁들임':/(오믈렛|에그|계란|달걀|스크램블)/.test(c.n)?'부드러운 계란 요리로 브런치를 채우는 짝':c.heat?'은은한 매콤함으로 포인트를 주는 곁들임':'함께 차리기 좋은 브런치 구성'],
   ['같은 끼니 맥락',(b,c)=>b.ctx===c.ctx&&b.ctx!=='bowl',2,''],
   /* v189 */
   ['파스타 ↔ 양식 곁들임',(b,c)=>b.west&&b.method==='noodle'&&c.west&&(c.soupy||c.cat==='rice'||/(샌드위치|샌디치|토스트|빵|바게트|포카치아|치아바타|부르스케타|샐러드|피클|감바스|스테이크|미트볼|웨지감자|코울슬로|카프레제)/.test(c.n)),9,'파스타와 함께 차리기 좋은 양식 곁들임'],
@@ -135,7 +135,7 @@ function prScore(b,c,loose){const w=(PR_W[b.cat]||{})[c.cat]||(loose?.5:0);if(w<
   for(const [nm,f,pt,txt] of PR_RULE){let ok=false;try{ok=f(b,c)}catch(e){}if(!ok)continue;if(loose&&pt<0&&pt>-15)continue;s+=pt;hit.push(nm);if(txt&&pt>top){let t=txt;if(typeof t==='function'){try{t=t(b,c)}catch(e){t=''}}if(Array.isArray(t))t=t[(String(c.n).length+String(c.n).charCodeAt(0))%t.length];if(t){top=pt;why=t}}}
   return {s,why:why||(c.cat===b.cat?'함께 차리기 좋은 메뉴':c.cat==='main'&&b.cat==='side'?'반찬과 함께 차리는 든든한 메인':PR_STRUCT[c.cat]||'함께 먹기 좋은 메뉴'),hit}}
 function prPairs(r,max){if(!r)return [];const b0=prInfo(r);if(b0.cat==='sauce')return [];const b=b0.cat==='dessert'?{...b0,cat:'snack'}:b0,bk=nameKey(r);
-  const pass=loose=>{const out=[];for(const c of ALL()){try{if(!c||!c.name||c.id===r.id)continue;if(c.qa&&c.qa!=='ok')continue;const ci=prInfo(c);if(ci.cat==='dessert'||ci.cat==='sauce')continue;if(!loose&&ci.kind===b.kind&&ci.cat===b.cat)continue;/* 같은 종류라도 갈래가 다르면 OK(진미채볶음 ↔ 제육볶음) */if(!loose&&((b.west&&!ci.west&&!prNeutral(b,ci))||(!b.west&&ci.west)))continue;/* v189: 파스타엔 양식(스프 · 리조또 · 샌드위치 · 샐러드), 한식엔 한식 */
+  const pass=loose=>{const out=[];for(const c of ALL()){try{if(!c||!c.name||c.id===r.id)continue;if(c.qa&&c.qa!=='ok')continue;const ci=prInfo(c);if(ci.cat==='dessert'||ci.cat==='sauce')continue;if(!loose&&ci.kind===b.kind&&ci.cat===b.cat)continue;/* 같은 종류라도 갈래가 다르면 OK(진미채볶음 ↔ 제육볶음) */if((b.west&&!ci.west&&!prNeutral(b,ci))||(!loose&&!b.west&&ci.west)||(loose&&!b.west&&ci.west&&b.cat!=='snack'))continue;/* v196: 양식(샌드위치 · 파스타 · 브런치)엔 한식 국 · 반찬을 채워 넣지도 않아요 *//* v189: 파스타엔 양식(스프 · 리조또 · 샌드위치 · 샐러드), 한식엔 한식 */
       const nk=nameKey(c);if(nk.includes(bk)||bk.includes(nk))continue;const sc=prScore(b,ci,loose);if(!sc||(!loose&&sc.s<12))continue;
       const soc=isSocR(c)||!!c.ig;const dw=ci.cat==='main'?8:(ci.cat==='snack'&&/(샌드위치|샌디치|토스트|버거|피자|핫도그|부리또|타코|퀘사디아|베이글|만두|김밥)/.test(ci.n))?7:ci.cat==='snack'?3:(ci.cat==='rice'||ci.cat==='noodle')?3:ci.cat==='side'?(/(피클|김치|장아찌|나물|무침|겉절이|생채|젓갈|조림)$/.test(ci.n)?-14:-9):0;/* 메인 반찬 · 샌드위치 우선, 밑반찬은 뒤로 */
       out.push({r:c,ci,soc,dw,why:sc.why,hit:sc.hit,s0:sc.s+dw,s:sc.s+dw+(soc?8:0)+(c.mine&&!soc?3:0)+(c.hall?0:1)+((c.steps||[]).length?1:-1)-prSeenPen(c.id,r.id)})}catch(e){}}return out};
@@ -188,3 +188,6 @@ document.addEventListener('click',e=>{const it=e.target.closest&&e.target.closes
 document.addEventListener('keydown',e=>{const it=e.target.closest&&e.target.closest('[data-pair]');if(!it||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();prOpen(it.dataset.pair)});
 
 {const _goP=go;go=function(t){if(t==='recipe')PR_TOKEN++;return _goP.apply(this,arguments)}}/* 메뉴추천 탭을 누를 때마다 새로 */
+/* v196: 양식 메뉴끼리는 '반찬 · 밑반찬 · 국' 같은 한식 밥상 말 대신 양식 말로 이유를 보여요 */
+{const _psW=prScore;prScore=function(b,c){const o=_psW.apply(this,arguments);try{if(o&&b&&c&&b.west&&c.west&&/(반찬|밑반찬|밥상|국 · 무침|국물)/.test(o.why||''))
+  o.why=c.soupy?'따뜻한 수프로 한 상을 부드럽게 채워 주는 짝':(c.acid||c.fresh)?'크림 · 치즈의 느끼함을 상큼하게 잡아 주는 곁들임':c.cat==='main'?'든든한 메인으로 한 끼를 완성하는 짝':'함께 차리기 좋은 브런치 구성'}catch(e){}return o}}
