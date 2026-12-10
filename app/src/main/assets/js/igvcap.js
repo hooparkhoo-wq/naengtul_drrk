@@ -152,8 +152,8 @@ async function igtRead(p){const bm=await igtImg(p);if(!bm)throw new Error('img')
   return igvUse(async()=>{const out=[];try{
       if(jobs.length){await w.setParameters({tessedit_pageseg_mode:'7'});const bc=document.createElement('canvas');
         for(const [mc,[x0,y0,x1,y1]] of jobs){const h=y1-y0,sc=Math.max(1,Math.min(3,90/h));bc.width=Math.round((x1-x0)*sc);bc.height=Math.round(h*sc);const bg=bc.getContext('2d');bg.fillStyle='#fff';bg.fillRect(0,0,bc.width,bc.height);bg.drawImage(mc,x0,y0,x1-x0,h,0,0,bc.width,bc.height);
-          const {data}=await w.recognize(bc);const t=take(data&&data.text,data&&data.confidence);if(t)out.push(t)}}
-      await w.setParameters({tessedit_pageseg_mode:'11'});const {data}=await w.recognize(cv);for(const ln of (data&&data.lines)||[]){const t=take(ln.text,ln.confidence);if(t)out.push(t)}}
+          const {data}=await w.recognize(bc);const t=take(data&&data.text,data&&data.confidence);if(t){out.push(t);(out.H=out.H||{})[t]=Math.max((out.H||{})[t]||0,h*1100/W)}}}
+      await w.setParameters({tessedit_pageseg_mode:'11'});const {data}=await w.recognize(cv);for(const ln of (data&&data.lines)||[]){const t=take(ln.text,ln.confidence);if(t){out.push(t);const bh=ln.bbox?(ln.bbox.y1-ln.bbox.y0)*1100/W:0;(out.H=out.H||{})[t]=Math.max((out.H||{})[t]||0,bh)}}}
     finally{try{await w.setParameters({tessedit_pageseg_mode:'6'})}catch(e){}}return out})}
 const igtBad=c=>{try{if(typeof HEAL_BADN!=='undefined'&&HEAL_BADN.test(c))return true}catch(e){}try{if(typeof pgIsHead==='function'&&pgIsHead(c))return true}catch(e){}return /^(오늘|이번|요즘|초간단|간단|자취|집밥|저녁|아침|점심|주말|다이어트)\s*(메뉴|요리|레시피)?$/.test(c)};
 const igtZ=s=>String(s||'').replace(/[^가-힣]/g,'');
@@ -175,7 +175,7 @@ async function igtRun(){if(IGT_RUN||navigator.onLine===false||document.hidden)re
   try{const T=igtMap();const P=igPosts().filter(p=>/instagram\.com|instagr\.am/.test(p.url||'')&&igIsImg(p.img)&&(!T[p.id]||(T[p.id].f&&Date.now()-T[p.id].t>(T[p.id].f>3?24:2)*3600e3)||(!T[p.id].L&&!T[p.id].n&&!T[p.id].v2)));/* 실패한 것은 2시간(여러 번이면 하루) 뒤 다시 · v199에서 못 읽은 것도 새 방법으로 한 번 더 */const hasR=p=>{try{return !!igRecipe(p).r}catch(e){return false}};
     const L=[...IGT_Q.map(id=>P.find(p=>p.id===id)).filter(Boolean),...P.filter(hasR).sort((a,b)=>{const ba=igRecipe(a).r,bb=igRecipe(b).r;const bad=r=>{try{return healBadName(r.name)||igtZ(r.name).length<=3?1:0}catch(e){return 0}};return bad(bb)-bad(ba)||(b.ts||0)-(a.ts||0)})];IGT_Q.length=0;
     const seen=new Set();for(const p of L){if(seen.has(p.id))continue;seen.add(p.id);if(IGT_N>=15||document.hidden)break;IGT_N++;let lines=null;try{lines=await igtRead(p)}catch(e){T[p.id]={n:'',t:Date.now(),f:(T[p.id]&&T[p.id].f||0)+1};igtSave();try{localStorage.setItem('fridge-chef-thname-err',String(e&&e.message||e).slice(0,80))}catch(x){}continue}
-      const n=igtPick(lines,p);T[p.id]={n,t:Date.now(),L:lines.slice(0,8),v2:1};igtSave();
+      const n=igtPick(lines,p,lines.H);T[p.id]={n,t:Date.now(),L:lines.slice(0,10),H:lines.H||{},v2:1,v3:1};igtSave();
       if(n){const P2=igPosts(),q=P2.find(x=>x.id===p.id);if(q&&q.saved){const i=MY.findIndex(m=>m.id===q.saved);if(i>=0&&igtBetter(n,MY[i].name,q.cap)){MY[i]={...MY[i],name:n};saveMy();ALLING=null}}ch++}
       await igvSleep(800)}}finally{IGT_RUN=false;if(!IGV_FORE&&!IGV_RUN)setTimeout(igvFree,20000)}
   if(ch){IG_POOLSIG='';try{igPool();igRender();if(typeof render==='function')render()}catch(e){}}}
@@ -253,3 +253,33 @@ function igfcApply(t){const M=igfcMap();return String(t).replace(IGFC_RE,(all,n,
 /* 계정 화면 글 목록을 만든 뒤, 캡션 전체를 받아 둔 글은 그 캡션(줄바꿈 그대로)으로 바꿔요 — 게시물 링크를 붙여 넣었을 때와 똑같이 읽혀요 */
 {const _igPC=igParse;igParse=function(txt){const L=_igPC.apply(this,arguments);try{if(!Array.isArray(L)||!/\[!\[Image \d+:/.test(String(txt||'')))return L;const M=igfcMap();
   return L.map(it=>{if(!it||/#\d+$/.test(String(it.id||'')))return it;const sc=igPostCode(it.url||'');const f=sc&&M[sc];if(f&&f.c&&f.c.length>String(it.cap||'').length)return {...it,cap:f.c};return it})}catch(e){return L}}}
+
+/* ══ v202 썸네일 이름을 우선해요 ══
+   릴스 썸네일 위쪽 · 아래쪽의 큰 글씨('또띠아 고구마파이' · '야노시호 계란 레시피')가 보통 그 글의 요리 이름이에요.
+   · 끝의 '레시피 · 만들기 · 황금레시피'는 떼고, 그런 말이 붙어 있던 줄은 제목으로 더 믿어요.
+   · '단백질 25g 이상'처럼 숫자가 든 줄, 깨진 글자 줄은 빼요. 글씨가 클수록 제목일 가능성이 높아요.
+   · 믿을 만한 썸네일 이름(캡션에 있음 · 제목 표시 · 요리 끝말 · 재료 이름이 든 말)이면 캡션으로 지은 이름보다 썸네일 이름을 써요.
+     단, 지금 이름이 썸네일 이름을 품은 더 자세한 이름이면('김밥' → '과메기 김밥') 그대로 둬요. */
+const IGT_END2=/(파이|타르트|와플|크레페|머핀|스콘|브라우니|쿠키|빵|롤|딥|볼|칩|바|요거트|그릭볼|오트밀|토르티야|또띠아롤|랩|부리또|타코|나초|그라탕|퀘사디아|스프레드|크림|무스|젤리|양갱|떡|라떼|스무디|에이드|수육|계란|달걀|장조림|마약계란|에그|오믈렛|프리타타)$/;
+const igtTitleStrip=c=>String(c||'').replace(/\s*(초간단|간단|황금|꿀맛|존맛|인생)?\s*(레시피|만들기|만드는\s*법|요리법)\s*$/,'').trim();
+function igtLev(a,b){a=[...igtZ(a)];b=[...igtZ(b)];if(!a.length||!b.length)return 0;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return 1-d[a.length][b.length]/Math.max(a.length,b.length)}
+igtPick=function(lines,p,Hm){const capz=igtZ(p&&p.cap);const H=Hm||(lines&&lines.H)||{};const L=[];
+  /* 같은 글씨를 여러 방법으로 읽은 결과끼리 묶고, 가장 여러 번 나온(같으면 사전에 맞는 말이 많은) 것을 골라요 */
+  const G=[];for(const x0 of lines||[]){const x=igtTitleStrip(String(x0).replace(/,/g,' ').replace(/\s+/g,' ').trim())||String(x0).trim();if(igtZ(x).length<2)continue;const raw=String(x0).replace(/,/g,' ').replace(/\s+/g,' ').trim();const h=H[x0]||0;
+    const g=G.find(y=>y.v.some(v=>igvSim(x,v.k)>=0.45||igtLev(x,v.k)>=0.45));if(g){const v=g.v.find(v=>igtZ(v.k)===igtZ(x));if(v){v.n++;if(raw.length>v.t.length)v.t=raw}else g.v.push({k:x,t:raw,n:1});g.h=Math.max(g.h,h)}else G.push({v:[{k:x,t:raw,n:1}],h})}
+  const cf=v=>{const z=igtZ(v.k);return capz.includes(z)?3:igtCapFix(v.k,capz)?2:0};for(const g of G){g.v.sort((a,b)=>(b.n+cf(b))-(a.n+cf(a))||igvScore(b.k)-igvScore(a.k)||b.k.length-a.k.length);L.push({t:g.v[0].t,h:g.h})}
+  const C=[];for(let i=0;i<L.length;i++){C.push({t:L[i].t,h:L[i].h});if(i+1<L.length&&(!L[i].h||!L[i+1].h||Math.abs(L[i].h-L[i+1].h)<=L[i].h*0.35))C.push({t:L[i].t+' '+L[i+1].t,h:Math.min(L[i].h,L[i+1].h)})}
+  let best='',bs=0;for(const o of C){let c=o.t.replace(/\s+/g,' ').trim();if(/\d/.test(c))continue;const title=/(레시피|만들기|만드는\s*법|요리법)\s*$/.test(c);c=igtTitleStrip(c);let z=igtZ(c);if(z.length<2||z.length>18)continue;
+    try{if(igtBad(c))continue}catch(e){}if(/(곁들인|팔로우|저장|구독|좋아요|댓글|이상|이하|추천)$/.test(c))continue;
+    let inCap=capz.includes(z);if(!inCap){const fx=igtCapFix(c,capz);if(fx){c=fx;z=igtZ(c);inCap=true}}
+    const last=c.split(' ').pop()||'',end=IGT_END.test(last)||IGT_END.test(z)||IGT_END2.test(last)||IGT_END2.test(z);let ing=false;try{ing=igvHasIng(c)}catch(e){}const q=igvScore(c)/Math.max(1,z.length);
+    const strong=inCap||(title&&(ing||end||q>=0.4))||(end&&(ing||q>=0.5));if(!strong)continue;
+    const sc=(inCap?10:0)+(end?6:0)+(title?5:0)+(ing?3:0)+Math.min(o.h||0,200)/20+Math.min(z.length,10)*0.3;if(sc>bs){bs=sc;best=c}}
+  return best};
+igtBetter=function(T,N,cap){const t=igtZ(T),n=igtZ(N);if(!t)return false;if(!n)return true;if(t===n)return false;
+  if(n.includes(t)){const NN=String(N).replace(/\s+/g,' ').trim();return NN.endsWith(String(T).trim())&&n.length-t.length<=2}/* 앞에 깨진 글자만 붙은 경우만 */
+  return true};
+/* 예전에 읽어 둔 썸네일 글씨로 이름을 다시 골라요(다시 읽지 않아요) */
+setTimeout(()=>pgIdle(()=>{try{const T=igtMap(),P=igPosts();let ch=0;for(const p of P){const x=T[p.id];if(!x||x.v3||!Array.isArray(x.L)||!x.L.length)continue;const n=igtPick(x.L,p,x.H||{});x.n=n;x.v3=1;ch++}
+  if(ch){igtSave();IG_POOLSIG='';igtFixMy();try{igPool();igRender();typeof render==='function'&&render()}catch(e){}}}catch(e){}}),6000);
