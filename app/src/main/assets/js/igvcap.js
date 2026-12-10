@@ -209,3 +209,47 @@ function igtFixMy(){try{const P=igPosts(),T=igtMap();let m=0;for(const p of P){i
   if(m){saveMy();ALLING=null;try{render();if(TAB==='insta')igRender()}catch(e){}}}catch(e){}}
 setTimeout(()=>pgIdle(igtFixMy),8000);
 {const _trX=igtRun;igtRun=async function(){const r=await _trX.apply(this,arguments);igtFixMy();return r}}
+/* ══ v201 계정 팔로우로 들어온 글: 캡션 전체 다시 읽기 + 링크 여러 개 한 번에 ══
+   계정 화면(퍼가기 화면)에서는 글마다 캡션이 앞부분만 보이는 경우가 있어서, 레시피로 못 읽은 글은
+   게시물 하나짜리 화면을 따로 읽어 캡션 전체를 받아요(한 번에 8개씩, 1.5초 간격, 하루에 한 번만 다시).
+   그래도 레시피가 없으면 영상 자막 읽기(위)로 넘어가요. 방금 팔로우한 계정이면 영상도 3편 더 읽어요. */
+const IGD_K='fridge-chef-ig-deep';let IGD_RUN=false;
+async function igDeepRun(only){if(IGD_RUN||navigator.onLine===false||typeof igPostFetch!=='function')return 0;IGD_RUN=true;let got=0;
+  try{const D=igJ(IGD_K,{})||{};const need=p=>{if(!p||!/instagram\.com/.test(p.url||'')||/#\d+$/.test(p.id)||p.rx||p.full||Date.now()-(D[p.id]||0)<864e5)return false;try{return !igRecipe(p).r}catch(e){return false}};
+    let L=igPosts().filter(need);if(only&&only.size)L=L.sort((a,b)=>(only.has(b.id)?1:0)-(only.has(a.id)?1:0)||(b.ts||0)-(a.ts||0));else L.sort((a,b)=>(b.ts||0)-(a.ts||0));
+    for(const p of L.slice(0,8)){const sc=igPostCode(p.url);if(!sc)continue;D[p.id]=Date.now();igW(IGD_K,D);let o=null;try{o=await igPostFetch(sc)}catch(e){}
+      if(o&&o.cap&&o.cap.length>String(p.cap||'').replace(/\n*…더 보기\s*$/,'').length+15){const q=igPatch(p.id,{cap:o.cap.slice(0,8000),full:1,...(!igIsImg(p.img)&&o.img?{img:o.img}:{})});if(q)delete q.__r;got++}
+      await igvSleep(1500)}
+    const ks=Object.keys(D);if(ks.length>800){ks.sort((a,b)=>D[a]-D[b]).slice(0,ks.length-800).forEach(k=>delete D[k]);igW(IGD_K,D)}}
+  finally{IGD_RUN=false}
+  if(got){IG_POOLSIG='';try{igPool();igRender();typeof render==='function'&&render()}catch(e){}}return got}
+{const _afD=igAfter;igAfter=function(added,why){const r=_afD.apply(this,arguments);try{if(Array.isArray(added)&&added.length&&why!=='manual'){const ids=new Set(added.map(p=>p&&p.id));if(why==='test')IGV_N=Math.max(0,IGV_N-3);
+      setTimeout(async()=>{const n=await igDeepRun(ids);if(n&&why==='test'){const h=(added[0]||{}).a;const rc=igPosts().filter(p=>p.a===h&&igRecipe(p).r).length;try{igMsg(`✓ <b>@${esc(h)}</b> 글 ${n}개는 캡션 전체를 다시 읽었어요 · 지금 레시피 <b>${rc}개</b>`,1)}catch(e){}}pgIdle(igvRun)},1500)}}catch(e){}return r}}
+setTimeout(()=>pgIdle(()=>igDeepRun()),12000);
+/* 게시물 링크 여러 개를 한 번에 붙여 넣으면 하나씩 차례로 가져와요(예전 레시피 글을 모아 넣을 때) */
+{const _smM=igSmart;igSmart=async function(raw){const t=String(raw||''),U=[...new Set((t.match(/https?:\/\/[^\s<>"']+/g)||[]).filter(u=>igPostCode(u)).map(u=>igPostCode(u)))];
+  if(U.length<2)return _smM.apply(this,arguments);let ok=0,fail=0,names=[];
+  for(let i=0;i<U.length;i++){igMsg(`<span class="spin"></span> 게시물 ${i+1}/${U.length} 읽는 중…`,1);const before=igPosts().length;
+    try{await _smM.call(this,`https://www.instagram.com/p/${U[i]}/`);const p=igPosts().find(x=>igPostCode(x.url)===U[i]);const r=p&&igRecipe(p).r;if(r){ok++;names.push(r.name)}else if(igPosts().length===before&&!p)fail++}catch(e){fail++}
+    await igvSleep(1200)}
+  $('#igPaste').value='';igMsg(`✓ 게시물 ${U.length}개 중 레시피 <b>${ok}개</b>를 가져왔어요${names.length?': '+names.slice(0,5).map(esc).join(', ')+(names.length>5?' …':''):''}${fail?` · ${fail}개는 읽지 못했어요`:''}`,1);igRender()}}
+/* 팔로우 완료 안내에 '예전 글은 링크로' 한 줄 */
+{const _efM=igEmbedFollow;igEmbedFollow=async function(h){const r=await _efM.apply(this,arguments);try{if(r){const el=$('#igQMsg');if(el&&!/예전 레시피/.test(el.textContent))el.insertAdjacentHTML('beforeend','<br><span class="muted" style="font-size:12px">인스타는 바깥에 최근 글 몇 개만 보여 줘요. 예전 레시피는 게시물 링크(…/p/… · …/reel/…)를 붙여 넣으면 가져와요 · 여러 개를 한 번에 붙여 넣어도 돼요.</span>')}}catch(e){}return r}}
+/* ══ v201 핵심: 계정 화면에서 캡션이 잘려 레시피로 안 보이던 글 ══
+   계정(퍼가기) 화면은 글마다 캡션 앞부분만 줘서, 재료 · 만드는 법이 잘린 글은 '레시피 아님'으로 버려졌어요(레시피 글만 남기는 규칙 때문에).
+   이제 계정 화면을 받은 직후, 레시피로 안 읽히는 글은 게시물 하나짜리 화면에서 캡션 전체를 받아(한 번에 최대 12개, 0.8초 간격)
+   이 폰에 기억해 두고(최대 500개), 계정 화면의 잘린 캡션 대신 전체 캡션으로 읽어요. 같은 글은 다시 받지 않아요(못 받았으면 하루 뒤 다시). */
+const IGFC_K='fridge-chef-ig-fullcap';let IGFC_N=0;/* 앱을 열 때마다 최대 40개 */let IGFC=null;const igfcMap=()=>IGFC||(IGFC=igJ(IGFC_K,{})||{});
+function igfcSave(){const M=igfcMap(),ks=Object.keys(M);if(ks.length>500)ks.sort((a,b)=>M[a].t-M[b].t).slice(0,ks.length-500).forEach(k=>delete M[k]);try{localStorage.setItem(IGFC_K,JSON.stringify(M))}catch(e){}}
+const IGFC_RE=/\[!\[Image (\d+):\s?([\s\S]*?)\]\((https:\/\/[^)\s]*(?:cdninstagram\.com|fbcdn\.net)[^)\s]*)\)\]\(/g;
+function igfcSc(img){const k=(String(img).match(/ig_cache_key=([^&]+)/)||[])[1];if(!k)return '';let id='';try{id=atob(decodeURIComponent(k).split('.')[0])}catch(e){}return /^\d{10,25}$/.test(id)?igShortcode(id):''}
+function igfcIsRecipe(cap){try{return !!socParse({id:'t',a:'x',url:'',cap:igEmbNorm(String(cap||'')).slice(0,2200),img:''}).r}catch(e){return false}}
+function igfcApply(t){const M=igfcMap();return String(t).replace(IGFC_RE,(all,n,cap,img)=>{const sc=igfcSc(img),f=sc&&M[sc];if(!f||!f.c||f.c.length<=cap.length)return all;return `[![Image ${n}: ${f.c.replace(/\]\(/g,'] (')}](${img})](`})}
+{const _igFC=igFetch;igFetch=async function(url,log){const t=await _igFC.apply(this,arguments);try{if(!igIsEmbed(String(url||''))||!/\[!\[Image \d+:/.test(t)||typeof igPostFetch!=='function')return t;
+    const M=igfcMap();let n=0;const seen=new Set();for(const m of String(t).matchAll(IGFC_RE)){const cap=m[2],sc=igfcSc(m[3]);if(!sc||seen.has(sc))continue;seen.add(sc);if(/profile picture/i.test(cap))continue;
+      const f=M[sc];if(f&&(f.c||Date.now()-f.t<864e5))continue;if(igfcIsRecipe(cap))continue;if(n>=12||IGFC_N>=40)break;n++;IGFC_N++;
+      try{const o=await igPostFetch(sc);M[sc]={c:o&&o.cap&&o.cap.length>cap.length?o.cap.slice(0,4000):'',t:Date.now()}}catch(e){M[sc]={c:'',t:Date.now()}}await igvSleep(800)}
+    if(n)igfcSave();return t}catch(e){return t}}}
+/* 계정 화면 글 목록을 만든 뒤, 캡션 전체를 받아 둔 글은 그 캡션(줄바꿈 그대로)으로 바꿔요 — 게시물 링크를 붙여 넣었을 때와 똑같이 읽혀요 */
+{const _igPC=igParse;igParse=function(txt){const L=_igPC.apply(this,arguments);try{if(!Array.isArray(L)||!/\[!\[Image \d+:/.test(String(txt||'')))return L;const M=igfcMap();
+  return L.map(it=>{if(!it||/#\d+$/.test(String(it.id||'')))return it;const sc=igPostCode(it.url||'');const f=sc&&M[sc];if(f&&f.c&&f.c.length>String(it.cap||'').length)return {...it,cap:f.c};return it})}catch(e){return L}}}
