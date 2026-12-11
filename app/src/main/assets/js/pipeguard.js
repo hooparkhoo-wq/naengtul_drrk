@@ -308,7 +308,10 @@ function pgLearnHeads(cap){try{const H=pgHeads();let add=0;for(const l of String
 function pgIsHead(n){const t=pgNameTxt(n);if(!t)return true;const z=t.replace(/\s/g,'');
   if(/재료(\s?\d.*)?$/.test(t)||/^(만드는\s?법|레시피|조리\s?순서|요리\s?순서|준비물|재료\s?준비)$/.test(t))return true;
   if(PG_HEAD_BASE.test(z)||PG_HEAD_BASE.test(t))return true;if(pgHeads().has(z))return true;
-  if(PG_NAME_HEAD.test(t))return true;return false}
+  if(PG_NAME_HEAD.test(t))return true;
+  /* v209: '들어가보면' 같은 문장 조각 · '12월 주간 도시락 마무리 샌드위치 편' 같은 글 제목은 요리 이름이 아니에요 */
+  if(/(보면|하면|으면|는데|니까|해서|하고서|어요|아요|해요|했어요|습니다|세요|봐요|봤어요|먹어|먹었어요|볼까요|해볼게요|드세요)$/.test(z))return true;
+  if(/(주간|마무리|모음|브이로그|vlog|일주일|한주|편$)/i.test(z)&&z.length>=6)return true;return false}
 function pgTitleDish(p){try{let t=String(p&&(p.title||'')||'');if(!t){const L=String(p&&p.cap||'').split('\n').map(x=>x.trim()).filter(Boolean);t=L[0]||''}
     t=t.replace(/\s*[:|]\s*네이버\s*블로그.*$/,'').replace(/\s*\|.*$/,'');let d='';try{d=socDish(t)}catch(e){}if(!d){try{d=healCapDish(t+'\n')}catch(e){}}
     d=String(d||'').trim();return d&&!pgIsHead(d)&&!healBadName(d)?d:''}catch(e){return ''}}

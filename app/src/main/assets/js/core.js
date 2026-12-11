@@ -634,7 +634,8 @@ async function fbBackend(){
     kick:(pid,u,nm)=>F.updateDoc(ref(pid),{members:F.arrayRemove(u),['names.'+u]:F.deleteField(),['favs.'+u]:F.deleteField(),['avatars.'+u]:F.deleteField(),['status.'+u]:F.deleteField(),['today.'+u]:F.deleteField(),['bubble.'+u]:F.deleteField(),['wish.'+u]:F.deleteField(),['kicked.'+u]:String(nm||'멤버').slice(0,12),updatedBy:uid}),
     unkick:(pid,u)=>F.updateDoc(ref(pid),{['kicked.'+u]:F.deleteField(),updatedBy:uid}),
     leave:pid=>F.updateDoc(ref(pid),{members:F.arrayRemove(uid),['names.'+uid]:F.deleteField(),['favs.'+uid]:F.deleteField(),['avatars.'+uid]:F.deleteField()}),
-    watch:(pid,cb,err)=>F.onSnapshot(ref(pid),sn=>{if(sn.metadata.hasPendingWrites)return;cb(sn.exists()?sn.data():null)},err),
+    /* v209: 폰에 아직 받아 둔 내용이 없을 때 오는 '빈 임시 결과'(fromCache)는 무시 — 진짜 서버 답을 기다려요(파티가 없어진 걸로 오해해 끊기던 문제) */
+    watch:(pid,cb,err)=>F.onSnapshot(ref(pid),{includeMetadataChanges:false},sn=>{if(sn.metadata.hasPendingWrites)return;if(!sn.exists()&&sn.metadata.fromCache)return;window.__PSYNC=Date.now();cb(sn.exists()?sn.data():null)},e=>{window.__PERR=String(e&&(e.code||e.message)||'오류');err&&err(e)}),
     addIng:(pid,a)=>F.updateDoc(ref(pid),{ing:F.arrayUnion(...a),updatedBy:uid}),
     delIng:(pid,a)=>F.updateDoc(ref(pid),{ing:F.arrayRemove(...a),updatedBy:uid}),
     send:(pid,m)=>F.addDoc(F.collection(db,'parties',pid,'msgs'),{uid,name:NICK||'멤버',text:String(m.text||'').slice(0,300),img:m.img||'',ts:F.serverTimestamp()}),

@@ -44,3 +44,9 @@ document.addEventListener('submit',async e=>{const f=e.target.closest&&e.target.
   if(!v){toast('초대 코드를 넣어 주세요');return}if(/NAENG/i.test(v)){toast('그건 미니홈피 접속코드예요 · NT-로 시작하는 초대 코드를 받아 주세요');return}
   try{await goRoom('')}catch(x){}try{if(TAB!=='party')go('party');setSub('set')}catch(x){}if(!partyUI)partyUI='open';renderParty();
   setTimeout(()=>{const i=$('#pcode'),b=$('[data-pjoincode]');if(i&&b){i.value=v;b.click();try{$('#party').scrollIntoView({block:'center'})}catch(x){}}else toast('이미 다른 파티에 들어가 있어요 · 설정 → 함께 쓰기에서 나간 뒤 넣어 주세요')},350)});
+/* v209 연결 상태 한 줄: 🟢 연결됨(마지막으로 받은 시각) · ⏳ 연결 중 · 🔴 연결 안 됨(이유) — 문제가 생기면 이 줄을 보면 돼요 */
+{const _rpS=renderParty;renderParty=function(){_rpS.apply(this,arguments);try{const b=$('#party');if(!b||b.hidden||!PARTY.id)return;b.querySelector('.pk-stat')&&b.querySelector('.pk-stat').remove();
+    const t=window.__PSYNC,e=window.__PERR;const tm=t?new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'';
+    const txt=e&&(!t||Date.now()-t>15000)?`🔴 연결 안 됨 (${esc(e.slice(0,40))})`:t?`🟢 연결됨 · ${tm}에 받은 내용 · 냉장고 재료 ${[...st.ing].length}개 함께 쓰는 중`:'⏳ 파티에 연결하는 중…';
+    const m=b.querySelector('.pk-mem');const html=`<p class="small pk-stat" style="margin:4px 0">${txt}</p>`;if(m)m.insertAdjacentHTML('afterend',html);else{const h=b.querySelector('h3');h&&h.insertAdjacentHTML('afterend',html)}}catch(x){}}}
+setInterval(()=>{try{if(PARTY.id&&$('#party')&&!$('#party').hidden&&$('#party .pk-stat')&&/⏳|🔴/.test($('#party .pk-stat').textContent))renderParty()}catch(e){}},4000);

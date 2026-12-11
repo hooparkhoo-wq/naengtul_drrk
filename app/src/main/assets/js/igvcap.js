@@ -261,20 +261,28 @@ function igfcApply(t){const M=igfcMap();return String(t).replace(IGFC_RE,(all,n,
    · 믿을 만한 썸네일 이름(캡션에 있음 · 제목 표시 · 요리 끝말 · 재료 이름이 든 말)이면 캡션으로 지은 이름보다 썸네일 이름을 써요.
      단, 지금 이름이 썸네일 이름을 품은 더 자세한 이름이면('김밥' → '과메기 김밥') 그대로 둬요. */
 const IGT_END2=/(파이|타르트|와플|크레페|머핀|스콘|브라우니|쿠키|빵|롤|딥|볼|칩|바|요거트|그릭볼|오트밀|토르티야|또띠아롤|랩|부리또|타코|나초|그라탕|퀘사디아|스프레드|크림|무스|젤리|양갱|떡|라떼|스무디|에이드|수육|계란|달걀|장조림|마약계란|에그|오믈렛|프리타타)$/;
-const igtTitleStrip=c=>String(c||'').replace(/\s*(초간단|간단|황금|꿀맛|존맛|인생)?\s*(레시피|만들기|만드는\s*법|요리법)\s*$/,'').trim();
+const IGT_TAIL_RE=/\s*(초간단|간단|황금|꿀맛|존맛|인생)?\s*(레시피|[레러래]\s?[시씨]\s?[피프퓌]?|만들기|만드는\s*법|요리법)\s*$/;
+const igtTitleStrip=c=>String(c||'').replace(IGT_TAIL_RE,'').trim();
+/* 사전에 있는 말로 덮이는 글자 비율(글자 읽기가 얼마나 그럴듯한지) */
+function igvCover(s){const D=igvDict();let tot=0,cov=0;for(const t of String(s).match(/[가-힣]+/g)||[]){const ok=new Uint8Array(t.length);for(let L=Math.min(5,t.length);L>=2;L--)for(let i=0;i+L<=t.length;i++)if(D.set.has(t.slice(i,i+L)))for(let k=i;k<i+L;k++)ok[k]=1;tot+=t.length;for(const v of ok)cov+=v}return tot?cov/tot:0}
 function igtLev(a,b){a=[...igtZ(a)];b=[...igtZ(b)];if(!a.length||!b.length)return 0;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return 1-d[a.length][b.length]/Math.max(a.length,b.length)}
 igtPick=function(lines,p,Hm){const capz=igtZ(p&&p.cap);const H=Hm||(lines&&lines.H)||{};const L=[];
   /* 같은 글씨를 여러 방법으로 읽은 결과끼리 묶고, 가장 여러 번 나온(같으면 사전에 맞는 말이 많은) 것을 골라요 */
   const G=[];for(const x0 of lines||[]){const x=igtTitleStrip(String(x0).replace(/,/g,' ').replace(/\s+/g,' ').trim())||String(x0).trim();if(igtZ(x).length<2)continue;const raw=String(x0).replace(/,/g,' ').replace(/\s+/g,' ').trim();const h=H[x0]||0;
     const g=G.find(y=>y.v.some(v=>igvSim(x,v.k)>=0.45||igtLev(x,v.k)>=0.45));if(g){const v=g.v.find(v=>igtZ(v.k)===igtZ(x));if(v){v.n++;if(raw.length>v.t.length)v.t=raw}else g.v.push({k:x,t:raw,n:1});g.h=Math.max(g.h,h)}else G.push({v:[{k:x,t:raw,n:1}],h})}
-  const cf=v=>{const z=igtZ(v.k);return capz.includes(z)?3:!(p&&p.noFix)&&igtCapFix(v.k,capz)?2:0};for(const g of G){g.v.sort((a,b)=>(b.n+cf(b))-(a.n+cf(a))||igvScore(b.k)-igvScore(a.k)||b.k.length-a.k.length);L.push({t:g.v[0].t,h:g.h})}
-  const C=[];for(let i=0;i<L.length;i++){C.push({t:L[i].t,h:L[i].h});if(i+1<L.length&&(!L[i].h||!L[i+1].h||Math.abs(L[i].h-L[i+1].h)<=L[i].h*0.35))C.push({t:L[i].t+' '+L[i+1].t,h:Math.min(L[i].h,L[i+1].h)})}
-  let best='',bs=0;for(const o of C){let c=o.t.replace(/\s+/g,' ').trim();if(/\d/.test(c))continue;const title=/(레시피|만들기|만드는\s*법|요리법)\s*$/.test(c);c=igtTitleStrip(c);let z=igtZ(c);if(z.length<2||z.length>18)continue;
+  const cf=v=>{const z=igtZ(v.k);return capz.includes(z)?3:!(p&&p.noFix)&&igtCapFix(v.k,capz)?2:0};for(const g of G){g.v.sort((a,b)=>(b.n+cf(b))-(a.n+cf(a))||igvCover(b.k)-igvCover(a.k)||b.k.length-a.k.length);L.push({t:g.v[0].t,h:g.h,n:g.v[0].n})}
+  /* 자막 같은 문장 속 요리 이름 뽑기: '… 마라마요 치킨과 …' → '마라마요 치킨' */
+  const DISH=/([가-힣]{2,8}\s?(?:치킨|라면|볶음라면|파스타|덮밥|김밥|볶음밥|비빔밥|떡볶이|샌드위치|토스트|샐러드|찌개|국수|우동|카레|스테이크|파이|피자|버거|전|볶음|조림|무침|구이|튀김|덮죽|오믈렛|계란|딥|소스|롤|빵|케이크))(?:과|와|을|를|이|가|랑|이랑|도|은|는)?(?=\s|$)/g;
+  for(const l of L.slice()){if(igtZ(l.t).length<9)continue;for(const m of String(l.t).matchAll(DISH)){const d=m[1].trim();if(igtZ(d).length>=3&&!L.some(x=>igtZ(x.t)===igtZ(d)))L.push({t:d,h:l.h,ex:1,n:l.n})}}
+  const C=[];for(let i=0;i<L.length;i++){C.push({t:L[i].t,h:L[i].h,ex:L[i].ex,n:L[i].n||1});if(L[i].ex)continue;if(i+1<L.length&&(!L[i].h||!L[i+1].h||Math.abs(L[i].h-L[i+1].h)<=L[i].h*0.35))C.push({t:L[i].t+' '+L[i+1].t,h:Math.min(L[i].h,L[i+1].h),n:Math.min(L[i].n||1,L[i+1].n||1)})}
+  let best='',bs=0;for(const o of C){let c=o.t.replace(/\s+/g,' ').trim();if(/\d/.test(c))continue;const title=IGT_TAIL_RE.test(c)&&igtTitleStrip(c)!==c;c=igtTitleStrip(c);let z=igtZ(c);if(z.length<2||z.length>18)continue;
     try{if(igtBad(c))continue}catch(e){}if(/(곁들인|팔로우|저장|구독|좋아요|댓글|이상|이하|추천)$/.test(c))continue;
     let inCap=capz.includes(z);if(!inCap&&!(p&&p.noFix)){const fx=igtCapFix(c,capz);if(fx){c=fx;z=igtZ(c);inCap=true}}
-    const last=c.split(' ').pop()||'',end=IGT_END.test(last)||IGT_END.test(z)||IGT_END2.test(last)||IGT_END2.test(z);let ing=false;try{ing=igvHasIng(c)}catch(e){}const q=igvScore(c)/Math.max(1,z.length);
-    const strong=inCap||(title&&(ing||end||q>=0.4))||(end&&(ing||q>=0.5));if(!strong)continue;
+    const last=c.split(' ').pop()||'',end=!!o.ex||IGT_END.test(last)||IGT_END.test(z)||IGT_END2.test(last)||IGT_END2.test(z);let ing=false;try{ing=igvHasIng(c)}catch(e){}const q=igvScore(c)/Math.max(1,z.length);
+    const cov=igvCover(c);const strong=inCap||(title&&(ing||end||q>=0.4))||(end&&(ing||q>=0.5))||!!o.ex;if(!strong)continue;
+    /* 글자 읽기를 믿을 만한가: 캡션에 있음 · 여러 번 같게 읽힘 · 사전 말로 대부분 덮임 · 문장 속 요리 이름 */if(!(inCap||(o.n||1)>=2||cov>=0.6||o.ex))continue;
+    if(!/\s/.test(c)){const D=igvDict();for(let k=Math.min(4,z.length-2);k>=2;k--){const tail=z.slice(-k);if(D.set.has(tail)&&z.length-k>=2){c=z.slice(0,-k)+' '+tail;break}}if(!/\s/.test(c))for(let k=Math.min(4,z.length-2);k>=2;k--){const head=z.slice(0,k);if(D.set.has(head)&&z.length-k>=2){c=head+' '+z.slice(k);break}}}
     const sc=(inCap?10:0)+(end?6:0)+(title?5:0)+(ing?3:0)+Math.min(o.h||0,200)/20+Math.min(z.length,10)*0.3;if(sc>bs){bs=sc;best=c}}
   return best};
 igtBetter=function(T,N,cap){const t=igtZ(T),n=igtZ(N);if(!t)return false;if(!n)return true;if(t===n)return false;
@@ -305,3 +313,19 @@ async function igtRunMy(){if(IGTM_RUN||navigator.onLine===false||document.hidden
   if(ch){try{render();if(TAB==='insta')igRender()}catch(e){}}}
 {const _trM=igtRun;igtRun=async function(){const r=await _trM.apply(this,arguments);await igtRunMy();return r}}
 setTimeout(()=>pgIdle(igtRunMy),11000);
+/* v209: 고친 개수 알림 + 레시피 화면의 「썸네일 글씨로 이름 다시 읽기」 버튼(읽은 글씨와 결과를 바로 보여 줘요) */
+{const _trT=igtRunMy;igtRunMy=async function(){const before=MY.map(r=>r.name).join('|');const r=await _trT.apply(this,arguments);try{const ch=MY.filter((x,i)=>x.name!==before.split('|')[i]).length;if(ch)toast(`썸네일 글씨를 읽어 레시피 이름 ${ch}개를 고쳤어요`)}catch(e){}return r}}
+async function igtManual(r){if(!r)return;const my=MY.findIndex(x=>x.id===r.id);const pp=my>=0?igtmPost(r):(r.igp?igPosts().find(p=>p.id===r.igp):clFind(r.src));if(!pp){toast('원래 사진을 찾지 못했어요');return}
+  toast('썸네일 글씨를 읽는 중… (처음에는 30초쯤 걸려요)');let L=null;try{L=await igtRead(pp)}catch(e){toast(`썸네일을 읽지 못했어요 (${String(e&&e.message||e).slice(0,30)})`);return}
+  const n=igtPick(L,pp,L.H);const seen=L.slice(0,3).join(' / ')||'글씨 없음';
+  if(!n){toast(`요리 이름을 찾지 못했어요 · 읽은 글씨: ${seen}`);return}
+  if(my>=0){MY[my]={...MY[my],name:n};saveMy();ALLING=null;igtmMap()[r.id]={n,t:Date.now(),L:L.slice(0,10)};igtmSave()}else{igtMap()[pp.id]={n,t:Date.now(),L:L.slice(0,10),H:L.H||{},v2:1,v3:1};igtSave();IG_POOLSIG='';try{igPool()}catch(e){}}
+  playSfx('success');toast(`이름을 「${n}」(으)로 바꿨어요`);try{render();if(TAB==='insta')igRender()}catch(e){}}
+{const _rdT=renderDetail;renderDetail=function(e){_rdT.apply(this,arguments);try{const r=e&&e.r;const d=$('#detail');if(!d||!r||!/instagram\.com|instagr\.am/.test(r.src||'')||d.querySelector('.igt-btn'))return;
+    const h=d.querySelector('h2,h3');if(!h)return;h.insertAdjacentHTML('afterend','<button type="button" class="btn--text igt-btn" style="font-size:12px;margin:2px 0 6px">🔤 썸네일 글씨로 이름 다시 읽기</button>');
+    d.querySelector('.igt-btn').onclick=()=>igtManual(r)}catch(x){}}}
+/* v209: 새 이름 고르기 규칙으로 예전에 읽어 둔 글씨를 다시 고르고, 예전에 실패한 것은 바로 다시 읽어요(한 번만) */
+setTimeout(()=>pgIdle(()=>{try{const M=igtmMap();let ch=0;for(const [id,x] of Object.entries(M)){if(x.v4)continue;x.v4=1;if(x.f&&!x.L){delete M[id];continue}
+    if(Array.isArray(x.L)&&x.L.length){const r=MY.find(y=>y.id===id);if(!r)continue;const pp=igtmPost(r);const n=igtPick(x.L,pp,{});x.n=n;if(n&&igtBetter(n,r.name,pp.cap)){const i=MY.indexOf(r);MY[i]={...r,name:n};ch++}}}
+  igtmSave();const T=igtMap();for(const [id,x] of Object.entries(T)){if(x.v4)continue;x.v4=1;if(x.f&&!x.L)delete T[id];else if(Array.isArray(x.L)&&x.L.length){const p=igPosts().find(q=>q.id===id);if(p)x.n=igtPick(x.L,p,x.H||{})}}igtSave();
+  if(ch){saveMy();ALLING=null;try{render();if(TAB==='insta')igRender()}catch(e){}}IG_POOLSIG='';try{igPool()}catch(e){}}catch(e){}}),5000);
