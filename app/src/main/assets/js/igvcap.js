@@ -158,7 +158,7 @@ async function igtRead(p){const bm=await igtImg(p);if(!bm)throw new Error('img')
 const igtBad=c=>{try{if(typeof HEAL_BADN!=='undefined'&&HEAL_BADN.test(c))return true}catch(e){}try{if(typeof pgIsHead==='function'&&pgIsHead(c))return true}catch(e){}return /^(오늘|이번|요즘|초간단|간단|자취|집밥|저녁|아침|점심|주말|다이어트)\s*(메뉴|요리|레시피)?$/.test(c)};
 const igtZ=s=>String(s||'').replace(/[^가-힣]/g,'');
 /* 캡션 속 같은 말 찾기(글자 읽기 실수 한두 글자는 캡션 쪽 글자로 바로잡아요) */
-function igtCapFix(c,capz){const z=igtZ(c);if(!z||!capz)return '';if(capz.includes(z))return c;const n=z.length,lim=n>=6?2:n>=3?1:0;if(!lim)return '';let best=null,bm=99;
+function igtCapFix(c,capz){const z=igtZ(c);if(!z||!capz)return '';if(capz.includes(z))return c;const n=z.length,lim=n>=10?2:n>=3?1:0;if(!lim)return '';let best=null,bm=99;
   for(let i=0;i+n<=capz.length;i++){let m=0;for(let k=0;k<n&&m<=lim;k++)if(capz[i+k]!==z[k])m++;if(m<=lim&&m<bm){bm=m;best=capz.slice(i,i+n)}}
   if(!best)return '';let k=0;return c.replace(/[가-힣]/g,()=>best[k++]||'')}
 function igtPick(lines,p){const capz=igtZ(p.cap);const L=[];for(const x0 of lines){const x=x0.replace(/,/g,' ').replace(/\s+/g,' ').trim();if(igtZ(x).length<2)continue;const j=L.findIndex(y=>igvSim(x,y)>=0.7);if(j<0)L.push(x);else if(igtZ(x).length>igtZ(L[j]).length)L[j]=x}const C=[];
@@ -268,11 +268,11 @@ igtPick=function(lines,p,Hm){const capz=igtZ(p&&p.cap);const H=Hm||(lines&&lines
   /* 같은 글씨를 여러 방법으로 읽은 결과끼리 묶고, 가장 여러 번 나온(같으면 사전에 맞는 말이 많은) 것을 골라요 */
   const G=[];for(const x0 of lines||[]){const x=igtTitleStrip(String(x0).replace(/,/g,' ').replace(/\s+/g,' ').trim())||String(x0).trim();if(igtZ(x).length<2)continue;const raw=String(x0).replace(/,/g,' ').replace(/\s+/g,' ').trim();const h=H[x0]||0;
     const g=G.find(y=>y.v.some(v=>igvSim(x,v.k)>=0.45||igtLev(x,v.k)>=0.45));if(g){const v=g.v.find(v=>igtZ(v.k)===igtZ(x));if(v){v.n++;if(raw.length>v.t.length)v.t=raw}else g.v.push({k:x,t:raw,n:1});g.h=Math.max(g.h,h)}else G.push({v:[{k:x,t:raw,n:1}],h})}
-  const cf=v=>{const z=igtZ(v.k);return capz.includes(z)?3:igtCapFix(v.k,capz)?2:0};for(const g of G){g.v.sort((a,b)=>(b.n+cf(b))-(a.n+cf(a))||igvScore(b.k)-igvScore(a.k)||b.k.length-a.k.length);L.push({t:g.v[0].t,h:g.h})}
+  const cf=v=>{const z=igtZ(v.k);return capz.includes(z)?3:!(p&&p.noFix)&&igtCapFix(v.k,capz)?2:0};for(const g of G){g.v.sort((a,b)=>(b.n+cf(b))-(a.n+cf(a))||igvScore(b.k)-igvScore(a.k)||b.k.length-a.k.length);L.push({t:g.v[0].t,h:g.h})}
   const C=[];for(let i=0;i<L.length;i++){C.push({t:L[i].t,h:L[i].h});if(i+1<L.length&&(!L[i].h||!L[i+1].h||Math.abs(L[i].h-L[i+1].h)<=L[i].h*0.35))C.push({t:L[i].t+' '+L[i+1].t,h:Math.min(L[i].h,L[i+1].h)})}
   let best='',bs=0;for(const o of C){let c=o.t.replace(/\s+/g,' ').trim();if(/\d/.test(c))continue;const title=/(레시피|만들기|만드는\s*법|요리법)\s*$/.test(c);c=igtTitleStrip(c);let z=igtZ(c);if(z.length<2||z.length>18)continue;
     try{if(igtBad(c))continue}catch(e){}if(/(곁들인|팔로우|저장|구독|좋아요|댓글|이상|이하|추천)$/.test(c))continue;
-    let inCap=capz.includes(z);if(!inCap){const fx=igtCapFix(c,capz);if(fx){c=fx;z=igtZ(c);inCap=true}}
+    let inCap=capz.includes(z);if(!inCap&&!(p&&p.noFix)){const fx=igtCapFix(c,capz);if(fx){c=fx;z=igtZ(c);inCap=true}}
     const last=c.split(' ').pop()||'',end=IGT_END.test(last)||IGT_END.test(z)||IGT_END2.test(last)||IGT_END2.test(z);let ing=false;try{ing=igvHasIng(c)}catch(e){}const q=igvScore(c)/Math.max(1,z.length);
     const strong=inCap||(title&&(ing||end||q>=0.4))||(end&&(ing||q>=0.5));if(!strong)continue;
     const sc=(inCap?10:0)+(end?6:0)+(title?5:0)+(ing?3:0)+Math.min(o.h||0,200)/20+Math.min(z.length,10)*0.3;if(sc>bs){bs=sc;best=c}}
@@ -283,3 +283,25 @@ igtBetter=function(T,N,cap){const t=igtZ(T),n=igtZ(N);if(!t)return false;if(!n)r
 /* 예전에 읽어 둔 썸네일 글씨로 이름을 다시 골라요(다시 읽지 않아요) */
 setTimeout(()=>pgIdle(()=>{try{const T=igtMap(),P=igPosts();let ch=0;for(const p of P){const x=T[p.id];if(!x||x.v3||!Array.isArray(x.L)||!x.L.length)continue;const n=igtPick(x.L,p,x.H||{});x.n=n;x.v3=1;ch++}
   if(ch){igtSave();IG_POOLSIG='';igtFixMy();try{igPool();igRender();typeof render==='function'&&render()}catch(e){}}}catch(e){}}),6000);
+/* ══ v203 내 레시피(저장한 소셜 레시피)도 썸네일 글씨로 이름 정하기 ══
+   소셜 글 목록은 최근 200개까지만 남아서, 예전에 저장한 레시피는 원래 글이 목록에서 빠져 있어요.
+   그래서 글 목록이 아니라 내 레시피의 사진(·글 주소)으로 직접 썸네일을 읽어요(앱을 열 때마다 최대 15장, 실패하면 2시간 뒤 다시).
+   글씨 읽기 도구를 받지 못하면 한 번 알려 드려요. */
+const IGTM_K='fridge-chef-thname-my';let IGTM=null;const igtmMap=()=>IGTM||(IGTM=igJ(IGTM_K,{})||{});
+function igtmSave(){const M=igtmMap(),ks=Object.keys(M);if(ks.length>600)ks.sort((a,b)=>M[a].t-M[b].t).slice(0,ks.length-600).forEach(k=>delete M[k]);try{localStorage.setItem(IGTM_K,JSON.stringify(M))}catch(e){}}
+let IGTM_RUN=false,IGTM_N=0,IGT_WARN=false;
+function igtmPost(r){let p=null;try{p=r.src?clFind(r.src):null}catch(e){}const cap=p&&p.cap?p.cap:[r.name,...(r.req||[]),...(r.steps||[])].join('\n');
+  return {id:'my:'+r.id,url:r.src||'',img:igIsImg(r.img)?r.img:(p&&p.img)||'',cap,noFix:!(p&&p.cap)}}
+async function igtRunMy(){if(IGTM_RUN||navigator.onLine===false||document.hidden)return;IGTM_RUN=true;let ch=0;
+  try{const M=igtmMap();const L=MY.filter(r=>r&&/instagram\.com|instagr\.am/.test(r.src||'')&&(igIsImg(r.img)||r.src)).filter(r=>{const x=M[r.id];return !x||(x.f&&Date.now()-x.t>(x.f>3?24:2)*3600e3)});
+    const bad=r=>{try{return healBadName(r.name)||igtZ(r.name).length<=3||IGT_GEN.test(igtZ(r.name))?1:0}catch(e){return 0}};L.sort((a,b)=>bad(b)-bad(a));
+    for(const r of L){if(IGTM_N>=15||document.hidden)break;IGTM_N++;const pp=igtmPost(r);let lines=null;
+      try{lines=await igtRead(pp)}catch(e){M[r.id]={n:'',t:Date.now(),f:((M[r.id]||{}).f||0)+1,e:String(e&&e.message||e).slice(0,40)};igtmSave();
+        if(!IGT_WARN&&!/img/.test(String(e&&e.message))){IGT_WARN=true;try{toast('썸네일 글씨 읽기 도구를 받지 못했어요 · 와이파이에서 앱을 다시 열어 주세요')}catch(x){}}continue}
+      const n=igtPick(lines,pp,lines.H);M[r.id]={n,t:Date.now(),L:lines.slice(0,10)};igtmSave();
+      if(n){const i=MY.findIndex(x=>x.id===r.id);if(i>=0&&igtBetter(n,MY[i].name,pp.cap)){MY[i]={...MY[i],name:n};ch++;saveMy();ALLING=null}}
+      await igvSleep(600)}}
+  finally{IGTM_RUN=false;if(!IGV_FORE&&!IGV_RUN&&!IGT_RUN)setTimeout(igvFree,20000)}
+  if(ch){try{render();if(TAB==='insta')igRender()}catch(e){}}}
+{const _trM=igtRun;igtRun=async function(){const r=await _trM.apply(this,arguments);await igtRunMy();return r}}
+setTimeout(()=>pgIdle(igtRunMy),11000);
