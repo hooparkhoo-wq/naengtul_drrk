@@ -134,7 +134,8 @@ async function igtImg(p){const u=String(p.img||'');const L=[];if(/^https:/.test(
   for(const x of L){const bm=await igtImgFrom(x);if(bm)return bm}
   /* 사진 주소가 만료됐으면 게시물에서 대표 사진을 새로 찾아요 */
   try{const sc=typeof igPostCode==='function'?igPostCode(p.url||''):'';if(sc&&typeof igPostFetch==='function'){const o=await igPostFetch(sc);if(o&&o.img){const bm=await igtImgFrom(`https://wsrv.nl/?url=${encodeURIComponent(o.img)}&w=1080&output=jpg&q=85`)||await igtImgFrom(o.img);if(bm)return bm}}}catch(e){}
-  try{const m=IMF_MEM&&IMF_MEM.get(imfKey(p));if(m&&m.d){const b=await (await fetch(m.d)).blob();return await createImageBitmap(b)}}catch(e){}return null}
+  try{const m=IMF_MEM&&IMF_MEM.get(imfKey(p));if(m&&m.d){const b=await (await fetch(m.d)).blob();return await createImageBitmap(b)}}catch(e){}
+  /* 화면에 보이는 그 사진으로 */try{const d=p.disp;if(d){const bm=/^data:/.test(d)?await createImageBitmap(await (await fetch(d)).blob()):(await igtImgFrom(`https://wsrv.nl/?url=${encodeURIComponent(d)}&w=1080&output=jpg&q=85`)||await igtImgFrom(d));if(bm)return bm}}catch(e){}return null}
 /* 글씨 지도 3가지: ① 흰 글씨 + 바로 옆이 더 어두움(사진 위 흰 글씨) ② 밝고 채도 낮은 글씨 전체 ③ 진한 글씨(밝은 배경 위) */
 function igtMaskOf(src,W,H,kind){const d=new Uint8ClampedArray(src),n=W*H,L=new Uint8Array(n),S=new Uint8Array(n);for(let i=0,j=0;i<n;i++,j+=4){L[i]=d[j]*.3+d[j+1]*.59+d[j+2]*.11;S[i]=Math.max(d[j],d[j+1],d[j+2])-Math.min(d[j],d[j+1],d[j+2])}
   let mean=null;if(kind===4){/* 주변 평균보다 확 밝은 픽셀(밝은 배경 위 흰 글씨) */const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let rs=0;for(let x=0;x<W;x++){rs+=L[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+rs}}
@@ -298,10 +299,14 @@ setTimeout(()=>pgIdle(()=>{try{const T=igtMap(),P=igPosts();let ch=0;for(const p
 const IGTM_K='fridge-chef-thname-my';let IGTM=null;const igtmMap=()=>IGTM||(IGTM=igJ(IGTM_K,{})||{});
 function igtmSave(){const M=igtmMap(),ks=Object.keys(M);if(ks.length>600)ks.sort((a,b)=>M[a].t-M[b].t).slice(0,ks.length-600).forEach(k=>delete M[k]);try{localStorage.setItem(IGTM_K,JSON.stringify(M))}catch(e){}}
 let IGTM_RUN=false,IGTM_N=0,IGT_WARN=false;
-function igtmPost(r){let p=null;try{p=r.src?clFind(r.src):null}catch(e){}const cap=p&&p.cap?p.cap:[r.name,...(r.req||[]),...(r.steps||[])].join('\n');
-  return {id:'my:'+r.id,url:r.src||'',img:igIsImg(r.img)?r.img:(p&&p.img)||'',cap,noFix:!(p&&p.cap)}}
+/* 인스타에서 저장한 레시피인지(글 주소가 비어 있어도 '@계정 인스타 레시피' 표시로 알아봐요) */
+const igtIsIgR=r=>!!(r&&(r.ig||/instagram\.com|instagr\.am/.test(r.src||'')||/인스타 레시피$/.test(r.point||'')||(r.from&&!/youtu|blog/.test((r.src||'')+(r.point||'')))));
+/* 지금 화면에 보이는 사진(폰에 저장된 작은 사진 포함) */
+const igtDisp=r=>{try{const s=rpSrc(r);return s&&s.src&&/^(data:image|https:)/.test(s.src)?s.src:''}catch(e){return ''}};
+function igtmPost(r){let p=null;try{p=r.src?clFind(r.src):null}catch(e){}if(p&&r.src&&clKey(p.url||p.id)!==clKey(r.src))p=null;const cap=p&&p.cap?p.cap:[r.name,...(r.req||[]),...(r.steps||[])].join('\n');
+  return {id:'my:'+r.id,url:r.src||'',img:igIsImg(r.img)?r.img:(p&&p.img)||'',disp:igtDisp(r),cap,noFix:!(p&&p.cap)}}
 async function igtRunMy(){if(IGTM_RUN||navigator.onLine===false||document.hidden)return;IGTM_RUN=true;let ch=0;
-  try{const M=igtmMap();const L=MY.filter(r=>r&&/instagram\.com|instagr\.am/.test(r.src||'')&&(igIsImg(r.img)||r.src)).filter(r=>{const x=M[r.id];return !x||(x.f&&Date.now()-x.t>(x.f>3?24:2)*3600e3)});
+  try{const M=igtmMap();const L=MY.filter(r=>r&&igtIsIgR(r)&&!r.uname&&(igIsImg(r.img)||r.src||igtDisp(r))).filter(r=>{const x=M[r.id];return !x||(x.f&&Date.now()-x.t>(x.f>3?24:2)*3600e3)});
     const bad=r=>{try{return healBadName(r.name)||igtZ(r.name).length<=3||IGT_GEN.test(igtZ(r.name))?1:0}catch(e){return 0}};L.sort((a,b)=>bad(b)-bad(a));
     for(const r of L){if(IGTM_N>=15||document.hidden)break;IGTM_N++;const pp=igtmPost(r);let lines=null;
       try{lines=await igtRead(pp)}catch(e){M[r.id]={n:'',t:Date.now(),f:((M[r.id]||{}).f||0)+1,e:String(e&&e.message||e).slice(0,40)};igtmSave();
@@ -315,13 +320,13 @@ async function igtRunMy(){if(IGTM_RUN||navigator.onLine===false||document.hidden
 setTimeout(()=>pgIdle(igtRunMy),11000);
 /* v209: 고친 개수 알림 + 레시피 화면의 「썸네일 글씨로 이름 다시 읽기」 버튼(읽은 글씨와 결과를 바로 보여 줘요) */
 {const _trT=igtRunMy;igtRunMy=async function(){const before=MY.map(r=>r.name).join('|');const r=await _trT.apply(this,arguments);try{const ch=MY.filter((x,i)=>x.name!==before.split('|')[i]).length;if(ch)toast(`썸네일 글씨를 읽어 레시피 이름 ${ch}개를 고쳤어요`)}catch(e){}return r}}
-async function igtManual(r){if(!r)return;const my=MY.findIndex(x=>x.id===r.id);const pp=my>=0?igtmPost(r):(r.igp?igPosts().find(p=>p.id===r.igp):clFind(r.src));if(!pp){toast('원래 사진을 찾지 못했어요');return}
+async function igtManual(r){if(!r)return;const my=MY.findIndex(x=>x.id===r.id);const pp=my>=0?igtmPost(r):((r.igp?igPosts().find(p=>p.id===r.igp):clFind(r.src))||igtmPost(r));if(!pp){toast('원래 사진을 찾지 못했어요');return}
   toast('썸네일 글씨를 읽는 중… (처음에는 30초쯤 걸려요)');let L=null;try{L=await igtRead(pp)}catch(e){toast(`썸네일을 읽지 못했어요 (${String(e&&e.message||e).slice(0,30)})`);return}
   const n=igtPick(L,pp,L.H);const seen=L.slice(0,3).join(' / ')||'글씨 없음';
   if(!n){toast(`요리 이름을 찾지 못했어요 · 읽은 글씨: ${seen}`);return}
   if(my>=0){MY[my]={...MY[my],name:n};saveMy();ALLING=null;igtmMap()[r.id]={n,t:Date.now(),L:L.slice(0,10)};igtmSave()}else{igtMap()[pp.id]={n,t:Date.now(),L:L.slice(0,10),H:L.H||{},v2:1,v3:1};igtSave();IG_POOLSIG='';try{igPool()}catch(e){}}
   playSfx('success');toast(`이름을 「${n}」(으)로 바꿨어요`);try{render();if(TAB==='insta')igRender()}catch(e){}}
-{const _rdT=renderDetail;renderDetail=function(e){_rdT.apply(this,arguments);try{const r=e&&e.r;const d=$('#detail');if(!d||!r||!/instagram\.com|instagr\.am/.test(r.src||'')||d.querySelector('.igt-btn'))return;
+{const _rdT=renderDetail;renderDetail=function(e){_rdT.apply(this,arguments);try{const r=e&&e.r;const d=$('#detail');if(!d||!r||!igtIsIgR(r)||d.querySelector('.igt-btn'))return;
     const h=d.querySelector('h2,h3');if(!h)return;h.insertAdjacentHTML('afterend','<button type="button" class="btn--text igt-btn" style="font-size:12px;margin:2px 0 6px">🔤 썸네일 글씨로 이름 다시 읽기</button>');
     d.querySelector('.igt-btn').onclick=()=>igtManual(r)}catch(x){}}}
 /* v209: 새 이름 고르기 규칙으로 예전에 읽어 둔 글씨를 다시 고르고, 예전에 실패한 것은 바로 다시 읽어요(한 번만) */
@@ -329,3 +334,12 @@ setTimeout(()=>pgIdle(()=>{try{const M=igtmMap();let ch=0;for(const [id,x] of Ob
     if(Array.isArray(x.L)&&x.L.length){const r=MY.find(y=>y.id===id);if(!r)continue;const pp=igtmPost(r);const n=igtPick(x.L,pp,{});x.n=n;if(n&&igtBetter(n,r.name,pp.cap)){const i=MY.indexOf(r);MY[i]={...r,name:n};ch++}}}
   igtmSave();const T=igtMap();for(const [id,x] of Object.entries(T)){if(x.v4)continue;x.v4=1;if(x.f&&!x.L)delete T[id];else if(Array.isArray(x.L)&&x.L.length){const p=igPosts().find(q=>q.id===id);if(p)x.n=igtPick(x.L,p,x.H||{})}}igtSave();
   if(ch){saveMy();ALLING=null;try{render();if(TAB==='insta')igRender()}catch(e){}}IG_POOLSIG='';try{igPool()}catch(e){}}catch(e){}}),5000);
+
+/* v210 레시피 이름 직접 고치기: 레시피 화면 제목을 누르면 바꿀 수 있어요(✎). 직접 고친 이름은 자동 이름 고치기가 다시 바꾸지 않아요. */
+const IGRN_K='fridge-chef-rename';const igrnMap=()=>igJ(IGRN_K,{})||{};
+{const _rgR=igRecipe;igRecipe=function(p){const o=_rgR.apply(this,arguments);try{if(o&&o.r){const n=igrnMap()[o.r.id];if(n&&n!==o.r.name)return {...o,r:{...o.r,name:n,uname:true}}}}catch(e){}return o}}
+function igrnEdit(r){const cur=String(r.name||'');const v=window.prompt('레시피 이름을 바꿔요',cur);if(v==null)return;const n=v.replace(/\s+/g,' ').trim().slice(0,30);if(!n||n===cur)return;
+  const i=MY.findIndex(x=>x.id===r.id);if(i>=0){MY[i]={...MY[i],name:n,uname:true};saveMy()}else{const M=igrnMap();M[r.id]=n;try{localStorage.setItem(IGRN_K,JSON.stringify(M))}catch(e){}IG_POOLSIG='';try{igPool()}catch(e){}}
+  ALLING=null;playSfx('success');toast(`이름을 「${n}」(으)로 바꿨어요`);try{render();if(TAB==='insta')igRender()}catch(e){}}
+{const _rdR=renderDetail;renderDetail=function(e){_rdR.apply(this,arguments);try{const r=e&&e.r;const d=$('#detail');if(!d||!r||(!MY.some(x=>x.id===r.id)&&!isSocR(r)&&!igtIsIgR(r)))return;const h=d.querySelector('h2,h3');if(!h||h.dataset.rn)return;
+    h.dataset.rn='1';h.style.cursor='pointer';h.title='눌러서 이름 바꾸기';h.insertAdjacentHTML('beforeend','<span aria-hidden="true" style="font-size:.6em;opacity:.5;margin-left:6px">✎</span>');h.addEventListener('click',()=>igrnEdit(r))}catch(x){}}}
