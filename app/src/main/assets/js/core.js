@@ -617,7 +617,7 @@ const saveParty=()=>{try{localStorage.setItem('fridge-chef-party',JSON.stringify
 let NICK='';try{NICK=localStorage.getItem('fridge-chef-nick')||''}catch(e){}
 let BE=null,R0=null,unsub=null,applying=false,pushT=null,partyUI='',joinPid='',leaveArm=false;
 const newId=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';const a=new Uint32Array(22);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join('')};
-const pidFrom=t=>{const m=String(t||'').match(/[?&]party=([A-Za-z0-9]{16,40})/)||String(t||'').trim().match(/^([A-Za-z0-9]{16,40})$/);return m?m[1]:''};
+const pidFrom=t=>{let s=String(t||'');try{s=decodeURIComponent(s.replace(/%(?![0-9A-Fa-f]{2})/g,'%25'))}catch(e){}s=s.replace(/[\u200b-\u200d\ufeff]/g,'');const m=s.match(/[?&#]party=([A-Za-z0-9]{16,40})/)||s.trim().match(/^([A-Za-z0-9]{16,40})$/);return m?m[1]:''};
 const inviteUrl=()=>APP_URL+(APP_URL.includes('?')?'&':'?')+'party='+PARTY.id;
 async function fbBackend(){
   const B='https://www.gstatic.com/firebasejs/13.3.0/';
@@ -661,6 +661,9 @@ async function fbBackend(){
     hereWatch:(code,cb,err)=>F.onSnapshot(F.query(F.collection(db,'rooms',code,'here'),F.orderBy('ts','desc'),F.limit(30)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {uid:d.id,nick:String(v.nick||''),from:typeof v.from==='string'?v.from:'',x:+v.x||50,y:+v.y||20,j:+v.j||0,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     herePut:(code,d)=>F.setDoc(F.doc(db,'rooms',code,'here',uid),{nick:String(d.nick||'').slice(0,10),from:/^[A-Z0-9-]{3,16}$/.test(d.from||'')?d.from:'',x:Math.round((+d.x||50)*10)/10,y:Math.round((+d.y||20)*10)/10,j:Math.max(0,Math.floor(+d.j||0)),ts:F.serverTimestamp()}),
     hereDel:code=>F.deleteDoc(F.doc(db,'rooms',code,'here',uid)),
+    // v205 파티 초대 코드 (pcodes/{6자리}): 파티원만 만들고, 로그인한 사람은 코드 하나로만 열어 볼 수 있어요(목록 보기 불가)
+    pcodeGet:code=>F.getDoc(F.doc(db,'pcodes',code)).then(x=>x.exists()?x.data():null),
+    pcodePut:(code,pid)=>F.setDoc(F.doc(db,'pcodes',code),{pid,owner:uid,exp:Date.now()+14*864e5}),
     roomGet:code=>F.getDoc(F.doc(db,'rooms',code)).then(x=>x.exists()?x.data():null),
     roomPut:(code,d)=>F.setDoc(F.doc(db,'rooms',code),{...d,pub:!!d.pub,owner:uid,updatedAt:F.serverTimestamp()}),
     // 랜덤 미니홈피: 공개(pub:true)한 방만 (이름·닉네임만 가져와요)

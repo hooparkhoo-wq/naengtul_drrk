@@ -98,6 +98,24 @@ service cloud.firestore {
     }
 
     // 접속코드 파티룸 (친구 방 구경 · 방명록)
+    // 파티 초대 코드(6자리): 로그인한 사람은 코드 하나로만 열어 볼 수 있고(목록 불가), 그 파티의 파티원만 만들 수 있어요
+    match /pcodes/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null
+        && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['pid', 'owner', 'exp'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.pid is string
+        && request.auth.uid in get(/databases/$(database)/documents/parties/$(request.resource.data.pid)).data.members;
+      allow update: if request.auth != null
+        && resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['pid', 'owner', 'exp'])
+        && request.resource.data.owner == request.auth.uid
+        && request.auth.uid in get(/databases/$(database)/documents/parties/$(request.resource.data.pid)).data.members;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+
     match /rooms/{code} {
       // 로그인(익명)한 사람은 누구나 코드로 구경 · 목록(랜덤 미니홈피)은 공개(pub:true)한 방만
       allow get: if request.auth != null;
