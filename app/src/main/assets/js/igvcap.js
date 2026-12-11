@@ -360,3 +360,20 @@ function iguClean(){try{const M=iguMap();if(!Object.keys(M).length)return;const 
 setTimeout(iguClean,3000);setInterval(()=>{if(!document.hidden)iguClean()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(iguClean,1500)});
 /* 다시 팔로우하면 풀어요(계정 주소 · @아이디를 넣었을 때) */
 {const _smU=igSmart;igSmart=async function(raw){try{const t=String(raw||'').trim();if(!/\/(p|reel|reels|tv)\//.test(t)){const h=igHandle(t);if(h&&iguHas(h))iguSet(h,false)}}catch(e){}return _smU.apply(this,arguments)}}
+/* v212: 언팔로우한 계정의 레시피는 내 레시피 · 메뉴추천에서도 빼요.
+   지우지 않고 따로 보관해 두었다가(fridge-chef-my-unf), 그 계정을 다시 팔로우하면 내 레시피로 되돌려요. */
+const IGUS_K='fridge-chef-my-unf';
+const iguOf=r=>{if(!r)return '';if(r.from&&/^[\w.]{1,30}$/.test(r.from))return String(r.from).toLowerCase();const m=String(r.point||'').match(/^@([\w.]{1,30}) 인스타 레시피/);if(m)return m[1].toLowerCase();
+  try{if(r.src){const p=clFind(r.src);if(p&&p.a&&clKey(p.url||p.id)===clKey(r.src))return String(p.a).toLowerCase()}}catch(e){}return ''};
+function iguStash(){try{const M=iguMap();if(!Object.keys(M).length)return 0;const S=igJ(IGUS_K,{})||{};let n=0;const keep=[];
+  for(const r of MY){const h=iguOf(r);if(h&&M[h]&&!r.uname){(S[h]=S[h]||[]).push(r);n++}else keep.push(r)}
+  if(n){MY=keep;saveMy();ALLING=null;try{localStorage.setItem(IGUS_K,JSON.stringify(S))}catch(e){}IG_POOLSIG='';try{igPool();render();if(TAB==='insta')igRender()}catch(e){}}return n}catch(e){return 0}}
+function iguRestore(h){try{h=String(h).toLowerCase();const S=igJ(IGUS_K,{})||{};const L=S[h];if(!Array.isArray(L)||!L.length)return 0;const have=new Set(MY.map(r=>r.id));const add=L.filter(r=>r&&!have.has(r.id)).map(r=>{try{return norm(r)}catch(e){return r}}).filter(Boolean);
+  MY.unshift(...add);delete S[h];saveMy();ALLING=null;try{localStorage.setItem(IGUS_K,JSON.stringify(S))}catch(e){}return add.length}catch(e){return 0}}
+document.addEventListener('click',e=>{const u=e.target.closest&&e.target.closest('[data-igunf]');if(!u)return;setTimeout(()=>{const n=iguStash();if(n)toast(`@${u.dataset.igunf} 레시피 ${n}개도 내 레시피 · 메뉴추천에서 뺐어요 (다시 팔로우하면 돌아와요)`)},120)},true);
+{const _icS=iguClean;iguClean=function(){iguStash();return _icS.apply(this,arguments)}}
+{const _isS=iguSet;iguSet=function(h,on){const r=_isS.apply(this,arguments);if(!on){const n=iguRestore(h);if(n)setTimeout(()=>{try{toast(`@${h} 레시피 ${n}개를 내 레시피로 되돌렸어요`);render()}catch(e){}},300)}return r}}
+/* 메뉴추천 목록(IGR)에서도 언팔로우한 계정 글을 빼요 */
+{const _plS=igPool;igPool=function(){const x=_plS.apply(this,arguments);try{const M=iguMap();if(Object.keys(M).length&&Array.isArray(IGR)){const P=new Map(igPosts().map(p=>[p.id,p]));const L=IGR.filter(r=>{const p=r&&r.igp&&P.get(r.igp);const h=p?String(p.a).toLowerCase():iguOf(r);return !(h&&M[h]&&!(p&&p.via==='manual'))});if(L.length!==IGR.length){IGR=L;ALLING=null}}}catch(e){}return x}}
+{const _stS=iguStash;iguStash=function(){const n=_stS.apply(this,arguments);if(n){try{iguClean0()}catch(e){}IG_POOLSIG='';try{igPool();render()}catch(e){}}return n}}
+function iguClean0(){const M=iguMap();const P=igPosts(),P2=P.filter(p=>!M[String(p.a).toLowerCase()]||igIsSaved(p)||p.via==='manual');if(P2.length!==P.length)igW(IGK.p,P2)}
