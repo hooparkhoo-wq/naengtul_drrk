@@ -694,7 +694,8 @@ async function fbBackend(){
 }
 async function backend(){if(BE)return BE;BE=await (window.__PARTY_BACKEND?window.__PARTY_BACKEND():fbBackend());return BE}
 const planWin=()=>{const o={},t=ymd(today());Object.keys(PLAN).sort().filter(k=>k>=t).slice(0,45).forEach(k=>{if(PLAN[k]&&PLAN[k].length)o[k]=PLAN[k]});return o};
-function applyRemote(d){
+function applyRemote(d){try{return applyRemote0(d)}catch(e){applying=false;try{renderParty()}catch(x){}}}
+function applyRemote0(d){
   if(!d){partyMsg('파티를 찾을 수 없어요. 파티가 없어졌거나 내보내졌어요.');stopParty(true);return}
   applying=true;
   const prevBy=R0&&R0.updatedBy;
@@ -702,9 +703,10 @@ function applyRemote(d){
   st.ing=new Set(R0.ing.map(x=>String(x).slice(0,20)));st.exp={...R0.exp};st.added={...R0.added};st.qty={...R0.qty};st.loc={...R0.loc};
   const t=ymd(today());PLAN={};for(const [k,v] of Object.entries(R0.plan)){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&k>=t&&Array.isArray(v))PLAN[k]=v.filter(x=>typeof x==='string').slice(0,6)}
   PARTY.favs=R0.favs;PARTY.avatars=d.avatars&&typeof d.avatars==='object'?d.avatars:{};R0.avatars=PARTY.avatars;PARTY.name=String(d.name||'').slice(0,30);PARTY.names=d.names&&typeof d.names==='object'?d.names:{};PARTY.status=d.status&&typeof d.status==='object'?d.status:{};PARTY.today=d.today&&typeof d.today==='object'?d.today:{};PARTY.intro=String(d.intro||'').slice(0,60);PARTY.room=typeof d.room==='string'?d.room:'';PARTY.rooms=d.rooms&&typeof d.rooms==='object'?d.rooms:{};PARTY.bubble=d.bubble&&typeof d.bubble==='object'?d.bubble:{};PARTY.wish=d.wish&&typeof d.wish==='object'?d.wish:{};PARTY.members=Array.isArray(d.members)?d.members.length:0;
-  if(BE&&d.updatedBy&&d.updatedBy!==BE.uid&&prevBy!==undefined){const who=PARTY.names[d.updatedBy];$('#putmsg').textContent=`${who?String(who).slice(0,12)+'님이':'다른 멤버가'} 냉장고·식단을 바꿨어요.`}
+  if(BE&&d.updatedBy&&d.updatedBy!==BE.uid&&prevBy!==undefined&&$('#putmsg')){const who=PARTY.names[d.updatedBy];$('#putmsg').textContent=`${who?String(who).slice(0,12)+'님이':'다른 멤버가'} 냉장고·식단을 바꿨어요.`}
   try{localStorage.setItem('fridge-chef-plan',JSON.stringify(PLAN))}catch(e){}
-  renderCats();render();renderParty();
+  /* v204: 화면 그리기에서 오류가 나도 파티 화면은 꼭 그리고, 공유 저장이 멈추지 않게 */
+  try{renderCats()}catch(e){}try{render()}catch(e){}try{renderParty()}catch(e){}
   applying=false;
 }
 function partyDirty(){if(applying||!PARTY.id||!R0||!BE)return;clearTimeout(pushT);pushT=setTimeout(pushNow,400)}
@@ -722,7 +724,9 @@ async function pushNow(){
     if(pairs.length){await BE.setFields(pid,pairs);for(const [[f,k],v] of pairs){R0[f]=R0[f]||{};if(v===undefined)delete R0[f][k];else R0[f][k]=v}}
   }catch(e){partyMsg('공유 저장에 실패했어요. 인터넷 연결을 확인해 주세요.')}
 }
-function startWatch(){if(unsub)unsub();unsub=BE.watch(PARTY.id,applyRemote,()=>{partyMsg('파티에 연결하지 못했어요. 초대 링크가 맞는지, 인터넷이 되는지 확인해 주세요.')})}
+function startWatch(){if(unsub)unsub();let tries=0;const go=()=>{unsub=BE.watch(PARTY.id,applyRemote,e=>{const c=String(e&&(e.code||e.message)||'');
+    if(/permission/.test(c)&&tries<2&&PARTY.id){tries++;/* 막 참여했을 때 권한이 늦게 반영되는 경우: 자기 자신을 다시 멤버로 넣고 다시 연결 */BE.join(PARTY.id).catch(()=>{}).then(()=>setTimeout(go,1500));return}
+    partyMsg('파티에 연결하지 못했어요'+(c?` (${esc(c.slice(0,40))})`:'')+'. 인터넷 연결을 확인하고 앱을 다시 열어 주세요.')})};go()}
 function stopParty(keep){if(unsub)unsub();unsub=null;R0=null;PARTY={id:null,name:'',members:0,names:{},favs:{},avatars:{}};saveParty();if(!keep)partyUI='';renderCats();renderParty()}
 let pmsg='';const partyMsg=t=>{pmsg=t;renderParty()};
 async function ensureNick(){if(!NICK){NICK=($('#pnick')&&$('#pnick').value.trim().slice(0,12))||'멤버'+Math.floor(Math.random()*90+10)}try{localStorage.setItem('fridge-chef-nick',NICK)}catch(e){}}
@@ -739,9 +743,11 @@ async function joinParty(pid,merge){
   const mine={ing:[...st.ing],exp:{...st.exp},added:{...st.added}};
   try{await backend();await BE.join(pid);PARTY.id=pid;saveParty();joinPid='';
     try{history.replaceState(null,'',location.pathname)}catch(e){}
-    if(merge&&mine.ing.length){const off=BE.watch(pid,d=>{off();if(!d)return;applyRemote(d);mine.ing.forEach(x=>st.ing.add(x));for(const k of mine.ing){if(mine.exp[k]&&!st.exp[k])st.exp[k]=mine.exp[k];if(mine.added[k]&&!st.added[k])st.added[k]=mine.added[k]}pushNow().then(startWatch);renderCats();render()},()=>{})}
-    else{const off=BE.watch(pid,d=>{off();if(!d)return;applyRemote(d);pushNow().then(startWatch)},()=>{})}
-    pmsg='파티에 참여했어요. 이제 같은 냉장고와 식단을 함께 봐요.';
+    /* v204: 첫 내용을 받으면 (합치기 →) 저장 → 계속 보기. 받지 못하거나 오류가 나도 계속 보기는 꼭 시작하고, 이유를 보여 줘요 */
+    let done=false,off=null;const fin=()=>{if(done)return;done=true;try{off&&off()}catch(e){}pushNow().catch(()=>{}).then(()=>startWatch());try{renderParty()}catch(e){}};
+    off=BE.watch(pid,d=>{if(done)return;try{if(!d)return;applyRemote(d);if(merge&&mine.ing.length){mine.ing.forEach(x=>st.ing.add(x));for(const k of mine.ing){if(mine.exp[k]&&!st.exp[k])st.exp[k]=mine.exp[k];if(mine.added[k]&&!st.added[k])st.added[k]=mine.added[k]}try{renderCats();render()}catch(e){}}}catch(e){}fin()},e=>{fin()});
+    setTimeout(()=>{if(!done)fin()},6000);
+    pmsg='파티에 참여했어요. 이제 같은 냉장고와 식단을 함께 봐요.';try{renderParty()}catch(e){}
   }catch(e){BE=BE&&BE.uid?BE:null;partyMsg('참여하지 못했어요. 초대 링크가 맞는지 확인해 주세요.')}
 }
 async function shareInvite(){

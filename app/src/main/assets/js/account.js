@@ -39,7 +39,7 @@ async function acPush(full){if(!ACC.on||ACC.busy)return;ACC.busy=true;
 async function acPull(o){o=o||{};const be=ACC.be,L=await be.udList(),m=acMeta();let ch=0;const parts={};
   for(const d of L){const j=d.id.lastIndexOf('~');if(j>0&&/^\d+$/.test(d.id.slice(j+1)))(parts[d.id.slice(0,j)]=parts[d.id.slice(0,j)]||[]).push(d)}
   for(const d of L){if(/~\d+$/.test(d.id))continue;const k=acKeyOf(d.id);if(!/^fridge-chef-/.test(k)||AC_SKIP.test(k))continue;if(AC_ONCE.test(k)&&!o.once)continue;
-    const cur=localStorage.getItem(k),lh=acHash(cur);if(!o.force&&m[k]&&(m[k].ts||0)>=(d.ts||0))continue;if(lh===d.h){m[k]={h:d.h,ts:d.ts||0};continue}
+    const cur=localStorage.getItem(k),lh=acHash(cur);if(!o.force&&m[k]&&(m[k].ts||0)>=(d.ts||0))continue;/* v204: 이 기기에서 바꾸고 아직 못 올린 칸(예: 방금 파티 참여)은 덮어쓰지 않아요 → 다음에 이 기기 것을 올려요 */if(!o.force&&m[k]&&m[k].h!==lh&&lh!==d.h)continue;if(!o.force&&!m[k]&&k==='fridge-chef-party'&&cur&&cur!=='null')continue;if(lh===d.h){m[k]={h:d.h,ts:d.ts||0};continue}
     let v=d.v;if(d.n){const P=(parts[d.id]||[]).filter(x=>x.h===d.h).sort((a,b)=>a.i-b.i);if(P.length!==d.n)continue;v=P.map(x=>x.v).join('')}
     try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){continue}m[k]={h:d.h,ts:d.ts||0};ch++}
   acMetaSave(m);return ch}
