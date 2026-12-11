@@ -399,7 +399,7 @@ function waveHTML(){const F=friends();const c=myCode();
     <div class="mv-wave-list" id="waveList" hidden><ul role="listbox" aria-label="일촌 목록"><li class="mv-wave-h" aria-hidden="true">★일촌 파도타기</li>${VISIT?'<li><button type="button" role="option" data-visit="">내 파티룸으로</button></li>':''}${F.map(f=>`<li><button type="button" role="option" data-visit="${esc(f.code)}" aria-selected="${VISIT===f.code}">${esc(f.name)}</button></li>`).join('')}${F.length?'':'<li class="mv-wave-empty">일촌이 없습니다.</li>'}
       <li><button type="button" class="wave-rand" id="waveRand">🎲 랜덤 미니홈피</button></li></ul>
       <form class="wave-enter" id="waveEnter"><input type="text" id="waveCode" maxlength="16" placeholder="접속코드로 놀러 가기" aria-label="접속코드" autocapitalize="characters"><button type="submit">입장</button></form>
-      <div class="wave-my"><span>내 코드 <b>${esc(c)}</b></span><button type="button" id="waveCopy">복사</button></div>
+      <div class="wave-my"><span>내 코드 <b>${esc(c)}</b></span><button type="button" id="waveCopy">복사</button></div><p class="t-caption wave-note" style="margin:2px 0 0;font-size:11px">미니홈피 놀러 오기용 코드예요 · 파티(함께 쓰기) 초대는 설정의 <b>NT-</b> 초대 코드로 해요</p>
       <label class="wave-pub"><input type="checkbox" id="wavePub"${roomPub()?' checked':''}> 랜덤에 내 방 보여주기</label></div></div>`}
 document.addEventListener('click',async e=>{if(!e.target.closest('#mhMain .mv-wave'))return;
   if(e.target.closest('#waveBtn')){const L=$('#waveList');waveOpen(L.hidden);playSfx('select');return}

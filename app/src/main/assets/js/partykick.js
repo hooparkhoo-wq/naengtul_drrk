@@ -25,3 +25,11 @@ document.addEventListener('click',async e=>{const k=e.target.closest&&e.target.c
 {const _arK=applyRemote;applyRemote=function(d){try{if(d&&BE&&BE.uid&&Array.isArray(d.members)&&!d.members.includes(BE.uid)&&d.kicked&&d.kicked[BE.uid]&&PARTY.id){stopParty(false);partyUI='open';partyMsg('방장이 파티에서 내보냈어요. 냉장고는 지금 상태 그대로 내 것으로 남아요.');return}}catch(e){}return _arK.apply(this,arguments)}}
 /* 내보내진 뒤 초대 링크로 다시 들어오려 하면 이유를 알려 줘요 */
 {const _jpK=joinParty;joinParty=async function(pid,merge){try{await backend();await BE.join(pid)}catch(x){if(/permission/.test(String(x&&(x.code||x.message)||''))){partyMsg('이 파티에는 들어갈 수 없어요. 방장이 내보낸 적이 있거나 초대 링크가 바뀌었어요. 방장에게 「다시 들어올 수 있게」를 눌러 달라고 해 주세요.');return}}return _jpK.apply(this,arguments)}}
+/* v207: 미니홈피 설정 칸(#mhPartyBox)에서는 캐릭터 목록이 숨겨져 있어 파티원이 안 보이고 내보내기도 못 했어요.
+   어디서든 보이는 '파티원' 줄을 따로 그려요: 이름 · 👑 방장 · (나) · 방장에게는 이름 옆 「내보내기」(두 번 눌러 확인). */
+{const _rpM=renderParty;renderParty=function(){_rpM.apply(this,arguments);try{const b=$('#party');if(!b||b.hidden||!PARTY.id)return;b.querySelector('.pk-mem')&&b.querySelector('.pk-mem').remove();
+    const me=BE&&BE.uid,host=pkHost()?PARTY.mem[0]:'';const order=(PARTY.mem&&PARTY.mem.length?PARTY.mem:Object.keys(PARTY.names||{})).filter(u=>(PARTY.names||{})[u]!==undefined);
+    const rows=order.map(u=>{const n=esc(String(PARTY.names[u]||'멤버').slice(0,12));const kick=pkIsHost()&&u!==me?`<button type="button" class="btn2 del pk-kb" data-pkick="${esc(u)}" style="padding:2px 10px;min-height:0">${PK_ARM===u?'한 번 더 누르면 내보내요':'내보내기'}</button>`:'';
+      return `<li style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--line,#ddd)"><span><b>${n}</b>${u===host?' 👑<span class="small"> 방장</span>':''}${u===me?' <span class="small">(나)</span>':''}</span>${kick}</li>`}).join('');
+    const h3=b.querySelector('h3');const html=`<div class="pk-mem"><p class="small" style="margin:0 0 2px">파티원 ${order.length}명${pkIsHost()?' · 내가 방장이에요':''}</p><ul style="list-style:none;margin:0;padding:0">${rows||'<li class="small">연결 중…</li>'}</ul></div>`;
+    if(h3)h3.insertAdjacentHTML('afterend',html);else b.insertAdjacentHTML('afterbegin',html)}catch(e){}}}
