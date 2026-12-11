@@ -343,3 +343,20 @@ function igrnEdit(r){const cur=String(r.name||'');const v=window.prompt('레시�
   ALLING=null;playSfx('success');toast(`이름을 「${n}」(으)로 바꿨어요`);try{render();if(TAB==='insta')igRender()}catch(e){}}
 {const _rdR=renderDetail;renderDetail=function(e){_rdR.apply(this,arguments);try{const r=e&&e.r;const d=$('#detail');if(!d||!r||(!MY.some(x=>x.id===r.id)&&!isSocR(r)&&!igtIsIgR(r)))return;const h=d.querySelector('h2,h3');if(!h||h.dataset.rn)return;
     h.dataset.rn='1';h.style.cursor='pointer';h.title='눌러서 이름 바꾸기';h.insertAdjacentHTML('beforeend','<span aria-hidden="true" style="font-size:.6em;opacity:.5;margin-left:6px">✎</span>');h.addEventListener('click',()=>igrnEdit(r))}catch(x){}}}
+/* ══ v211 언팔로우하면 정말 안 보이게 ══
+   언팔로우한 계정을 기억해서(fridge-chef-ig-unf)
+   · 소셜 목록에서 그 계정 글을 모두 숨겨요(내 레시피로 저장한 것도 소셜 목록에선 숨기고, 내 레시피 · 메뉴추천에는 그대로 남아요).
+   · 파티 공유 · 아이디 맞추기 · 피드 확인으로 그 계정이나 글이 다시 들어와도 받지 않아요.
+   · 그 계정 주소나 @아이디를 다시 넣어 팔로우하면 풀려요. 그 계정 게시물 링크를 직접 붙여 넣은 글은 보여요. */
+const IGU_K='fridge-chef-ig-unf';const iguMap=()=>igJ(IGU_K,{})||{};const iguHas=h=>!!(h&&iguMap()[String(h).toLowerCase()]);
+function iguSet(h,on){const M=iguMap();h=String(h).toLowerCase();if(on)M[h]=Date.now();else delete M[h];try{localStorage.setItem(IGU_K,JSON.stringify(M))}catch(e){}}
+document.addEventListener('click',e=>{const u=e.target.closest&&e.target.closest('[data-igunf]');if(!u)return;iguSet(u.dataset.igunf,true);setTimeout(()=>{IG_POOLSIG='';try{igPool();igRender();render()}catch(x){}},50)},true);
+{const _crU=igCardR;igCardR=function(p){if(p&&iguHas(p.a)&&p.via!=='manual')return null;return _crU.apply(this,arguments)}}
+{const _plU=igPool;igPool=function(){const x=_plU.apply(this,arguments);try{if(Array.isArray(x)&&Object.keys(iguMap()).length){const P=new Map(igPosts().map(p=>[p.id,p]));return x.filter(r=>{const p=r&&r.igp&&P.get(r.igp);return !(p&&iguHas(p.a)&&p.via!=='manual')})}}catch(e){}return x}}
+{const _mgU=igMerge;igMerge=function(h,items,first,via){if(iguHas(h)&&via!=='manual')return [];return _mgU.apply(this,arguments)}}
+/* 다시 들어온 계정 · 글 정리(파티 공유 · 아이디 맞추기로) */
+function iguClean(){try{const M=iguMap();if(!Object.keys(M).length)return;const A=igAccts(),A2=A.filter(a=>!M[a.h.toLowerCase()]);if(A2.length!==A.length)igW(IGK.a,A2);
+  const P=igPosts(),P2=P.filter(p=>!M[String(p.a).toLowerCase()]||igIsSaved(p)||p.via==='manual');if(P2.length!==P.length){igW(IGK.p,P2);IG_POOLSIG=''}}catch(e){}}
+setTimeout(iguClean,3000);setInterval(()=>{if(!document.hidden)iguClean()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(iguClean,1500)});
+/* 다시 팔로우하면 풀어요(계정 주소 · @아이디를 넣었을 때) */
+{const _smU=igSmart;igSmart=async function(raw){try{const t=String(raw||'').trim();if(!/\/(p|reel|reels|tv)\//.test(t)){const h=igHandle(t);if(h&&iguHas(h))iguSet(h,false)}}catch(e){}return _smU.apply(this,arguments)}}
