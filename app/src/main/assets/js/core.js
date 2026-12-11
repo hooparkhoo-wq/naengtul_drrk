@@ -630,6 +630,9 @@ async function fbBackend(){
   return {uid,
     create:(pid,d)=>F.setDoc(ref(pid),{...d,members:[uid],names:{[uid]:NICK},updatedAt:F.serverTimestamp(),updatedBy:uid}),
     join:pid=>F.updateDoc(ref(pid),{members:F.arrayUnion(uid),['names.'+uid]:NICK}),
+    // v206 방장(가장 먼저 들어온 사람)이 파티원 내보내기 · 다시 들어올 수 있게 풀기
+    kick:(pid,u,nm)=>F.updateDoc(ref(pid),{members:F.arrayRemove(u),['names.'+u]:F.deleteField(),['favs.'+u]:F.deleteField(),['avatars.'+u]:F.deleteField(),['status.'+u]:F.deleteField(),['today.'+u]:F.deleteField(),['bubble.'+u]:F.deleteField(),['wish.'+u]:F.deleteField(),['kicked.'+u]:String(nm||'멤버').slice(0,12),updatedBy:uid}),
+    unkick:(pid,u)=>F.updateDoc(ref(pid),{['kicked.'+u]:F.deleteField(),updatedBy:uid}),
     leave:pid=>F.updateDoc(ref(pid),{members:F.arrayRemove(uid),['names.'+uid]:F.deleteField(),['favs.'+uid]:F.deleteField(),['avatars.'+uid]:F.deleteField()}),
     watch:(pid,cb,err)=>F.onSnapshot(ref(pid),sn=>{if(sn.metadata.hasPendingWrites)return;cb(sn.exists()?sn.data():null)},err),
     addIng:(pid,a)=>F.updateDoc(ref(pid),{ing:F.arrayUnion(...a),updatedBy:uid}),
@@ -705,7 +708,7 @@ function applyRemote0(d){
   R0={favs:d.favs&&typeof d.favs==='object'?d.favs:{},ing:Array.isArray(d.ing)?d.ing.slice(0,300):[],exp:d.exp&&typeof d.exp==='object'?d.exp:{},added:d.added&&typeof d.added==='object'?d.added:{},qty:d.qty&&typeof d.qty==='object'?d.qty:{},loc:d.loc&&typeof d.loc==='object'?d.loc:{},plan:d.plan&&typeof d.plan==='object'?d.plan:{},updatedBy:d.updatedBy};
   st.ing=new Set(R0.ing.map(x=>String(x).slice(0,20)));st.exp={...R0.exp};st.added={...R0.added};st.qty={...R0.qty};st.loc={...R0.loc};
   const t=ymd(today());PLAN={};for(const [k,v] of Object.entries(R0.plan)){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&k>=t&&Array.isArray(v))PLAN[k]=v.filter(x=>typeof x==='string').slice(0,6)}
-  PARTY.favs=R0.favs;PARTY.avatars=d.avatars&&typeof d.avatars==='object'?d.avatars:{};R0.avatars=PARTY.avatars;PARTY.name=String(d.name||'').slice(0,30);PARTY.names=d.names&&typeof d.names==='object'?d.names:{};PARTY.status=d.status&&typeof d.status==='object'?d.status:{};PARTY.today=d.today&&typeof d.today==='object'?d.today:{};PARTY.intro=String(d.intro||'').slice(0,60);PARTY.room=typeof d.room==='string'?d.room:'';PARTY.rooms=d.rooms&&typeof d.rooms==='object'?d.rooms:{};PARTY.bubble=d.bubble&&typeof d.bubble==='object'?d.bubble:{};PARTY.wish=d.wish&&typeof d.wish==='object'?d.wish:{};PARTY.members=Array.isArray(d.members)?d.members.length:0;
+  PARTY.favs=R0.favs;PARTY.avatars=d.avatars&&typeof d.avatars==='object'?d.avatars:{};R0.avatars=PARTY.avatars;PARTY.name=String(d.name||'').slice(0,30);PARTY.names=d.names&&typeof d.names==='object'?d.names:{};PARTY.status=d.status&&typeof d.status==='object'?d.status:{};PARTY.today=d.today&&typeof d.today==='object'?d.today:{};PARTY.intro=String(d.intro||'').slice(0,60);PARTY.room=typeof d.room==='string'?d.room:'';PARTY.rooms=d.rooms&&typeof d.rooms==='object'?d.rooms:{};PARTY.bubble=d.bubble&&typeof d.bubble==='object'?d.bubble:{};PARTY.wish=d.wish&&typeof d.wish==='object'?d.wish:{};PARTY.members=Array.isArray(d.members)?d.members.length:0;PARTY.mem=Array.isArray(d.members)?d.members.slice(0,20):[];PARTY.kicked=d.kicked&&typeof d.kicked==='object'?d.kicked:{};
   if(BE&&d.updatedBy&&d.updatedBy!==BE.uid&&prevBy!==undefined&&$('#putmsg')){const who=PARTY.names[d.updatedBy];$('#putmsg').textContent=`${who?String(who).slice(0,12)+'님이':'다른 멤버가'} 냉장고·식단을 바꿨어요.`}
   try{localStorage.setItem('fridge-chef-plan',JSON.stringify(PLAN))}catch(e){}
   /* v204: 화면 그리기에서 오류가 나도 파티 화면은 꼭 그리고, 공유 저장이 멈추지 않게 */
@@ -728,7 +731,7 @@ async function pushNow(){
   }catch(e){partyMsg('공유 저장에 실패했어요. 인터넷 연결을 확인해 주세요.')}
 }
 function startWatch(){if(unsub)unsub();let tries=0;const go=()=>{unsub=BE.watch(PARTY.id,applyRemote,e=>{const c=String(e&&(e.code||e.message)||'');
-    if(/permission/.test(c)&&tries<2&&PARTY.id){tries++;/* 막 참여했을 때 권한이 늦게 반영되는 경우: 자기 자신을 다시 멤버로 넣고 다시 연결 */BE.join(PARTY.id).catch(()=>{}).then(()=>setTimeout(go,1500));return}
+    if(/permission/.test(c)&&tries<2&&PARTY.id){tries++;/* 막 참여했을 때 권한이 늦게 반영되는 경우: 자기 자신을 다시 멤버로 넣고 다시 연결 · 다시 넣기도 막히면 방장이 내보낸 것 */BE.join(PARTY.id).then(()=>setTimeout(go,1500),x=>{if(/permission/.test(String(x&&(x.code||x.message)||''))){stopParty(false);partyUI='open';partyMsg('방장이 파티에서 내보냈어요. 냉장고는 지금 상태 그대로 내 것으로 남아요.');try{$('#putmsg').textContent='방장이 파티에서 내보냈어요.'}catch(e){}}else setTimeout(go,1500)});return}
     partyMsg('파티에 연결하지 못했어요'+(c?` (${esc(c.slice(0,40))})`:'')+'. 인터넷 연결을 확인하고 앱을 다시 열어 주세요.')})};go()}
 function stopParty(keep){if(unsub)unsub();unsub=null;R0=null;PARTY={id:null,name:'',members:0,names:{},favs:{},avatars:{}};saveParty();if(!keep)partyUI='';renderCats();renderParty()}
 let pmsg='';const partyMsg=t=>{pmsg=t;renderParty()};

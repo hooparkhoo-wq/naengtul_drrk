@@ -1,0 +1,27 @@
+/* ── v206 방장 · 내보내기 ──
+   · 방장 = 파티에 가장 먼저 들어온 사람(만든 사람). 방장이 나가면 그다음으로 오래된 파티원이 방장이 돼요. 파티원 목록에 👑 표시.
+   · 방장이 파티원 캐릭터를 누르면 「파티에서 내보내기」(두 번 눌러 확인). 내보낸 사람은 같은 초대 링크 · 코드로 다시 못 들어와요.
+   · 방장 화면 아래 「내보낸 사람」 목록에서 「다시 들어올 수 있게」를 누르면 다시 초대할 수 있어요.
+   · 내보내진 사람 폰: 파티가 끊기고 '방장이 파티에서 내보냈어요' 안내 · 냉장고는 그 상태 그대로 자기 것으로 남아요.
+   · 서버 규칙(firestore.rules)으로도 막아서 방장이 아닌 사람은 다른 파티원을 뺄 수 없어요. */
+const pkHost=()=>!!(PARTY.id&&Array.isArray(PARTY.mem)&&PARTY.mem[0]);
+const pkIsHost=()=>{try{return pkHost()&&BE&&PARTY.mem[0]===BE.uid}catch(e){return false}};
+let PK_ARM='';
+{const _vcK=viewCard;viewCard=function(u,me){let h=_vcK.apply(this,arguments);try{if(pkIsHost()&&u!==me){const nm=esc(String(PARTY.names[u]||'멤버').slice(0,12));
+      h=h.replace(/<button type="button" class="btn2" data-pview="">접기<\/button>/,`<button type="button" class="btn2 del" data-pkick="${esc(u)}">${PK_ARM===u?`한 번 더 누르면 ${nm}님을 내보내요`:'파티에서 내보내기'}</button>$&`)}}catch(e){}return h}}
+{const _rpK=renderParty;renderParty=function(){if(PK_ARM&&PARTY.names&&PARTY.names[PK_ARM])pview=PK_ARM;/* 확인 단계에서는 그 사람 카드를 열어 둬요 */_rpK.apply(this,arguments);try{const b=$('#party');if(!b||b.hidden||!PARTY.id||!pkHost())return;const host=PARTY.mem[0];
+    b.querySelectorAll('.mem .mm').forEach(x=>{if(x.dataset.pview===host&&!x.querySelector('.pk-crown'))x.insertAdjacentHTML('beforeend','<span class="pk-crown" title="방장" aria-label="방장"> 👑</span>')});
+    const K=Object.entries(PARTY.kicked||{});if(pkIsHost()&&K.length&&!b.querySelector('.pk-list')){const row=b.querySelector('[data-pleave]');const at=row?row.closest('.row'):null;
+      const html=`<div class="pk-list small" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span>내보낸 사람</span>${K.map(([u,n])=>`<span style="display:inline-flex;gap:4px;align-items:center"><b>${esc(String(n).slice(0,12))}</b><button type="button" class="ghost" data-punkick="${esc(u)}">다시 들어올 수 있게</button></span>`).join('')}</div>`;
+      if(at)at.insertAdjacentHTML('beforebegin',html);else b.insertAdjacentHTML('beforeend',html)}}catch(e){}}}
+document.addEventListener('click',async e=>{const k=e.target.closest&&e.target.closest('[data-pkick]');const uk=e.target.closest&&e.target.closest('[data-punkick]');if(!k&&!uk)return;e.stopPropagation();
+  if(!pkIsHost()){toast('방장만 할 수 있어요');return}const pid=PARTY.id;
+  if(uk){const u=uk.dataset.punkick;try{await backend();await BE.unkick(pid,u);delete PARTY.kicked[u];playSfx('success');toast('이제 초대 링크 · 코드로 다시 들어올 수 있어요')}catch(x){playSfx('error');toast('바꾸지 못했어요. 인터넷 연결을 확인해 주세요')}renderParty();return}
+  const u=k.dataset.pkick;if(PK_ARM!==u){PK_ARM=u;renderParty();setTimeout(()=>{if(PK_ARM===u){PK_ARM='';renderParty()}},5000);return}PK_ARM='';
+  const nm=String(PARTY.names[u]||'멤버').slice(0,12);
+  try{await backend();await BE.kick(pid,u,nm);pview='';playSfx('success');partyMsg(`${esc(nm)}님을 파티에서 내보냈어요. 같은 초대 링크 · 코드로는 다시 못 들어와요.`)}
+  catch(x){const c=String(x&&(x.code||x.message)||'');playSfx('error');partyMsg(/permission/.test(c)?'내보내지 못했어요. 공유 서버 규칙(firestore.rules)을 새로 게시해야 해요.':`내보내지 못했어요 (${esc(c.slice(0,40))}). 인터넷 연결을 확인해 주세요.`)}},true);
+/* 내보내진 사람: 받은 내용에 내가 없고 '내보낸 사람'에 있으면 파티를 끊어요 */
+{const _arK=applyRemote;applyRemote=function(d){try{if(d&&BE&&BE.uid&&Array.isArray(d.members)&&!d.members.includes(BE.uid)&&d.kicked&&d.kicked[BE.uid]&&PARTY.id){stopParty(false);partyUI='open';partyMsg('방장이 파티에서 내보냈어요. 냉장고는 지금 상태 그대로 내 것으로 남아요.');return}}catch(e){}return _arK.apply(this,arguments)}}
+/* 내보내진 뒤 초대 링크로 다시 들어오려 하면 이유를 알려 줘요 */
+{const _jpK=joinParty;joinParty=async function(pid,merge){try{await backend();await BE.join(pid)}catch(x){if(/permission/.test(String(x&&(x.code||x.message)||''))){partyMsg('이 파티에는 들어갈 수 없어요. 방장이 내보낸 적이 있거나 초대 링크가 바뀌었어요. 방장에게 「다시 들어올 수 있게」를 눌러 달라고 해 주세요.');return}}return _jpK.apply(this,arguments)}}
