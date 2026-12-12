@@ -377,3 +377,13 @@ document.addEventListener('click',e=>{const u=e.target.closest&&e.target.closest
 {const _plS=igPool;igPool=function(){const x=_plS.apply(this,arguments);try{const M=iguMap();if(Object.keys(M).length&&Array.isArray(IGR)){const P=new Map(igPosts().map(p=>[p.id,p]));const L=IGR.filter(r=>{const p=r&&r.igp&&P.get(r.igp);const h=p?String(p.a).toLowerCase():iguOf(r);return !(h&&M[h]&&!(p&&p.via==='manual'))});if(L.length!==IGR.length){IGR=L;ALLING=null}}}catch(e){}return x}}
 {const _stS=iguStash;iguStash=function(){const n=_stS.apply(this,arguments);if(n){try{iguClean0()}catch(e){}IG_POOLSIG='';try{igPool();render()}catch(e){}}return n}}
 function iguClean0(){const M=iguMap();const P=igPosts(),P2=P.filter(p=>!M[String(p.a).toLowerCase()]||igIsSaved(p)||p.via==='manual');if(P2.length!==P.length)igW(IGK.p,P2)}
+/* v216 설정 → 「썸네일 이름 상태」: 몇 개를 읽었고 몇 개를 고쳤는지, 마지막 오류, 지금 다시 읽기(진행 상황 표시) */
+(function(){const sec=document.getElementById('setRhide')||document.getElementById('setBackup');if(!sec)return;sec.insertAdjacentHTML('beforebegin','<section class="set-sec" id="setIgt" aria-labelledby="setIgtT"><h3 id="setIgtT">썸네일 이름 상태</h3><div id="igtBox" class="t-caption"></div><div class="set-chips"><button type="button" class="chip" id="igtNow">지금 다시 읽기</button><a class="chip" href="ocrdiag.html" target="_blank" rel="noopener">글자 읽기 점검</a></div></section>');igtPaintStat()})();
+function igtPaintStat(msg){const b=document.getElementById('igtBox');if(!b)return;const M=igtmMap(),T=igtMap();const mv=Object.values(M),tv=Object.values(T);const read=mv.filter(x=>Array.isArray(x.L)).length+tv.filter(x=>Array.isArray(x.L)).length;
+  const named=mv.filter(x=>x.n).length+tv.filter(x=>x.n).length;const fail=mv.filter(x=>x.f).length+tv.filter(x=>x.f).length;const err=(mv.find(x=>x.e)||{}).e||localStorage.getItem('fridge-chef-thname-err')||'';
+  const cand=MY.filter(r=>r&&igtIsIgR(r)&&!r.uname).length;
+  b.innerHTML=`${msg?`<b>${esc(msg)}</b><br>`:''}내 레시피 중 인스타 레시피 ${cand}개 · 썸네일을 읽은 것 ${read}개 · 이름을 찾은 것 ${named}개 · 못 읽은 것 ${fail}개${err?`<br>마지막 오류: ${esc(err)}`:''}`}
+document.addEventListener('click',async e=>{if(!(e.target.closest&&e.target.closest('#igtNow')))return;const M=igtmMap();for(const k of Object.keys(M))delete M[k];igtmSave();IGTM_N=0;
+  igtPaintStat('읽는 중… 처음에는 글자 자료를 받느라 30초~1분 걸려요');const t=setInterval(()=>igtPaintStat('읽는 중… '+Object.keys(igtmMap()).length+'개 확인함'),2000);
+  try{await igtRunMy()}catch(x){}clearInterval(t);igtPaintStat('다 읽었어요')});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#setBtn,[data-go="settings"],.tab-set'))setTimeout(()=>igtPaintStat(),120)});

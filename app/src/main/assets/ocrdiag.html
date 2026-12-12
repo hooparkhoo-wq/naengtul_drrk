@@ -1,0 +1,19 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>썸네일 글씨 읽기 점검</title>
+<style>body{font:15px/1.5 -apple-system,system-ui,sans-serif;margin:16px;color:#222}li{margin:6px 0}b.ok{color:#1a7f37}b.no{color:#c62828}code{background:#f2f2f2;padding:1px 4px;border-radius:4px;word-break:break-all}</style></head>
+<body><h2>썸네일 글씨 읽기 점검</h2><p>이 화면을 끝까지 기다렸다가(최대 1~2분) 캡처해서 보내 주세요.</p><ol id="L"></ol>
+<script>
+const L=document.getElementById('L');const t0=Date.now();
+const log=(ok,msg)=>{const li=document.createElement('li');li.innerHTML=`<b class="${ok?'ok':'no'}">${ok?'✓':'✗'}</b> ${msg} <small>(${((Date.now()-t0)/1000).toFixed(1)}초)</small>`;L.appendChild(li)};
+const info=m=>{const li=document.createElement('li');li.innerHTML='… '+m;L.appendChild(li)};
+(async()=>{
+  info('브라우저: <code>'+navigator.userAgent.replace(/[<>]/g,'')+'</code>');
+  log(typeof createImageBitmap==='function','createImageBitmap 지원');log(typeof Worker==='function','Worker 지원');log(typeof WebAssembly==='object','WebAssembly 지원');
+  let bm=null;try{const r=await fetch('img/ocrtest.jpg');const b=await r.blob();bm=await createImageBitmap(b);log(true,`시험 사진 열기 ${bm.width}×${bm.height}`)}catch(e){log(false,'시험 사진 열기: '+e)}
+  try{const u='https://wsrv.nl/?url='+encodeURIComponent(new URL('img/ocrtest.jpg',location.href).href)+'&w=600&output=jpg';const r=await fetch(u,{mode:'cors',referrerPolicy:'no-referrer'});const b=await r.blob();const x=await createImageBitmap(b);log(r.ok,`사진 중계(wsrv) ${x.width}×${x.height}`)}catch(e){log(false,'사진 중계(wsrv): '+e)}
+  try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>no(new Error('스크립트를 못 받음'));document.head.appendChild(s)});log(!!window.Tesseract,'글자 읽기 도구 스크립트')}catch(e){log(false,'글자 읽기 도구 스크립트: '+e.message);return}
+  let w=null;try{info('한국어 글자 자료를 받는 중… (처음 한 번 10~40초)');w=await Promise.race([Tesseract.createWorker(['kor','eng'],1,{logger:()=>{}}),new Promise((_,no)=>setTimeout(()=>no(new Error('90초 넘게 걸림')),90000))]);log(true,'글자 읽기 도구 준비')}catch(e){log(false,'글자 읽기 도구 준비: '+(e&&e.message||e));return}
+  try{const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);await w.setParameters({tessedit_pageseg_mode:'11'});const {data}=await w.recognize(c);
+    const txt=String(data.text||'').replace(/\s+/g,' ').trim();log(/또띠아|고구마|파이/.test(txt),'시험 사진 글씨 읽기: <code>'+txt.slice(0,120).replace(/[<>]/g,'')+'</code>')}catch(e){log(false,'글씨 읽기: '+(e&&e.message||e))}
+  try{await w.terminate()}catch(e){}info('점검 끝');
+})();
+</script></body></html>
