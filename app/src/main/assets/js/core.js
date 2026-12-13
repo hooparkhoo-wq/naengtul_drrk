@@ -243,7 +243,7 @@ function card(e,kind,top){
   const extra=(st.mode==='prep'||st.mode==='side')&&r.keep?`<span class="pill">보관 ${esc(r.keep.split(' / ')[0])}</span>`:st.mode==='drink'&&r.pair?`<span class="pill">${esc(r.pair)}</span>`:'';
   const miss=kind==='ready'
     ?ingRow('추가 필요',['없음'],'opt')+ingRow('있으면 더 좋음',e.optMiss.map(nm).slice(0,4),'opt')
-    :ingRow('없는 재료',e.reqMiss.map(nm),'miss');
+    :ingRow('추가 필요',e.reqMiss.map(nm),'opt')+ingRow('있으면 더 좋음',(e.optMiss||[]).map(nm).slice(0,4),'opt');/* v217: 모든 카드 같은 모양 — 회색 상자 없이 글씨로 */
   const sub=kind==='up'?subTxt(e.reqMiss):'';
   const fv=FAV.has(r.id);
   const tot=r.req.length,pct=tot?Math.round((tot-e.reqMiss.length)/tot*100):100;

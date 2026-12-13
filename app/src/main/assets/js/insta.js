@@ -206,7 +206,7 @@ IG_SEC.innerHTML=`<div class="ig-head"><h3 class="t-title" id="igT">팔로우 �
 $('#pgInsta').appendChild(IG_SEC);// 하단 '인스타' 탭 화면
 let IG_MORE=false,IG_LASTN=-1;
 // 있는 재료 · 없는 재료를 나눠서 보여 줘요 (메뉴추천 카드와 같은 모양)
-function igIngs(r){try{const e=ev(r);return `<div class="ig-ings">${ingRow('있는 재료',e.used,'own')}${e.reqMiss.length?ingRow('없는 재료',e.reqMiss.map(nm),'miss'):'<div class="ing"><span class="lab">없는 재료</span><span class="i own ig-ok">없음 · 바로 만들 수 있어요</span></div>'}${ingRow('있으면 더 좋음',e.optMiss.map(nm).slice(0,4),'opt')}</div>`}catch(x){return ''}}
+function igIngs(r){try{const e=ev(r);return `<div class="ig-ings">${ingRow('있는 재료',e.used,'own')}${e.reqMiss.length?ingRow('추가 필요',e.reqMiss.map(nm),'opt'):'<div class="ing"><span class="lab">추가 필요</span><span class="i opt ig-ok">없음 · 바로 만들 수 있어요</span></div>'}${ingRow('있으면 더 좋음',e.optMiss.map(nm).slice(0,4),'opt')}</div>`}catch(x){return ''}}
 function igRender(){const P=igPosts(),A=igAccts(),S=igSet();const un=P.filter(p=>!p.seen).length;
   for(const [sel,txt] of [['#igNew',`새글 ${un}`],['#igTabNew',String(un>99?'99+':un)]]){const e=$(sel);if(!e)continue;e.hidden=!un;e.textContent=txt}
   if(IG_LASTN>=0&&un>IG_LASTN){const t=$('#igTabNew');t&&fxPop(t)}IG_LASTN=un;
