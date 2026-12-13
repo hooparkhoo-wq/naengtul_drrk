@@ -128,7 +128,7 @@ function mkName(cap){const body=String(cap||'').replace(/#[^\s#]+/g,' ').replace
     const n=T.join(' ').trim();if(!n||n.length<2||n.length>18||MK_STOP.test(n.replace(/\s/g,'')))continue;const last=T[T.length-1];
     let ok=false;try{ok=IGE_DISHW.test(last)||T.some(w=>igKnown(w))}catch(e){}if(ok)return n}
   return ''}
-const htGeneric=(n,cap)=>{const z=htZ(n);if(!z||/(요리|레시피|메뉴)$/.test(z)||/^재료/.test(String(n||'')))return true;try{if(healBadName(n))return true}catch(e){}return !htZ(String(cap||'').replace(/#[^\s#]+/g,' ')).includes(z)};
+const htGeneric=(n,cap)=>{const z=htZ(n);if(htOnlyIngs(n))return true;if(!z||/(요리|레시피|메뉴)$/.test(z)||/^재료/.test(String(n||'')))return true;try{if(healBadName(n))return true}catch(e){}return !htZ(String(cap||'').replace(/#[^\s#]+/g,' ')).includes(z)};
 function htMine(id){try{if(typeof unMap==='function'&&unMap()[id])return true}catch(e){}try{if(typeof igrnMap==='function'&&igrnMap()[id])return true}catch(e){}return false}
 function htBetter(cur,h){const c=htZ(cur),z=htZ(h);if(!z||z.length<2)return false;if(c.includes(z))return false;/* 지금 이름이 이미 그 요리를 담고 있으면 그대로 */return true}
 function htPick(name,cap){if(htTags(cap).some(t=>t===htZ(name))){/* 지금 이름이 해시태그와 같으면 맞는 이름 — 그 이름을 담은 더 긴 이름(모짜렐라 계란말이)만 */const h=htName(cap);return h&&htZ(h).includes(htZ(name))&&htZ(h).length>htZ(name).length?h:''}const h=htName(cap);if(h&&htBetter(name,h))return h;const k=mkName(cap);if(k&&htGeneric(name,cap)&&htBetter(name,k))return k;return ''}
@@ -138,3 +138,21 @@ function htMy(){try{const P=igPosts();let ch=0;for(let i=0;i<MY.length;i++){cons
     const h=htPick(r.name,p.cap);if(h){MY[i]={...r,name:h};ch++}}
   if(ch){saveMy();ALLING=null;IG_POOLSIG='';try{igPool()}catch(e){}typeof render==='function'&&render()}return ch}catch(e){return 0}}
 setTimeout(htMy,3200);setInterval(htMy,60e3);
+/* ── v231 해시태그를 버리지 않아요 · 재료 이름만 있는 제목(「소금 후추」)은 잘못된 이름 ──
+   인스타 글을 저장할 때 마지막 단계 뒤를 잘라 내면서 해시태그(#카레라이스)까지 사라졌어요 → 캡션 맨 끝에 해시태그 줄을 붙여 둬요.
+   이미 저장된 글도 다음 확인 때 해시태그 줄만 더해요(다른 내용은 그대로). */
+{const _epH=igEmbedParse;igEmbedParse=function(t){const out=_epH.apply(this,arguments);try{const M=new Map();const re=/\[!\[Image \d+:\s?([\s\S]*?)\]\((https:\/\/[^)\s]*(?:cdninstagram\.com|fbcdn\.net)[^)\s]*)\)\]\(/g;let m;
+    while((m=re.exec(String(t||'')))){const cap=m[1],img=m[2];let id='';const k=(img.match(/ig_cache_key=([^&]+)/)||[])[1];if(k){try{id=atob(decodeURIComponent(k).split('.')[0])}catch(e){}}
+      const sc=/^\d{10,25}$/.test(id)?igShortcode(id):'',url=sc?`https://www.instagram.com/p/${sc}/`:'';M.set(url||img.split('?')[0],cap)}
+    for(const it of out){const raw=M.get(String(it.id||'').replace(/#\d+$/,''));if(!raw)continue;const tags=[...new Set(raw.match(/#[가-힣A-Za-z0-9_]{2,30}/g)||[])];if(!tags.length)continue;
+      const miss=tags.filter(x=>!String(it.cap||'').includes(x));if(miss.length)it.cap=String(it.cap||'').replace(/\s+$/,'')+'\n'+miss.slice(0,15).join(' ')}}catch(e){}return out}}
+{const _mgH=igMerge;igMerge=function(h,items){const r=_mgH.apply(this,arguments);try{const P=igPosts();let ch=0;
+    for(const it of items||[]){const c=String(it.cap||'').slice(0,2200);const tl=(c.match(/\n((?:#[^\s#]+\s*)+)$/)||[])[1];if(!tl)continue;const id=h+':'+igHash(it.id||it.url||c.slice(0,120));const p=P.find(x=>x.id===id);
+      if(!p||/\n(?:#[^\s#]+\s*)+$/.test(p.cap||''))continue;p.cap=String(p.cap||'').replace(/\s+$/,'')+'\n'+tl.trim();try{delete p.__r}catch(e){}ch++}
+    if(ch){igW(IGK.p,P);IG_POOLSIG='';try{igPool()}catch(e){}}}catch(e){}return r}}
+/* 「소금 후추」 · 「양파 감자」처럼 재료 낱말만으로 된 이름은 요리 이름이 아니에요 */
+function htOnlyIngs(n){const W=String(n||'').replace(/[^가-힣\s]/g,' ').trim().split(/\s+/).filter(Boolean);if(!W.length)return false;const V=new Set(isvVocab());
+  return W.every(w=>(BASIC.includes(w)||ING_FREE.test(w)||V.has(w)||V.has(isvName(w))||/^(물|소금|후추|설탕|간장|식용유|기름)$/.test(w))&&!IGE_DISHW.test(w))}
+/* 이름이 잘못됐을 때: 본문에 없더라도 요리 이름 해시태그(재료 · 뭉뚱그린 말이 아닌 것) 중 가장 긴 것 */
+function htDishTag(cap){const V=new Set(isvVocab());const T=htTags(cap).filter(t=>t.length>=3&&!HT_GEN.test(t)&&!V.has(t)&&!V.has(isvName(t))&&!htOnlyIngs(t));return T.sort((a,b)=>b.length-a.length)[0]||''}
+{const _hp=htPick;htPick=function(name,cap){const r=_hp(name,cap);if(r)return r;if(htGeneric(name,cap)){const t=htDishTag(cap);if(t&&htBetter(name,t))return t}return ''}}
