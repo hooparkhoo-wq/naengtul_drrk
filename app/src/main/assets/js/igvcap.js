@@ -423,3 +423,12 @@ function igOneMergeMy(){try{const G=new Map();for(const r of MY){if(!r||!igtIsIg
     const rm=new Set(L.slice(1).map(r=>r.id));MY=MY.filter(r=>!rm.has(r.id));const j=MY.findIndex(r=>r.id===keep.id);if(j>=0)MY[j]=merged;n++}
   if(n){saveMy();ALLING=null;try{render();if(TAB==='insta')igRender()}catch(e){}}return n}catch(e){return 0}}
 setTimeout(()=>pgIdle(igOneMergeMy),3200);
+/* 점검용: 주소 끝에 ?igtself=1 을 붙여 열면, 시험 사진으로 썸네일 이름 읽기 과정을 화면에 보여 줘요(내 레시피는 건드리지 않아요) */
+if(/[?&]igtself=1/.test(location.search))setTimeout(async()=>{const box=document.createElement('pre');box.id='igtSelf';box.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#fff;border:2px solid #000;padding:10px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:80vh;overflow:auto';document.body.appendChild(box);
+  const log=m=>{box.textContent+=m+'\n'};const t0=Date.now();const tm=()=>((Date.now()-t0)/1000).toFixed(1)+'s';
+  try{const src=new URL('img/ocrtest.jpg',location.href).href;const r={id:'selftest',name:'붕어빵',src:'',img:src,point:'@test 인스타 레시피',from:'test',req:['고구마','또띠아'],steps:['굽기'],opt:[]};
+    log('1 igtIsIgR '+igtIsIgR(r));const pp=igtmPost(r);log('2 post img='+pp.img.slice(0,60)+' disp='+String(pp.disp).slice(0,40));
+    let bm=null;try{bm=await igtImg(pp);log('3 image '+(bm?bm.width+'x'+bm.height:'null')+' '+tm())}catch(e){log('3 image ERR '+e)}
+    try{const w=await igvUse(()=>igvWorker());log('4 worker ok '+tm())}catch(e){log('4 worker ERR '+(e&&e.message||e)+' '+tm());return}
+    let L=null;try{L=await igtRead(pp);log('5 read '+JSON.stringify(L)+' '+tm())}catch(e){log('5 read ERR '+(e&&e.message||e));return}
+    const n=igtPick(L,pp,L.H);log('6 pick → '+n);log('7 better('+n+', 붕어빵) = '+igtBetter(n,'붕어빵',pp.cap));log('DONE '+tm())}catch(e){log('ERR '+(e&&e.stack||e))}},4000);
