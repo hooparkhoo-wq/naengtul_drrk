@@ -413,7 +413,11 @@ function igOneMerge(){try{const P=igPosts();const G=new Map();for(const p of P){
   return n}catch(e){return 0}}
 setTimeout(()=>pgIdle(igOneMerge),2500);
 /* 글이 목록에서 빠졌어도: 같은 게시물 주소로 저장된 내 레시피가 여러 개면 하나로 합쳐요 */
-function igOneMergeMy(){try{const G=new Map();for(const r of MY){const s=String(r&&r.src||'');if(!/instagram\.com\/(p|reel|reels|tv)\//.test(s)||r.uname)continue;let k='';try{k=clKey(s)}catch(e){k=s}const L=G.get(k)||[];L.push(r);G.set(k,L)}
+/* 같은 게시물 알아보기: 글 주소(…#1 같은 꼬리는 떼고) → 원래 글 번호 → 같은 계정 + 같은 사진 */
+function igOneKey(r){if(!r||r.uname)return '';const s=String(r.src||'').replace(/#\d+$/,'');if(/instagram\.com\/(p|reel|reels|tv)\//.test(s)){try{return 'u:'+clKey(s)}catch(e){return 'u:'+s}}
+  if(r.igp)return 'g:'+String(r.igp).replace(/#\d+$/,'');const h=(typeof iguOf==='function'?iguOf(r):'')||String(r.from||'').toLowerCase();const im=String(r.img||'');if(h&&/^https?:/.test(im))return 'i:'+h+':'+imfImgId(im);
+  try{const d=igtDisp(r);if(h&&d&&/^data:/.test(d))return 'd:'+h+':'+d.length+':'+d.slice(-48)}catch(e){}return ''}
+function igOneMergeMy(){try{const G=new Map();for(const r of MY){if(!r||!igtIsIgR(r))continue;const k=igOneKey(r);if(!k)continue;const L=G.get(k)||[];L.push(r);G.set(k,L)}
   let n=0;const uniq=a=>[...new Set(a.filter(Boolean))];for(const L of G.values()){if(L.length<2)continue;const keep=L[0];
     const merged={...keep,req:uniq(L.flatMap(r=>r.req||[])),opt:uniq(L.flatMap(r=>r.opt||[])).filter(x=>!L.some(r=>(r.req||[]).includes(x))),steps:uniq(L.flatMap(r=>r.steps||[])),time:Math.max(...L.map(r=>r.time||0))||keep.time};
     const rm=new Set(L.slice(1).map(r=>r.id));MY=MY.filter(r=>!rm.has(r.id));const j=MY.findIndex(r=>r.id===keep.id);if(j>=0)MY[j]=merged;n++}
