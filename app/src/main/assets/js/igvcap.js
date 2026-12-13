@@ -432,3 +432,22 @@ if(/[?&]igtself=1/.test(location.search))setTimeout(async()=>{const box=document
     try{const w=await igvUse(()=>igvWorker());log('4 worker ok '+tm())}catch(e){log('4 worker ERR '+(e&&e.message||e)+' '+tm());return}
     let L=null;try{L=await igtRead(pp);log('5 read '+JSON.stringify(L)+' '+tm())}catch(e){log('5 read ERR '+(e&&e.message||e));return}
     const n=igtPick(L,pp,L.H);log('6 pick → '+n);log('7 better('+n+', 붕어빵) = '+igtBetter(n,'붕어빵',pp.cap));log('DONE '+tm())}catch(e){log('ERR '+(e&&e.stack||e))}},4000);
+/* ══ v221 이름 다듬기 · 다시 읽기 · 나뉜 글 막기 ══ */
+/* ① 썸네일 사진: 지금 화면 카드에 실제로 보이는 사진(currentSrc)도 써요 */
+function igtShownSrc(r){try{const id=String(r.id);for(const img of document.querySelectorAll('img')){const c=img.closest('[data-id],[data-sel],[data-rid]');if(!c)continue;const cid=c.dataset.id||c.dataset.sel||c.dataset.rid;if(cid===id&&img.currentSrc&&img.naturalWidth>=150)return img.currentSrc}}catch(e){}return ''}
+{const _mpS=igtmPost;igtmPost=function(r){const p=_mpS.apply(this,arguments);try{const s=igtShownSrc(r);if(s&&!p.disp)p.disp=s;else if(s)p.disp2=s}catch(e){}return p}}
+{const _imS=igtImg;igtImg=async function(p){const bm=await _imS.apply(this,arguments);if(bm)return bm;try{const d=p&&p.disp2;if(d){return /^data:/.test(d)?await createImageBitmap(await (await fetch(d)).blob()):(await igtImgFrom(`https://wsrv.nl/?url=${encodeURIComponent(d)}&w=1080&output=jpg&q=85`)||await igtImgFrom(d))}}catch(e){}return null}}
+/* ② 예전 방식으로 읽다 실패했거나 이상하게 읽은 기록은 한 번 지우고 새로 읽어요 */
+setTimeout(()=>{try{const M=igtmMap();let c=0;for(const [id,x] of Object.entries(M)){if(x.v5)continue;if(!x.n){delete M[id];c++}else x.v5=1}igtmSave();IGTM_N=0;if(c)setTimeout(()=>pgIdle(igtRunMy),6000)}catch(e){}},4500);
+/* ③ 이름 다듬기: '오늘의 와이프를 위한 요리 굴파스타' → '굴파스타', '오늘의 포인트' 같은 말은 이름이 아니에요, '파스타면 파스타' → '크림 파스타'처럼 */
+const IGN_PRE=/^(.{0,20}?(위한|반한|싶다면|싶을\s?때|때\s?먹는|하는\s?날|먹고|만에)\s*(요리|레시피|메뉴)?)\s+(?=[가-힣])/;
+function igNameTidy(n,r){let s=String(n||'').replace(/\s+/g,' ').trim();if(!s)return s;const o=s;
+  s=s.replace(/^오늘의\s?(와이프|남편|아이|가족|엄마|아빠)를?\s?위한\s?(요리|메뉴)?\s*/,'');for(let i=0;i<3;i++){const m=s.match(IGN_PRE);if(m&&s.length-m[0].length>=2)s=s.slice(m[0].length)}
+  s=s.replace(/\s*(종결|끝판왕|인생|황금)\s*(레시피)?$/,'').replace(/\s*(레시피|만들기)$/,'').trim();
+  const W=s.split(' ');if(W.length===2&&W[0]!==W[1]&&W[0].startsWith(W[1])){/* 파스타면 파스타 */const R=(r&&r.req||[]).join(' ');s=/(우유|생크림|크림)/.test(R)?'크림 '+W[1]:/토마토/.test(R)?'토마토 '+W[1]:/(굴|조개|바지락)/.test(R)?(R.match(/(굴|조개|바지락)/)[1])+' '+W[1]:W[1]}
+  if(/^(오늘의?\s?)?(포인트|꿀팁|팁|메뉴|요리|레시피|한\s?끼|기록)$/.test(s.replace(/\s/g,''))||s.length<2)return '';return s===o?o:s}
+{const _rgN2=igRecipe;igRecipe=function(p){const o=_rgN2.apply(this,arguments);try{if(o&&o.r&&!o.r.uname){const t=igNameTidy(o.r.name,o.r);if(t!==o.r.name){let n=t;if(!n){try{const f=igtFirstLine(p&&p.cap||'');n=igNameTidy(f,o.r)||pgGuessName(o.r)||''}catch(e){}}if(n&&n!==o.r.name)return {...o,r:{...o.r,name:n}}}}}catch(e){}return o}}
+setTimeout(()=>pgIdle(()=>{try{let c=0;for(let i=0;i<MY.length;i++){const r=MY[i];if(!r||r.uname||!igtIsIgR(r))continue;const t=igNameTidy(r.name,r);if(t===r.name)continue;let n=t;if(!n){try{n=pgGuessName(r)||''}catch(e){}}if(n&&n!==r.name){MY[i]={...r,name:n};c++}}if(c){saveMy();ALLING=null;render()}}catch(e){}}),5000);
+/* ④ 파티 공유 · 피드로 나뉜 글(…#1)이 다시 들어오면 바로 하나로 합쳐요 */
+{const _mgO=igMerge;igMerge=function(h,items,first,via){const r=_mgO.apply(this,arguments);try{if(igPosts().some(p=>/#\d+$/.test(String(p.id||''))))setTimeout(()=>{igOneMerge();igOneMergeMy()},500)}catch(e){}return r}}
+setInterval(()=>{try{if(!document.hidden&&igPosts().some(p=>/#\d+$/.test(String(p.id||'')))){igOneMerge();igOneMergeMy()}}catch(e){}},20000);
