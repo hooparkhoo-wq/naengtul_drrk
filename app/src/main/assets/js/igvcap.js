@@ -387,3 +387,35 @@ document.addEventListener('click',async e=>{if(!(e.target.closest&&e.target.clos
   igtPaintStat('읽는 중… 처음에는 글자 자료를 받느라 30초~1분 걸려요');const t=setInterval(()=>igtPaintStat('읽는 중… '+Object.keys(igtmMap()).length+'개 확인함'),2000);
   try{await igtRunMy()}catch(x){}clearInterval(t);igtPaintStat('다 읽었어요')});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#setBtn,[data-go="settings"],.tab-set'))setTimeout(()=>igtPaintStat(),120)});
+/* ══ v218 게시물 하나 = 레시피 하나 ══
+   한 게시물을 여러 레시피(…#0 · #1 …)로 나누지 않아요. 소스 · 토핑 · 곁들임도 모두 한 레시피의 재료 · 순서로 들어가요.
+   · 이미 나눠져 들어온 글은 앱을 켤 때 하나로 합쳐요(캡션 전체를 다시 받을 수 있으면 그걸로, 아니면 나눠진 글을 이어 붙여서).
+   · 같은 게시물에서 내 레시피로 여러 개 저장된 것도 하나로 합쳐요(재료 · 순서는 모두 모아요). */
+igEmbSplit=function(){return null};
+function igOneMerge(){try{const P=igPosts();const G=new Map();for(const p of P){const m=String(p.id||'').match(/^(.*)#(\d+)$/);if(!m)continue;const L=G.get(m[1])||[];L.push({p,k:+m[2]});G.set(m[1],L)}
+  if(!G.size)return 0;let n=0;const drop=new Set(),add=[];const FC=igfcMap();
+  for(const [base,L0] of G){const L=L0.sort((a,b)=>a.k-b.k).map(x=>x.p);const f=L[0];const sc=igPostCode(f.url||'');const full=sc&&FC[sc]&&FC[sc].c;
+    const T=L.map(p=>String(p.cap||'').split('\n')[0].trim()).filter(Boolean);const main=[...T].reverse().find(t=>!/(소스|드레싱|양념|마요|토핑|육수|장$|\+|크림$)/.test(t))||T[0]||'';
+    const cap=full&&full.length>40?full:(main?main+'\n\n':'')+L.map(p=>String(p.cap||'').replace(/\n*…더 보기\s*$/,'')).join('\n\n');/* 이어 붙일 땐 소스 · 토핑이 아닌 마지막 요리 이름을 맨 앞에 */
+    const sv=L.map(p=>p.saved).filter(Boolean);L.forEach(p=>drop.add(p.id));
+    add.push({...f,id:base,cap:cap.slice(0,9000),img:f.img,ts:Math.max(...L.map(p=>p.ts||0)),saved:sv[0]||undefined,full:full?1:f.full,__one:1});n++;
+    /* 같은 글에서 저장된 내 레시피 여러 개 → 하나로 */
+    if(sv.length>=2){const I=sv.map(id=>MY.findIndex(r=>r.id===id)).filter(i=>i>=0);if(I.length>=2){const keep=MY[I[0]];const uniq=a=>[...new Set(a.filter(Boolean))];
+        const merged={...keep,req:uniq(I.flatMap(i=>MY[i].req||[])),opt:uniq(I.flatMap(i=>MY[i].opt||[])).filter(x=>!I.some(i=>(MY[i].req||[]).includes(x))),steps:uniq(I.flatMap(i=>MY[i].steps||[])),time:Math.max(...I.map(i=>MY[i].time||0))||keep.time};
+        const rm=new Set(I.slice(1).map(i=>MY[i].id));MY=MY.filter(r=>!rm.has(r.id));const j=MY.findIndex(r=>r.id===keep.id);if(j>=0)MY[j]=merged}}}
+  igW(IGK.p,[...P.filter(p=>!drop.has(p.id)),...add]);
+  /* 합친 글의 이름: 저장한 레시피는 합친 글을 다시 읽은 이름이 더 나으면 그걸로 */
+  for(const p of add){if(!p.saved)continue;const i=MY.findIndex(r=>r.id===p.saved);if(i<0||MY[i].uname)continue;try{const r=igRecipe(p).r;if(r&&r.name&&!healBadName(r.name))MY[i]={...MY[i],name:r.name}}catch(e){}}
+  saveMy();ALLING=null;IG_POOLSIG='';try{igPool();render();if(TAB==='insta')igRender()}catch(e){}
+  /* 캡션 전체를 다시 받을 수 있으면 받아서 바꿔요(한 번에 6개, 천천히) */
+  setTimeout(async()=>{let k=0;for(const p of add){if(p.full||k>=6)continue;const sc=igPostCode(p.url||'');if(!sc)continue;k++;try{const o=await igPostFetch(sc);if(o&&o.cap&&o.cap.length>40){const q=igPatch(p.id,{cap:o.cap.slice(0,8000),full:1});if(q)delete q.__r}}catch(e){}await igvSleep(1200)}
+    if(k){IG_POOLSIG='';try{igPool();igRender()}catch(e){}}},4000);
+  return n}catch(e){return 0}}
+setTimeout(()=>pgIdle(igOneMerge),2500);
+/* 글이 목록에서 빠졌어도: 같은 게시물 주소로 저장된 내 레시피가 여러 개면 하나로 합쳐요 */
+function igOneMergeMy(){try{const G=new Map();for(const r of MY){const s=String(r&&r.src||'');if(!/instagram\.com\/(p|reel|reels|tv)\//.test(s)||r.uname)continue;let k='';try{k=clKey(s)}catch(e){k=s}const L=G.get(k)||[];L.push(r);G.set(k,L)}
+  let n=0;const uniq=a=>[...new Set(a.filter(Boolean))];for(const L of G.values()){if(L.length<2)continue;const keep=L[0];
+    const merged={...keep,req:uniq(L.flatMap(r=>r.req||[])),opt:uniq(L.flatMap(r=>r.opt||[])).filter(x=>!L.some(r=>(r.req||[]).includes(x))),steps:uniq(L.flatMap(r=>r.steps||[])),time:Math.max(...L.map(r=>r.time||0))||keep.time};
+    const rm=new Set(L.slice(1).map(r=>r.id));MY=MY.filter(r=>!rm.has(r.id));const j=MY.findIndex(r=>r.id===keep.id);if(j>=0)MY[j]=merged;n++}
+  if(n){saveMy();ALLING=null;try{render();if(TAB==='insta')igRender()}catch(e){}}return n}catch(e){return 0}}
+setTimeout(()=>pgIdle(igOneMergeMy),3200);
