@@ -18,3 +18,16 @@ setInterval(unGuard,3000);document.addEventListener('visibilitychange',()=>{if(!
 let UN_FORM='';document.addEventListener('input',e=>{if(e.target&&e.target.id==='f-name')UN_FORM=e.target.value},true);
 {const _cfU=closeForm;closeForm=function(){try{const v=($('#f-name')&&$('#f-name').value)||UN_FORM;const id=st.sel;const r=MY.find(x=>x.id===id);if(r&&v&&r.name.replace(/\s+/g,'')===String(v).trim().replace(/\s+/g,'').slice(0,40)){unSet(r.id,r.name);MY[MY.indexOf(r)]={...r,uname:true};saveMy()}}catch(e){}UN_FORM='';return _cfU.apply(this,arguments)}}
 setTimeout(unGuard,1000);
+/* ── v223 레시피 화면 위쪽(📅 식단에 넣기 옆)에 「💗 위시에 담기」 · 「🗑 지우기」 ──
+   위시: 미니홈피 「위시」 목록에 이 레시피를 담아요(파티 중이면 파티원도 봐요). 이미 담겼으면 「위시에 담김」.
+   지우기: 두 번 눌러 확인 · 내가 만든 레시피 · 저장한 소셜 · 기본 레시피 모두 · 설정 → 지운 레시피에서 되돌릴 수 있어요. */
+const wsHas=r=>{try{const me=PARTY.id?me_():'me';return wishOf(me).some(w=>w.r===r.id&&!w.d)}catch(e){return false}};
+let RT_ARM='';
+{const _rdW=renderDetail;renderDetail=function(e){_rdW.apply(this,arguments);try{const r=e&&e.r;const d=$('#detail');if(!d||!r||d.querySelector('.rt-acts'))return;const pb=d.querySelector('.planbtn');if(!pb)return;
+    const on=wsHas(r);pb.insertAdjacentHTML('afterend',`<span class="rt-acts" style="display:inline-flex;gap:8px;flex-wrap:wrap;margin-left:8px"><button type="button" class="planbtn rt-wish" data-rtwish="${esc(r.id)}" aria-pressed="${on}">${on?'💗 위시에 담김':'🤍 위시에 담기'}</button><button type="button" class="planbtn rt-del" data-rtdel="${esc(r.id)}">${RT_ARM===r.id?'한 번 더 누르면 지워요':'🗑 지우기'}</button></span>`)}catch(x){}}}
+document.addEventListener('click',async e=>{const w=e.target.closest&&e.target.closest('[data-rtwish]');const dl=e.target.closest&&e.target.closest('[data-rtdel]');if(!w&&!dl)return;e.stopPropagation();
+  if(w){const r=findR(w.dataset.rtwish)||ALL().find(x=>x.id===w.dataset.rtwish);if(!r)return;if(wsHas(r)){toast('이미 위시에 담겨 있어요 · 미니홈피 「위시」에서 볼 수 있어요');return}
+    try{const ok=await wishAdd(r.name,r.id);if(ok!==false){playSfx('success');toast(`'${String(r.name).slice(0,20)}'을(를) 위시에 담았어요 · 미니홈피 「위시」에서 볼 수 있어요`);w.textContent='💗 위시에 담김';w.setAttribute('aria-pressed','true')}}catch(x){toast('위시에 담지 못했어요')}return}
+  const id=dl.dataset.rtdel;const r=findR(id)||ALL().find(x=>x.id===id);if(!r)return;
+  if(RT_ARM!==id){RT_ARM=id;dl.textContent='한 번 더 누르면 지워요';playSfx('tap');setTimeout(()=>{if(RT_ARM===id){RT_ARM='';if(dl.isConnected)dl.textContent='🗑 지우기'}},4000);return}
+  RT_ARM='';try{const M=unMap();if(M[id]){delete M[id];localStorage.setItem(UN_K,JSON.stringify(M))}}catch(x){}rhRemove(r)},true);
