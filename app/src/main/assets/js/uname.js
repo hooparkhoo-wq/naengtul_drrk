@@ -31,3 +31,25 @@ document.addEventListener('click',async e=>{const w=e.target.closest&&e.target.c
   const id=dl.dataset.rtdel;const r=findR(id)||ALL().find(x=>x.id===id);if(!r)return;
   if(RT_ARM!==id){RT_ARM=id;dl.textContent='한 번 더 누르면 지워요';playSfx('tap');setTimeout(()=>{if(RT_ARM===id){RT_ARM='';if(dl.isConnected)dl.textContent='🗑 지우기'}},4000);return}
   RT_ARM='';try{const M=unMap();if(M[id]){delete M[id];localStorage.setItem(UN_K,JSON.stringify(M))}}catch(x){}rhRemove(r)},true);
+/* ── v224 고친 레시피 이름을 파티원과 같이 써요 ──
+   파티 중에 레시피 이름을 고치면(✎ · 수정) 파티 문서의 rnames 칸에 '게시물 주소 → 이름'으로 올려요.
+   파티원 폰은 같은 게시물(같은 주소 · 같은 글 번호)의 레시피를 그 이름으로 보여 주고, 그 이름도 '직접 정한 이름'으로 지켜요.
+   여러 명이 고치면 가장 나중에 고친 이름이 이겨요. */
+const UNT_K='fridge-chef-uname-t';const untMap=()=>igJ(UNT_K,{})||{};
+const rnKey=r=>{try{if(!r)return '';const s=String(r.src||'').replace(/#\d+$/,'');if(/^https?:/.test(s))return clKey(s).slice(0,120);if(r.igp)return 'p:'+String(r.igp).replace(/#\d+$/,'').slice(0,110);return 'id:'+String(r.id).slice(0,100)}catch(e){return ''}};
+{const _usP=unSet;unSet=function(id,name,fromParty){_usP.apply(this,arguments);try{const T=untMap();T[id]=fromParty||Date.now();localStorage.setItem(UNT_K,JSON.stringify(T))}catch(e){}
+  if(fromParty||!PARTY.id)return;try{const r=MY.find(x=>x.id===id)||ALL().find(x=>x.id===id);const k=r&&rnKey(r);if(!k)return;(PARTY.rnames=PARTY.rnames||{})[k]={n:String(name).slice(0,40),t:Date.now()};
+    backend().then(be=>be.setFields(PARTY.id,[[['rnames',k],PARTY.rnames[k]]])).catch(()=>{})}catch(e){}}}
+function rnApply(){try{const N=PARTY.id&&PARTY.rnames;if(!N||!Object.keys(N).length)return 0;const T=untMap();let c=0;
+  for(const r of [...MY,...(Array.isArray(IGR)?IGR:[])]){const k=rnKey(r);const v=k&&N[k];if(!v||!v.n)continue;if((T[r.id]||0)>=(v.t||0)&&unMap()[r.id])continue;if(unMap()[r.id]===v.n)continue;unSet(r.id,v.n,v.t||Date.now());c++}
+  if(c){unGuard();IG_POOLSIG='';try{igPool();render();if(TAB==='insta')igRender()}catch(e){}}return c}catch(e){return 0}}
+{const _arR=applyRemote;applyRemote=function(d){try{if(d)PARTY.rnames=d.rnames&&typeof d.rnames==='object'?d.rnames:{}}catch(e){}const x=_arR.apply(this,arguments);setTimeout(rnApply,200);return x}}
+/* 소셜 목록 레시피는 파티 이름을 바로 보여 줘요(내가 더 나중에 고쳤으면 내 이름) */
+{const _rgP=igRecipe;igRecipe=function(p){const o=_rgP.apply(this,arguments);try{const N=PARTY.id&&PARTY.rnames;if(o&&o.r&&N){const k=rnKey(o.r);const v=k&&N[k];if(v&&v.n&&o.r.name!==v.n&&!((untMap()[o.r.id]||0)>(v.t||0)))return {...o,r:{...o.r,name:v.n,uname:true}}}}catch(e){}return o}}
+/* 파티에 들어가기 전에 고친 이름도 처음 한 번 파티에 올려요 */
+setTimeout(()=>{try{if(!PARTY.id)return;const M=unMap(),T=untMap();const pairs=[];for(const [id,n] of Object.entries(M)){const r=MY.find(x=>x.id===id)||ALL().find(x=>x.id===id);if(!r||(r.mine&&!r.src&&!r.from))continue;const k=rnKey(r);if(!k)continue;const cur=(PARTY.rnames||{})[k];if(cur&&(cur.t||0)>=(T[id]||0))continue;pairs.push([['rnames',k],{n,t:T[id]||Date.now()}])}
+  if(pairs.length)backend().then(be=>be.setFields(PARTY.id,pairs.slice(0,40))).catch(()=>{})}catch(e){}},12000);
+/* 소셜 목록(IGR)의 레시피 번호는 'ig-…'라서, 목록을 만든 뒤에 직접 정한 이름 · 파티 이름을 덮어써요 */
+{const _plN=igPool;igPool=function(){const x=_plN.apply(this,arguments);try{if(Array.isArray(IGR)&&IGR.length){const M=unMap(),R=igJ('fridge-chef-rename',{})||{},N=(PARTY.id&&PARTY.rnames)||{},T=untMap();let c=0;
+    IGR=IGR.map(r=>{let n=M[r.id]||R[r.id]||'';const k=rnKey(r),v=k&&N[k];if(v&&v.n&&(!n||(v.t||0)>(T[r.id]||0)))n=v.n;if(n&&n!==r.name){c++;return {...r,name:n,uname:true}}return r});if(c)ALLING=null}}catch(e){}return x}}
+setTimeout(()=>{IG_POOLSIG='';try{igPool();render()}catch(e){}},1500);
