@@ -4,7 +4,7 @@
       「김치(들어있음)」처럼 다른 재료에 들어 있는 것, 컵라면의 스프는 재료에서 빼요.
    ② 레시피 상세의 「재료」 칸을 보유 재료 · 추가 필요 · 있으면 더 좋음으로 나눠 보여 주고, 원문 재료 줄(양 포함)도 볼 수 있어요.
    이미 저장한 내 레시피는 한 번만 빠진 재료를 더해요(직접 뺀 재료를 계속 되살리지 않게). 이름은 건드리지 않아요. */
-const ISV_MORE='참치액 굴소스 카레 카레가루 고형카레 페퍼론치노 생강 쯔유 맛술 미림 다시다 연두 액젓 멸치액젓 까나리액젓 된장 고추장 쌈장 케첩 마요네즈 들기름 참기름 깨 통깨 들깨가루 전분 감자전분 부침가루 튀김가루 밀가루 중력분 박력분 강력분 빵가루 올리고당 물엿 매실액 식초 레몬즙 버터 우유 생크림 치킨스톡 코인육수 다시마 가쓰오부시 쪽파 청양고추 홍고추 마늘 양파 대파 당면 떡 어묵 김 무 만두 우동면 소면 라면 컵라면 닭다리살 닭가슴살 대패삼겹살 우삼겹 목살 차돌박이 베이컨 스팸 두부 순두부 애호박 감자 고구마 당근 양배추 숙주 콩나물 깻잎 상추 오이 토마토 방울토마토 파프리카 브로콜리 시금치 버섯 팽이버섯 새송이버섯 표고버섯 계란 달걀 밥 누룽지 체다치즈 모짜렐라 파마산 리코타 크림치즈 슬라이스치즈 피자치즈'.split(' ');
+const ISV_MORE='모짜렐라치즈 체다치즈 크림치즈 참치액 굴소스 카레 카레가루 고형카레 페퍼론치노 생강 쯔유 맛술 미림 다시다 연두 액젓 멸치액젓 까나리액젓 된장 고추장 쌈장 케첩 마요네즈 들기름 참기름 깨 통깨 들깨가루 전분 감자전분 부침가루 튀김가루 밀가루 중력분 박력분 강력분 빵가루 올리고당 물엿 매실액 식초 레몬즙 버터 우유 생크림 치킨스톡 코인육수 다시마 가쓰오부시 쪽파 청양고추 홍고추 마늘 양파 대파 당면 떡 어묵 김 무 만두 우동면 소면 라면 컵라면 닭다리살 닭가슴살 대패삼겹살 우삼겹 목살 차돌박이 베이컨 스팸 두부 순두부 애호박 감자 고구마 당근 양배추 숙주 콩나물 깻잎 상추 오이 토마토 방울토마토 파프리카 브로콜리 시금치 버섯 팽이버섯 새송이버섯 표고버섯 계란 달걀 밥 누룽지 체다치즈 모짜렐라 파마산 리코타 크림치즈 슬라이스치즈 피자치즈'.split(' ');
 const ISV_PRE=/^(다진|채\s?썬|송송\s?썬|깐|삶은|데친|냉동|불린|구운|으깬|잘게\s?썬|얇게\s?썬)\s?/;
 const ISV_AFTER=/^(?:$|[\s,，.·•\/()\[\]+\-~!?:：;*0-9½¼¾⅓⅔]|은|는|이|가(?!루)|을|를|과|와|랑|이랑|도|만|에|나\s|이나\s|으로|로|약간|조금|적당|듬뿍|넉넉|살짝|취향|한\s|두\s|반\s)/;
 const ISV_AFTER1=/^(?:$|[\s,，.·•\/()\[\]+\-~!?:：;*0-9½¼¾⅓⅔]|약간|조금|적당|듬뿍|넉넉|살짝|한\s|두\s|반\s)/;/* 한 글자 재료(무 · 떡 · 김 · 밤 …)는 조사도 안 붙은 낱말일 때만 */
@@ -22,9 +22,10 @@ function isvVocab(){if(ISV_V)return ISV_V;const S=new Map();const add=w=>{w=Stri
 function isvName(w){let s=String(w).replace(ISV_PRE,'');if(/^(진|양조|국|조선|맛|저염)간장$/.test(s))return '간장';s=ISV_SPELL[s]||s;let n='';try{n=igIngName(s)}catch(e){}n=n||canon(s);return ISV_SPELL[n]||n}
 /* 캡션 원문에서 재료 부분(재료 목록 + 조리 순서)과 재료 줄을 골라요 */
 function isvParts(cap){const L=String(cap||'').split(/\r?\n/).map(l=>l.replace(/[\u200b]/g,'').trim());let mode='',title=true;const ing=[],step=[],other=[];
-  for(const l0 of L){const l=l0.replace(/^[-•·▪*✔✅👉]+\s*/u,'').replace(/#[^\s#]+/g,' ').trim();if(!l)continue;if(title){title=false;if(l.length<=40)continue}/* 짧은 첫 줄은 요리 이름이라 빼요 */
+  for(const l0 of L){const l=l0.replace(/^[-•·▪*✔✅👉]+\s*/u,'').replace(/#[^\s#]+/g,' ').trim();if(!l)continue;if(title){title=false;if(/^재료\s/.test(l)){ing.push(l.replace(/^재료\s*/,''));continue}if(l.length<=40)continue}/* 짧은 첫 줄은 요리 이름이라 빼요 */
     const m=l.match(IG_HING);if(m&&(m[3]===''||m[3].length<200)){mode='ing';if(m[3])ing.push(m[3]);continue}
     if(IG_HSTEP.test(l)){mode='step';continue}if(/^(\d{1,2}\s*[.)]|[①-⑳])/.test(l)){mode='step';step.push(l);continue}
+    if(mode!=='ing'){/* 문장 속 「재료 단호박, 계란, 치즈 👩‍🍳 만드는 법」 */const mi=l.match(/(?:^|\s|[^가-힣])재료\s*(?:\([^)]*\))?\s*[:：]?\s*([^]+?)(?=\s*(?:만드는\s*(?:법|방법)|레시피|조리\s*(?:법|순서|방법)|📌|👩|🧑|👨|🍳|$))/u);if(mi&&mi[1]&&mi[1].length<160&&/[,，]/.test(mi[1]))ing.push(mi[1])}
     if(mode==='ing')ing.push(l);else if(mode==='step')step.push(l);else other.push(l)}
   /* 번호 단계가 있으면, 번호 없는 줄(뒤에 이어 쓴 이야기)은 양이 적힌 재료만 봐요 */
   if(step.some(l=>/^(\d{1,2}\s*[.)]|[①-⑳])/.test(l))){const S=step.filter(l=>/^(\d{1,2}\s*[.)]|[①-⑳])/.test(l));other.push(...step.filter(l=>!S.includes(l)));step.length=0;step.push(...S)}
@@ -33,7 +34,7 @@ function isvParts(cap){const L=String(cap||'').split(/\r?\n/).map(l=>l.replace(/
 function isvScan(text){const V=isvVocab(),s=' '+String(text||'')+' ',used=new Uint8Array(s.length),out=[];
   for(const w of V){let i=0;while((i=s.indexOf(w,i))>=0){const j=i+w.length;let ok=!used[i]&&!used[j-1];
       if(ok){const b=s[i-1],pre=s.slice(Math.max(0,i-4),i);ok=/[\s,，.·•\/()\[\]<>:：+*~!?]/.test(b)||/(다진|채썬|썬|깐|삶은|데친|냉동|불린|구운|으깬|\sor|\sOR|^or)$/.test(pre)}
-      if(ok){const rest=s.slice(j,j+4);ok=(w.length>=2?ISV_AFTER:ISV_AFTER1).test(rest)}
+      if(ok){const rest=s.slice(j,j+6);ok=(w.length>=2?ISV_AFTER:ISV_AFTER1).test(rest)||(w.length>=2&&/^(치즈|크림|소스)/.test(rest))}
       if(ok&&w==='가지'&&/(여러|몇|한|두|세|네|다섯|모든|이런|그런|가지|\d)\s*$/.test(s.slice(Math.max(0,i-5),i)))ok=false;
       if(ok){for(let k=i;k<j;k++)used[k]=1;out.push({w,i,j})}i=j}}
   out.sort((a,b)=>a.i-b.i);
@@ -55,7 +56,10 @@ function isvFix(r,cap){const P=isvParts(cap);const H0=new Set([...(r.req||[]),..
     const keep=ns.filter(n=>n.length>=1&&!BASIC.includes(n)&&!ING_FREE.test(n)&&!ISV_VAGUE.test(n));if(!keep.length||ns.some(n=>BASIC.includes(n))&&keep.length<ns.length)continue;
     const k=keep.join('|');if(seen.has(k))continue;seen.add(k);if(keep.some(covered)){if(keep.length>1&&!keep.every(covered)){const g0=all.find(g=>String(g).split('|').some(x=>keep.includes(x)));if(g0)up.push([g0,[...new Set([...String(g0).split('|'),...keep])].join('|')])}continue}
     add.push({g:k,opt:g.opt||g.alt.some(a=>a.opt)})}
+  /* 「무소고기참기름간장」처럼 재료가 붙어 버린 덩어리는 빼고 낱개로 */const V=new Set([...isvVocab(),...BASIC]);
+  for(const g of all){const x=String(g);if(x.includes('|')||x.length<5||V.has(x))continue;const seg=isvSeg(x,V);if(seg&&seg.length>=2){drop.add(x);for(const w of seg){const n=isvName(w);if(!n||BASIC.includes(n)||ING_FREE.test(n)||ISV_VAGUE.test(n)||covered(n)||add.some(a=>a.g===n))continue;add.push({g:n,opt:false})}}}
   return {add:add.slice(0,14),drop,up}}
+function isvSeg(x,V){const memo=new Map();const go=i=>{if(i===x.length)return [];if(memo.has(i))return memo.get(i);let r=null;for(let k=Math.min(x.length,i+10);k>i;k--){const w=x.slice(i,k);if(V.has(w)){const t=go(k);if(t){r=[w,...t];break}}}memo.set(i,r);return r};return go(0)}
 const isvSig=(r,cap)=>(r.req||[]).join(',')+'/'+(r.opt||[]).join(',')+'/'+String(cap||'').length;
 const isvSp=L=>(L||[]).map(g=>String(g).split('|').map(x=>ISV_SPELL[x]||x).filter((x,i,a)=>a.indexOf(x)===i).join('|'));
 function isvApply(r,cap){if(!r||r.__isv===isvSig(r,cap))return r;r.req=isvSp(r.req);r.opt=isvSp(r.opt);
@@ -103,3 +107,34 @@ function igtNotePaint(){try{const ph=document.querySelector('#pgInsta .phead');i
     el.textContent=`🔤 썸네일 이름 읽기 — ${busy?'읽는 중 · ':''}읽은 사진 ${read}개 · 이름 찾음 ${named}개${fail?` · 못 읽음 ${fail}개`:''}${err&&!named?` · 오류: ${err}`:''}`}catch(e){}}
 setInterval(()=>{try{if(typeof TAB!=='undefined'&&TAB==='insta')igtNotePaint()}catch(e){}},4000);setTimeout(igtNotePaint,3000);
 setInterval(()=>{try{if(typeof IGT_N!=='undefined'&&IGT_N>=15&&!IGT_RUN){IGT_N=0;pgIdle(igtRun)}if(typeof IGTM_N!=="undefined"&&IGTM_N>=15&&!IGTM_RUN){IGTM_N=0;pgIdle(igtRunMy)}}catch(e){}},10*60e3);
+/* ── v230 해시태그로 요리 이름 확인 ──
+   「…단호박 에그슬럿 만들어봤어요 … #단호박에그슬럿」처럼, 띄어쓰기를 뺀 해시태그가 본문 구절과 똑같으면 그 구절이 요리 이름이에요.
+   (#고등어무조림 ↔ 고등어 무조림 · #모짜렐라계란말이 ↔ 모짜렐라 계란말이) 가장 긴 것을 써요.
+   지금 이름이 그 요리 이름을 담고 있지 않을 때만 바꾸고(「계란 요리」 → 「단호박 에그슬럿」), 이용자가 직접 고친 이름은 절대 바꾸지 않아요. */
+const HT_GEN=/(메뉴|레시피|요리|집밥|자취|맛집|일상|그램|추천|기록|만들기|챌린지|다이어트|식단|도시락|반찬|간식|야식|술안주|안주|홈쿡|쿡스타그램|먹방|브이로그|절약|식비|한끼|혼밥|홈카페|베이킹)$/;
+const htTags=cap=>[...new Set([...String(cap||'').matchAll(/#([가-힣]{2,20})/g)].map(m=>m[1]))];
+function htName(cap){const c=String(cap||'');const V=new Set(isvVocab());const tags=htTags(c).filter(t=>t.length>=3&&!HT_GEN.test(t)&&!(V.has(t)&&!IGE_DISHW.test(t))&&!V.has(isvName(t)));if(!tags.length)return '';
+  const body=c.replace(/#[^\s#]+/g,' ');let best='';
+  for(const t of tags){const re=new RegExp([...t].map(ch=>ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s?'));const m=body.match(re);if(!m)continue;const ph=m[0].replace(/\s+/g,' ').trim();
+    /* 구절이 더 긴 낱말의 한가운데면(예: '무조림'이 '고등어무조림' 속) 그대로 두고, 가장 긴 것을 골라요 */if(ph.replace(/\s/g,'').length>best.replace(/\s/g,'').length)best=ph}
+  return best}
+const htZ=s=>String(s||'').replace(/[^가-힣]/g,'');
+/* 「…싶어서 단호박 에그슬럿 만들어봤어요」 → 단호박 에그슬럿 (만든 요리를 말하는 문장의 바로 앞 낱말들) */
+const MK_STOP=/^(것|거|이거|요리|음식|메뉴|레시피|반찬|한끼|집밥|저녁|점심|아침|간식|이것|저것|그것|뭔가|오늘|요즘|이번)$/;
+function mkName(cap){const body=String(cap||'').replace(/#[^\s#]+/g,' ').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,' ');
+  for(const m of body.matchAll(/([가-힣A-Za-z\s]{2,40}?)\s*(?:을|를)?\s*(?:만들어\s?봤|만들어\s?보았|만들었|만들어\s?먹었|해\s?먹었|해\s?봤)/g)){
+    const W=m[1].trim().split(/\s+/);const T=[];for(let i=W.length-1;i>=0&&T.length<4;i--){let w=W[i].replace(/(을|를)$/,'');if(!w||/(서|고|는|은|게|가|이|도|에|로|며|면|니|데|요|다|죠|까|한|된|던|운|인|아|어|해)$/.test(W[i])&&T.length)break;
+      if(/(서|고|는|은|게|에|로|며|면|니|데|요|다|죠|까|던)$/.test(W[i])&&!T.length)break;T.unshift(w)}
+    const n=T.join(' ').trim();if(!n||n.length<2||n.length>18||MK_STOP.test(n.replace(/\s/g,'')))continue;const last=T[T.length-1];
+    let ok=false;try{ok=IGE_DISHW.test(last)||T.some(w=>igKnown(w))}catch(e){}if(ok)return n}
+  return ''}
+const htGeneric=(n,cap)=>{const z=htZ(n);if(!z||/(요리|레시피|메뉴)$/.test(z)||/^재료/.test(String(n||'')))return true;try{if(healBadName(n))return true}catch(e){}return !htZ(String(cap||'').replace(/#[^\s#]+/g,' ')).includes(z)};
+function htMine(id){try{if(typeof unMap==='function'&&unMap()[id])return true}catch(e){}try{if(typeof igrnMap==='function'&&igrnMap()[id])return true}catch(e){}return false}
+function htBetter(cur,h){const c=htZ(cur),z=htZ(h);if(!z||z.length<2)return false;if(c.includes(z))return false;/* 지금 이름이 이미 그 요리를 담고 있으면 그대로 */return true}
+function htPick(name,cap){if(htTags(cap).some(t=>t===htZ(name))){/* 지금 이름이 해시태그와 같으면 맞는 이름 — 그 이름을 담은 더 긴 이름(모짜렐라 계란말이)만 */const h=htName(cap);return h&&htZ(h).includes(htZ(name))&&htZ(h).length>htZ(name).length?h:''}const h=htName(cap);if(h&&htBetter(name,h))return h;const k=mkName(cap);if(k&&htGeneric(name,cap)&&htBetter(name,k))return k;return ''}
+{const _rgH=igRecipe;igRecipe=function(p){const o=_rgH.apply(this,arguments);try{if(o&&o.r&&p&&p.cap&&!o.r.uname&&!htMine(o.r.id)){const h=htPick(o.r.name,p.cap);if(h)return {...o,r:{...o.r,name:h}}}}catch(e){}return o}}
+/* 이미 저장한 내 레시피도 (직접 고친 이름이 아니면) 같은 방법으로 */
+function htMy(){try{const P=igPosts();let ch=0;for(let i=0;i<MY.length;i++){const r=MY[i];if(!r||r.uname||htMine(r.id))continue;const p=P.find(x=>x.saved===r.id)||(r.src?P.find(x=>x.url&&x.url===r.src):null);if(!p||!p.cap)continue;
+    const h=htPick(r.name,p.cap);if(h){MY[i]={...r,name:h};ch++}}
+  if(ch){saveMy();ALLING=null;IG_POOLSIG='';try{igPool()}catch(e){}typeof render==='function'&&render()}return ch}catch(e){return 0}}
+setTimeout(htMy,3200);setInterval(htMy,60e3);

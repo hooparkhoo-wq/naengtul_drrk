@@ -143,11 +143,11 @@ function igtMaskOf(src,W,H,kind){const d=new Uint8ClampedArray(src),n=W*H,L=new 
   let near=null;if(kind===1){const dk=new Uint8Array(n),t=new Uint8Array(n);for(let i=0;i<n;i++)dk[i]=L[i]<170?1:0;const R=3;
     for(let y=0;y<H;y++){let c=0;const o=y*W;for(let x=0;x<Math.min(W,R);x++)c+=dk[o+x];for(let x=0;x<W;x++){if(x+R<W)c+=dk[o+x+R];if(x-R-1>=0)c-=dk[o+x-R-1];t[o+x]=c>0?1:0}}
     for(let x=0;x<W;x++){let c=0;for(let y=0;y<Math.min(H,R);y++)c+=t[y*W+x];for(let y=0;y<H;y++){if(y+R<H)c+=t[(y+R)*W+x];if(y-R-1>=0)c-=t[(y-R-1)*W+x];dk[y*W+x]=c>0?1:0}}near=dk}
-  let on=0;for(let i=0,j=0;i<n;i++,j+=4){const k=kind===4?(L[i]>=228&&S[i]<40&&L[i]-mean[i]>=14):kind===3?(L[i]<60&&S[i]<60):(L[i]>(kind===1?212:200)&&S[i]<(kind===1?50:45)&&(kind!==1||near[i]));if(k)on++;const v=k?0:255;d[j]=d[j+1]=d[j+2]=v;d[j+3]=255}
+  let on=0;for(let i=0,j=0;i<n;i++,j+=4){const k=kind===5?(S[i]>=205&&Math.max(d[j],d[j+1],d[j+2])>=228):kind===4?(L[i]>=228&&S[i]<40&&L[i]-mean[i]>=14):kind===3?(L[i]<60&&S[i]<60):(L[i]>(kind===1?212:200)&&S[i]<(kind===1?50:45)&&(kind!==1||near[i]));if(k)on++;const v=k?0:255;d[j]=d[j+1]=d[j+2]=v;d[j+3]=255}
   return {d,frac:on/n}}
 async function igtRead(p){const bm=await igtImg(p);if(!bm)throw new Error('img');const W=Math.min(1100,Math.max(800,bm.width)),H=Math.round(W*bm.height/bm.width);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,W,H);try{bm.close&&bm.close()}catch(e){}
   const raw=g.getImageData(0,0,W,H).data;const jobs=[];
-  for(const kind of [1,2,4,3]){const m=igtMaskOf(raw,W,H,kind);if(m.frac<0.0008||m.frac>0.25)continue;const B=igvBands(m.d,W,H,260);if(!B.length)continue;const mc=document.createElement('canvas');mc.width=W;mc.height=H;mc.getContext('2d').putImageData(new ImageData(m.d,W,H),0,0);for(const b of B.slice(0,5))jobs.push([mc,b])}
+  for(const kind of [1,2,4,3,5]){/* v230: 5 = 주황 · 빨강 · 노랑처럼 선명한 색 글씨 */const m=igtMaskOf(raw,W,H,kind);if(m.frac<0.0008||m.frac>0.25)continue;const B=igvBands(m.d,W,H,260);if(!B.length)continue;const mc=document.createElement('canvas');mc.width=W;mc.height=H;mc.getContext('2d').putImageData(new ImageData(m.d,W,H),0,0);for(const b of B.slice(0,5))jobs.push([mc,b])}
   const take=(t,c)=>{t=String(t||'').replace(/[^가-힣\s,]/g,' ').replace(/\s+/g,' ').trim();const ko=(t.match(/[가-힣]/g)||[]).length;return ko>=2&&(c||0)>=45?igvFix(t):''};
   const w=await igvUse(()=>igvWorker());/* 도구를 못 받으면 여기서 실패(나중에 다시) */
   return igvUse(async()=>{const out=[];try{
