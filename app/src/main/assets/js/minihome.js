@@ -8,16 +8,17 @@
    홈 프로필은 항상 '나', 미니룸에는 파티원 캐릭터가 한 명씩 서요. */
 const MOODS=['행복','신남','배부름','배고픔','졸림','피곤','설렘','꿀꿀'];
 const ROOM_DEFAULT='img/room-default.png';
-/* 미니룸 배경 고정 프롬프트 (사용자 제공 원문 + v228: 가로 2:1 · 바깥 검은 배경 없이 꽉 차게). [미니룸 특징] 4줄만 입력값으로 채워 복사해요 */
+/* 미니룸 배경 고정 프롬프트 (사용자 제공 원문 + v228: 가로 2:1 · 바깥 검은 배경 없이 꽉 차게 · v229: 기본 흰 방과 같은 모서리 구도). [미니룸 특징] 4줄만 입력값으로 채워 복사해요 */
 const ROOM_PROMPT=`너는 2000년대 초반 한국 싸이월드 미니홈피 미니룸 전용 픽셀 아트 생성기야.
 아래 [고정 스타일 규칙]은 절대 바꾸지 말고 유지한 채, 내가 아래 [미니룸 특징]에 적어주는 내용만 반영해 2D 도트 미니룸 이미지를 만들어줘.
 
 [고정 스타일 규칙 — 절대 변경 금지]
-- 시점 및 공간: 싸이월드 미니룸 특유의 살짝 위에서 내려다보는 쿼터뷰/아이소메트릭 실내 공간으로, 벽면과 바닥 경계가 명확하게 보이게 구성
+- 시점 및 공간: 싸이월드 미니룸 특유의 살짝 위에서 내려다보는 쿼터뷰 실내 공간으로, 벽면과 바닥 경계가 명확하게 보이게 구성
+- 구도(가장 중요, 첨부한 구도 그림이 있으면 그 선 위치만 그대로 따르고 색·소품은 [미니룸 특징]대로 할 것): 방의 안쪽 모서리 한 곳을 정면으로 바라보는 구도. 두 벽이 만나는 세로 모서리선이 그림 가로 한가운데에 있고, 그림 맨 위 끝에서 내려와 그림 높이의 약 43% 지점에서 바닥과 만남. 그 점에서 바닥과 벽의 경계선이 왼쪽 아래로 뻗어 그림 왼쪽 끝의 약 88% 높이에 닿고, 오른쪽 아래로 뻗어 그림 오른쪽 끝의 약 92% 높이에 닿음. 그래서 위쪽은 왼쪽 벽과 오른쪽 벽이 반씩 채우고, 아래 가운데는 넓은 바닥이 아래로 갈수록 넓게 펼쳐짐. 천장은 보이지 않고, 왼쪽 벽이 오른쪽 벽보다 아주 살짝 어두움
 - 도트 스타일: 2000년대 초반 저해상도 픽셀 아트, 굵고 선명한 픽셀 블록과 계단형 경계, 제한된 팔레트, 색상별 2~3단계의 소박한 명암 표현 (3D 광택, 고해상도 질감, 과도한 디테일 금지)
 - 아바타 자리 확보: 중앙~하단 바닥 영역에 도트 아바타들이 서 있을 공간을 넉넉히 비워 두고, 캐릭터가 묻히지 않도록 시선을 방해하는 과한 소품은 피할 것
-- 화면 비율: 가로로 긴 이미지(가로 2 : 세로 1, 안 되면 3:2 가로형)로 만들고, 위아래 끝은 앱에서 조금 잘릴 수 있으니 중요한 가구는 가운데 띠 안에 둘 것
-- 꽉 찬 화면(가장 중요): 방을 잘라낸 상자·디오라마처럼 바깥 모양이 보이게 그리지 말고, 방 안에 서서 바라본 것처럼 벽과 바닥이 그림의 네 모서리·왼쪽 끝·오른쪽 끝까지 끊김 없이 이어지게 할 것. 방 바깥의 검은색·흰색·투명 배경, 빈 여백, 모서리의 삼각형 빈 공간이 한 픽셀도 없어야 함
+- 화면 비율: 가로 2 : 세로 1의 가로로 긴 이미지(안 되면 3:2 가로형)로 만들고, 위아래 끝은 앱에서 조금 잘릴 수 있으니 중요한 가구는 가운데 띠 안에 둘 것
+- 꽉 찬 화면(가장 중요): 방을 잘라낸 상자·디오라마처럼 바깥 모양이 보이게 그리지 말고, 위 구도처럼 벽과 바닥이 그림의 네 모서리·왼쪽 끝·오른쪽 끝까지 끊김 없이 이어지게 할 것. 방 바깥의 검은색·흰색·투명 배경, 빈 여백, 모서리의 삼각형 빈 공간이 한 픽셀도 없어야 함
 - 클린 출력: 말풍선·텍스트·워터마크·UI 버튼·테두리 프레임은 넣지 말 것
 
 [미니룸 특징 — 여기만 바꿔서 전달]
@@ -103,6 +104,7 @@ const dLabel=k=>{const d=new Date(k+'T00:00:00');const t=ymd(new Date());const d
       <div class="mh-roomprev"><img id="roomPrev" alt="지금 방 배경"></div>
       <div class="mh-feat">${ROOM_FEAT.map(([k,l,ex])=>`<label><span class="t-caption">${l}</span><input type="text" id="rf-${k}" maxlength="80" placeholder="예: ${ex}"></label>`).join('')}</div>
       <div class="row"><button type="button" class="btn btn--primary" id="roomCopy">특징 넣어 프롬프트 복사</button><a class="btn" id="roomGpt" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a></div>
+      <div class="row"><button type="button" class="btn" id="roomRef">구도 그림 저장</button><span class="t-caption">ChatGPT에 프롬프트와 이 그림을 같이 넣으면 기본 흰 방과 같은 구도로 나와요</span></div>
       <details class="mh-prompt"><summary class="t-caption">복사될 프롬프트 보기</summary><pre class="prompt" id="roomPrompt"></pre></details>
       <input type="file" id="roomFile" accept="image/*" hidden>
       <div class="row"><button type="button" class="btn" id="roomPick">방 이미지 올리기</button><button type="button" class="btn--text" id="roomReset">기본 흰 방으로</button></div></section>`);
@@ -244,6 +246,9 @@ $('#roomFile').addEventListener('change',async e=>{const f=e.target.files&&e.tar
   catch(x){fxShake(b);toast('이미지를 읽지 못했어요. 다른 PNG로 해 보세요')}finally{btnLoading(b,false)}});
 $('#roomReset').onclick=async()=>{if(PARTY.id){PARTY.room='';await partySet([[['room'],undefined]],'기본 흰 방으로 돌아갔어요')}else{ls('fridge-chef-room',null);playSfx('reject');toast('기본 흰 방으로 돌아갔어요')}renderTown()};
 $('#roomCopy').onclick=async()=>{const t=roomPromptFilled();$('#roomPrompt').textContent=t;const ok=await copyText(t);if(ok){playSfx('copy');toast('특징을 넣은 미니룸 프롬프트를 복사했어요')}else{fxShake($('#roomCopy'));toast('복사가 막혀 있어요. 프롬프트 보기에서 길게 눌러 복사해 주세요')}};
+$('#roomRef').addEventListener('click',async()=>{const b=$('#roomRef');playSfx('tap');try{const bl=await (await fetch(ROOM_DEFAULT)).blob();const f=new File([bl],'miniroom-guide.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'미니룸 구도 그림'});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='miniroom-guide.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('구도 그림을 저장했어요. ChatGPT에 프롬프트와 같이 첨부해 주세요')}catch(e){fxShake(b);toast('저장이 막혔어요. 위 기본 흰 방 그림을 길게 눌러 저장해 주세요')}});
 $('#roomGpt').addEventListener('click',()=>{copyText(roomPromptFilled());playSfx('copy');toast('프롬프트를 복사했어요. ChatGPT에 붙여넣어 주세요')});
 
 /* ── 패널 전환 ── */
