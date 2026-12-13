@@ -112,7 +112,7 @@ function igEmbedParse(t){const out=[],seen=new Set();const re=/\[!\[Image \d+:\s
   return out}
 {const _igF2=igFetch;igFetch=async function(url,log){const u=String(url||'');if(!igIsEmbed(u))return _igF2.apply(this,arguments);const L=log||[];
   for(const h of [{'X-No-Cache':'true'},{}]){try{const r=await fetch('https://r.jina.ai/'+u,{headers:h,cache:'no-store'});if(r.ok){const t=await r.text();if(/Markdown Content/i.test(t)&&/cdninstagram|fbcdn/i.test(t)){L.push(['읽기 도우미',true]);return t}
-        if(/utm_campaign=invalid|profile may have been removed|link to this profile may be broken/i.test(t))throw new Error('이 계정은 인스타에서 외부 표시를 꺼 둬서 자동으로 읽을 수 없어요');if(/Login|로그인/i.test(t)&&!/cdninstagram/i.test(t))throw new Error('비공개 계정이거나 인스타가 막았어요')}}catch(e){L.push(['읽기 도우미',false,igErr(e)])}}
+        if(/utm_campaign=invalid|profile may have been removed|link to this profile may be broken/i.test(t))throw new Error('이 계정은 인스타에서 외부 표시를 꺼 둬서 자동으로 읽을 수 없어요');if(/Login|로그인/i.test(t)&&!/cdninstagram/i.test(t))throw new Error('비공개 계정이거나 인스타가 막았어요');if(/Markdown Content:\s*Instagram\s*$/i.test(t.trim())||(/Markdown Content/i.test(t)&&!/\[!\[Image/.test(t)))throw new Error('인스타가 이 계정 게시물을 바깥에 보여 주지 않아요')}}catch(e){L.push(['읽기 도우미',false,igErr(e)])}}
   const err=new Error(L.map(x=>x[2]).filter(Boolean).pop()||'인스타 계정을 읽지 못했어요');err.log=L;throw err}}
 {const _igP=igParse;igParse=function(txt){const t=String(txt||'');if(/Markdown Content/i.test(t)&&/\[!\[Image \d+:/.test(t)&&/instagram\.com\/[\w.]+\/embed/i.test(t))return igEmbedParse(t);return _igP.apply(this,arguments)}}
 
@@ -124,7 +124,7 @@ async function igEmbedFollow(h){const go=$('#igGo');igMsg(`<span class="spin"></
     const rc=igPosts().filter(p=>p.a===h&&igRecipe(p).r).length;$('#igPaste').value='';
     igMsg(o?`✓ <b>@${esc(h)}</b>은(는) 이미 팔로우 중이에요. 방금 다시 확인했어요 · 새 글 ${add.length}개 · 레시피 모두 <b>${rc}개</b>`:rc?`✓ <b>@${esc(h)}</b> 연결 완료! 최근 글 ${items.length}개에서 레시피 <b>${rc}개</b>를 가져왔어요. 앞으로 새 글은 자동으로 확인해요.`:`✓ <b>@${esc(h)}</b> 연결 완료! 인스타가 보여 주는 최근 글 ${items.length}개를 가져왔는데, 모두 광고·일상 글이라 재료·만드는 법이 있는 레시피가 없어요. 글은 아래 「레시피가 아닌 글」에서 볼 수 있고, 새 레시피 글이 올라오면 자동으로 들어와요. 예전 레시피 글은 인스타가 보여 주지 않아서, 원하는 글의 캡션을 복사해 붙여 넣으면 바로 가져와요.`,1);
     if(add.length)igAfter(add,'test');else{playSfx('success');igRender()}return true}
-  catch(e){igMsg(`✗ <b>@${esc(h)}</b> 계정을 읽지 못했어요 (${esc(igErr(e))}). 비공개 계정이 아닌지 확인하고 잠시 뒤 다시 해 주세요. 마음에 드는 게시물 캡션을 복사해 붙여 넣으면 그 글은 바로 가져올 수 있어요.`);playSfx('error');return false}
+  catch(e){if(/바깥에 보여 주지/.test(String(e&&e.message||''))){igMsg(`✗ <b>@${esc(h)}</b> 계정은 인스타가 바깥에 게시물을 보여 주지 않아서 자동으로 가져올 수 없어요. 비공개 계정이거나, 계정 주인이 「게시물 퍼가기 허용」을 꺼 둔 경우예요 (인스타 공식 퍼가기 화면이 비어 있어요). 마음에 드는 게시물의 캡션을 복사해 붙여 넣으면 그 글은 바로 가져올 수 있어요.`);playSfx('error');return false}igMsg(`✗ <b>@${esc(h)}</b> 계정을 읽지 못했어요 (${esc(igErr(e))}). 비공개 계정이 아닌지 확인하고 잠시 뒤 다시 해 주세요. 마음에 드는 게시물 캡션을 복사해 붙여 넣으면 그 글은 바로 가져올 수 있어요.`);playSfx('error');return false}
   finally{go&&(go.disabled=false)}}
 {const _smE=igSmart;igSmart=async function(raw){const t=String(raw||'').trim(),urls=t.match(/https?:\/\/[^\s<>"']+/g)||[],rest=t.replace(/https?:\/\/[^\s<>"']+/g,'').trim();
   const igu=urls.find(u=>/instagram\.com|instagr\.am/i.test(u)),other=urls.find(u=>!/instagram\.com|instagr\.am/i.test(u));
