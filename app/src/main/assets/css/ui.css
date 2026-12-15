@@ -1225,6 +1225,9 @@ img.ava-def{image-rendering:auto!important}
 .wi{display:grid;grid-template-columns:1fr auto;gap:2px var(--s2);align-items:center;padding:var(--s2) 0}
 .wi+.wi{border-top:1px dashed color-mix(in srgb,var(--surface-sub) 14%,transparent)}
 .wi-t{font:var(--t-body);font-weight:700}
+.wi-link{appearance:none;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px}
+.wi-link:active{opacity:.6}.wi-go{opacity:.5;font-weight:400}
+.wish-top li .wi-link{grid-column:1}
 .wi .pill{justify-self:end}
 .wi-b{grid-column:1/-1;display:flex;gap:var(--s3);align-items:center}
 .wi-b .btn--text{min-height:0!important;padding:0!important;font:var(--t-caption)!important}
