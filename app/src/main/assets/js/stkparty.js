@@ -18,3 +18,27 @@ function spNote(){try{const w=$('#stkWhere');if(!w||VISIT||!PARTY.id)return;let 
 {const _se=stkErr;stkErr=function(e){try{const m=String(e&&(e.code||e.message)||'');if(PARTY.id)SP_ERR=/permission/i.test(m)?'Firebase 규칙을 새로 올려야 해요':'인터넷이 연결되면 올라가요';spNote()}catch(x){}return _se.apply(this,arguments)}}
 {const _rs=renderStk;renderStk=function(){const r=_rs.apply(this,arguments);spNote();return r}}
 setInterval(()=>{try{spMigrate()}catch(e){}},6000);
+/* ── v235 파티원 폰의 스티커 상태를 파티에 같이 적어요(진단용) ──
+   party.stkst.{uid} = {v:앱 버전, n:폰에 있는 스티커, m:그중 서버에 올라간 것, e:마지막 오류, a:안드로이드 앱?, t:시각}
+   → 내 스티커 칸에서 파티원마다 「앱 버전 · 폰 n개 · 올라감 m개 · 오류」를 보여 줘서, 어느 쪽이 막혔는지 바로 알 수 있어요.
+   「스티커 다시 맞추기」: 내 폰 스티커를 전부 다시 올리고 파티 보드를 다시 연결해요. */
+const SP_VER=(String((document.querySelector('script[src*="stkparty.js"]')||{}).src||'').match(/v(\d+)/)||[])[1]||'';
+let SP_LASTE='',SP_PUBSIG='',SP_PUBT=0;
+{const _se2=stkErr;stkErr=function(e){try{SP_LASTE=String(e&&(e.code||e.message)||'오류').slice(0,40)}catch(x){}return _se2.apply(this,arguments)}}
+function spMine(){const me=me_(),L=stkList();return {n:L.length,m:L.filter(x=>SP_UID[x.id]===me).length}}
+async function spPublish(force){try{if(!PARTY.id||VISIT||!SP_OK)return;const me=me_();if(!me)return;const {n,m}=spMine();const o={v:SP_VER,n,m,e:SP_LASTE,a:/; wv\)|Android.*Version\/\d/.test(navigator.userAgent)?1:0};
+    const sig=JSON.stringify(o);if(!force&&sig===SP_PUBSIG&&Date.now()-SP_PUBT<6*36e5)return;SP_PUBSIG=sig;SP_PUBT=Date.now();const be=await backend();await be.setFields(PARTY.id,[[['stkst',me],{...o,t:Date.now()}]])}catch(e){}}
+function spPeers(){try{if(!PARTY.id)return [];const me=me_(),S=(PARTY.__stkst)||{};return (PARTY.mem||Object.keys(PARTY.names||{})).filter(u=>u&&u!==me).map(u=>({u,n:String((PARTY.names||{})[u]||'파티원').slice(0,10),s:S[u]||null}))}catch(e){return []}}
+let SP_DSIG=null;
+{const _ar=applyRemote;applyRemote=function(d){let keep=null;try{if(d&&typeof d==='object'){PARTY.__stkst=d.stkst&&typeof d.stkst==='object'?d.stkst:{};
+      /* 스티커 상태(stkst)만 바뀐 거면 「냉장고·식단을 바꿨어요」 안내를 띄우지 않아요 */const {stkst,updatedAt,updatedBy,...rest}=d;const sig=JSON.stringify(rest);if(SP_DSIG!==null&&sig===SP_DSIG){const pm=$('#putmsg');keep=pm?pm.textContent:null}SP_DSIG=sig}}catch(e){}
+    const r=_ar.apply(this,arguments);try{if(keep!==null){const pm=$('#putmsg');if(pm)pm.textContent=keep}spNote2()}catch(e){}return r}}
+function spNote2(){try{const base=document.getElementById('stkSync');if(!base||VISIT||!PARTY.id)return;let el=document.getElementById('stkPeers');if(!el){base.insertAdjacentHTML('afterend','<div class="t-caption" id="stkPeers"></div>');el=document.getElementById('stkPeers')}
+    const P=spPeers();const cur=+SP_VER||0;
+    el.innerHTML=P.map(p=>{const s=p.s;let t;if(!s)t='⚠️ 아직 확인 기록이 없어요 → 앱이 예전 버전일 수 있어요. 아이폰은 앱을 완전히 껐다 켜고, 안드로이드 앱은 새 APK로 다시 설치해야 해요';
+      else{const old=+s.v&&+s.v<cur;const ago=Math.round((Date.now()-(+s.t||0))/6e4);t=`v${esc(String(s.v||'?'))}${s.a?' (안드로이드)':''} · 폰에 ${+s.n||0}개 · 올라감 ${+s.m||0}개${s.e?` · 오류: ${esc(s.e)}`:''} · ${ago<1?'방금':ago<60?ago+'분 전':Math.round(ago/60)+'시간 전'}`+(old?' · ⚠️ 예전 버전이에요':'')+((+s.n||0)>(+s.m||0)?' · ⚠️ 아직 못 올린 스티커가 있어요':'')}
+      return `<p style="margin:2px 0">👤 ${esc(p.n)}: ${t}</p>`}).join('')+`<button type="button" class="btn--text" id="stkResync">🔄 스티커 다시 맞추기</button>`}catch(e){}}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#stkResync');if(!b)return;e.preventDefault();try{playSfx('tap')}catch(x){}
+  try{const rk=roomKey();localStorage.removeItem('fridge-chef-stksync:'+rk);try{STK_OWN.un&&STK_OWN.un()}catch(x){}STK_OWN={bid:'',rkey:'',un:null};SP_OK=0;SP_LASTE='';SP_ERR='';ls('fridge-chef-stkmig:'+(PARTY.id||''),'');await stkEnsure();setTimeout(()=>{spPublish(true);spNote();spNote2()},2500);toast('스티커를 다시 맞추는 중이에요. 잠시 뒤 위 상태를 확인해 주세요')}catch(x){toast('다시 맞추지 못했어요. 인터넷 연결을 확인해 주세요')}});
+{const _rs2=renderStk;renderStk=function(){const r=_rs2.apply(this,arguments);spNote2();return r}}
+setInterval(()=>{spPublish(false)},20000);setTimeout(()=>spPublish(true),9000);
