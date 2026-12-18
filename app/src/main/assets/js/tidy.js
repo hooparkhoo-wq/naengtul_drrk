@@ -333,3 +333,7 @@ igOneRow();
 #igSec .ig-head .wv-l{margin-left:auto!important}
 #igSec .ig-head .wv-l select{-webkit-appearance:none;appearance:none;max-width:112px;height:auto!important;min-height:0!important;font-size:12px!important;padding:5px 22px 5px 10px!important;border:0!important;border-radius:999px!important;background:#F2F2F2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23333'/%3E%3C/svg%3E") no-repeat right 9px center!important;box-shadow:none!important;color:#333!important;text-overflow:ellipsis}
 #igWave:not(:has(.wv-bar:not(:empty))){display:none!important}`;document.head.appendChild(st)})();
+/* v273: 미니홈피 위쪽 여백 줄이기 (위 칸이 다 숨겨져 있어도 남던 여백 48px → 8px) */
+(function(){const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) #pgParty{padding-top:4px!important}
+html:not([data-ui=big]) #pgParty>.mh-body{margin-top:4px!important}`;document.head.appendChild(st)})();
