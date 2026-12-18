@@ -180,3 +180,34 @@ html:not([data-ui=big]) #pSet{padding-top:2px}
 #asWrap>.set-sec>h3{font-size:12.5px!important;font-weight:700!important;margin:0 0 3px!important}
 #asWrap>.set-sec .t-caption,#asWrap>.set-sec p{font-size:10.5px!important;line-height:1.5}
 #asWrap>.set-sec .chip,#asWrap>.set-sec button{font-size:11px!important}`;document.head.appendChild(st)})();
+/* v283: ① 홈(미니홈피) 이름 옆 코인 숨김 ② 음식 스티커 이름은 평소엔 숨기고, 누르면 말풍선으로 (한 번 더 누르면 크게 보기)
+   ③ 설정의 홈피 BGM 플레이어를 작게 */
+let STK_NM={id:'',t:0};
+/* 스티커를 톡 누르면(통통 튀는 건 그대로) 올린 사람이 정한 음식 이름이 3초 동안 말풍선으로 · 길게 누르면 크게 보기(내 스티커는 이름 고치기) */
+window.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#stkBoard [data-stk]');if(!t)return;const id=t.dataset.stk;const s=stkList().find(x=>x.id===id);if(!s)return;
+  let nm=String(s.name||'').trim();let sp=t.querySelector(':scope>span');if(!sp){t.insertAdjacentHTML('beforeend','<span></span>');sp=t.querySelector(':scope>span')}
+  if(!nm){if(typeof stkMineId==='function'&&stkMineId(id))nm='꾹 눌러 이름 적기';else return}
+  sp.textContent=nm;document.querySelectorAll('#stkBoard .stk-t.nm-on').forEach(x=>{if(x!==t)x.classList.remove('nm-on')});t.classList.add('nm-on');
+  clearTimeout(STK_NM.t);STK_NM={id,t:setTimeout(()=>{t.classList.remove('nm-on');STK_NM={id:'',t:0}},3000)}},true);
+(function(){const st=document.createElement('style');st.textContent=`
+#mhProf .co-chip,.ss-bub{display:none!important}
+#stkBoard .stk-t>span:empty{display:block}
+#stkBoard .stk-t:not(.nm-on)>span{visibility:hidden}
+#stkBoard .stk-t>span{opacity:0;transform:translate(-50%,4px);transition:opacity .15s,transform .15s;pointer-events:none}
+#stkBoard .stk-t.nm-on>span{opacity:1;transform:translate(-50%,0)}
+#stkBoard .stk-t>span{position:absolute;left:50%;bottom:-6px;padding:3px 8px!important;border-radius:999px;background:#222!important;color:#fff!important;font-size:11px!important;white-space:nowrap;z-index:5}
+#stkBoard .stk-t{position:relative}
+#rbT.rb-h{font-size:13px!important;margin:0 0 4px!important}
+#rbT .as-bgmb{font-size:9.5px!important;padding:1px 5px!important}
+#bgmPlayer.cyp-in .cyp-title{font-size:12px!important;font-weight:600;text-align:left!important}
+#bgmPlayer.cyp-in .cyp-title::before{content:none!important}
+#bgmPlayer.cyp-in .cyp-title span{animation:none!important;padding-left:0!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#bgmPlayer.cyp-in .cyp-title span::before{content:"♪ "}
+#bgmPlayer.cyp-in .cyp-foot{font-size:10px!important;margin:1px 0 4px!important}
+#bgmPlayer.cyp-in .cyp-ctl{gap:6px!important}
+#bgmPlayer.cyp-in .cyp-ctl>button{font-size:9.5px!important;padding:2px!important;min-height:0!important}
+#bgmPlayer.cyp-in #cypPlay{width:20px!important;height:20px!important}
+#bgmPlayer.cyp-in #cypPlay .pxi,#bgmPlayer.cyp-in #cypPlay svg{width:10px!important;height:10px!important}
+#bgmPlayer.cyp-in #cypVol{height:14px}
+#bgmPlayer.cyp-in .cyp-ctl>.cyp-listbtn{padding:2px 7px!important;font-size:9.5px!important;border-radius:5px!important}
+#pSet .rb-set{padding-bottom:10px!important;margin-bottom:10px!important}`;document.head.appendChild(st)})();
