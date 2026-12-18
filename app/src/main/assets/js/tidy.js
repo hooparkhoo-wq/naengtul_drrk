@@ -321,3 +321,15 @@ document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closes
 #stkVw .stk-ren{flex-basis:100%;display:flex;justify-content:center;margin-top:4px}
 #stkVw .stk-renf{display:flex;gap:6px;width:100%;max-width:260px}
 #stkVw .stk-renf input{flex:1;min-width:0}`;document.head.appendChild(st)})();
+/* v272: 소셜 「소셜 레시피」 제목 숨김 · 「새글 · 지금 업데이트 · 계정 설정 · 팔로우 ▾」를 한 줄로 */
+function igOneRow(){try{const h=document.querySelector('#igSec .ig-head'),l=document.querySelector('#igWave .wv-l');if(h&&l&&l.parentElement!==h)h.appendChild(l)}catch(e){}}
+{const _wvR=waveRender;waveRender=function(){const r=_wvR.apply(this,arguments);igOneRow();return r}}
+igOneRow();
+(function(){const st=document.createElement('style');st.textContent=`
+#pgInsta>.phead{display:none!important}
+#igSec .ig-head{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:6px!important;overflow-x:auto;scrollbar-width:none}
+#igSec .ig-head::-webkit-scrollbar{display:none}
+#igSec .ig-head>*{flex:0 0 auto;white-space:nowrap;margin:0!important}
+#igSec .ig-head .wv-l{margin-left:auto!important}
+#igSec .ig-head .wv-l select{-webkit-appearance:none;appearance:none;max-width:112px;height:auto!important;min-height:0!important;font-size:12px!important;padding:5px 22px 5px 10px!important;border:0!important;border-radius:999px!important;background:#F2F2F2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23333'/%3E%3C/svg%3E") no-repeat right 9px center!important;box-shadow:none!important;color:#333!important;text-overflow:ellipsis}
+#igWave:not(:has(.wv-bar:not(:empty))){display:none!important}`;document.head.appendChild(st)})();
