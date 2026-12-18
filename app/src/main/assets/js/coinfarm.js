@@ -1,0 +1,120 @@
+/* ── v279 ① 아래 「설정」 탭 → 「코인미션」 탭 (보내 준 그림의 배치만 · 앱 색 그대로)
+     · 위: 내 캐릭터 · 이름 · 🪙 ○○ COIN · 「코인 상점 ›」(모두의 갤러리)
+     · 오늘의 미션 달성도 막대 (2개 +10 · 4개 +20 · 5개 모두 +50 보너스)
+     · 오늘의 미션 5개 (매일 오전 6시에 새로): 출석 +10 · 요리 사진 인증 +30 · 냉장고 재료 2개 +20 · 이웃 방명록 1개 +15 · 내 홈피 BGM 바꾸기 +15
+     · 주간 · 특별 퀘스트 (월요일 오전 6시에 새로): 3일 연속 식단 기록 +50 · 나만의 레시피 1개 쓰기 +100
+     · 다 하면 「받기」, 아직이면 바로 하러 가는 버튼
+   ② 앱 설정(내 아이디 · 부모님 모드 · 테마 색 · 백업 …)은 미니홈피 「설정」 안 「⚙ 앱 설정」으로 옮겨요 (부모님 모드에서는 원래 창 그대로) ── */
+const CF_K='fridge-chef-cflog';
+const cfDay=()=>{const d=new Date(Date.now()-6*36e5);return ymd(d)};
+const cfWeek=()=>{const d=new Date(Date.now()-6*36e5);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
+const cfLog=()=>{try{const o=JSON.parse(localStorage.getItem(CF_K)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}};
+function cfMark(k){try{const o=cfLog(),d=cfDay();o[k]=o[k]||[];if(!o[k].includes(d)){o[k].push(d);o[k]=o[k].slice(-30)}localStorage.setItem(CF_K,JSON.stringify(o));cfPaint()}catch(e){}}
+const cfHas=k=>(cfLog()[k]||[]).includes(cfDay());
+/* 하는 일 기록 */
+{const _bp=bgmPick;bgmPick=function(){const r=_bp.apply(this,arguments);try{if(!VISIT)cfMark('bgm')}catch(e){}return r}}
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='gbForm'&&typeof VISIT!=='undefined'&&VISIT)setTimeout(()=>cfMark('gb'),500)},true);
+{const _ap=addPlan;addPlan=function(){const r=_ap.apply(this,arguments);try{if(r!=='dup'&&r!=='full')cfMark('plan')}catch(e){}return r}}
+/* 미션 정의 */
+const CF_DAILY=[
+  {id:'att',tag:'출석',t:'오늘의 출석체크 하기',amt:10,prog:()=>[1,1],go:null},
+  {id:'stk',tag:'인증',t:'오늘 먹은 요리 사진 인증하기',amt:30,prog:()=>{let n=0;try{if(!VISIT){const d=cfDay(),t=ymd(new Date());n=stkList().filter(s=>(s.day===t||s.day===d)&&(typeof stkMineId!=='function'||stkMineId(s.id))&&(+s.ts||0)>Date.parse(d+'T06:00:00')-864e5).length}}catch(e){}return [Math.min(n,1),1]},go:['요리 인증 📷',()=>{go('party');setSub('stk');setTimeout(()=>{const b=$('#stkCam');b&&b.click()},300)}]},
+  {id:'ing',tag:'냉장고',t:'냉장고에 새로 산 재료 2개 추가',amt:20,prog:()=>{let n=0;try{const t=ymd(new Date());n=Object.values(st.added||{}).filter(v=>v===t).length}catch(e){}return [Math.min(n,2),2]},go:['재료 등록',()=>go('fridge')]},
+  {id:'gb',tag:'소셜',t:'이웃 미니홈피 방문해 방명록 1개 쓰기',amt:15,prog:()=>[cfHas('gb')?1:0,1],go:['파도타기',()=>{go('party');setSub('home');setTimeout(()=>{const s=document.querySelector('#mhProf select,.mh-wave select');s&&s.focus()},300)}]},
+  {id:'bgm',tag:'BGM',t:'내 홈피 BGM 1곡 바꾸기',amt:15,prog:()=>[cfHas('bgm')?1:0,1],go:['음악 바꾸기',()=>{go('party');setSub('set');setTimeout(()=>{const p=$('#bgmPlayer');p&&p.scrollIntoView({block:'center'})},200)}]}];
+function cfStreak(){const L=new Set(cfLog().plan||[]);let n=0;const d=new Date(Date.now()-6*36e5);for(let i=0;i<7;i++){const k=ymd(d);if(L.has(k))n++;else if(i>0)break;d.setDate(d.getDate()-1)}return n}
+function cfMyThisWeek(){try{const w=Date.parse(cfWeek()+'T06:00:00');return MY.filter(r=>{const m=/^my-([0-9a-z]{7,9})$/.exec(r.id||'');if(!m)return false;const t=parseInt(m[1],36);return t>=w&&t<=Date.now()+6e4}).length}catch(e){return 0}}
+const CF_WEEK=[
+  {id:'w3',tag:'연속',t:'3일 연속으로 식단 기록하기',amt:50,unit:'일',prog:()=>[Math.min(cfStreak(),3),3],go:['식단 기록 📅',()=>{go('party');setSub('plan')}]},
+  {id:'wr',tag:'나만의',t:'나만의 레시피 1개 쓰기',amt:100,prog:()=>[Math.min(cfMyThisWeek(),1),1],go:['레시피 쓰기 ✍',()=>{go('recipe');setTimeout(()=>{const b=$('#addBtn');b&&b.click()},200)}]}];
+const cfKey=(m,week)=>'cf:'+(week?cfWeek():cfDay())+':'+m.id;
+const cfGot=(m,week)=>!!(typeof CO==='object'&&CO.got&&CO.got[cfKey(m,week)]);
+function cfClaim(id){const w=CF_WEEK.find(x=>x.id===id),m=w||CF_DAILY.find(x=>x.id===id);if(!m)return;const [a,b]=m.prog();if(a<b)return;
+  if(typeof VISIT!=='undefined'&&VISIT){toast('내 미니홈피로 돌아와서 받아 주세요');return}
+  if(coEarn(cfKey(m,!!w),m.amt,m.t)){try{playSfx('success')}catch(e){}}cfBonus();cfPaint()}
+function cfBonus(){const n=CF_DAILY.filter(m=>cfGot(m)).length,d=cfDay();[[2,10],[4,20],[5,50]].forEach(([k,a])=>{if(n>=k)coEarn(`cf:${d}:b${k}`,a,k===5?'🎁 오늘의 미션 모두 완료':`미션 ${k}개 달성`)})}
+/* 화면 */
+(function(){if($('#pgCoin'))return;const pg=document.createElement('section');pg.className='page';pg.id='pgCoin';pg.setAttribute('aria-labelledby','cfT');
+  const tabs=$('#tabbar');(document.getElementById('pgInsta')||tabs).insertAdjacentElement(document.getElementById('pgInsta')?'afterend':'beforebegin',pg);
+  try{TABS.push('coin')}catch(e){}
+  try{PXM.tCoin=['............','....KKKK....','..KK....KK..','.K..KKKK..K.','.K.K....K.K.','K..K.KK.K..K','K..K.KK.K..K','.K.K....K.K.','.K..KKKK..K.','..KK....KK..','....KKKK....','............']}catch(e){}
+  const tb=tabs&&tabs.querySelector('[data-tset]');if(tb){tb.removeAttribute('data-tset');tb.removeAttribute('aria-haspopup');tb.dataset.go='coin';tb.setAttribute('aria-label','코인미션');tb.innerHTML=`${pxi('tCoin')}<span class="tl">코인미션</span>`}})();
+function cfRow(m,week){const [a,b]=m.prog(),got=cfGot(m,week),done=a>=b;
+  return `<li class="cf-m${got?' is-got':done?' is-done':''}"><div class="cf-l"><span class="cf-tag">${esc(m.tag)}</span><b>${esc(m.t)}</b></div><span class="cf-amt">+${m.amt} ${coImg()}</span>
+    <span class="cf-p">${got?'지급됨':`진행도 ${a}/${b}${m.unit||''}`}</span>
+    <span class="cf-a">${got?'<button type="button" class="chip cf-b" disabled>받기 완료 ✓</button>':done?`<button type="button" class="chip cf-b cf-ok" data-cfget="${m.id}">받기</button>`:m.go?`<button type="button" class="chip cf-b" data-cfgo="${m.id}">${esc(m.go[0])}</button>`:''}</span></li>`}
+function cfPaint(){const pg=$('#pgCoin');if(!pg||(typeof TAB!=='undefined'&&TAB!=='coin'&&pg.dataset.ok))return;pg.dataset.ok='1';
+  const n=CF_DAILY.filter(m=>cfGot(m)).length,pct=Math.round(n/5*100);const ava=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)?`<img src="${esc(MYAVA.img)}" alt="">`:(typeof AVATAR==='object'?AVATAR.svg(MYAVA,56,NICK):'');
+  pg.innerHTML=`<div class="cf-head"><h2 id="cfT" class="cf-title">${coImg()} 코인 미션</h2><p class="t-caption">매일 요리하고 미션 깨서 코인 모으기!</p></div>
+  <section class="cf-card"><div class="cf-prof"><span class="cf-ava">${ava}</span><div><b class="cf-nm">${esc(String(NICK||'나').slice(0,10))}</b><p class="cf-bal">${coImg()} <b>${(CO&&CO.b)||0}</b> COIN <button type="button" class="btn--text cf-shop" data-cfshop>코인 상점 ›</button></p></div></div>
+    <div class="cf-prog"><div class="cf-ph"><b>오늘의 미션 달성도</b><span>🎁 모두 완료 보너스 ${coImg()} +50</span></div>
+      <div class="cf-bar"><i style="width:${pct}%"></i><em style="left:40%"></em><em style="left:80%"></em></div>
+      <div class="cf-ms"><span>${n} / 5 완료</span><span style="left:40%">${coImg()} +10</span><span style="left:80%">${coImg()} +20</span><span class="cf-pct">${pct}%</span></div></div>
+    <h3 class="cf-h">📅 오늘의 미션 <span class="t-caption">매일 오전 6시 새로</span></h3><ul class="cf-list">${CF_DAILY.map(m=>cfRow(m)).join('')}</ul>
+    <h3 class="cf-h">🏆 주간 · 특별 퀘스트 <span class="t-caption">월요일 오전 6시 새로</span></h3><ul class="cf-list">${CF_WEEK.map(m=>cfRow(m,true)).join('')}</ul>
+    <details class="cf-logd"><summary>모은 코인은 갤러리 상점 · 고양이 · 레시피에 써요 · 내 코인 내역 보기</summary><ul class="cf-log">${(CO&&CO.log||[]).slice(0,30).map(([t,a,l])=>`<li><span>${esc(String(l||'').slice(0,24))}</span><b class="${a<0?'neg':''}">${a>0?'+':''}${a}</b></li>`).join('')||'<li class="t-caption">아직 내역이 없어요</li>'}</ul></details></section>`}
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-cfget],[data-cfgo],[data-cfshop]');if(!g)return;e.preventDefault();
+  if(g.dataset.cfget)return cfClaim(g.dataset.cfget);
+  if(g.hasAttribute('data-cfshop')){go('party');setSub('deco');setTimeout(()=>{const d=$('#dcGal');if(d){d.open=true;d.scrollIntoView({block:'start'})}},250);return}
+  const m=[...CF_DAILY,...CF_WEEK].find(x=>x.id===g.dataset.cfgo);if(m&&m.go){try{playSfx('tap')}catch(x){}m.go[1]()}},true);
+{const _go=go;go=function(t){const r=_go.apply(this,arguments);try{if(t==='coin'){const pg=$('#pgCoin');pg&&(pg.dataset.ok='');cfPaint();scrollTo(0,0)}}catch(e){}return r}}
+{const _cs2=coSave;coSave=function(){const r=_cs2.apply(this,arguments);try{if(typeof TAB!=='undefined'&&TAB==='coin'){$('#pgCoin').dataset.ok='';cfPaint()}}catch(e){}return r}}
+
+/* ② 앱 설정을 미니홈피 「설정」으로 */
+function asPlace(){try{const big=document.documentElement.dataset.ui==='big';const sheet=document.querySelector('#setOv .set-sheet'),pSet=$('#pSet');if(!sheet||!pSet)return;
+  let wrap=$('#asWrap');if(!wrap){pSet.insertAdjacentHTML('beforeend',`<section class="as-wrap" id="asWrap" aria-labelledby="asT"><h3 class="t-title as-h" id="asT">${pxi('gear')} 앱 설정</h3></section>`);wrap=$('#asWrap')}
+  const secs=big?[...wrap.querySelectorAll(':scope>.set-sec,:scope>.set-ver')]:[...sheet.querySelectorAll(':scope>.set-sec,:scope>.set-ver')];
+  secs.forEach(s=>(big?sheet:wrap).appendChild(s));wrap.hidden=big;if(typeof setPaint==='function')setPaint()}catch(e){}}
+{const _sb=setBig;setBig=function(){const r=_sb.apply(this,arguments);asPlace();return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#asWrap [data-big]');if(!b)return;e.preventDefault();e.stopPropagation();setBig(b.dataset.big==='1')},true);
+setTimeout(asPlace,0);setTimeout(asPlace,1500);
+/* 미니홈피 설정 맨 위: 내 프로필 줄 */
+function asProf(){try{const pSet=$('#pSet');if(!pSet||VISIT)return;let p=$('#asProf');if(!p){pSet.insertAdjacentHTML('afterbegin','<section class="as-prof" id="asProf"></section>');p=$('#asProf')}
+  const ava=(MYAVA&&MYAVA.img)?`<img src="${esc(MYAVA.img)}" alt="">`:(typeof AVATAR==='object'?AVATAR.svg(MYAVA,48,NICK):'');
+  p.innerHTML=`<span class="as-ava">${ava}</span><div class="as-who"><b>${esc(String(NICK||'나').slice(0,10))}</b> <span class="co-chip as-coin">${coImg()} ${(CO&&CO.b)||0}</span><p class="t-caption">${PARTY.id?esc(String(PARTY.name||'파티').slice(0,20))+' 파티':'혼자 쓰는 중'}</p></div><button type="button" class="chip as-edit" data-asedit>프로필 수정 ✎</button>`}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-asedit]');if(!b)return;e.preventDefault();go('party');setSub('deco');setTimeout(()=>{const d=$('#dcChar');if(d){d.open=true;d.scrollIntoView({block:'start'})}},250)},true);
+{const _ss=setSub;setSub=function(k){const r=_ss.apply(this,arguments);try{if(k==='set')asProf()}catch(e){}return r}}
+setTimeout(asProf,800);
+(function(){const st=document.createElement('style');st.textContent=`
+body[data-tab=coin] #pgCoin{display:block}body[data-tab=coin] main.wrap{display:none}
+#pgCoin{padding-top:4px!important}
+.cf-head{margin:0 0 10px}.cf-title{display:flex;align-items:center;gap:6px;font-size:20px;margin:0}.cf-title img{width:18px;height:20px}
+.cf-card{border:1px solid #E6E6E6;border-radius:16px;background:#fff;padding:14px}
+.cf-prof{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px dashed #E3E3E3}
+.cf-ava{flex:none;width:64px;height:72px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;overflow:hidden}.cf-ava img,.cf-ava svg{max-width:100%;max-height:100%;object-fit:contain}
+.cf-nm{font-size:15px}.cf-bal{display:flex;align-items:center;gap:6px;margin:4px 0 0;font-size:13px}.cf-bal b{font-size:22px}.cf-bal img{width:18px;height:20px}
+.cf-shop{font-size:11px!important;padding:2px 8px!important;border-radius:6px;background:color-mix(in srgb,var(--accent-point) 35%,#fff)!important;text-decoration:none!important}
+.cf-prog{margin:12px 0;padding:12px;border:1px solid #EDEDED;border-radius:12px}
+.cf-ph{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;margin-bottom:8px}.cf-ph span{font-size:11px;display:flex;align-items:center;gap:3px}
+.cf-ph img,.cf-ms img,.cf-amt img{width:11px;height:13px;vertical-align:-2px}
+.cf-bar{position:relative;height:12px;border-radius:999px;background:#EEE;overflow:hidden}.cf-bar i{position:absolute;inset:0 auto 0 0;background:var(--accent-point);border-radius:999px}
+.cf-bar em{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.cf-ms{position:relative;height:18px;margin-top:4px;font-size:10.5px;color:#666}.cf-ms span{position:absolute;transform:translateX(-50%);white-space:nowrap}.cf-ms span:first-child{left:0;transform:none}.cf-ms .cf-pct{right:0;left:auto;transform:none;color:#5a7d00;font-weight:700}
+.cf-h{display:flex;align-items:baseline;gap:6px;font-size:14px;margin:14px 0 6px}
+.cf-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cf-m{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:10px 12px;border:1px solid #EDEDED;border-radius:12px;background:#fff}
+.cf-m.is-got{background:color-mix(in srgb,var(--accent-point) 12%,#fff)}
+.cf-l{display:flex;align-items:center;gap:6px;min-width:0}.cf-l b{font-size:13px;font-weight:400;line-height:1.35;word-break:keep-all}
+.cf-tag{flex:none;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--accent-point) 45%,#fff);font-size:10.5px;font-weight:700}
+.cf-amt{font-size:12.5px;font-weight:700;white-space:nowrap;text-align:right}
+.cf-p{font-size:11px;color:#888}
+.cf-a{text-align:right}.cf-b{padding:4px 10px!important;min-height:0!important;font-size:11.5px!important;border:1px solid #E1E1E1!important;background:#fff!important;box-shadow:none!important}
+.cf-b.cf-ok{background:var(--accent-point)!important;border-color:transparent!important;color:var(--on-accent)!important}
+.cf-b[disabled]{opacity:.5}
+.cf-logd{margin-top:12px;font-size:11.5px;color:#888}.cf-logd summary{cursor:pointer}
+.cf-log{list-style:none;margin:6px 0 0;padding:0}.cf-log li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #EEE;color:#444}.cf-log b.neg{color:#c33}
+.as-prof{display:flex;align-items:center;gap:12px;padding:4px 0 14px;margin-bottom:12px;border-bottom:1px solid #ECECEC}
+.as-ava{flex:none;width:52px;height:58px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;overflow:hidden}.as-ava img,.as-ava svg{max-width:100%;max-height:100%;object-fit:contain}
+.as-who{flex:1;min-width:0}.as-who b{font-size:15px}.as-who p{margin:2px 0 0}.as-coin{display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent-point) 35%,#fff);font-size:12px;vertical-align:1px}.as-coin img{width:11px;height:13px}
+.as-edit{flex:none;padding:4px 10px!important;min-height:0!important;font-size:11.5px!important;border:1px solid #E1E1E1!important;background:#fff!important;box-shadow:none!important}
+.as-wrap{margin-top:14px;padding-top:16px;border-top:1px solid #ECECEC}
+.as-h{display:flex;align-items:center;gap:6px;margin:0 0 10px}.as-h .pxi{width:18px;height:18px}
+.as-wrap>.set-sec{border:1px solid #E6E6E6;border-radius:12px;padding:12px 14px!important;margin:0 0 8px!important;background:#fff}
+.as-wrap>.set-sec>h3{font-size:14px!important;margin:0 0 4px!important}
+.as-wrap>.set-ver{margin-top:6px;text-align:center}
+#mhProf .mh-name .t-caption{display:none!important}
+#asWrap .set-chips{display:flex;gap:6px;flex-wrap:wrap}
+#asWrap .set-chips .chip{font-size:12px!important;color:#222!important;-webkit-text-fill-color:#222!important;opacity:1!important;text-indent:0!important;padding:5px 12px!important;min-height:0!important;border:1px solid #E1E1E1!important;background:#fff!important}
+#asWrap .set-chips .chip[aria-pressed=true]{background:var(--accent-point)!important;border-color:transparent!important}`;document.head.appendChild(st)})();
+{const _sp=setPaint;setPaint=function(){const r=_sp.apply(this,arguments);try{const on=document.documentElement.dataset.ui==='big';document.querySelectorAll('#asWrap [data-big]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.big==='1')===on)))}catch(e){}return r}}
+try{setPaint()}catch(e){}
