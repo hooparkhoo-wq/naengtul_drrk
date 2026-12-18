@@ -2697,3 +2697,5 @@ html[data-ui=big] .pair-it .pair-why{font-size:15px}
 /* v242: 미니룸 제목(Mini Room · 내 파티룸) 숨기고 미니룸을 조금 위로 */
 #townRows .mh-rt{display:none!important}
 #pHome>#townRows{margin-top:-10px}
+/* v243: 디데이 글씨(버튼) 숨김 */
+#mhProf .mh-acts{display:none!important}

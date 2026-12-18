@@ -108,7 +108,9 @@ setInterval(()=>{try{coCollect()}catch(e){}},60000);
 (function(){const st=document.createElement('style');st.textContent=`
 .co-ic{image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:-2px;flex:none}
 .co-chip{appearance:none;background:none;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:999px;padding:0 8px;margin-left:6px;font:inherit;font-size:.72em;display:inline-flex;align-items:center;gap:4px;vertical-align:middle;cursor:pointer;color:inherit;line-height:1.7}
-.co-badge{display:inline-flex;align-items:center;gap:2px;font-size:.78em;font-weight:700;margin-left:4px;padding:0 4px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:999px;line-height:1.5}
+.co-badge{display:inline-flex!important;align-items:center;gap:3px;font-size:11px!important;font-weight:700;line-height:1!important;margin:3px auto 0;padding:2px 7px 2px 3px;border:1.5px solid #D9D9D9;border-radius:999px;background:#fff;color:#111;width:auto!important;height:auto!important;white-space:nowrap}
+.co-badge .co-ic,#catSet .co-badge img,.co-pop .co-ic,.co-chip .co-ic{width:11px!important;height:13px!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;background:none!important;object-fit:contain!important;flex:none}
+.co-chip{border:1.5px solid #D9D9D9!important;background:#fff;color:#111;padding:1px 8px 1px 4px!important;gap:4px!important;font-weight:700}
 .co-lock{display:block;font-size:.72em;opacity:.7}
 .co-pop{position:absolute;z-index:9999;background:var(--surface,#fff);color:var(--ink,#222);border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:10px 12px;font-size:.9em;line-height:1.55}
 .co-pop .co-h{margin:0 0 6px;display:flex;align-items:center;gap:6px}
