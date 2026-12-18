@@ -153,14 +153,14 @@ try{pvPaint()}catch(e){}
    글씨 · 간격을 줄이고, 글자가 사진보다 아래로 내려가지 않게(넘치면 잘라요) ── */
 (function(){const st=document.createElement('style');st.textContent=`
 #bgmPlayer.cyp-in{width:min(260px,100%)!important}
-html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold{grid-template-columns:100px 1fr!important;grid-template-rows:1fr auto auto 1fr!important;grid-template-areas:"ph ." "ph hd" "ph mo" "ph ."!important;align-items:stretch!important;min-height:104px}
-html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .rph-card{grid-area:ph!important;grid-row:1/5!important;align-self:stretch!important;height:100%!important;min-height:104px!important;aspect-ratio:auto!important;margin:0!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold{grid-template-columns:100px 1fr!important;grid-template-rows:auto 1fr auto!important;grid-template-areas:"ph hd" "ph ." "ph mo"!important;align-items:stretch!important;min-height:104px}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .rph-card{grid-area:ph!important;grid-row:1/4!important;align-self:stretch!important;height:100%!important;min-height:104px!important;aspect-ratio:auto!important;margin:0!important}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .rph-card img{width:100%!important;height:100%!important;object-fit:cover!important}
-html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody{grid-area:hd!important;align-self:end!important;padding:8px 10px 2px!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody{grid-area:hd!important;align-self:start!important;padding:6px 10px 2px!important}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody h3{margin:2px 0 0!important;line-height:1.25!important}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody .meta{margin:0!important}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .co-more,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .pt,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .subt{display:none!important}
-html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold:not(.is-open) .cmore{display:block!important;grid-area:mo!important;align-self:start!important;padding:2px 10px 8px!important;border:0!important;box-sizing:border-box}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold:not(.is-open) .cmore{display:block!important;grid-area:mo!important;align-self:end!important;padding:2px 10px 6px!important;border:0!important;box-sizing:border-box}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .ing{display:block!important;margin:0 0 1px!important;line-height:1.3!important;font-size:10px!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .lab{display:inline!important;margin:0 3px 0 0!important;padding:0!important;font-size:9.5px!important;opacity:.6;background:none!important;border:0!important}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .i{display:inline!important;margin:0 4px 0 0!important;padding:0!important;font-size:10px!important;line-height:1.3!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important}`;document.head.appendChild(st)})();
@@ -182,3 +182,6 @@ document.querySelectorAll('.rfold .rf-arr').forEach(a=>{const d=a.closest('detai
 document.querySelectorAll('details.rfold').forEach(d=>{const row=d.parentElement&&d.parentElement.querySelector('.modes');if(!row||row.querySelector('.rf-tog'))return;
   row.insertAdjacentHTML('beforeend','<button type="button" class="chip rf-tog" aria-expanded="false">필터</button>');const b=row.querySelector('.rf-tog');
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();d.open=!d.open});d.addEventListener('toggle',()=>{b.setAttribute('aria-expanded',String(d.open));b.setAttribute('aria-pressed',String(d.open));b.textContent=d.open?'필터 ▴':'필터'})});
+/* v263: 카드에서 「있으면 더 좋음」 줄은 빼요 (보유 재료 · 추가 필요만) — 상세 화면에는 그대로 */
+{const _cdV=card;card=function(e){let h=_cdV.apply(this,arguments);try{if(!(typeof coBig==='function'&&coBig()))h=String(h).replace(/<div class="ing"><span class="lab">있으면 더 좋음<\/span>[\s\S]*?<\/div>/g,'')}catch(x){}return h}}
+try{render()}catch(e){}
