@@ -17,6 +17,11 @@ function dlLayout(){const D=$('#detail');if(!D||document.documentElement.dataset
   if(sv){const kind=src?src.textContent.trim():'';if(who||kind)sv.insertAdjacentHTML('afterbegin',`<span class="dl-who">${esc(who)}${who&&kind?' ':''}${kind?esc(kind)+' 레시피':''}</span>`);sv.classList.add('dl-srcrow')}
   /* ④ 버튼 한 줄 */
   const btns=[q(':scope>.favbig',dh),q(':scope>.planbtn',dh),...dh.querySelectorAll('.rt-acts>button')].filter(Boolean);
+  /* v282: 버튼 = 아이콘 + 글자 (★ 즐겨찾기 · 📅 식단에 넣기 · ♡ 위시에 담기 · 🗑 지우기) */
+  btns.forEach(b=>{const t=b.textContent.replace(/\s+/g,' ').trim();let ic='',lb=t.replace(/^[^\p{L}\p{N}]+/u,'');
+    if(b.classList.contains('favbig')){ic=b.classList.contains('on')||b.getAttribute('aria-pressed')==='true'?'★':'☆';lb=lb||'즐겨찾기'}
+    else if(/식단/.test(t))ic='📅';else if(/위시/.test(t))ic=/담김|빼기/.test(t)?'♥':'♡';else if(/지우|삭제/.test(t))ic='🗑';
+    if(ic){b.innerHTML=`<span class="dl-ic" aria-hidden="true">${ic}</span><span class="dl-lb">${esc(lb)}</span>`}});
   if(btns.length>=2){const bar=document.createElement('div');bar.className='dl-acts';btns[0].before(bar);btns.forEach(b=>bar.appendChild(b));const ra=q('.rt-acts',dh);if(ra&&!ra.children.length)ra.remove();bar.style.setProperty('--n',bar.children.length)}
   /* ⑤ 작은 글자 줄 */
   const links=[q('.ig-keep',db),q('.sh-share',db),q('.ig-src',db),...(q('.ig-dacts',dh)?[...q('.ig-dacts',dh).querySelectorAll('button')]:[])].filter(x=>x&&getComputedStyle(x).display!=='none');
@@ -105,3 +110,16 @@ html:not([data-ui=big]) #detail .dl-card ol.steps li::before{font:700 13.5px/1.5
 html:not([data-ui=big]) #detail .dl-card ol.steps li{display:flex!important;grid-template-columns:none!important;padding-left:0!important;gap:0!important}
 html:not([data-ui=big]) #detail .dl-card ol.steps li>span{margin:0!important;padding:0!important}
 html:not([data-ui=big]) #detail .pair-sec h3,html:not([data-ui=big]) #detail .co-ph b,html:not([data-ui=big]) #detail .co-ph h3{font-size:15px!important;font-weight:700!important}`;document.head.appendChild(st)})();
+/* v282: 사진은 자르지 않고 원래 비율 그대로 · 글꼴은 프리텐다드(굵기 400/600/800만 써서 글씨가 깨지지 않게) · 버튼 아이콘과 간격 */
+(function(){const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) #detail,html:not([data-ui=big]) #detail *{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif!important;font-synthesis:none;-webkit-font-smoothing:antialiased}
+html:not([data-ui=big]) #detail .rph-detail{aspect-ratio:auto!important;height:auto!important;max-height:none!important;min-height:0!important}
+html:not([data-ui=big]) #detail .rph-detail img{position:static!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;display:block}
+html:not([data-ui=big]) #detail .dh>h2,html:not([data-ui=big]) #detail .dl-h{font-weight:800!important}
+html:not([data-ui=big]) #detail .dl-ing .isv-lab,html:not([data-ui=big]) #detail .dl-card ol.steps li::before,html:not([data-ui=big]) #detail .dh>.meta .pill,html:not([data-ui=big]) #detail .dl-who{font-weight:600!important}
+html:not([data-ui=big]) #detail .dl-card ol.steps li::before{font-family:"Pretendard",sans-serif!important}
+html:not([data-ui=big]) #detail .dl-acts>button{gap:4px!important;font-size:11.5px!important;font-weight:600!important;min-height:38px!important;padding:6px 0!important;color:#222!important;overflow:hidden}
+html:not([data-ui=big]) #detail .dl-acts .dl-ic{font-size:13px;flex:none;line-height:1;font-weight:400;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important}
+html:not([data-ui=big]) #detail .dl-acts .favbig .dl-ic,html:not([data-ui=big]) #detail .dl-acts .rt-wish .dl-ic{font-family:"Pretendard",sans-serif!important;font-size:15px;color:#222}
+html:not([data-ui=big]) #detail .dl-acts .dl-lb{font-weight:600!important}
+html:not([data-ui=big]) #detail .dl-srcrow .btn2{font-weight:600!important;gap:4px}`;document.head.appendChild(st)})();
