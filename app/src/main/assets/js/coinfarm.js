@@ -357,3 +357,31 @@ shopTab('shop');
 .shop-tabs .chip[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important}
 #cfShop #galSec{border:1px solid #E6E6E6;border-radius:16px;background:#fff;padding:12px}
 #cfMis .cf-head{display:none!important}`;document.head.appendChild(st)})();
+/* ── v300 브금도 코인으로 · BGM 표시 없앰 ──
+   · 처음 3곡(과 지금 쓰던 곡)은 무료, 나머지는 곡마다 🪙20 — 플레이어 목록에서 누르면 사요
+   · 파티에서는 한 명이 사면 파티원 모두 그 곡을 써요 (파티 칸 bgmown)
+   · 내 미니홈피에 놀러 온 사람은 내가 고른 곡을 그대로 들어요 (구경 중에는 막지 않아요) */
+const BG_PRICE=20,BG_K='fridge-chef-bgmown';
+const bgLocal=()=>{try{return JSON.parse(localStorage.getItem(BG_K)||'{}')||{}}catch(e){return {}}};
+let BG_PARTY=[];
+function bgFree(k){const i=BGM_LIST.findIndex(x=>x[0]===k);return i>=0&&i<3}
+function bgOwned(k){return bgFree(k)||!!bgLocal()[k]||BG_PARTY.includes(k)}
+(function(){/* 지금까지 쓰던 곡은 그대로 써요 */try{const o=bgLocal();if(!localStorage.getItem(BG_K)){if(BGM.sel)o[BGM.sel]=1;try{const rb=localStorage.getItem('fridge-chef-roombgm');if(rb)o[rb.replace(/^"|"$/g,'')]=1}catch(e){}localStorage.setItem(BG_K,JSON.stringify(o))}}catch(e){}})();
+{const _arB=applyRemote0;applyRemote0=function(d){try{BG_PARTY=Array.isArray(d&&d.bgmown)?d.bgmown.filter(x=>typeof x==='string').slice(0,200):[]}catch(e){}return _arB.apply(this,arguments)}}
+async function bgShare(k){try{if(!PARTY.id)return;const be=await backend();if(!be||!be.setFields)return;const L=[...new Set([...BG_PARTY,...Object.keys(bgLocal()),k])].slice(0,200);BG_PARTY=L;await be.setFields(PARTY.id,[[['bgmown'],L]])}catch(e){}}
+function bgBuy(k,anchor){const t=(BGM_LIST.find(x=>x[0]===k)||[])[1]||k;coAsk(anchor,`BGM 「${String(t).slice(0,18)}」`,BG_PRICE,()=>{const o=bgLocal();o[k]=1;localStorage.setItem(BG_K,JSON.stringify(o));bgShare(k);BG_SKIP=true;try{bgmPick(k)}finally{BG_SKIP=false}try{bgmUI()}catch(e){}toast(PARTY.id?'BGM을 샀어요 · 파티원도 같이 쓸 수 있어요':'BGM을 샀어요')})}
+let BG_DIR=0,BG_SKIP=false;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bgm=prev],[data-bgm=next],[data-mhp=prev],[data-mhp=next]');if(b){BG_DIR=/next/.test(b.dataset.bgm||b.dataset.mhp)?1:-1;setTimeout(()=>{BG_DIR=0},0)}},true);
+{const _bpB=bgmPick;bgmPick=function(k){try{if(!BG_SKIP&&!(typeof VISIT!=='undefined'&&VISIT)&&BGM_LIST.length&&!bgOwned(k)){
+      if(BG_DIR){const i0=BGM_LIST.findIndex(x=>x[0]===BGM.sel);for(let s=1;s<=BGM_LIST.length;s++){const c=BGM_LIST[(i0+BG_DIR*s+BGM_LIST.length*s)%BGM_LIST.length][0];if(bgOwned(c)){k=c;break}}if(!bgOwned(k))return}
+      else{toast('🪙 코인으로 사면 들을 수 있어요');return}}}catch(e){}return _bpB.call(this,k)}}
+document.addEventListener('click',e=>{const it=e.target.closest&&e.target.closest('#bgmPlayer [data-bgmk]');if(!it||(typeof VISIT!=='undefined'&&VISIT))return;const k=(BGM_LIST[+it.dataset.bgmk]||[])[0];if(!k||bgOwned(k))return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();bgBuy(k,it)},true);
+{const _buB=bgmUI;bgmUI=function(){const r=_buB.apply(this,arguments);try{document.querySelectorAll('#cypList [data-bgmk]').forEach(x=>{const k=(BGM_LIST[+x.dataset.bgmk]||[])[0];const lock=!!k&&!bgOwned(k);x.classList.toggle('bg-lock',lock);let s=x.querySelector('.bg-pr');if(lock&&!s){x.insertAdjacentHTML('beforeend',`<span class="bg-pr">${coImg()} ${BG_PRICE}</span>`)}else if(!lock&&s)s.remove()})}catch(e){}return r}}
+try{bgmUI()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#rbT .as-bgmb{display:none!important}
+#cypList [data-bgmk]{display:flex!important;align-items:center;gap:4px}
+#cypList [data-bgmk].bg-lock{opacity:.55}
+#cypList .bg-pr{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:700;opacity:1}
+#cypList .bg-pr img{width:10px;height:12px}`;document.head.appendChild(st)})();
