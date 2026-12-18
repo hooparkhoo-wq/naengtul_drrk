@@ -251,3 +251,12 @@ try{galRender()}catch(e){}
 #galSec #galGrid .gal-t.is-char .gal-cap{display:block!important;position:static!important;background:none!important;padding:0!important;font-size:10px!important;line-height:1.2;color:inherit!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 #galSec #galGrid .gal-t.is-char .co-badge{position:static!important;transform:none!important;margin:3px auto 0!important;padding:2px 7px 2px 3px!important;font-size:11px!important}
 #galSec #galGrid .gal-inv-empty{display:none!important}`;document.head.appendChild(st)})();
+/* v268: 친구 미니홈피 「레시피」 사기 목록에 사진도 — 왼쪽 작은 사진(없으면 기본 그림) · 제목 · 🪙가격 */
+{const _rdP=rdRender;rdRender=function(){const r=_rdP.apply(this,arguments);try{const L=coRcList();document.querySelectorAll('#pDraw .co-rci').forEach(b=>{if(b.querySelector('.co-rth'))return;const x=L[+b.dataset.corc];if(!x)return;
+    let src='',fb='';try{src=rpSrc(x.r).src||'';fb=rpFallback(x.r)||''}catch(e){}if(!src)src=fb;
+    b.insertAdjacentHTML('afterbegin',`<span class="co-rth"><img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${esc(fb)}" onerror="if(this.dataset.fb&&this.src!==this.dataset.fb){this.src=this.dataset.fb}else{this.remove()}"></span>`)})}catch(e){}return r}}
+(function(){const st=document.createElement('style');st.textContent=`
+#pDraw .co-rci{display:flex!important;align-items:center;gap:10px}
+#pDraw .co-rth{flex:none;width:48px;height:48px;border-radius:8px;overflow:hidden;background:#F2F2F2;display:block}
+#pDraw .co-rth img{width:100%;height:100%;object-fit:cover;display:block}
+#pDraw .co-rcp{margin-left:auto}`;document.head.appendChild(st)})();

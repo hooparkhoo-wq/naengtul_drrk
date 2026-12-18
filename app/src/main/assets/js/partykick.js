@@ -37,9 +37,8 @@ document.addEventListener('click',async e=>{const k=e.target.closest&&e.target.c
    구경 중일 때 위쪽에 그 사실을 알리고, 그 자리에서 파티 초대 코드(NT-…)를 넣어 진짜로 파티에 들어갈 수 있게 해요. */
 {const _rvP=renderVisitBar;renderVisitBar=function(){_rvP.apply(this,arguments);try{const bar=$('#mhVisit');if(!bar)return;bar.querySelector('.mv-pnote')&&bar.querySelector('.mv-pnote').remove();if(!VISIT)return;
     const V=typeof visitRoom==='function'?visitRoom():null;const who=esc(String(V&&(V.nick||'')||'친구').slice(0,10));
-    bar.insertAdjacentHTML('beforeend',`<div class="mv-pnote" style="margin-top:6px;padding:8px 10px;border:1px dashed var(--line,#ccc);border-radius:10px;font-size:12px;line-height:1.5">
-      지금은 <b>${who}</b>님 파티룸에 <b>놀러 온 상태</b>예요 (식단 구경 · 방명록만 돼요).<br>냉장고 · 캐릭터 · 스티커를 <b>같이 쓰려면</b> ${who}님 「설정 → 함께 쓰기」의 <b>초대 코드(NT-…)</b>를 받아 넣어 주세요.
-      <form class="mv-pjoin" style="display:flex;gap:6px;margin-top:6px"><input type="text" maxlength="40" placeholder="초대 코드 NT-…" aria-label="파티 초대 코드" autocapitalize="characters" style="flex:1;min-width:0"><button type="submit" class="go">파티 들어가기</button></form></div>`)}catch(e){}}}
+    bar.insertAdjacentHTML('beforeend',`<div class="mv-pnote" style="margin-top:6px">
+      <form class="mv-pjoin" style="display:flex;gap:6px;margin:0"><input type="text" maxlength="40" placeholder="초대 코드 NT-…" aria-label="파티 초대 코드" autocapitalize="characters" style="flex:1;min-width:0"><button type="submit" class="go">파티 들어가기</button></form></div>`)}catch(e){}}}
 document.addEventListener('submit',async e=>{const f=e.target.closest&&e.target.closest('.mv-pjoin');if(!f)return;e.preventDefault();const v=f.querySelector('input').value.trim();
   if(!v){toast('초대 코드를 넣어 주세요');return}if(/NAENG/i.test(v)){toast('그건 미니홈피 접속코드예요 · NT-로 시작하는 초대 코드를 받아 주세요');return}
   try{await goRoom('')}catch(x){}try{if(TAB!=='party')go('party');setSub('set')}catch(x){}if(!partyUI)partyUI='open';renderParty();
