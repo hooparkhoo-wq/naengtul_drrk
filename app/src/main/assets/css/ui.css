@@ -2725,3 +2725,6 @@ html:not([data-ui=big]) #mcal>summary{display:none!important}
 #stkSec{display:flex;flex-direction:column}
 #stkSec>.stk-head{order:99;justify-content:center;margin-top:10px;border:0!important}
 #stkSec>.stk-head .mh-sh{display:none!important}
+/* v251: 스티커 보기 방식(모아보기 · 날짜별) 버튼 숨기고, 찍기 · 불러오기는 오른쪽 정렬 */
+#stkSec .stk-vt{display:none!important}
+#stkSec>.stk-head{justify-content:flex-end!important}

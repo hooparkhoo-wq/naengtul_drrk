@@ -14,3 +14,5 @@ document.addEventListener('click',e=>{const g=e.target.closest('#mhRecent [data-
 /* v164 「지금 업데이트」: 자동 확인이 돌고 있을 때 눌러도 끝나자마자 한 번 더 바로 확인해요 */
 {const _ck=igCheck;let again=false;igCheck=async function(why){if(IG_BUSY){if(why==='manual'&&!again){again=true;toast('확인 중이에요. 끝나면 바로 다시 확인할게요')}return 0}
   const r=await _ck.apply(this,arguments);if(again){again=false;setTimeout(()=>igCheck('manual'),30)}return r}}
+/* v251: 보기 방식 버튼을 숨겼으니 늘 모아보기로 */
+setTimeout(()=>{try{const g=document.querySelector('#stkSec [data-stkv="grid"]');if(g&&g.getAttribute('aria-pressed')!=='true')g.click()}catch(e){}},800);

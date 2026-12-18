@@ -32,3 +32,6 @@ rbFill();setTimeout(rbFill,2500);rbFoot();
 function rbUseAsMine(f,play){try{if(!f||!BGM_FILES[f]||VISIT)return;BGM.sel=f;if(play&&bgmIsPlaying()){BGM.cur='';bgmPlay(f)}bgmSave();bgmUI()}catch(e){}}
 $('#rbSel').addEventListener('change',e=>{const f=e.target.value;if(f)rbUseAsMine(f,true)});
 try{const f0=rbMine();if(f0&&!VISIT&&!bgmIsPlaying()){BGM.sel=f0;bgmUI()}}catch(e){}
+/* v251: 두 목록을 하나로 — 플레이어(오른쪽 위 ♪ · 프로필)에서 곡을 고르거나 ◀◀ ▶▶ 로 바꾸면 「내 홈피 BGM」도 그 곡으로 (내 방에서만, 놀러 간 방에서는 안 바뀌어요) */
+let RB_PUBT=0;
+{const _bpk=bgmPick;bgmPick=function(k){const r=_bpk.apply(this,arguments);try{if(!VISIT&&BGM_FILES[k]&&rbMine()!==k){ls('fridge-chef-roombgm',k);const s=$('#rbSel');if(s)s.value=k;rbFoot();clearTimeout(RB_PUBT);RB_PUBT=setTimeout(()=>{try{pubSig='';publishMyRoom()}catch(e){}},2500)}}catch(e){}return r}}
