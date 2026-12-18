@@ -356,7 +356,7 @@ function gsCard(g){const mine=g.uid===GAL_UID,own=galOwned(g),room=g.kind==='roo
   return `<div class="gs-card${room?' is-room':' is-char'}" data-gsid="${esc(g.id)}">
     <button type="button" class="gs-im" data-gal="${esc(g.id)}" aria-label="${esc(g.nick||'익명')}님의 ${room?'미니룸':'캐릭터'} 크게 보기"><img src="${g.img}" alt="" loading="lazy">${hot?'<i class="gs-tag hot">HOT</i>':isNew?'<i class="gs-tag new">NEW</i>':''}</button>
     <div class="gs-info"><b class="gs-nm">${esc(String(g.nick||'익명').slice(0,10))}</b>
-      <span class="gs-pr">${mine?`내 것 · ${coImg()} ${price}`:own?'보유':price?`${coImg()} ${price}`:'무료'}</span>
+      <span class="gs-pr">${own&&!mine?'보유':price?`${coImg()} ${price}`:'무료'}</span>
       <span class="gs-bt"><button type="button" class="gs-b gs-buy" data-gsbuy="${esc(g.id)}">${mine||own?'쓰기':'사기'}</button><button type="button" class="gs-b gs-gift" data-gsgift="${esc(g.id)}">선물</button><button type="button" class="gs-b gs-like${liked?' on':''}" data-gslike="${esc(g.id)}" aria-pressed="${liked}">찜${(g.likes||[]).length?' '+(g.likes||[]).length:''}</button></span></div></div>`}
 {const _grG=galRender;galRender=function(){const r=_grG.apply(this,arguments);try{const G=$('#galGrid');if(!G||(typeof coBig==='function'&&coBig())||G.classList.contains('is-empty'))return r;
     const ids=[...G.querySelectorAll('.gal-t[data-gal]')].map(t=>t.dataset.gal);const L=ids.map(id=>GAL.find(x=>x.id===id)).filter(Boolean);if(!L.length)return r;

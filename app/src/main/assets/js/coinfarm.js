@@ -224,7 +224,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closes
   if(L.length){const o=MEALS.map(x=>x[0]);L.sort((a,b)=>o.indexOf(planMeal(a)||'z')-o.indexOf(planMeal(b)||'z'))}savePlan();playSfx('success');toast('식단을 적었어요');if(full)toast('하루에 6개까지라 일부만 적었어요');renderPlan();typeof mcalRender==='function'&&mcalRender()},true);
 /* 끼니가 이미 있는 날에도 「+ 아침·점심·저녁 쓰기」 버튼 */
 function plAddBtns(){document.querySelectorAll('.pl-scope .day').forEach(d=>{const box=d.querySelector('.pis'),dl=d.querySelector('[data-padd]');if(!box||!dl||box.querySelector('[data-padd]')||box.querySelector('.pwf2,.pwf'))return;
-  box.insertAdjacentHTML('beforeend',`<button type="button" class="pe pe-add" data-padd="${esc(dl.dataset.padd)}">+ 아침·점심·저녁 쓰기</button>`)})}
+  box.insertAdjacentHTML('beforeend',`<button type="button" class="pe pe-add" data-padd="${esc(dl.dataset.padd)}" aria-label="끼니 더 쓰기">＋</button>`)})}
 let PL_T=0;new MutationObserver(()=>{clearTimeout(PL_T);PL_T=setTimeout(plAddBtns,60)}).observe(document.body,{childList:true,subtree:true});
 setTimeout(plAddBtns,500);
 (function(){const st=document.createElement('style');st.textContent=`
@@ -233,7 +233,7 @@ setTimeout(plAddBtns,500);
 .pwf2 .pw2r span{font-size:12px;color:#666}
 .pwf2 input{min-width:0;font-size:14px}
 .pwf2 .pwb{display:flex;align-items:center;gap:8px;margin-top:2px}
-.pl-scope .pe-add{display:block;margin-top:4px;padding:2px 0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:12px!important;color:#888!important;text-align:left;min-height:0!important}`;document.head.appendChild(st)})();
+.pl-scope .pe-add{display:block;margin-top:2px;padding:0 4px!important;font-size:15px!important;line-height:1.2;border:0!important;background:none!important;box-shadow:none!important;font-size:12px!important;color:#888!important;text-align:left;min-height:0!important}`;document.head.appendChild(st)})();
 /* ── v285 BGM · 파티 묶음과 간격 (간격 기준: --bgm-gap 4px · --party-gap 6px · --section-gap 28px)
    BGM: 헤더 · 곡 이름 · 곡 수 · 컨트롤을 한 덩어리로 촘촘히, 덩어리 바깥은 넓게
    파티: 이름 · 인원/얼굴 · 초대 코드 · 설명(2줄) · [코드 복사][파티원 관리]를 맨 아래 한 줄 오른쪽에
