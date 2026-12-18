@@ -28,3 +28,7 @@ $('#rbSel').addEventListener('change',e=>{const f=e.target.value;ls('fridge-chef
 $('#rbTry').addEventListener('click',e=>{const f=$('#rbSel').value;if(!f){toast('먼저 곡을 골라 주세요');return}fxPop(e.currentTarget);if(BGM.muted)BGM.muted=false;BGM.started=true;BGM.cur='';bgmPlay(f);bgmSave();toast(`🎵 미리듣기 · ${bgmTitle(f)}`)});
 const _ssRb=setSub;setSub=function(k){_ssRb.apply(this,arguments);if(k==='set')rbFill()};
 rbFill();setTimeout(rbFill,2500);rbFoot();
+/* v250: 내 홈피 BGM을 정하면 프로필 뮤직플레이어 · 오른쪽 위 ♪ 플레이어도 그 노래부터 나와요 (앱을 켤 때도 그 노래부터) */
+function rbUseAsMine(f,play){try{if(!f||!BGM_FILES[f]||VISIT)return;BGM.sel=f;if(play&&bgmIsPlaying()){BGM.cur='';bgmPlay(f)}bgmSave();bgmUI()}catch(e){}}
+$('#rbSel').addEventListener('change',e=>{const f=e.target.value;if(f)rbUseAsMine(f,true)});
+try{const f0=rbMine();if(f0&&!VISIT&&!bgmIsPlaying()){BGM.sel=f0;bgmUI()}}catch(e){}
