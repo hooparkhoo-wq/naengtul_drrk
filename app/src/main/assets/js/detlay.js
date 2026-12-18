@@ -125,3 +125,13 @@ html:not([data-ui=big]) #detail .dl-srcrow .btn2{font-weight:600!important;gap:4
 #detail .igt-btn,#detail .dl-who{display:none!important}
 html:not([data-ui=big]) #detail .dl-acts>button{font-size:10.5px!important;gap:3px!important;letter-spacing:-.02em}
 html:not([data-ui=big]) #detail .dl-acts .dl-ic{font-size:12px!important}`;document.head.appendChild(st)})();
+/* v292: 재료 · 조리 순서 카드 글씨만 프리텐다드로, 한 단계 작게 (굵기는 앱에 있는 400/600/800만) */
+(function(){const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) #detail .dl-card,html:not([data-ui=big]) #detail .dl-card *{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif!important;font-synthesis:none;letter-spacing:-.01em}
+html:not([data-ui=big]) #detail .dl-card .dl-h{font-size:14px!important;font-weight:800!important}
+html:not([data-ui=big]) #detail .dl-card .dl-ing .isv-row{font-size:12.5px!important;font-weight:400;line-height:1.5!important;margin:0 0 5px!important}
+html:not([data-ui=big]) #detail .dl-card .dl-ing .isv-lab{font-weight:600!important}
+html:not([data-ui=big]) #detail .dl-card .dl-more{font-size:11px!important}
+html:not([data-ui=big]) #detail .dl-card ol.steps li{font-size:12.5px!important;line-height:1.55!important;padding:5px 0!important;font-weight:400}
+html:not([data-ui=big]) #detail .dl-card ol.steps li::before{font-family:"Pretendard",sans-serif!important;font-size:12.5px!important;font-weight:800!important;min-width:20px!important}
+html:not([data-ui=big]) #detail .dl-card .measure-tg .chip{font-size:11px!important;font-weight:600}`;document.head.appendChild(st)})();
