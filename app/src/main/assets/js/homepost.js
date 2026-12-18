@@ -73,6 +73,6 @@ document.addEventListener('pointermove',e=>{if(GLP.t&&Math.hypot(e.clientX-GLP.x
 document.addEventListener('pointerup',glpEnd,true);document.addEventListener('pointercancel',glpEnd,true);
 document.addEventListener('contextmenu',e=>{if(galCharTile(e))e.preventDefault()},true);
 document.addEventListener('click',e=>{const t=galCharTile(e);if(!t)return;e.preventDefault();e.stopPropagation();if(GLP.done&&GLP.id===t.dataset.gal){GLP.done=false;return}galJump(t)},true);
-(function(){const s=$('#galSec');if(!s)return;const p=s.querySelector('.gal-up');p&&p.insertAdjacentHTML('afterend','<p class="t-caption gal-tip">캐릭터를 누르면 콩 점프 · 꾹 누르면 내 캐릭터로 바꿔요</p>')})();
+(function(){const s=$('#galSec');if(!s)return;const p=s.querySelector('.gal-up');p&&p.insertAdjacentHTML('afterend','<p class="t-caption gal-tip">꾹 누르면 내 캐릭터로</p>')})();
 {const _gr=galRender;galRender=function(){_gr.apply(this,arguments);const tip=$('#galSec .gal-tip');tip&&(tip.hidden=GAL_K!=='char');
   document.querySelectorAll('#galGrid .gal-t.is-char').forEach(b=>b.setAttribute('aria-label',(b.getAttribute('aria-label')||'').replace(' 크게 보기',GAL_K==='mine'?' 크게 보기':' · 꾹 누르면 내 캐릭터로')))}}

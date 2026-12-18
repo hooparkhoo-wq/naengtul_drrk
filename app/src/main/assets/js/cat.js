@@ -112,12 +112,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)catDraw()}
     <div class="cat-grid" role="radiogroup" aria-label="고양이 품종">${CAT_BREEDS.map(([k,n])=>`<button type="button" role="radio" data-cat="${k}"><img src="img/cats/${k}-sit.png" alt="" loading="lazy"><span>${n}</span></button>`).join('')}
       <button type="button" role="radio" data-cat="custom"><span class="cat-up" id="catCustomImg">＋</span><span>내 고양이</span></button></div>
     <div class="row"><button type="button" class="btn--text" id="catUp">내 고양이 이미지 올리기</button><button type="button" class="btn--text" id="catUpDel" hidden>내 이미지 지우기</button><input type="file" id="catFile" accept="image/*" hidden></div>
-    <p class="t-caption cat-rule">최근 7일 동안 붙인 음식 스티커 0~1개 <b>날씬</b> · 2~4개 <b>보통</b> · 5~7개 <b>통통</b> · 8개 이상 <b>뚱냥</b><br>7일이 지난 스티커는 빠지고, 스티커를 지워도 다시 날씬해져요. 놀러 온 친구 화면에도 내 화면과 똑같은 고양이가 보여요.</p></section>`)}
+    <p class="t-caption cat-rule">스티커 0~1 <b>날씬</b> · 2~4 <b>보통</b> · 5~7 <b>통통</b> · 8+ <b>뚱냥</b></p></section>`)}
 function catSetPaint(){const box=$('#catSet');if(!box)return;const c=catCfg(),{n,st}=catMine(),S=CAT_STAGES[st];
   $('#catOn').checked=c.on;box.classList.toggle('is-off',!c.on);
   box.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.cat===c.breed)));
   $('#catCustomImg').innerHTML=c.custom?`<img src="${c.custom}" alt="">`:'＋';$('#catUpDel').hidden=!c.custom;
-  $('#catNow').textContent=`최근 7일 동안 붙인 음식 스티커 ${n}개 · 지금 ${S.n} 체형이에요`}
+  $('#catNow').textContent=`이번 주 스티커 ${n}개 · ${S.n}`}
 $('#catSet').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');
   if(b){const c=catCfg();if(b.dataset.cat==='custom'&&!c.custom){playSfx('tap');$('#catFile').click();return}c.breed=b.dataset.cat;c.on=true;if(!catSave(c))return;playSfx('select');fxPop(b);
     catSetPaint();CAT.hp=Date.now()+1200;catDraw();toast(`${b.dataset.cat==='custom'?'내 고양이':CAT_NAME[c.breed]}가 미니룸에 왔어요`);return}

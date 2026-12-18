@@ -43,3 +43,32 @@ try{renderParty()}catch(e){}
 #gbForm .chat-send,#gbForm button[type=submit]{width:auto!important;padding:0 14px!important;min-height:36px!important}
 #party .pk-tog{min-height:0!important;padding:4px 10px!important;border:0!important;border-radius:999px!important;background:var(--surface-sub-soft,#f2f2f2)!important;color:var(--c-text)!important;font:inherit;font-size:13px;box-shadow:none!important;margin:2px 0 4px}
 #party .pk-mem ul[hidden]{display:none!important}`;document.head.appendChild(st)})();
+/* ── v256 모두의 갤러리 ──
+   버튼 한 줄: [캐릭터][미니룸][내 것] ……… [＋ 올리기] (지금 고른 종류로 올려요 · 두 번 눌러 확인)
+   캐릭터는 냉장고처럼 인벤토리 칸 안에 · 작은 ✕는 없애요(지우기는 크게 본 화면의 「지우기」로) */
+(function(){const s=$('#galSec');if(!s)return;const tabs=s.querySelector('.gal-tabs'),up=s.querySelector('.gal-up');if(!tabs)return;
+  const mine=tabs.querySelector('[data-galk=mine]');if(mine)mine.textContent='내 것';
+  tabs.insertAdjacentHTML('beforeend','<button type="button" class="chip gal-up1" id="galUp1">＋ 올리기</button>');if(up)up.hidden=true})();
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#galUp1');if(!b)return;e.preventDefault();e.stopPropagation();
+  const kind=GAL_K==='room'?'room':'char';
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent=kind==='room'?'미니룸 공개 · 한 번 더':'캐릭터 공개 · 한 번 더';try{playSfx('tap')}catch(x){}setTimeout(()=>{if(b.dataset.arm){b.dataset.arm='';b.textContent='＋ 올리기'}},5000);return}
+  b.dataset.arm='';b.textContent='＋ 올리기';const t=$(kind==='room'?'#galUpRoom':'#galUpChar');if(!t)return;t.dataset.arm='1';t.dataset.t=t.textContent;galUp(kind,t)},true);
+{const _grI=galRender;galRender=function(){const r=_grI.apply(this,arguments);try{const G=$('#galGrid');if(!G)return r;G.querySelectorAll('.gal-del').forEach(x=>x.remove());
+    G.querySelectorAll('.gal-inv-empty').forEach(x=>x.remove());if(G.classList.contains('k-char')){const n=G.querySelectorAll('.gal-t').length;const cs=getComputedStyle(G).gridTemplateColumns;const cols=Math.max(1,cs&&cs!=='none'?cs.split(' ').filter(Boolean).length:5);
+      const need=Math.max(cols*2,Math.ceil(n/cols)*cols)-n;if(need>0)G.insertAdjacentHTML('beforeend','<span class="gal-inv-empty" aria-hidden="true"></span>'.repeat(need))}}catch(e){}return r}}
+addEventListener('resize',()=>{try{const G=$('#galGrid');G&&G.classList.contains('k-char')&&galRender()}catch(e){}});
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='dcGal'&&e.target.open)setTimeout(()=>{try{galRender()}catch(x){}},60)},true);
+(function(){const st=document.createElement('style');st.textContent=`
+#galSec>p.t-caption:not(.gal-tip),#galCnt,#galSec .gal-up{display:none!important}
+#galSec .gal-tabs{display:flex!important;flex-wrap:nowrap!important;gap:4px!important;align-items:center;overflow-x:auto;scrollbar-width:none}
+#galSec .gal-tabs::-webkit-scrollbar{display:none}
+#galSec .gal-tabs .chip{flex:0 0 auto;white-space:nowrap;padding:4px 10px!important;min-height:0!important;font-size:12.5px!important}
+#galSec .gal-tabs .gal-up1{margin-left:auto}
+#galGrid .gal-del{display:none!important}
+#galGrid.k-char{grid-template-columns:repeat(auto-fill,56px)!important;gap:4px!important;justify-content:start}
+#galGrid .gal-t.is-char,#galGrid .gal-inv-empty{position:relative;box-sizing:border-box;width:56px;height:56px;padding:3px;border-radius:6px;background:#EEEEEE!important;box-shadow:inset 0 0 0 1px #E1E1E1!important;display:grid;place-items:center;overflow:hidden}
+#galGrid .gal-t.is-char .gal-im{width:100%;height:100%;aspect-ratio:auto!important;background:none!important;border-radius:0}
+#galGrid .gal-t.is-char .gal-cap{display:none!important}
+#galGrid .gal-t.is-char .co-badge{transform:scale(.8);transform-origin:top right}
+#galGrid.k-mix .gal-t.is-char{justify-self:start}
+#charPrompt,#charNote{display:none!important}`;document.head.appendChild(st)})();

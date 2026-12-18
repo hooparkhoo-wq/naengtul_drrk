@@ -100,11 +100,11 @@ const dLabel=k=>{const d=new Date(k+'T00:00:00');const t=ymd(new Date());const d
   mk('pGuest',`<p class="t-caption" id="gbRoom"></p><form class="chat-in" id="gbForm"><input type="text" id="gbName" maxlength="10" placeholder="이름" aria-label="작성자" class="gb-name"><input type="text" id="gbText" maxlength="60" placeholder="한 줄 방명록" aria-label="방명록"><button type="submit" class="chat-send">남기기</button></form><ul class="mh-gb" id="gbList"></ul>`);
   // 설정
   mk('pSet',`<section class="mh-setroom" id="mhPartyBox"><h3 class="t-title">함께 쓰기</h3></section>
-    <section class="mh-deco"><h3 class="t-title">미니룸 꾸미기</h3><p class="t-caption" id="decoNote">원하는 특징만 적고 복사해서 ChatGPT에 붙여넣으면, 싸이월드 미니룸 스타일은 그대로 지킨 배경을 만들어 줘요.</p>
+    <section class="mh-deco"><h3 class="t-title">미니룸 꾸미기</h3><p class="t-caption" id="decoNote">특징 적기 → 복사 → ChatGPT → 이미지 올리기</p>
       <div class="mh-roomprev"><img id="roomPrev" alt="지금 방 배경"></div>
       <div class="mh-feat">${ROOM_FEAT.map(([k,l,ex])=>`<label><span class="t-caption">${l}</span><input type="text" id="rf-${k}" maxlength="80" placeholder="예: ${ex}"></label>`).join('')}</div>
       <div class="row"><button type="button" class="btn btn--primary" id="roomCopy">특징 넣어 프롬프트 복사</button><a class="btn" id="roomGpt" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a></div>
-      <div class="row"><button type="button" class="btn" id="roomRef">구도 그림 저장</button><span class="t-caption">ChatGPT에 프롬프트와 이 그림을 같이 넣으면 기본 흰 방과 같은 구도로 나와요</span></div>
+      <div class="row"><button type="button" class="btn" id="roomRef">구도 그림 저장</button><span class="t-caption">프롬프트와 같이 넣으면 같은 구도</span></div>
       <details class="mh-prompt"><summary class="t-caption">복사될 프롬프트 보기</summary><pre class="prompt" id="roomPrompt"></pre></details>
       <input type="file" id="roomFile" accept="image/*" hidden>
       <div class="row"><button type="button" class="btn" id="roomPick">방 이미지 올리기</button><button type="button" class="btn--text" id="roomReset">기본 흰 방으로</button></div></section>`);
@@ -235,7 +235,7 @@ $('#gbList').addEventListener('click',async e=>{const b=e.target.closest('[data-
   ls(gbKey(),JSON.stringify(lsJ(gbKey(),[]).filter(x=>x.id!==id)));playSfx('reject');renderGuest();renderRecent()});
 
 /* ── 설정: 파티룸 전환 · 미니룸 꾸미기 ── */
-function renderRooms(){['#roomPick','#roomReset','#roomCopy'].forEach(q=>{const b=$(q);if(b)b.disabled=!!VISIT&&q!=='#roomCopy'});if(VISIT){const n=$('#decoNote');if(n)n.textContent='지금은 다른 파티룸을 구경 중이에요. 배경을 바꾸려면 「← 내 파티룸」으로 돌아가 주세요.';const rp=$('#roomPrev');if(rp)rp.src=roomSrc();return}const n=$('#decoNote');if(n)n.textContent=PARTY.id?'원하는 특징만 적고 복사해서 ChatGPT에 붙여넣으면, 싸이월드 미니룸 스타일은 그대로 지킨 배경을 만들어 줘요. 올린 방은 파티원 모두에게 같이 바뀌어요.':'원하는 특징만 적고 복사해서 ChatGPT에 붙여넣으면, 싸이월드 미니룸 스타일은 그대로 지킨 배경을 만들어 줘요. 받은 이미지를 올리면 방 배경이 바로 바뀌어요.';
+function renderRooms(){['#roomPick','#roomReset','#roomCopy'].forEach(q=>{const b=$(q);if(b)b.disabled=!!VISIT&&q!=='#roomCopy'});if(VISIT){const n=$('#decoNote');if(n)n.textContent='지금은 다른 파티룸을 구경 중이에요. 배경을 바꾸려면 「← 내 파티룸」으로 돌아가 주세요.';const rp=$('#roomPrev');if(rp)rp.src=roomSrc();return}const n=$('#decoNote');if(n)n.textContent=PARTY.id?'특징 적기 → 복사 → ChatGPT → 이미지 올리기':'특징 적기 → 복사 → ChatGPT → 이미지 올리기';
   const rp=$('#roomPrev');if(rp)rp.src=roomSrc();if(typeof renderParty==='function'&&!partyUI){partyUI='open';renderParty()}}
 function roomShrink(file){return new Promise((ok,no)=>{const fr=new FileReader();fr.onerror=no;fr.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{
   for(const [W,type,q] of [[480,'image/png'],[480,'image/jpeg',.86],[360,'image/jpeg',.82],[320,'image/jpeg',.72]]){const k=Math.min(1,W/im.width);const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));

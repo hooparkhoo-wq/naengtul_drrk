@@ -8,9 +8,9 @@
 bgmOpen=function(){BGM.open=false;const p=$('#bgmPlayer');if(p)p.hidden=false;try{bgmUI()}catch(e){}};
 {const _bui=bgmUI;bgmUI=function(){const r=_bui.apply(this,arguments);try{const b=$('#bgmBtn');const on=bgmIsPlaying();b.setAttribute('aria-label',on?'배경음악 끄기':'배경음악 켜기');b.removeAttribute('aria-expanded')}catch(e){}return r}}
 (function(){const p=$('#bgmPlayer'),sec=$('#pSet .rb-set');if(!p||!sec)return;
-  sec.appendChild(p);p.hidden=false;p.classList.add('cyp-in');BGM.list=true;BGM.open=false;try{bgmUI()}catch(e){}})();
+  sec.appendChild(p);p.hidden=false;p.classList.add('cyp-in');BGM.list=false;BGM.open=false;try{bgmUI()}catch(e){}})();
 (function(){const st=document.createElement('style');st.textContent=`
 #bgmPlayer.cyp-in{position:static!important;top:auto!important;right:auto!important;width:auto!important;max-width:none!important;z-index:auto!important;margin:8px 0 0!important;transform:none!important}
-#bgmPlayer.cyp-in [data-bgm=close],#bgmPlayer.cyp-in [data-bgm=list]{display:none!important}
+#bgmPlayer.cyp-in [data-bgm=close]{display:none!important}
 #bgmPlayer.cyp-in .cyp-list{max-height:240px;overflow:auto}
 #pSet .rb-set .rb-row,#pSet .rb-set>.t-caption{display:none!important}`;document.head.appendChild(st)})();
