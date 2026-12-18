@@ -68,3 +68,40 @@ html:not([data-ui=big]) #detail .rph-detail{position:relative;border-radius:14px
 #detail .dl-hr{border:0;border-top:1px solid #EFEFEF;margin:12px 0}
 #detail .dl-card ol.steps{margin:0!important}
 #detail .dl-db{display:block!important}`;document.head.appendChild(st)})();
+/* v280: 레시피 상세 글꼴은 프리텐다드 · 여백과 글씨 크기는 보내 준 그림대로 (사진 → 칩 → 이름 → 출처 → 버튼 → 카드) */
+(function(){const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) #detail,html:not([data-ui=big]) #detail *:not(.pxi):not(svg):not(svg *){font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif!important;letter-spacing:-.01em}
+html:not([data-ui=big]) #detail{padding:16px 16px 20px!important}
+html:not([data-ui=big]) #detail .rph-detail{aspect-ratio:3/1!important;max-height:none!important;margin:0 0 14px!important;border-radius:12px!important}
+html:not([data-ui=big]) #detail .rph-detail img{width:100%;height:100%;object-fit:cover}
+html:not([data-ui=big]) #detail .dl-srcchip{top:9px;right:9px;padding:3px 10px;font-size:11px;font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+html:not([data-ui=big]) #detail .dh>.meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px!important}
+html:not([data-ui=big]) #detail .dh>.meta .pill{padding:3px 8px!important;border-radius:6px!important;font-size:11.5px!important;font-weight:500;line-height:1.3;border:0!important;background:#F1F1F1!important;color:#555!important}
+html:not([data-ui=big]) #detail .dh>.meta .pill:nth-child(1){background:#FBEBD5!important;color:#8a5a1c!important}
+html:not([data-ui=big]) #detail .dh>.meta .pill:nth-child(2){background:color-mix(in srgb,var(--accent-point) 32%,#fff)!important;color:#5d6b00!important}
+html:not([data-ui=big]) #detail .dh>h2{font-size:20px!important;font-weight:800!important;line-height:1.3!important;margin:0 0 4px!important}
+html:not([data-ui=big]) #detail .igt-btn{font-size:12px!important;margin:0 0 12px!important;padding:0!important;color:#555!important}
+html:not([data-ui=big]) #detail .dl-srcrow{gap:6px!important;margin:0 0 12px!important}
+html:not([data-ui=big]) #detail .dl-who{font-size:13.5px!important;font-weight:500}
+html:not([data-ui=big]) #detail .dl-srcrow .btn2{font-size:11px!important;padding:4px 9px!important;color:#333!important}
+html:not([data-ui=big]) #detail .dl-acts{margin:0 0 8px!important;border-radius:10px}
+html:not([data-ui=big]) #detail .dl-acts>button{min-height:36px!important;font-size:12.5px!important;font-weight:500}
+html:not([data-ui=big]) #detail .dl-links{margin:0 0 14px!important;gap:2px 8px}
+html:not([data-ui=big]) #detail .dl-link{font-size:11px!important;color:#999!important;text-decoration:none!important}
+html:not([data-ui=big]) #detail .dl-links .dl-link+.dl-link::before{content:"·";margin-right:8px;color:#bbb}
+html:not([data-ui=big]) #detail .rcs-row{margin:-6px 0 12px!important}
+html:not([data-ui=big]) #detail .dl-card{padding:14px 14px 12px!important;border-radius:12px!important;margin:0 0 18px!important}
+html:not([data-ui=big]) #detail .dl-h{font-size:15px!important;font-weight:700!important}
+html:not([data-ui=big]) #detail .dl-ihead{margin-bottom:10px!important}
+html:not([data-ui=big]) #detail .dl-ing .isv-row{font-size:13.5px!important;margin:0 0 7px!important;line-height:1.45}
+html:not([data-ui=big]) #detail .dl-ing .isv-lab{font-weight:600;flex:none}
+html:not([data-ui=big]) #detail .dl-ing .isv-lab::after{content:":"}
+html:not([data-ui=big]) #detail .dl-ing .isv-row.own .isv-lab{color:#2f9e4b!important}
+html:not([data-ui=big]) #detail .dl-ing .isv-row.need .isv-lab{color:#d9363e!important}
+html:not([data-ui=big]) #detail .dl-more{font-size:11.5px!important;margin:2px 0 0!important}
+html:not([data-ui=big]) #detail .dl-hr{margin:14px 0 12px!important}
+html:not([data-ui=big]) #detail .dl-card ol.steps li{font-size:13.5px!important;line-height:1.5!important;padding:6px 0!important;border:0!important;gap:12px}
+html:not([data-ui=big]) #detail .dl-card ol.steps li::before{font:700 13.5px/1.5 "Pretendard",sans-serif!important;min-width:22px!important;width:auto!important;margin-right:10px!important}
+html:not([data-ui=big]) #detail .dl-card ol.steps li{display:flex!important;grid-template-columns:none!important;padding-left:0!important;gap:0!important}
+html:not([data-ui=big]) #detail .dl-card ol.steps li>span{margin:0!important;padding:0!important}
+html:not([data-ui=big]) #detail .pair-sec h3,html:not([data-ui=big]) #detail .co-ph b,html:not([data-ui=big]) #detail .co-ph h3{font-size:15px!important;font-weight:700!important}`;document.head.appendChild(st)})();
