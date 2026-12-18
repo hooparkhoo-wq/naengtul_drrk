@@ -174,3 +174,6 @@ html:not([data-ui=big]) #detail .dl-srcrow .btn2{padding:5px 11px!important}`;do
 (function(){const st=document.createElement('style');st.textContent=`
 html:not([data-ui=big]) .pair-sec.co-why .pair-why{display:block!important}
 .pair-sec .co-whyb{display:none!important}`;document.head.appendChild(st)})();
+/* v299: 「@계정 인스타 레시피」 같은 출처 한 줄 · 「파티 게시물에 공유」 글자 빼기 */
+{const _rdP2=renderDetail;renderDetail=function(){const r=_rdP2.apply(this,arguments);try{document.querySelectorAll('#detail .dh>.pt,#detail .dh p.pt').forEach(p=>{if(/(인스타|유튜브|블로그|틱톡)\s*레시피|가져온 레시피|^@/.test(p.textContent.trim()))p.remove()})}catch(e){}return r}}
+(function(){const st=document.createElement('style');st.textContent=`#detail .sh-share{display:none!important}`;document.head.appendChild(st)})();
