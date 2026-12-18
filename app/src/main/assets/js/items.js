@@ -94,3 +94,33 @@ html:not([data-ui=big]) #fridge .it:active{background:#E6E6E6!important}
 html:not([data-ui=big]) #fridge .it.drop{animation:invDrop .3s steps(3) 1}
 @keyframes invDrop{0%{transform:translateY(-6px)}100%{transform:translateY(0)}}`;document.head.appendChild(st)})();
 setTimeout(()=>{try{renderFridge()}catch(e){}},50);
+/* ── v248 모든 재료를 48종 그림 안에서 분류(글자 칸 없음) · 칸/아이콘 더 작게 · 필터 버튼 · FRIDGE · 「냉장고 채우기」 글자 숨김 ──
+   순서: 동의어 표(itemKey) → 낱말 무리(ITEM_GUESS) → 과일·채소는 색 → 칸(단백질 · 냉장·가공 · 밥·면·빵 · 채소칸 · 양념) 기본 그림 */
+const ITEM_GUESS=[
+ [/(떡|곤약|가래떡)/,'fish_cake'],[/(빵|베이글|또띠아|토르티야|바게트|크루아상|반죽|만두피|만두|교자|춘권|시리얼|오트밀|그래놀라)/,'flour'],
+ [/(요거트|요구르트|생크림|휘핑|연유|크림$|음료|주스|생수|탄산|커피|차$)/,'milk'],
+ [/(문어|멸치|건새우|북어|황태|진미채|쥐포|노가리|먹태|오징어채)/,'squid'],[/(전복|소라|가리비|관자|멍게|해삼|우렁)/,'mussel'],[/(게$|꽃게|대게|킹크랩|랍스터)/,'shrimp'],[/(명란|날치알|연어알|성게|알$)/,'salmon'],
+ [/(미역|다시마|파래|톳|매생이)/,'gim'],[/(칠면조)/,'duck'],[/(돼지|족발|보쌈|곱창|막창|순대|항정|등갈비)/,'pork_belly'],[/(양고기|램|소고기|육포|고기|육$)/,'beef'],[/(닭|치킨)/,'chicken'],
+ [/(맛술|미림|식초|와인|청주|소주|맥주|꿀|물엿|올리고당|시럽|잼|액젓|까나리|참치액|매실|술$|청$)/,'oil_bottle'],
+ [/(후추|깨|시나몬|계피|조미료|다시다|맛소금|스톡|육수|분말|가루$|견과|땅콩|아몬드|호두|잣|캐슈|피스타치오|콩$|팥|녹두)/,'curry_powder'],
+ [/(마요|소스|드레싱|머스터드|머스타드|살사|페스토|스프레드|와사비|겨자)/,'sauce_bottle'],
+ [/(콩나물|숙주|부추|미나리|달래|냉이|고사리|도라지|봄동|얼갈이|열무)/,'spinach'],[/(바질|파슬리|로즈마리|타임|민트|고수|루꼴라|케일|허브|쑥갓|치커리)/,'perilla_leaf'],
+ [/(생강)/,'garlic'],[/(^무$|무우|연근|우엉|토란|콜라비|순무|비트|마$)/,'potato'],
+ /* 과일 · 채소는 색으로 */
+ [/(토마토|파프리카|피망|딸기|체리|사과|자두|석류|라즈베리|크랜베리|홍고추)/,'chili'],[/(아보카도|가지|오크라|아스파라거스|키위|라임|청포도|올리브|샤인머스캣|풋|그린)/,'zucchini'],
+ [/(귤|오렌지|자몽|망고|감$|단호박|살구|복숭아|천도)/,'carrot'],[/(레몬|바나나|파인애플|옥수수|참외|유자|배$|멜론)/,'cheese'],[/(포도|블루베리|자색|적채|비트)/,'sweet_potato'],[/(수박|양배추)/,'cabbage'],
+ [/(초콜릿|과자|아이스크림|젤리|사탕|디저트)/,'butter']];
+const ITEM_ZONE={p:'beef',c:'tofu',g:'rice',v:'lettuce',d:'sauce_bottle'};
+function itemKeyAll(x){const k=itemKey(x);if(k)return k;const s=String(x||'').replace(/\s+/g,'');for(const [re,kk] of ITEM_GUESS)if(re.test(s))return kk;let z='c';try{z=zoneOf(x)}catch(e){}return ITEM_ZONE[z]||'tofu'}
+{const _ih2=itemHtml;itemHtml=function(x){const h=_ih2.apply(this,arguments);try{if(itemBig()||/it-ico/.test(h))return h;const k=itemKeyAll(x);const q=st.qty[x]>1?`<i class="q it-q">×${st.qty[x]}</i>`:'';
+    return h.replace(/^<button type="button" class="it/,'<button type="button" class="it it-ico').replace(/<span>[\s\S]*<\/button>$/,`<img class="it-img" src="${itemImg(k)}" alt="" loading="lazy" decoding="async">${q}</button>`)}catch(e){return h}}}
+{const _ri2=renderIed;renderIed=function(){_ri2.apply(this,arguments);try{const box=$('#ied'),h=box&&box.querySelector('.h');if(!h||itemBig()||!openIt||h.querySelector('.it-img'))return;h.insertAdjacentHTML('afterbegin',`<img class="it-img ied-img" src="${itemImg(itemKeyAll(openIt))}" alt="" aria-hidden="true">`)}catch(e){}}}
+try{if(!itemBig())st.view='all'}catch(e){}
+(function(){const st2=document.createElement('style');st2.textContent=`
+html:not([data-ui=big]) #fview,html:not([data-ui=big]) #fridge .fr-top,html:not([data-ui=big]) .side>h2{display:none!important}
+html:not([data-ui=big]) #fridge .items{grid-template-columns:repeat(auto-fill,34px)!important;gap:3px!important}
+html:not([data-ui=big]) #fridge .it,html:not([data-ui=big]) #fridge .inv-empty{width:34px!important;height:34px!important;padding:2px!important;border-radius:5px!important}
+html:not([data-ui=big]) #fridge .it .it-img{width:27px!important;height:27px!important}
+html:not([data-ui=big]) #fridge .items .it i.q{font-size:10px!important;left:1px!important}
+html:not([data-ui=big]) #fridge .it.inv-soon::before,html:not([data-ui=big]) #fridge .it.inv-over::before{width:5px;height:5px;left:2px;top:2px}`;document.head.appendChild(st2)})();
+setTimeout(()=>{try{renderFridge()}catch(e){}},60);
