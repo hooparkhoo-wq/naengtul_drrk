@@ -49,10 +49,16 @@ try{renderParty()}catch(e){}
 (function(){const s=$('#galSec');if(!s)return;const tabs=s.querySelector('.gal-tabs'),up=s.querySelector('.gal-up');if(!tabs)return;
   const mine=tabs.querySelector('[data-galk=mine]');if(mine)mine.textContent='내 것';
   tabs.insertAdjacentHTML('beforeend','<button type="button" class="chip gal-up1" id="galUp1">＋ 올리기</button>');if(up)up.hidden=true})();
+/* v277: 「＋ 올리기」 → 가격 적는 칸(🪙 0~999) → 「올리기」 (이 가격으로 팔려요 · 팔리면 내 코인) */
+let GAL_UP_PRICE;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#galUp1');if(!b)return;e.preventDefault();e.stopPropagation();
-  const kind=GAL_K==='room'?'room':'char';
-  if(!b.dataset.arm){b.dataset.arm='1';b.textContent=kind==='room'?'미니룸 공개 · 한 번 더':'캐릭터 공개 · 한 번 더';try{playSfx('tap')}catch(x){}setTimeout(()=>{if(b.dataset.arm){b.dataset.arm='';b.textContent='＋ 올리기'}},5000);return}
-  b.dataset.arm='';b.textContent='＋ 올리기';const t=$(kind==='room'?'#galUpRoom':'#galUpChar');if(!t)return;t.dataset.arm='1';t.dataset.t=t.textContent;galUp(kind,t)},true);
+  const kind=GAL_K==='room'?'room':'char';let f=$('#galUpF');if(f){f.remove();return}
+  b.closest('.gal-tabs').insertAdjacentHTML('afterend',`<form id="galUpF" class="gal-upf"><span>${kind==='room'?'미니룸':'캐릭터'} 가격</span><label class="gal-upp">${coImg()}<input type="number" inputmode="numeric" min="0" max="999" step="1" value="${kind==='room'?CO_PRICE.room:CO_PRICE.char}" aria-label="판매 가격 코인"></label><button type="submit" class="chip gal-upgo">올리기</button><button type="button" class="btn--text" id="galUpX">취소</button></form>`);
+  try{playSfx('tap')}catch(x){}const i=$('#galUpF input');i&&i.select()},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#galUpX')){e.preventDefault();$('#galUpF')&&$('#galUpF').remove()}},true);
+document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('#galUpF');if(!f)return;e.preventDefault();const kind=GAL_K==='room'?'room':'char';
+  let v=parseInt(f.querySelector('input').value,10);if(!Number.isFinite(v))v=kind==='room'?CO_PRICE.room:CO_PRICE.char;GAL_UP_PRICE=Math.max(0,Math.min(999,v));f.remove();
+  const t=$(kind==='room'?'#galUpRoom':'#galUpChar');if(!t)return;t.dataset.arm='1';t.dataset.t=t.textContent;galUp(kind,t)},true);
 {const _grI=galRender;galRender=function(){const r=_grI.apply(this,arguments);try{const G=$('#galGrid');if(!G)return r;G.querySelectorAll('.gal-del').forEach(x=>x.remove());
     G.querySelectorAll('.gal-inv-empty').forEach(x=>x.remove());if(G.classList.contains('k-char')){const n=G.querySelectorAll('.gal-t').length;const cs=getComputedStyle(G).gridTemplateColumns;const cols=Math.max(1,cs&&cs!=='none'?cs.split(' ').filter(Boolean).length:5);
       const need=Math.max(cols*2,Math.ceil(n/cols)*cols)-n;if(need>0)G.insertAdjacentHTML('beforeend','<span class="gal-inv-empty" aria-hidden="true"></span>'.repeat(need))}}catch(e){}return r}}
@@ -267,9 +273,12 @@ const GB_SENT='fridge-chef-galbuy-sent',GB_SOLD='fridge-chef-galsold';
 const gbJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
 async function gbReport(){try{if(typeof CO!=='object'||!CO.own||!CO.own.gal)return;const sent=gbJ(GB_SENT,{});const ids=Object.keys(CO.own.gal).filter(id=>!sent[id]);if(!ids.length)return;
   const be=await backend();if(!be||!be.galBuy)return;for(const id of ids){try{await be.galBuy(id);sent[id]=1}catch(e){if(/not-found/i.test(String(e&&e.code||e)))sent[id]=1}}localStorage.setItem(GB_SENT,JSON.stringify(sent))}catch(e){}}
-function gbCredit(){try{if(typeof GAL==='undefined'||!GAL_UID||typeof coEarn!=='function'||VISIT)return;const sold=gbJ(GB_SOLD,{});let got=0,n=0,first=Object.keys(sold).length===0&&!localStorage.getItem(GB_SOLD);
-  GAL.forEach(g=>{if(g.uid!==GAL_UID)return;const c=(g.buys||[]).filter(u=>u&&u!==GAL_UID).length;const was=sold[g.id]||0;if(c>was){const k=c-was;got+=k*(g.kind==='room'?CO_PRICE.room:CO_PRICE.char);n+=k}sold[g.id]=Math.max(c,was)});
-  localStorage.setItem(GB_SOLD,JSON.stringify(sold));if(got>0){coEarn(null,got,`갤러리 판매 ${n}개`);toast(`내 그림이 ${n}번 팔렸어요 · +${got}코인`);try{playSfx('success')}catch(e){}}}catch(e){}}
+function gbCredit(list){try{const L=list||(typeof GAL!=='undefined'?GAL:[]);const me=GAL_UID||(typeof BE==='object'&&BE&&BE.uid);if(!me||typeof coEarn!=='function'||VISIT)return;const sold=gbJ(GB_SOLD,{});let got=0,n=0;
+  L.forEach(g=>{if(g.uid!==me)return;const c=(g.buys||[]).filter(u=>u&&u!==me).length;const was=sold[g.id]||0;if(c>was){const k=c-was;got+=k*(Number.isInteger(g.price)?g.price:(g.kind==='room'?CO_PRICE.room:CO_PRICE.char));n+=k}sold[g.id]=Math.max(c,was)});
+  localStorage.setItem(GB_SOLD,JSON.stringify(sold));if(n>0){if(got>0)coEarn(null,got,`갤러리 판매 ${n}개`);toast(got?`내 그림이 ${n}번 팔렸어요 · +${got}코인`:`내 그림을 ${n}명이 가져갔어요`);try{playSfx('success')}catch(e){}}}catch(e){}}
+/* v277: 갤러리를 안 열어도 내 그림 판매를 확인해요 (앱 켤 때 · 10분마다) */
+async function gbPoll(){try{if(document.hidden||VISIT)return;const be=await backend();if(!be||!be.galMine)return;const L=await be.galMine();gbCredit(L)}catch(e){}}
+setTimeout(gbPoll,7000);setInterval(gbPoll,10*60000);
 {const _csB=coSave;coSave=function(){const r=_csB.apply(this,arguments);setTimeout(gbReport,300);return r}}
 setTimeout(gbReport,4000);
 {const _grR=galRender;galRender=function(){const r=_grR.apply(this,arguments);try{gbCredit();const big=typeof coBig==='function'&&coBig();
@@ -341,12 +350,13 @@ html:not([data-ui=big]) #pgParty>.mh-body{margin-top:4px!important}`;document.he
    2칸씩 상품 카드: 왼쪽 그림 칸(HOT · NEW 딱지) / 오른쪽 이름 · 🪙가격 · [사기][찜 ♥] · 아래 쪽 번호(10개씩)
    그림을 누르면 크게 보기 · 「사기」 = 코인으로 사고 바로 쓰기(산 건 「쓰기」) · 「찜」 = 좋아요 ── */
 const GS_N=10;let GS_PG={};
-function gsCard(g){const mine=g.uid===GAL_UID,own=galOwned(g),room=g.kind==='room',price=room?CO_PRICE.room:CO_PRICE.char;
+const galPrice=g=>Number.isInteger(g&&g.price)?g.price:(g&&g.kind==='room'?CO_PRICE.room:CO_PRICE.char);
+function gsCard(g){const mine=g.uid===GAL_UID,own=galOwned(g),room=g.kind==='room',price=galPrice(g);
   const now=Date.now(),isNew=now-(+g.ts||0)<3*864e5,hot=(g.likes||[]).length>=3||(g.buys||[]).length>=2,liked=(g.likes||[]).includes(GAL_UID);
   return `<div class="gs-card${room?' is-room':' is-char'}" data-gsid="${esc(g.id)}">
     <button type="button" class="gs-im" data-gal="${esc(g.id)}" aria-label="${esc(g.nick||'익명')}님의 ${room?'미니룸':'캐릭터'} 크게 보기"><img src="${g.img}" alt="" loading="lazy">${hot?'<i class="gs-tag hot">HOT</i>':isNew?'<i class="gs-tag new">NEW</i>':''}</button>
     <div class="gs-info"><b class="gs-nm">${esc(String(g.nick||'익명').slice(0,10))}</b>
-      <span class="gs-pr">${mine?'내 것':own?'보유':`${coImg()} ${price}`}</span>
+      <span class="gs-pr">${mine?`내 것 · ${coImg()} ${price}`:own?'보유':price?`${coImg()} ${price}`:'무료'}</span>
       <span class="gs-bt"><button type="button" class="gs-b gs-buy" data-gsbuy="${esc(g.id)}">${mine||own?'쓰기':'사기'}</button><button type="button" class="gs-b gs-gift" data-gsgift="${esc(g.id)}">선물</button><button type="button" class="gs-b gs-like${liked?' on':''}" data-gslike="${esc(g.id)}" aria-pressed="${liked}">찜${(g.likes||[]).length?' '+(g.likes||[]).length:''}</button></span></div></div>`}
 {const _grG=galRender;galRender=function(){const r=_grG.apply(this,arguments);try{const G=$('#galGrid');if(!G||(typeof coBig==='function'&&coBig())||G.classList.contains('is-empty'))return r;
     const ids=[...G.querySelectorAll('.gal-t[data-gal]')].map(t=>t.dataset.gal);const L=ids.map(id=>GAL.find(x=>x.id===id)).filter(Boolean);if(!L.length)return r;
@@ -357,9 +367,11 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   const id=t.dataset.gsbuy||t.dataset.gslike||t.dataset.gsgift,g=GAL.find(x=>x.id===id);if(!g)return;
   if(t.dataset.gsgift){if(typeof ibGiftOpen==='function')ibGiftOpen(g);return}
   if(t.dataset.gslike){const on=!(g.likes||[]).includes(GAL_UID);try{const be=await backend();await be.galLike(g.id,on);g.likes=on?[...new Set([...(g.likes||[]),GAL_UID])]:(g.likes||[]).filter(u=>u!==GAL_UID);playSfx(on?'success':'tap');galRender()}catch(x){toast('찜하지 못했어요')}return}
-  if(g.kind==='room'){if(g.uid===GAL_UID||CO.own.gal[g.id]){coUseRoom(g);return}
-    coAsk(t,`${String(g.nick||'익명').slice(0,10)}님의 미니룸`,CO_PRICE.room,()=>{CO.own.gal[g.id]=1;coSave();coUseRoom(g);setTimeout(()=>{try{galRender()}catch(x){}},300)});return}
-  t.dataset.gal=g.id;try{galApply(t)}finally{delete t.dataset.gal}setTimeout(()=>{try{galRender()}catch(x){}},600)},true);
+  /* v277: 올린 사람이 정한 가격으로 사요 */
+  const price=galPrice(g),have=g.uid===GAL_UID||CO.own.gal[g.id];
+  const use=()=>{if(g.kind==='room'){coUseRoom(g)}else{t.dataset.gal=g.id;try{galApply(t)}finally{delete t.dataset.gal}}setTimeout(()=>{try{galRender()}catch(x){}},400)};
+  if(have){use();return}
+  coAsk(t,`${String(g.nick||'익명').slice(0,10)}님의 ${g.kind==='room'?'미니룸':'캐릭터'}`,price,()=>{CO.own.gal[g.id]=1;coSave();use()});},true);
 try{galRender()}catch(e){}
 (function(){const st=document.createElement('style');st.textContent=`
 #galSec #galGrid.gs-shop{display:block!important}
@@ -394,3 +406,13 @@ try{galRender()}catch(e){}
 #galGrid .gs-bt{gap:2px!important}
 #galGrid .gs-b{padding:2px 0!important;font-size:9.5px!important;border-radius:4px!important}
 #galGrid .gs-tag{font-size:7px!important;padding:0 3px!important}`;document.head.appendChild(st)})();
+/* v277: 캐릭터 그림을 칸 안에 꽉 맞춰 머리부터 발끝까지 (잘리지 않게) */
+(function(){const st=document.createElement('style');st.textContent=`
+#galGrid .gs-card .gs-im{display:block!important;position:relative!important}
+#galGrid .gs-card .gs-im img{position:absolute!important;inset:2px!important;width:calc(100% - 4px)!important;height:calc(100% - 4px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center bottom!important}
+#galGrid .gs-card.is-room .gs-im img{inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}
+.gal-upf{display:flex;align-items:center;gap:6px;margin:6px 0 2px;font-size:12px}
+.gal-upf .gal-upp{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid #DDD;border-radius:8px;background:#fff}
+.gal-upf .gal-upp img{width:11px;height:13px}
+.gal-upf input{width:56px!important;min-height:0!important;padding:3px 0!important;border:0!important;background:none!important;font-size:13px!important;box-shadow:none!important}
+.gal-upf .gal-upgo{background:var(--accent-point)!important;color:var(--on-accent)!important;padding:4px 12px!important;min-height:0!important}`;document.head.appendChild(st)})();

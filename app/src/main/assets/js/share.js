@@ -69,7 +69,7 @@ async function galUp(kind,btn){const img=kind==='char'?(MYAVA&&MYAVA.img):(PARTY
     /* v122: 한 사람당 개수 제한 없이 계속 올릴 수 있어요 (같은 그림만 다시 못 올려요) */
     if(GAL.some(g=>g.uid===GAL_UID&&g.img===img)){toast('이미 올린 그림이에요');return}
     if(kind==='room'&&typeof publishMyRoom==='function'){try{publishMyRoom(true)}catch(x){}}
-    await be.galAdd({nick:String(NICK||'익명').slice(0,10),kind,img,code:kind==='room'&&typeof myCode==='function'?myCode():''});
+    await be.galAdd({nick:String(NICK||'익명').slice(0,10),kind,img,code:kind==='room'&&typeof myCode==='function'?myCode():'',price:typeof GAL_UP_PRICE==='number'?GAL_UP_PRICE:undefined});
     playSfx('success');toast('갤러리에 올렸어요! 다른 사람들이 구경할 수 있어요');GAL_K=kind;galStart();galRender();const f=$('#galGrid .gal-t');f&&fxPop(f)}
   catch(e){playSfx('error');toast('올리지 못했어요. 인터넷 연결이나 Firebase 규칙을 확인해 주세요')}}
 function galPaintView(){const g=GAL.find(x=>x.id===GAL_VID);if(!g){galClose();return}const mine=g.uid===GAL_UID,liked=g.likes.includes(GAL_UID);

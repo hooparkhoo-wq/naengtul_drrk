@@ -3,19 +3,24 @@
       선물: 「받기」 → 그 캐릭터 · 미니룸이 내 것이 돼요(갤러리에서 「쓰기」) / 일촌 신청: 「수락」 → 서로 일촌
    ② 모두의 갤러리 상점 카드에 「선물」: 파티원 · 일촌 중 한 명을 골라 코인으로 사서 보내요
    ③ 일촌을 맺으면(갤러리 · 미니홈피) 그 사람에게 「일촌 신청」 쪽지가 가요 */
-let INBOX=[],INBOX_UN=null;
+let INBOX=[],INBOX_UN=null;const IB_DONE=new Set();
+/* 저절로 처리하는 쪽지: 일촌 수락 알림 → 나도 일촌으로 / 레시피 판매 → 코인 받기 */
+function ibAuto(L){const keep=[];for(const m of L){if(m.kind!=='ilchon_ok'&&m.kind!=='sale'){keep.push(m);continue}if(IB_DONE.has(m.id))continue;IB_DONE.add(m.id);
+    try{if(m.kind==='ilchon_ok'&&m.code){_ibFriendAdd(m.code,m.nick);toast(`${m.nick||'친구'}님이 일촌 신청을 수락했어요 🤝`);try{typeof renderVisitBar==='function'&&renderVisitBar()}catch(x){}}
+      if(m.kind==='sale'&&m.amt>0&&typeof coEarn==='function'){coEarn(null,m.amt,'레시피 판매');toast(`${m.nick||'누군가'}님이 내 레시피를 샀어요 · +${m.amt}코인`)}try{playSfx('success')}catch(x){}}catch(x){}
+    backend().then(be=>be.inboxDel(m.id)).catch(()=>{})}return keep}
 /* v276: 쪽지 버튼 = 도트 편지봉투 (다른 버튼과 같은 12×12 · 연두 칸) */
 try{PXM.mail=['............','............','.KKKKKKKKKK.','.KK......KK.','.K.K....K.K.','.K..K..K..K.','.K...KK...K.','.K........K.','.K........K.','.KKKKKKKKKK.','............','............']}catch(e){}
 const ibMe=()=>(typeof BE==='object'&&BE&&BE.uid)||'';
 async function ibStart(){try{if(INBOX_UN)return;const be=await backend();if(!be||!be.inboxWatch)return;
-  INBOX_UN=be.inboxWatch(L=>{const before=new Set(INBOX.map(x=>x.id));const fresh=L.filter(x=>!before.has(x.id));INBOX=L;ibPaint();
+  INBOX_UN=be.inboxWatch(L=>{L=ibAuto(L);const before=new Set(INBOX.map(x=>x.id));const fresh=L.filter(x=>!before.has(x.id));INBOX=L;ibPaint();
     if(before.size&&fresh.length){try{playSfx('success')}catch(e){}toast(fresh[0].kind==='gift'?`${fresh[0].nick||'누군가'}님이 선물을 보냈어요 💬`:`${fresh[0].nick||'누군가'}님이 일촌을 신청했어요 💬`)}},()=>{})}catch(e){}}
 function ibPaint(){const b=$('#msgBtn');if(!b)return;const n=INBOX.length;b.dataset.n=n>9?'9+':n?String(n):'';b.classList.toggle('has',n>0);b.setAttribute('aria-pressed','true');b.setAttribute('aria-label',n?`쪽지 ${n}개`:'쪽지함');
   if($('#msgOv')&&$('#msgOv').classList.contains('on'))ibList()}
 function ibList(){const box=$('#msgList');if(!box)return;
   box.innerHTML=INBOX.length?INBOX.map(m=>{const who=esc(m.nick||'누군가');const g=typeof GAL!=='undefined'?GAL.find(x=>x.id===m.gid):null;
     if(m.kind==='gift')return `<li class="ib-i">${g?`<span class="ib-th${m.gk==='room'?' is-room':''}"><img src="${g.img}" alt=""></span>`:'<span class="ib-th ib-gift">🎁</span>'}<span class="ib-t"><b>${who}</b>님이 ${m.gk==='room'?'미니룸':'캐릭터'}을 선물했어요</span><span class="ib-a"><button type="button" class="chip ib-ok" data-ibok="${esc(m.id)}">받기</button></span></li>`;
-    return `<li class="ib-i"><span class="ib-th ib-gift">🤝</span><span class="ib-t"><b>${who}</b>님이 일촌을 신청했어요</span><span class="ib-a"><button type="button" class="chip ib-ok" data-ibok="${esc(m.id)}">수락</button><button type="button" class="chip" data-ibno="${esc(m.id)}">거절</button></span></li>`}).join('')
+    return `<li class="ib-i"><span class="ib-th ib-gift">🤝</span><span class="ib-t"><b>${who}</b>님이 일촌을 신청했어요${m.text?`<br><span class="ib-msg">“${esc(m.text)}”</span>`:''}</span><span class="ib-a"><button type="button" class="chip ib-ok" data-ibok="${esc(m.id)}">수락</button><button type="button" class="chip" data-ibno="${esc(m.id)}">거절</button></span></li>`}).join('')
     :'<li class="ib-empty t-caption">받은 쪽지가 없어요</li>'}
 async function ibDel(id){try{const be=await backend();await be.inboxDel(id)}catch(e){}INBOX=INBOX.filter(x=>x.id!==id);ibPaint();ibList()}
 (function(){if($('#msgBtn'))return;document.body.insertAdjacentHTML('beforeend',`<button type="button" class="bgm-btn" id="msgBtn" aria-pressed="true" aria-label="쪽지함"><span class="pxi" data-px="chat">${typeof pxi==='function'?'':''}</span></button>
@@ -28,23 +33,24 @@ $('#giftOv').addEventListener('click',e=>{if(e.target.id==='giftOv'||e.target.cl
 document.addEventListener('click',async e=>{const ok=e.target.closest&&e.target.closest('[data-ibok]'),no=e.target.closest&&e.target.closest('[data-ibno]');if(!ok&&!no)return;e.preventDefault();
   const id=(ok||no).dataset.ibok||(ok||no).dataset.ibno,m=INBOX.find(x=>x.id===id);if(!m)return;
   if(ok&&m.kind==='gift'){if(m.gid){CO.own.gal[m.gid]=1;coSave()}try{playSfx('success')}catch(x){}toast(`선물을 받았어요 · 모두의 갤러리에서 「쓰기」로 써요`);try{galRender()}catch(x){}}
-  if(ok&&m.kind==='ilchon'&&m.code){_ibFriendAdd(m.code,m.nick);try{playSfx('success')}catch(x){}toast(`${m.nick||'친구'}님과 일촌이 됐어요`);try{typeof renderFriends==='function'&&renderFriends()}catch(x){}}
+  if(ok&&m.kind==='ilchon'&&m.code){_ibFriendAdd(m.code,m.nick);ibSend(m.from,{kind:'ilchon_ok',code:typeof myCode==='function'?myCode():''});try{playSfx('success')}catch(x){}toast(`${m.nick||'친구'}님과 일촌이 됐어요`);try{typeof renderFriends==='function'&&renderFriends()}catch(x){}}
   if(no)try{playSfx('tap')}catch(x){}
   ibDel(id)},true);
 /* 일촌 신청 쪽지: 일촌을 맺으면 그 방 주인에게 보내요 (수락할 때는 다시 보내지 않아요) */
 const _ibFriendAdd=friendAdd;
-friendAdd=function(code,name){const had=friends().some(f=>f.code===code);const r=_ibFriendAdd.apply(this,arguments);if(!had)ibSendIlchon(code);return r};
+/* v277: 일촌은 바로 맺지 않고 「일촌 신청 쪽지」 → 상대가 수락하면 서로 맺어져요 (아래) */
+async function ibSend(to,d){try{const be=await backend();if(!be||!be.inboxSend||!to||to===ibMe())return false;await be.inboxSend(to,{nick:String(NICK||'익명').slice(0,10),...d});return true}catch(e){return false}}
 async function ibSendIlchon(code,uid){try{const be=await backend();if(!be||!be.inboxSend)return;let to=uid;if(!to&&be.roomGet){const d=await be.roomGet(code);to=d&&d.owner}if(!to||to===ibMe())return;
   await be.inboxSend(to,{kind:'ilchon',nick:String(NICK||'익명').slice(0,10),code:typeof myCode==='function'?myCode():''})}catch(e){}}
 /* 선물 받을 사람: 파티원 + 일촌 */
-async function ibPeople(){const out=[],me=ibMe();try{if(PARTY.id&&Array.isArray(PARTY.members))PARTY.members.forEach(u=>{if(u&&u!==me)out.push({uid:u,name:String((PARTY.names&&PARTY.names[u])||'파티원').slice(0,10),tag:'파티원'})})}catch(e){}
+async function ibPeople(){const out=[],me=ibMe();try{if(PARTY.id&&PARTY.names)Object.keys(PARTY.names).forEach(u=>{if(u&&u!==me)out.push({uid:u,name:String(PARTY.names[u]||'파티원').slice(0,10),tag:'파티원'})})}catch(e){}
   try{friends().forEach(f=>out.push({code:f.code,name:String(f.name||f.code).slice(0,10),tag:'일촌'}))}catch(e){}return out}
 let GIFT_G=null;
 async function ibGiftOpen(g){GIFT_G=g;const L=await ibPeople();const box=$('#giftList');
   box.innerHTML=L.length?L.map((p,i)=>`<li class="ib-i"><span class="ib-t"><b>${esc(p.name)}</b> <span class="t-caption">${p.tag}</span></span><span class="ib-a"><button type="button" class="chip ib-ok" data-gto="${i}">보내기</button></span></li>`).join(''):'<li class="ib-empty t-caption">선물할 파티원 · 일촌이 아직 없어요</li>';
   box._people=L;$('#giftOv').classList.add('on');try{playSfx('select')}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gto]');if(!b)return;e.preventDefault();const p=($('#giftList')._people||[])[+b.dataset.gto],g=GIFT_G;if(!p||!g)return;
-  const price=g.kind==='room'?CO_PRICE.room:CO_PRICE.char;
+  const price=typeof galPrice==='function'?galPrice(g):(g.kind==='room'?CO_PRICE.room:CO_PRICE.char);
   coAsk(b,`${p.name}님에게 선물`,price,async()=>{try{const be=await backend();let to=p.uid;if(!to&&p.code&&be.roomGet){const d=await be.roomGet(p.code);to=d&&d.owner}
       if(!to)throw new Error('no owner');if(to===ibMe())throw new Error('me');
       await be.inboxSend(to,{kind:'gift',nick:String(NICK||'익명').slice(0,10),code:typeof myCode==='function'?myCode():'',gid:g.id,gk:g.kind});
@@ -69,3 +75,64 @@ html[data-ui=big] #msgBtn{display:none!important}
 .ib-a .chip{padding:4px 10px!important;min-height:0!important;font-size:12px!important}
 .ib-a .ib-ok{background:var(--accent-point)!important;color:var(--on-accent)!important}
 .ib-empty{padding:16px 0;text-align:center}`;document.head.appendChild(st)})();
+
+/* ── v277 일촌 신청: 「일촌 맺기」를 누르면 한 줄 메시지를 적어 보내요 → 상대가 수락하면 서로 일촌 ── */
+(function(){document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="ilOv"><form class="modal ib-modal" id="ilF" role="dialog" aria-modal="true" aria-labelledby="ilT"><p class="mh-sh"><b id="ilT">일촌 신청</b><button type="button" class="btn--text" id="ilClose">닫기</button></p>
+  <p class="t-caption" id="ilWho"></p><textarea id="ilMsg" rows="3" maxlength="80" placeholder="한 줄 메시지 (예: 레시피 잘 보고 있어요!)" aria-label="일촌 신청 메시지"></textarea><button type="submit" class="btn btn--primary" style="width:100%;margin-top:8px">신청 보내기</button></form></div>`)})();
+let IL_T=null;
+function ilOpen(t){IL_T=t;$('#ilWho').textContent=`${t.name||'친구'}님에게 일촌을 신청해요. 수락하면 서로 일촌이 돼요.`;$('#ilMsg').value='';$('#ilOv').classList.add('on');try{playSfx('select')}catch(e){}setTimeout(()=>$('#ilMsg').focus(),50)}
+$('#ilOv').addEventListener('click',e=>{if(e.target.id==='ilOv'||e.target.closest('#ilClose'))$('#ilOv').classList.remove('on')});
+$('#ilF').addEventListener('submit',async e=>{e.preventDefault();const t=IL_T;if(!t)return;const txt=$('#ilMsg').value.trim().slice(0,80);const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+  try{const be=await backend();let to=t.uid;if(!to&&t.code&&be.roomGet){const d=await be.roomGet(t.code);to=d&&d.owner}
+    if(!to)throw 0;if(to===ibMe()){toast('내 방이에요');return}
+    const ok=await ibSend(to,{kind:'ilchon',code:typeof myCode==='function'?myCode():'',text:txt});if(!ok)throw 0;
+    $('#ilOv').classList.remove('on');try{playSfx('success')}catch(x){}toast(`${t.name||'친구'}님에게 일촌 신청을 보냈어요 · 수락하면 일촌이 돼요`)}
+  catch(x){toast('신청을 보내지 못했어요 · Firebase 규칙을 올렸는지 확인해 주세요')}finally{btn.disabled=false}});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#friendAdd,#galFriend');if(!a)return;
+  let t=null;if(a.id==='friendAdd'&&typeof VROOM!=='undefined'&&VROOM&&VISIT){if(friends().some(f=>f.code===VISIT))return;t={code:VISIT,uid:VROOM.owner,name:VROOM.nick||VROOM.name}}
+  if(a.id==='galFriend'){const g=GAL.find(x=>x.id===GAL_VID);if(!g||!g.code)return;if(friends().some(f=>f.code===g.code))return;t={code:g.code,uid:g.uid,name:g.nick}}
+  if(!t)return;e.preventDefault();e.stopPropagation();ilOpen(t)},true);
+
+/* ── v277 레시피 팔기: 내 소셜 레시피 상세에서 「팔기 올리기」 → 가격 → 친구가 내 미니홈피 「레시피」에서 사요 (판 만큼 내 코인) ── */
+const RCS_K='fridge-chef-rcsell';
+const rcsGet=()=>{try{const o=JSON.parse(localStorage.getItem(RCS_K)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}};
+const rcsKey=r=>String(r&&r.name||'').replace(/\s+/g,'');
+function rcsSet(o){try{localStorage.setItem(RCS_K,JSON.stringify(o))}catch(e){}try{typeof publishMyRoom==='function'&&publishMyRoom()}catch(e){}}
+{const _rms=rdMySoc;rdMySoc=function(){const S=rcsGet();const keys=Object.keys(S);if(!keys.length)return [];
+  const out=[],seen=new Set(),pool=[...MY.filter(r=>r&&r.src&&RD_SOC_RE.test(r.src)),...(Array.isArray(IGR)?IGR:[])];
+  for(const r of pool){const k=rcsKey(r);if(!k||seen.has(k)||!(k in S)||!r.req||!r.req.length||!r.steps||!r.steps.length)continue;
+    const lite={...r,steps:(r.steps||[]).filter(s=>!/^재료 준비:/.test(s)).slice(0,10).map(s=>String(s).slice(0,140)),tip:'',point:String(r.point||'').slice(0,40)};const p=shPack(lite);if(!p)continue;seen.add(k);out.push(p);if(out.length>=12)break}return out}}
+{const _mrdS=myRoomData;myRoomData=function(){const d=_mrdS.apply(this,arguments);try{const S=rcsGet(),o={};Object.keys(S).slice(0,12).forEach(k=>{const v=+S[k];o[k.slice(0,40)]=Number.isInteger(v)?Math.max(0,Math.min(999,v)):CO_PRICE.rc});d.rcp=o;if(!Object.keys(o).length)delete d.soc}catch(e){}return d}}
+/* 친구 쪽: 판매로 올린 것만 · 주인이 정한 가격 */
+function coRcPrice(x){try{const m=VROOM&&VROOM.rcp,k=rcsKey(x.r);return m&&Number.isInteger(m[k])?m[k]:CO_PRICE.rc}catch(e){return CO_PRICE.rc}}
+{const _crl=coRcList;coRcList=function(){const L=_crl.apply(this,arguments);try{const m=VROOM&&VROOM.rcp;if(!m||typeof m!=='object')return [];return L.filter(x=>x.kind==='soc'&&rcsKey(x.r) in m)}catch(e){return []}}}
+function coRcSold(x,pr){try{const to=VROOM&&VROOM.owner;if(to&&pr>0)ibSend(to,{kind:'sale',gk:'rc',gid:rcsKey(x.r).slice(0,40),amt:pr})}catch(e){}}
+{const _rdS=renderDetail;renderDetail=function(e){const r0=_rdS.apply(this,arguments);try{const r=e&&e.r,box=$('#detail');if(!r||!box||(typeof VISIT!=='undefined'&&VISIT)||(typeof coBig==='function'&&coBig()))return r0;
+    const soc=r.ig||RD_SOC_RE.test(r.src||'');if(!soc)return r0;box.querySelector('.rcs-row')&&box.querySelector('.rcs-row').remove();const k=rcsKey(r),S=rcsGet(),on=k in S;
+    const h=box.querySelector('.sv-row')||box.querySelector('.dh h2')||box.querySelector('h2');if(!h)return r0;
+    h.insertAdjacentHTML('afterend',`<form class="rcs-row" data-rcsk="${esc(k)}">${on?`<span class="rcs-on">판매 중 · ${coImg()} ${+S[k]}</span><button type="button" class="chip" data-rcsoff>판매 내리기</button>`:`<span>내 미니홈피에서 팔기</span><label class="gal-upp">${coImg()}<input type="number" inputmode="numeric" min="0" max="999" value="${CO_PRICE.rc}" aria-label="레시피 판매 가격"></label><button type="submit" class="chip rcs-go">팔기 올리기</button>`}</form>`)}catch(x){}return r0}}
+document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('.rcs-row');if(!f)return;e.preventDefault();const S=rcsGet();if(Object.keys(S).length>=12&&!(f.dataset.rcsk in S)){toast('판매는 12개까지 올릴 수 있어요');return}
+  let v=parseInt(f.querySelector('input').value,10);if(!Number.isFinite(v))v=CO_PRICE.rc;S[f.dataset.rcsk]=Math.max(0,Math.min(999,v));rcsSet(S);try{playSfx('success')}catch(x){}toast(`팔기 올렸어요 · 친구가 내 미니홈피 「레시피」에서 ${S[f.dataset.rcsk]}코인에 살 수 있어요`);
+  f.outerHTML=`<form class="rcs-row" data-rcsk="${esc(f.dataset.rcsk)}"><span class="rcs-on">판매 중 · ${coImg()} ${S[f.dataset.rcsk]}</span><button type="button" class="chip" data-rcsoff>판매 내리기</button></form>`},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rcsoff]');if(!b)return;e.preventDefault();const f=b.closest('.rcs-row'),S=rcsGet();delete S[f.dataset.rcsk];rcsSet(S);try{playSfx('tap')}catch(x){}toast('판매를 내렸어요');
+  f.outerHTML=`<form class="rcs-row" data-rcsk="${esc(f.dataset.rcsk)}"><span>내 미니홈피에서 팔기</span><label class="gal-upp">${coImg()}<input type="number" inputmode="numeric" min="0" max="999" value="${CO_PRICE.rc}" aria-label="레시피 판매 가격"></label><button type="submit" class="chip rcs-go">팔기 올리기</button></form>`},true);
+
+/* ── v277 모두의 갤러리: 내가 올린 그림을 꾹 누르면 지우기 ── */
+let GLP2={t:0,id:''};
+document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('#galGrid .gs-card');if(!c)return;const g=GAL.find(x=>x.id===c.dataset.gsid);if(!g||g.uid!==GAL_UID)return;clearTimeout(GLP2.t);
+  GLP2={id:g.id,fired:false,t:setTimeout(()=>{GLP2.fired=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}const p=coPopAt(c,'del',`<p class="co-h">내가 올린 ${g.kind==='room'?'미니룸':'캐릭터'} 지우기</p><p class="co-m">모두의 갤러리에서 사라져요. 이미 산 사람은 그대로 가지고 있어요.</p><div class="co-acts"><button type="button" class="btn" data-gldel>지우기</button><button type="button" class="btn--text" data-cono>닫기</button></div>`);
+    p.querySelector('[data-cono]').onclick=ev=>{ev.stopPropagation();coPopClose()};p.querySelector('[data-gldel]').onclick=async ev=>{ev.stopPropagation();coPopClose();try{const be=await backend();await be.galDel(g.id);GAL=GAL.filter(x=>x.id!==g.id);try{playSfx('reject')}catch(x){}toast('갤러리에서 지웠어요');galRender()}catch(x){toast('지우지 못했어요 · 인터넷 연결을 확인해 주세요')}}},600)}},true);
+['pointerup','pointercancel','pointerleave'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(GLP2.t),true));
+document.addEventListener('click',e=>{if(GLP2.fired&&e.target.closest&&e.target.closest('#galGrid .gs-card')){e.preventDefault();e.stopPropagation();GLP2.fired=false}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#galGrid .gs-card'))e.preventDefault()},true);
+(function(){const st=document.createElement('style');st.textContent=`
+.ib-msg{display:inline-block;margin-top:2px;font-size:12px;color:#666}
+#ilMsg{width:100%;box-sizing:border-box;margin-top:6px}
+.rcs-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 4px;font-size:12px}
+.rcs-row .gal-upp{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid #DDD;border-radius:8px;background:#fff}
+.rcs-row .gal-upp img,.rcs-on img{width:11px;height:13px;vertical-align:-2px}
+.rcs-row input{width:52px!important;min-height:0!important;padding:3px 0!important;border:0!important;background:none!important;font-size:13px!important;box-shadow:none!important}
+.rcs-row .chip{padding:4px 10px!important;min-height:0!important;font-size:12px!important}
+.rcs-row .rcs-go{background:var(--accent-point)!important;color:var(--on-accent)!important}
+.rcs-on{font-weight:700}
+#galGrid .gs-card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}`;document.head.appendChild(st)})();

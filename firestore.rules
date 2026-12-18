@@ -140,7 +140,8 @@ service cloud.firestore {
       allow create: if request.auth != null
         && code.matches('^[A-Z0-9-]{3,16}$')
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'soc', 'ing', 'mem', 'dday', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'soc', 'ing', 'mem', 'dday', 'rcp', 'updatedAt'])
+        && (!('rcp' in request.resource.data) || (request.resource.data.rcp is map && request.resource.data.rcp.size() <= 12))
         && (!('pub' in request.resource.data) || request.resource.data.pub is bool)
         && (!('bgm' in request.resource.data) || (request.resource.data.bgm is string && request.resource.data.bgm.size() <= 160))
         && (!('cat' in request.resource.data) || (request.resource.data.cat is string && request.resource.data.cat.size() <= 20))
@@ -157,7 +158,8 @@ service cloud.firestore {
       allow update: if request.auth != null
         && resource.data.owner == request.auth.uid
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'soc', 'ing', 'mem', 'dday', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'nick', 'ava', 'bg', 'today', 'bubble', 'st', 'intro', 'posts', 'pub', 'bgm', 'cat', 'catImg', 'plan', 'stkb', 'soc', 'ing', 'mem', 'dday', 'rcp', 'updatedAt'])
+        && (!('rcp' in request.resource.data) || (request.resource.data.rcp is map && request.resource.data.rcp.size() <= 12))
         && (!('pub' in request.resource.data) || request.resource.data.pub is bool)
         && (!('bgm' in request.resource.data) || (request.resource.data.bgm is string && request.resource.data.bgm.size() <= 160))
         && (!('cat' in request.resource.data) || (request.resource.data.cat is string && request.resource.data.cat.size() <= 20))
@@ -283,13 +285,15 @@ service cloud.firestore {
     match /inbox/{to}/msgs/{mid} {
       allow read, delete: if request.auth != null && request.auth.uid == to;
       allow create: if request.auth != null && request.auth.uid != to
-        && request.resource.data.keys().hasOnly(['from', 'nick', 'code', 'kind', 'gid', 'gk', 'ts'])
+        && request.resource.data.keys().hasOnly(['from', 'nick', 'code', 'kind', 'gid', 'gk', 'text', 'amt', 'ts'])
         && request.resource.data.from == request.auth.uid
-        && request.resource.data.kind in ['gift', 'ilchon']
+        && request.resource.data.kind in ['gift', 'ilchon', 'ilchon_ok', 'sale']
+        && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 80))
+        && (!('amt' in request.resource.data) || (request.resource.data.amt is int && request.resource.data.amt >= 0 && request.resource.data.amt <= 999))
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
         && request.resource.data.code is string && request.resource.data.code.size() <= 16
         && request.resource.data.gid is string && request.resource.data.gid.size() <= 40
-        && request.resource.data.gk in ['char', 'room', '']
+        && request.resource.data.gk in ['char', 'room', 'rc', '']
         && request.resource.data.ts == request.time;
       allow update: if false;
     }
@@ -298,7 +302,8 @@ service cloud.firestore {
     match /gallery/{gid} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['uid', 'nick', 'kind', 'img', 'code', 'likes', 'ts'])
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'kind', 'img', 'code', 'likes', 'price', 'ts'])
+        && (!('price' in request.resource.data) || (request.resource.data.price is int && request.resource.data.price >= 0 && request.resource.data.price <= 999))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.kind in ['char', 'room']
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 10

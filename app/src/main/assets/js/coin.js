@@ -128,13 +128,13 @@ try{const tb=document.querySelector('#pSub [data-sub="draw"]');if(tb){tb.setAttr
 try{rcStart=function(){};}catch(e){}
 function coRcList(){try{return rdPool()}catch(e){return []}}
 rdRender=function(){const P=$('#pDraw');if(!P||P.hidden)return;const L=coRcList(),who=String((VROOM&&(VROOM.nick||'친구'))||'친구').slice(0,10);
-  P.innerHTML=`<section class="co-rc"><p class="mh-sh"><b>${esc(who)}님의 소셜 레시피</b></p><p class="t-caption">제목만 볼 수 있어요 · ${coImg()} ${CO_PRICE.rc}코인을 내면 내 레시피로 가져와요</p>
-    ${L.length?`<ul class="co-rcl">${L.map((x,i)=>{const have=rdHave(x.r);return `<li><button type="button" class="co-rci" data-corc="${i}">${esc(x.r.name)}<span class="co-rcp">${have?'가져옴':coBadge(CO_PRICE.rc)}</span></button></li>`}).join('')}</ul>`:'<p class="t-caption">아직 올린 소셜 레시피가 없어요.</p>'}</section>`};
+  P.innerHTML=`<section class="co-rc"><p class="mh-sh"><b>${esc(who)}님의 소셜 레시피</b></p><p class="t-caption">주인이 판매로 올린 레시피예요 · 코인을 내면 내 레시피로 가져와요</p>
+    ${L.length?`<ul class="co-rcl">${L.map((x,i)=>{const have=rdHave(x.r);return `<li><button type="button" class="co-rci" data-corc="${i}">${esc(x.r.name)}<span class="co-rcp">${have?'가져옴':coBadge(typeof coRcPrice==='function'?coRcPrice(x):CO_PRICE.rc)}</span></button></li>`}).join('')}</ul>`:'<p class="t-caption">아직 판매 중인 레시피가 없어요.</p>'}</section>`};
 function coRcTake(x){const r=x.r;MY.unshift({...r,id:r.id||('my-sh-'+igHash(x.rc))});saveMy();ALLING=null;try{renderCats();render()}catch(e){}try{playSfx('success')}catch(e){}toast(`'${r.name}'을(를) 내 레시피에 저장했어요`);rdRender()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pDraw [data-corc]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const x=coRcList()[+b.dataset.corc];if(!x)return;
   const have=rdHave(x.r);if(have){try{playSfx('select')}catch(z){}if(typeof igOpenRecipe==='function')igOpenRecipe(have.id);return}
   const key='rc:'+igHash(x.rc);if(CO.own.gal[key]){coRcTake(x);return}
-  coAsk(b,`'${String(x.r.name).slice(0,20)}' 가져오기`,CO_PRICE.rc,()=>{CO.own.gal[key]=1;coSave();coRcTake(x)})},true);
+  const pr=typeof coRcPrice==='function'?coRcPrice(x):CO_PRICE.rc;coAsk(b,`'${String(x.r.name).slice(0,20)}' 가져오기`,pr,()=>{CO.own.gal[key]=1;coSave();coRcTake(x);try{typeof coRcSold==='function'&&coRcSold(x,pr)}catch(z){}})},true);
 /* ── v240 다른 사람 캐릭터: 미니룸에서 친구 · 파티원 캐릭터를 누르면 30코인으로 내 캐릭터로 ── */
 document.addEventListener('click',e=>{const sl=e.target.closest&&e.target.closest('#townRows .mroom .slot');if(!sl||coBig())return;const u=sl.dataset.pview;const me=coVisit()?'':(typeof myKey==='function'?myKey():'me');if(!u||u===me)return;
   let p=null;try{p=people_().find(x=>x.u===u)}catch(x){}if(!p||!p.a||!p.a.img)return;const img=p.a.img;let key='';try{key='av:'+igHash(img)}catch(x){key='av:'+img.length}
