@@ -42,3 +42,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
   try{const rk=roomKey();localStorage.removeItem('fridge-chef-stksync:'+rk);try{STK_OWN.un&&STK_OWN.un()}catch(x){}STK_OWN={bid:'',rkey:'',un:null};SP_OK=0;SP_LASTE='';SP_ERR='';ls('fridge-chef-stkmig:'+(PARTY.id||''),'');await stkEnsure();setTimeout(()=>{spPublish(true);spNote();spNote2()},2500);toast('스티커를 다시 맞추는 중이에요. 잠시 뒤 위 상태를 확인해 주세요')}catch(x){toast('다시 맞추지 못했어요. 인터넷 연결을 확인해 주세요')}});
 {const _rs2=renderStk;renderStk=function(){const r=_rs2.apply(this,arguments);spNote2();return r}}
 setInterval(()=>{spPublish(false)},20000);setTimeout(()=>spPublish(true),9000);
+/* ── v236 큰 스티커는 올리기 전에 줄여요 ──
+   아이폰에서 만든 스티커(PNG)는 서버 한도(30만 자)를 넘어 파티원에게 안 올라갔어요(서버가 거절 → 내 폰에만 보임).
+   올리기 직전에 한도 안으로 줄이고, 폰에 있는 사본도 줄인 그림으로 바꿔요 → 예전에 붙인 스티커도 이제 파티원에게 보여요. */
+function stkFit(img){return new Promise(ok=>{try{if(!img||img.length<=STK_LIM)return ok(img);const im=new Image();im.onload=()=>{try{const c=stkCv(im.naturalWidth||im.width,im.naturalHeight||im.height);c.getContext('2d').drawImage(im,0,0);ok(stkEncode(c))}catch(e){ok(img)}};im.onerror=()=>ok(img);im.src=img}catch(e){ok(img)}})}
+function stkFixLocal(id,img){try{for(const k of Object.keys(localStorage)){if(!/^fridge-chef-stk:/.test(k)||/^fridge-chef-stk:room:/.test(k))continue;const L=lsJ(k,[]);if(!Array.isArray(L))continue;let ch=false;for(const x of L)if(x&&x.id===id&&x.img!==img){x.img=img;ch=true}if(ch)stkLsSet(k,L)}}catch(e){}}
+const STK_FITW=new WeakSet();
+setInterval(()=>{try{if(BE&&typeof BE==='object'&&BE.stkPut&&!STK_FITW.has(BE)){STK_FITW.add(BE);const put=BE.stkPut;BE.stkPut=async(bid,s)=>{let x=s;if(s&&s.img&&s.img.length>STK_LIM){const img=await stkFit(s.img);if(img!==s.img){x={...s,img};stkFixLocal(s.id,img)}}return put(bid,x)}}}catch(e){}},300);

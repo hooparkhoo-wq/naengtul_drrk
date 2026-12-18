@@ -82,8 +82,10 @@ function stkProcess(E,o){const {W,H}=E,n=W*H;let mask=null,fell=false;
   const k=Math.min(1,STK_OUT/Math.max(w,h)),out=stkCv(Math.round(w*k),Math.round(h*k)),x=out.getContext('2d');x.imageSmoothingQuality='high';
   x.save();x.shadowColor='rgba(40,24,12,.30)';x.shadowBlur=(ow*.8+6)*k;x.shadowOffsetY=(ow*.3+3)*k;x.drawImage(co,0,0,out.width,out.height);x.restore();
   x.drawImage(cf,0,0,out.width,out.height);return {mask,out,fell}}
-function stkEncode(c){let d=c.toDataURL('image/webp',.86);if(!d.startsWith('data:image/webp')){d=c.toDataURL('image/png');
-  if(d.length>230000){const k=.75,s=stkCv(Math.round(c.width*k),Math.round(c.height*k));s.getContext('2d').drawImage(c,0,0,s.width,s.height);d=s.toDataURL('image/png')}}return d}
+/* v236: 아이폰은 webp를 못 만들어 PNG가 돼요 → 서버 한도(30만 자)를 넘으면 파티원에게 안 올라가요. 한도 안에 들 때까지 줄여요 */
+const STK_LIM=270000;
+function stkEncode(c){let d=c.toDataURL('image/webp',.86);if(d.startsWith('data:image/webp')&&d.length<=STK_LIM)return d;d=c.toDataURL('image/png');let cur=c;
+  for(let i=0;i<8&&d.length>STK_LIM;i++){const k=Math.max(.5,Math.min(.9,Math.sqrt(STK_LIM/d.length)*.95)),s=stkCv(Math.max(24,Math.round(cur.width*k)),Math.max(24,Math.round(cur.height*k)));const x=s.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cur,0,0,s.width,s.height);cur=s;d=s.toDataURL('image/png')}return d}
 
 /* ── 화면: 게시물 패널 위 '음식 스티커' 보드 ── */
 $('#pPost').insertAdjacentHTML('afterbegin',`<section class="stk-sec" id="stkSec" aria-label="음식 스티커">
