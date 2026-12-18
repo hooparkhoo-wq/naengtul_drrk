@@ -238,3 +238,16 @@ try{renderParty()}catch(e){}
 #pDeco .dc-sec .mh-char-arr{opacity:.35;font-size:16px}
 #pDeco .dc-sec[open]>summary{border-bottom:1px solid #F0F0F0}
 #pDeco .dc-sec>.dc-body{padding:10px 12px 12px!important}`;document.head.appendChild(st)})();
+/* ── v267 모두의 갤러리 캐릭터를 고양이 고르기와 같은 모양으로 — 4칸 · 연한 연두 둥근 칸 · 그림 · 이름 · 🪙가격
+   (내가 지금 쓰는 캐릭터는 진한 연두 · 내 것 / 이미 산 것은 가격 없이) ── */
+{const _grS=galRender;galRender=function(){const r=_grS.apply(this,arguments);try{const cur=MYAVA&&MYAVA.img;document.querySelectorAll('#galGrid .gal-t.is-char').forEach(t=>{const g=GAL.find(x=>x.id===t.dataset.gal);t.classList.toggle('gal-cur',!!(g&&cur&&g.img===cur));const c=t.querySelector('.gal-cap');if(c&&g)c.textContent=String(g.nick||'익명').slice(0,10)})}catch(e){}return r}}
+try{galRender()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#galSec #galGrid.k-char,#galSec #galGrid .gal-inv{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;justify-content:stretch!important}
+#galSec #galGrid .gal-t.is-char{width:auto!important;height:auto!important;aspect-ratio:auto!important;display:grid!important;justify-items:center;align-content:start;gap:2px;padding:6px 2px 7px!important;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--accent-point) 10%,#fff)!important;box-shadow:none!important;color:#333!important;overflow:visible!important}
+#galSec #galGrid .gal-t.is-char.gal-cur{background:var(--accent-point)!important;color:var(--on-accent)!important}
+#galSec #galGrid .gal-t.is-char .gal-im{width:auto!important;height:46px!important;aspect-ratio:auto!important;background:none!important;display:grid;place-items:center}
+#galSec #galGrid .gal-t.is-char .gal-im img{height:46px!important;width:auto!important;max-width:100%;object-fit:contain}
+#galSec #galGrid .gal-t.is-char .gal-cap{display:block!important;position:static!important;background:none!important;padding:0!important;font-size:10px!important;line-height:1.2;color:inherit!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+#galSec #galGrid .gal-t.is-char .co-badge{position:static!important;transform:none!important;margin:3px auto 0!important;padding:2px 7px 2px 3px!important;font-size:11px!important}
+#galSec #galGrid .gal-inv-empty{display:none!important}`;document.head.appendChild(st)})();
