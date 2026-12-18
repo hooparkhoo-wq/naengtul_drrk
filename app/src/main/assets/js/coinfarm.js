@@ -382,6 +382,38 @@ try{bgmUI()}catch(e){}
 (function(){const st=document.createElement('style');st.textContent=`
 #rbT .as-bgmb{display:none!important}
 #cypList [data-bgmk]{display:flex!important;align-items:center;gap:4px}
-#cypList [data-bgmk].bg-lock{opacity:.55}
+#cypList [data-bgmk].bg-lock{opacity:1;color:#a3a3a3}
 #cypList .bg-pr{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:700;opacity:1}
 #cypList .bg-pr img{width:10px;height:12px}`;document.head.appendChild(st)})();
+
+/* ── v303 안 산 브금 미리듣기 ──
+   · 잠긴 곡 옆 ▶ 를 누르면 15초 들어봐요 (다시 누르면 멈춤) · 끝나면 듣던 곡으로 돌아가요
+   · 가격(🪙20)이나 곡 이름을 누르면 지금처럼 사기 창이 떠요 */
+const BPV={a:null,k:'',t:0,back:null};
+function pvStop(resume=true){try{clearTimeout(BPV.t);if(BPV.a){BPV.a.pause();BPV.a.removeAttribute('src');try{BPV.a.load()}catch(e){}}}catch(e){}
+  BPV.a=null;BPV.k='';const b=BPV.back;BPV.back=null;
+  if(resume&&b){try{const p=b.play();p&&p.catch&&p.catch(()=>{})}catch(e){}}
+  try{bgmUI()}catch(e){}}
+function pvPlay(k){if(BPV.k===k){pvStop();return}
+  const keepBack=BPV.back;pvStop(false);BPV.back=keepBack;
+  try{if(!BPV.back&&BGM.a&&!BGM.a.paused){BPV.back=BGM.a}BGM_ALL.forEach(x=>{if(!x.paused){x._ft=(x._ft||0)+1;try{x.pause()}catch(e){}}})}catch(e){}
+  const a=new Audio();a.setAttribute('playsinline','');a.preload='auto';a.volume=BGM.vol||.45;a.src=bgmUrl(k);BPV.a=a;BPV.k=k;
+  a.addEventListener('ended',()=>{if(BPV.a===a)pvStop()});
+  a.addEventListener('error',()=>{if(BPV.a===a){toast('이 곡은 미리 들을 수 없어요');pvStop()}});
+  const p=a.play();if(p&&p.catch)p.catch(()=>{if(BPV.a===a)pvStop()});
+  BPV.t=setTimeout(()=>{if(BPV.a===a)pvStop()},15000);try{bgmUI()}catch(e){}}
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cypList .bg-pv');if(!b)return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();const it=b.closest('[data-bgmk]');const k=it&&(BGM_LIST[+it.dataset.bgmk]||[])[0];if(k)pvPlay(k)},true);
+/* 다른 곡을 고르거나 음악을 끄면 미리듣기는 멈춰요 */
+{const _bpP=bgmPick;bgmPick=function(){if(BPV.k)pvStop(false);return _bpP.apply(this,arguments)}}
+document.addEventListener('click',e=>{if(BPV.k&&e.target.closest&&e.target.closest('#bgmBtn,[data-bgm=toggle],[data-bgm=stop],[data-bgm=play]'))pvStop(false)},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&BPV.k)pvStop(false)});
+{const _buP=bgmUI;bgmUI=function(){const r=_buP.apply(this,arguments);try{document.querySelectorAll('#cypList [data-bgmk]').forEach(x=>{const k=(BGM_LIST[+x.dataset.bgmk]||[])[0];const lock=x.classList.contains('bg-lock');let v=x.querySelector('.bg-pv');
+  if(lock&&!v){const pr=x.querySelector('.bg-pr');pr&&pr.insertAdjacentHTML('beforebegin','<span class="bg-pv" role="button" aria-label="미리듣기"></span>');v=x.querySelector('.bg-pv')}else if(!lock&&v){v.remove();v=null}
+  if(v){const on=BPV.k===k;v.textContent=on?'■':'▶';v.classList.toggle('on',on);x.classList.toggle('bg-pving',on)}})}catch(e){}return r}}
+try{bgmUI()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#cypList .bg-pv{margin-left:auto;flex:none;width:24px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:#f1f1f1;color:#555;font-size:9px;line-height:1;cursor:pointer}
+#cypList .bg-pv.on{background:#d9f24a;color:#222}
+#cypList .bg-pv+.bg-pr{margin-left:6px}
+#cypList [data-bgmk].bg-pving{color:#333}`;document.head.appendChild(st)})();
