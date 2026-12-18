@@ -177,3 +177,6 @@ html:not([data-ui=big]) .pair-sec.co-why .pair-why{display:block!important}
 /* v299: 「@계정 인스타 레시피」 같은 출처 한 줄 · 「파티 게시물에 공유」 글자 빼기 */
 {const _rdP2=renderDetail;renderDetail=function(){const r=_rdP2.apply(this,arguments);try{document.querySelectorAll('#detail .dh>.pt,#detail .dh p.pt').forEach(p=>{if(/(인스타|유튜브|블로그|틱톡)\s*레시피|가져온 레시피|^@/.test(p.textContent.trim()))p.remove()})}catch(e){}return r}}
 (function(){const st=document.createElement('style');st.textContent=`#detail .sh-share{display:none!important}`;document.head.appendChild(st)})();
+/* v302: 「@누구 인스타 레시피」 줄(어떤 모양이든) · 아래 작은 글자 줄(원문 게시물 보기 · 공유하기 · 이 글 숨기기) 지우기 */
+{const _rdP3=renderDetail;renderDetail=function(){const r=_rdP3.apply(this,arguments);try{document.querySelectorAll('#detail .dh>p,#detail .dh>div:not([class])').forEach(p=>{const t=p.textContent.trim();if(t.length<60&&(/(인스타|유튜브|블로그|틱톡)\s*레시피|가져온 레시피/.test(t)||/^@[\w.]+.{0,20}레시피$/.test(t)))p.remove()})}catch(e){}return r}}
+(function(){const st=document.createElement('style');st.textContent=`#detail .dl-links{display:none!important}`;document.head.appendChild(st)})();
