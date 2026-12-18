@@ -167,3 +167,11 @@ html:not([data-ui=big]) #pick,html:not([data-ui=big]) .side .basic{display:none!
 #ied.it-tip .tt-v{min-width:22px;text-align:center}
 #ied.it-tip .tt-date{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:5px;padding:2px 6px;font:inherit;font-size:12px;color-scheme:dark}
 #ied.it-tip .tt-end{justify-content:flex-end;margin-top:10px}#ied.it-tip .tt-out{border-color:#ff9a9a;color:#ffd0d0}`;document.head.appendChild(st3)})();
+/* v254: 냉장고에서 재료를 누를 때 화면이 깜빡이지 않게 — 재료 · 날짜가 그대로면 냉장고 칸을 다시 그리지 않고, 고른 칸 표시와 정보 창만 바꿔요.
+   (정보 창으로 화면을 움직이는 스크롤도 막아요) */
+let IT_SIG='';
+function itSig(){try{return JSON.stringify([[...st.ing],st.exp,st.qty,st.loc,st.added,st.view||'all',PARTY.id?PARTY.members:0,itemBig(),new Date().toDateString()])}catch(e){return String(Math.random())}}
+{const _rfF=renderFridge;renderFridge=function(){const s=itSig(),fr=$('#fridge');
+  if(s===IT_SIG&&fr&&fr.querySelector('.fr')){try{fr.querySelectorAll('.it[data-it]').forEach(b=>b.classList.toggle('on',b.dataset.it===openIt));renderIed();return}catch(e){}}
+  IT_SIG=s;return _rfF.apply(this,arguments)}}
+{const box=$('#ied');if(box){const _siv=box.scrollIntoView;box.scrollIntoView=function(){if(this.classList.contains('it-tip'))return;return _siv.apply(this,arguments)}}}
