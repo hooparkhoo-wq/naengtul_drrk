@@ -211,3 +211,52 @@ window.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('
 #bgmPlayer.cyp-in #cypVol{height:14px}
 #bgmPlayer.cyp-in .cyp-ctl>.cyp-listbtn{padding:2px 7px!important;font-size:9.5px!important;border-radius:5px!important}
 #pSet .rb-set{padding-bottom:10px!important;margin-bottom:10px!important}`;document.head.appendChild(st)})();
+/* ── v285 식단 쓰기: 새로 쓸 때는 아침 · 점심 · 저녁 · 간식 칸을 한 번에 (고칠 때는 지금처럼 한 칸) ── */
+{const _pe=planEditHTML;planEditHTML=function(k,old){if(old)return _pe.apply(this,arguments);
+  return `<form class="pwf2" data-pwk="${k}">${MEALS.map(([v,n],i)=>`<label class="pw2r"><span>${n}</span><input type="text" maxlength="30" data-m="${v}" placeholder="${n} 메뉴" aria-label="${n} 메뉴" enterkeyhint="${i<MEALS.length-1?'next':'done'}"${i===0?' autofocus':''}></label>`).join('')}
+    <div class="pwb"><button type="submit" class="chat-send">저장</button><button type="button" class="btn--text" data-pwx>취소</button></div></form>`}}
+{const _pc=planEditClose;planEditClose=function(){const r=_pc.apply(this,arguments);document.querySelectorAll('.pl-scope .pwf2').forEach(f=>{const h=f.previousElementSibling;if(h&&h.dataset.pwhid)h.hidden=false;f.remove()});return r}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.pl-scope [data-padd]'))setTimeout(()=>{const i=document.querySelector('.pl-scope .pwf2 input');i&&i.focus()},30)},false);
+document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('.pwf2 input');if(!i||e.key!=='Enter')return;const L=[...i.form.querySelectorAll('input')],n=L.indexOf(i);if(n<L.length-1){e.preventDefault();L[n+1].focus()}},true);
+document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('.pl-scope .pwf2');if(!f)return;e.preventDefault();const k=f.dataset.pwk;const L=PLAN[k]=PLAN[k]||[];let add=0,full=false;
+  f.querySelectorAll('input[data-m]').forEach(i=>{const t=i.value.replace(/[@|]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);if(!t)return;const v='t:'+t+'@'+i.dataset.m;if(L.includes(v))return;if(L.length>=6){full=true;return}L.push(v);add++;try{cfMark('plan')}catch(x){}});
+  if(!add){if(!L.length)delete PLAN[k];planEditClose();if(full)toast('하루에 6개까지 적을 수 있어요');return}
+  const o=MEALS.map(x=>x[0]);L.sort((a,b)=>o.indexOf(planMeal(a)||'z')-o.indexOf(planMeal(b)||'z'));savePlan();playSfx('success');if(full)toast('하루에 6개까지라 일부만 적었어요');renderPlan();typeof mcalRender==='function'&&mcalRender()},true);
+(function(){const st=document.createElement('style');st.textContent=`
+.pwf2{display:grid;gap:6px;margin:4px 0 6px}
+.pwf2 .pw2r{display:grid;grid-template-columns:36px 1fr;align-items:center;gap:8px}
+.pwf2 .pw2r span{font-size:12px;color:#666}
+.pwf2 input{min-width:0;font-size:14px}
+.pwf2 .pwb{display:flex;align-items:center;gap:8px;margin-top:2px}`;document.head.appendChild(st)})();
+/* ── v285 BGM · 파티 묶음과 간격 (간격 기준: --bgm-gap 4px · --party-gap 6px · --section-gap 28px)
+   BGM: 헤더 · 곡 이름 · 곡 수 · 컨트롤을 한 덩어리로 촘촘히, 덩어리 바깥은 넓게
+   파티: 이름 · 인원/얼굴 · 초대 코드 · 설명(2줄) · [코드 복사][파티원 관리]를 맨 아래 한 줄 오른쪽에
+   부모님 모드: LIST · 코드 복사 · 파티원 관리 숨김 / 친구 미니홈피 구경 중: 파티 관리 · 코드 버튼 잠금 ── */
+{const _rpG=renderParty;renderParty=function(){const r=_rpG.apply(this,arguments);try{const b=$('#party');if(!b||!PARTY.id||!b.classList.contains('pl-set'))return r;
+    const row=b.querySelector('.as-mngrow'),cp=b.querySelector('[data-pccopy]');if(row&&cp&&cp.parentElement!==row)row.prepend(cp);
+    const lock=typeof VISIT!=='undefined'&&!!VISIT;b.classList.toggle('as-locked',lock);b.querySelectorAll('[data-pccopy],[data-asmng],[data-pleave],[data-pkick]').forEach(x=>{x.disabled=lock;x.setAttribute('aria-disabled',String(lock))})}catch(e){}return r}}
+try{renderParty()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#pSet{--bgm-gap:4px;--party-gap:6px;--section-gap:28px}
+#pSet .rb-set{padding:var(--section-gap) 0!important;margin:0!important;border-bottom:1px solid #EDEDED!important;border-top:0!important}
+#pSet .rb-set>*{margin-top:0!important;margin-bottom:0!important}
+#pSet .rb-set{display:flex;flex-direction:column;gap:var(--bgm-gap)}
+#rbT.rb-h{font-size:13px!important;line-height:1.3;margin:0!important}
+#bgmPlayer.cyp-in{gap:var(--bgm-gap)!important;margin:0!important}
+#bgmPlayer.cyp-in .cyp-title{font-size:12.5px!important;line-height:1.35}
+#bgmPlayer.cyp-in .cyp-foot{font-size:11px!important;line-height:1.3;margin:0!important}
+#bgmPlayer.cyp-in .cyp-ctl{margin:2px 0 0!important}
+#party.pl-set{display:flex;flex-direction:column;gap:var(--party-gap);padding:var(--section-gap) 0!important;margin:0!important;border-bottom:1px solid #EDEDED!important}
+#party.pl-set>*{margin-top:0!important;margin-bottom:0!important}
+#party.pl-set>h3{font-size:14px!important;line-height:1.3}
+#party.pl-set .as-memrow{margin:0!important}
+#party.pl-set .pc-row{margin:0!important}
+#party.pl-set .pl-code{font-size:15px!important}
+#party.pl-set .as-pcap{font-size:11px!important;line-height:1.45!important;margin:0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#party.pl-set .as-mngrow{display:flex;justify-content:flex-end;gap:6px;margin-top:2px!important}
+#party.pl-set .as-mngrow [data-pccopy]{margin-left:0!important;font-size:11px!important;padding:4px 9px!important;min-height:0!important;border:1px solid #E1E1E1!important;border-radius:6px!important;background:#fff!important;box-shadow:none!important}
+#party.pl-set .pl-leave{padding-top:var(--party-gap)!important;margin-top:0!important}
+#party.pl-set.as-locked :is([data-pccopy],[data-asmng],[data-pleave]){opacity:.4;pointer-events:none}
+#asWrap{padding-top:var(--section-gap)!important}
+html[data-ui=big] #bgmPlayer.cyp-in .cyp-listbtn,html[data-ui=big] #bgmPlayer.cyp-in [data-bgm=stop],html[data-ui=big] #bgmPlayer.cyp-in [data-bgm=prev],html[data-ui=big] #bgmPlayer.cyp-in [data-bgm=next],html[data-ui=big] #bgmPlayer.cyp-in .cyp-list,
+html[data-ui=big] #party [data-pccopy],html[data-ui=big] #party .as-mngrow,html[data-ui=big] #party .as-faces{display:none!important}`;document.head.appendChild(st)})();
