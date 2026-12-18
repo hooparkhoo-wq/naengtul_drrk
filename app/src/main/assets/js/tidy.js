@@ -223,3 +223,18 @@ try{renderParty()}catch(e){}
 #party.pl-set [data-pccopy]{flex:none;border:1px solid #E1E1E1!important;border-radius:10px!important;background:#fff!important;padding:6px 12px!important;min-height:0!important;box-shadow:none!important;white-space:nowrap}
 #party.pl-set .pl-leave{margin-top:12px;padding-top:16px;border-top:1px solid #ECECEC}
 #party.pl-set .pl-leave [data-pleave]{border:1px solid #E1E1E1!important;border-radius:999px!important;background:#fff!important;padding:8px 18px!important;color:var(--c-text)!important;text-decoration:none!important;box-shadow:none!important;min-height:0!important}`;document.head.appendChild(st)})();
+/* ── v266 꾸미기 목록 레이아웃 (보내 준 그림의 배치만) — 둥근 테두리 카드 · 왼쪽 연한 아이콘 칸 · 제목 + 짧은 한 줄 · 오른쪽 › ── */
+(function(){const C={dcChar:'나를 닮은 캐릭터',dcCat:'같이 사는 고양이',dcRoom:'방 배경 꾸미기',dcGal:'다른 사람 꾸미기 구경'};
+  for(const [id,t] of Object.entries(C)){const c=document.querySelector(`#${id}>summary .t-caption`);if(c)c.textContent=t}
+  const st=document.createElement('style');st.textContent=`
+#pDeco.mh-deco-pane{gap:8px!important;row-gap:8px!important}
+#pDeco .dc-sec.mh-char{border:1px solid #E8E8E8!important;border-radius:14px!important;background:#fff!important;overflow:hidden}
+#pDeco .dc-sec>summary{gap:12px!important;padding:10px 12px!important;border-radius:0!important}
+#pDeco .dc-sec .dc-ico{width:44px!important;height:44px!important;flex:none;border-radius:10px!important;background:#F5F5F5!important;display:grid!important;place-items:center;overflow:hidden;padding:4px;box-sizing:border-box}
+#pDeco .dc-sec .dc-ico img{max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important;object-fit:contain}
+#pDeco .dc-sec .mh-char-t{display:grid!important;gap:2px!important}
+#pDeco .dc-sec .mh-char-t .t-title{font-size:14px!important}
+#pDeco .dc-sec .mh-char-t .t-caption{display:block!important;font-size:11px!important;opacity:.6}
+#pDeco .dc-sec .mh-char-arr{opacity:.35;font-size:16px}
+#pDeco .dc-sec[open]>summary{border-bottom:1px solid #F0F0F0}
+#pDeco .dc-sec>.dc-body{padding:10px 12px 12px!important}`;document.head.appendChild(st)})();
