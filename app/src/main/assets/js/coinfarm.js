@@ -291,3 +291,13 @@ html[data-ui=big] #party [data-pccopy],html[data-ui=big] #party .as-mngrow,html[
 #party.pl-set .pl-code{font-size:13px!important}
 #party.pl-set .as-pcap{font-size:10px!important}
 #party.pl-set .as-mngrow [data-pccopy],#party.pl-set .as-mng{font-size:10px!important;padding:3px 8px!important}`;document.head.appendChild(st)})();
+/* v288: 꾸미기 메뉴 카드를 한 단계 작게 · 캐릭터 설명 문구 바꾸기 */
+(function(){const c=document.querySelector('#dcChar>summary .t-caption');if(c)c.textContent='내 캐릭터 꾸미기';
+  const st=document.createElement('style');st.textContent=`
+#pDeco.mh-deco-pane{gap:6px!important;row-gap:6px!important}
+#pDeco .dc-sec.mh-char{border-radius:12px!important}
+#pDeco .dc-sec>summary{gap:10px!important;padding:7px 10px!important}
+#pDeco .dc-sec .dc-ico{width:34px!important;height:34px!important;border-radius:8px!important;padding:3px!important}
+#pDeco .dc-sec .mh-char-t .t-title{font-size:12.5px!important}
+#pDeco .dc-sec .mh-char-t .t-caption{font-size:10px!important}
+#pDeco .dc-sec .mh-char-arr{font-size:13px!important}`;document.head.appendChild(st)})();
