@@ -1,3 +1,11 @@
+/* v297: 레시피 버튼 아이콘 = 도트 아이콘 (별 · 달력 · 하트 · 휴지통 · 코인) — 별과 하트엔 연두 반짝 + */
+try{PXC.A='#cfe82e';PXC.a='#9fb800';
+  PXM.dlStar=['.............A..','.......K....AAA.','......KWK....A..','......KWK.......','.KKKKKWWWKKKKK..','.KWWWWWWWWWWWK..','..KWWWWWWWWWK...','...KWWWWWWWK....','....KWWWWWK.....','...KWWWWWWWK....','...KWWKKKWWK....','..KWWK...KWWK...','..KWK.....KWK...','..KK.......KK...','................','................'];
+  PXM.dlStarOn=PXM.dlStar.map(r=>r.replace(/W/g,'Y'));
+  const hp=PXM.heart.map(r=>r.padEnd(16,'.').slice(0,16).split(''));[[12,10],[11,11],[12,11],[13,11],[12,12]].forEach(([x,y])=>{if(hp[y])hp[y][x+2]='A'});PXM.dlHeart=hp.map(r=>r.join(''));
+  PXM.dlHeartOn=PXM.dlHeart.map(r=>r.replace(/W/g,'R'));
+  PXM.dlTrash=['................','......KKKK......','..KKKKKKKKKKKK..','..KLLLLLLLLLLK..','..KKKKKKKKKKKK..','...KLLLLLLLLK...','...KLDLLDLLDK...','...KLDLLDLLDK...','...KLDLLDLLDK...','...KLDLLDLLDK...','...KLDLLDLLDK...','...KLDLLDLLDK...','...KLLLLLLLLK...','...KKKKKKKKKK...','................','................'];
+}catch(e){}
 /* ── v278 레시피 상세 레이아웃 (보내 준 그림의 배치만 · 글꼴과 색은 앱 그대로) ──
    ① 큰 사진(둥근 모서리) + 오른쪽 위 출처 칩(인스타 · 유튜브 · 블로그)
    ② 시간 · 난이도 · 도구 칩 → 이름 → 「썸네일 글씨로 이름 다시 읽기」
@@ -19,8 +27,8 @@ function dlLayout(){const D=$('#detail');if(!D||document.documentElement.dataset
   const btns=[q(':scope>.favbig',dh),q(':scope>.planbtn',dh),...dh.querySelectorAll('.rt-acts>button')].filter(Boolean);
   /* v282: 버튼 = 아이콘 + 글자 (★ 즐겨찾기 · 📅 식단에 넣기 · ♡ 위시에 담기 · 🗑 지우기) */
   btns.forEach(b=>{const t=b.textContent.replace(/\s+/g,' ').trim();let ic='',lb=t.replace(/^[^\p{L}\p{N}]+/u,'');
-    if(b.classList.contains('favbig')){ic=b.classList.contains('on')||b.getAttribute('aria-pressed')==='true'?'★':'☆';lb=lb||'즐겨찾기'}
-    else if(/식단/.test(t))ic='📅';else if(/위시/.test(t))ic=/담김|빼기/.test(t)?'♥':'♡';else if(/지우|삭제/.test(t))ic='🗑';
+    if(b.classList.contains('favbig')){ic=pxi(b.classList.contains('on')||b.getAttribute('aria-pressed')==='true'?'dlStarOn':'dlStar');lb=lb||'즐겨찾기'}
+    else if(/식단/.test(t))ic=pxi('cal');else if(/위시/.test(t))ic=pxi(/담김|빼기/.test(t)?'dlHeartOn':'dlHeart');else if(/지우|삭제/.test(t))ic=pxi('dlTrash');
     if(ic){b.innerHTML=`<span class="dl-ic" aria-hidden="true">${ic}</span><span class="dl-lb">${esc(lb)}</span>`}});
   if(btns.length>=2){const bar=document.createElement('div');bar.className='dl-acts';btns[0].before(bar);btns.forEach(b=>bar.appendChild(b));const ra=q('.rt-acts',dh);if(ra&&!ra.children.length)ra.remove();bar.style.setProperty('--n',bar.children.length)}
   /* ⑤ 작은 글자 줄 */
@@ -29,7 +37,7 @@ function dlLayout(){const D=$('#detail');if(!D||document.documentElement.dataset
   const ida=q('.ig-dacts',dh);if(ida)ida.classList.add('dl-gone');
   const rcs=q('.rcs-row',dh);if(rcs){const after=q('.dl-links',dh)||acts;after&&after.after(rcs);
     /* v293: 버튼 줄에 「레시피 팔기」 — 누르면 가격 칸이 열려요 (판매 중이면 「판매 중」) */
-    if(acts){const on=!!rcs.querySelector('.rcs-on');rcs.hidden=!on;acts.insertAdjacentHTML('beforeend',`<button type="button" class="dl-sell${on?' on':''}" aria-expanded="${on}"><span class="dl-ic" aria-hidden="true">🪙</span><span class="dl-lb">${on?'판매 중':'레시피 팔기'}</span></button>`);acts.style.setProperty('--n',acts.children.length)}}
+    if(acts){const on=!!rcs.querySelector('.rcs-on');rcs.hidden=!on;acts.insertAdjacentHTML('beforeend',`<button type="button" class="dl-sell${on?' on':''}" aria-expanded="${on}"><span class="dl-ic" aria-hidden="true">${pxi('coin')}</span><span class="dl-lb">${on?'판매 중':'레시피 팔기'}</span></button>`);acts.style.setProperty('--n',acts.children.length)}}
   /* ⑥ 재료 + 조리 순서 카드 */
   const box=q('.isv-box',db)||q('.box',db),tg=q('.measure-tg',db),h3=[...db.querySelectorAll('h3')].find(h=>/조리 순서/.test(h.textContent)),ol=q('ol.steps',db);
   const card=document.createElement('section');card.className='dl-card';
@@ -156,3 +164,13 @@ html:not([data-ui=big]) #detail .tipbox{font-size:12px!important;line-height:1.5
 html:not([data-ui=big]) #detail .btns button,html:not([data-ui=big]) #detail .db>div>.btn2,html:not([data-ui=big]) #detail .db button.btn2{font-size:11.5px!important;font-weight:600!important}
 html:not([data-ui=big]) #detail h3,html:not([data-ui=big]) #detail .co-ph b{font-size:14px!important;font-weight:800!important}
 html:not([data-ui=big]) #detail .soc-cmt,html:not([data-ui=big]) #detail .soc-cmt *{font-size:12px}`;document.head.appendChild(st)})();
+(function(){const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) #detail .dl-acts .dl-ic{display:grid;place-items:center;height:22px}
+html:not([data-ui=big]) #detail .dl-acts .dl-ic .pxi{width:22px!important;height:22px!important;display:block}
+html:not([data-ui=big]) #detail .dl-acts>button{gap:4px!important;min-height:54px!important;font-size:11px!important}
+html:not([data-ui=big]) #detail .dl-srcrow .sv-cap::after{content:" ▾";font-size:9px}
+html:not([data-ui=big]) #detail .dl-srcrow .btn2{padding:5px 11px!important}`;document.head.appendChild(st)})();
+/* v297: 함께 먹으면 좋은 레시피의 이유는 접지 않고 늘 보여요 */
+(function(){const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) .pair-sec.co-why .pair-why{display:block!important}
+.pair-sec .co-whyb{display:none!important}`;document.head.appendChild(st)})();
