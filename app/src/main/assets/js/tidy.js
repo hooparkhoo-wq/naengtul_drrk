@@ -115,8 +115,11 @@ function pvPaint(){const fd=$('#mhFeed');if(!fd)return;fd.classList.remove('pv-g
 {const _hpV=hpPaint;hpPaint=function(){const r=_hpV.apply(this,arguments);try{document.querySelectorAll('#mhFeed article.cy-post').forEach(a=>{const m=a.querySelector('.pv-mini small');const n=(a.querySelector('.cy-cmt summary b')||{}).textContent||'';if(m){const base=((a.querySelector('.cy-when')||{}).textContent||'');m.textContent=base+(n?` · 💬 ${n}`:'')}})}catch(e){}return r}}
 document.addEventListener('click',e=>{const fd=$('#mhFeed');if(!fd||!fd.contains(e.target))return;const b=e.target.closest('[data-pv]');
   if(b){e.preventDefault();e.stopPropagation();PV=b.dataset.pv;try{localStorage.setItem(PV_K,PV)}catch(x){}try{playSfx('select')}catch(x){}pvPaint();return}
-  if(PV==='card')return;const m=e.target.closest('.pv-mini');if(!m)return;e.preventDefault();e.stopPropagation();const a=m.closest('article');PV='card';try{localStorage.setItem(PV_K,PV)}catch(x){}pvPaint();try{playSfx('tap')}catch(x){}
-  setTimeout(()=>{try{a.scrollIntoView({block:'start',behavior:'smooth'})}catch(x){}},30)},true);
+  if(PV==='card')return;const c=e.target.closest('.pv-close');if(c){e.preventDefault();e.stopPropagation();const a=c.closest('article');a&&a.classList.remove('pv-open');try{playSfx('tap')}catch(x){}return}
+  const m=e.target.closest('.pv-mini');if(!m)return;e.preventDefault();e.stopPropagation();const a=m.closest('article');
+  /* v260: 고른 보기 방식은 그대로 두고, 누른 글만 그 자리에서 펼쳐요 (「접기」로 닫기) */
+  fd.querySelectorAll('article.pv-open').forEach(x=>{if(x!==a)x.classList.remove('pv-open')});a.classList.add('pv-open');if(!a.querySelector('.pv-close'))a.insertAdjacentHTML('beforeend','<button type="button" class="btn--text pv-close">접기 ▴</button>');
+  try{playSfx('tap')}catch(x){}setTimeout(()=>{try{a.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}},30)},true);
 try{pvPaint()}catch(e){}
 (function(){const st=document.createElement('style');st.textContent=`
 #mhFeed .cy-note{display:flex!important;align-items:center;gap:6px;flex-wrap:nowrap}
@@ -131,7 +134,9 @@ try{pvPaint()}catch(e){}
 #mhFeed .pv-mini{display:none}
 #mhFeed.pv-grid .pv-wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 #mhFeed.pv-grid article.cy-post,#mhFeed.pv-list article.cy-post{padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important}
-#mhFeed.pv-grid article.cy-post>:not(.pv-mini),#mhFeed.pv-list article.cy-post>:not(.pv-mini){display:none!important}
+#mhFeed.pv-grid article.cy-post:not(.pv-open)>:not(.pv-mini),#mhFeed.pv-list article.cy-post:not(.pv-open)>:not(.pv-mini),#mhFeed article.cy-post .pv-close{display:none!important}
+#mhFeed.pv-grid article.pv-open{grid-column:1/-1;padding:8px 0!important}#mhFeed.pv-grid article.pv-open>.pv-mini,#mhFeed.pv-list article.pv-open>.pv-mini .pv-th{display:none!important}
+#mhFeed:is(.pv-grid,.pv-list) article.pv-open .pv-close{display:block!important;margin:4px 0 8px auto}
 #mhFeed.pv-grid .pv-mini{display:block;aspect-ratio:1;border-radius:6px;overflow:hidden;background:#F2F2F2;cursor:pointer}
 #mhFeed.pv-grid .pv-mini .pv-tx{display:none}
 #mhFeed.pv-grid .pv-mini:not(.has-img) .pv-tx{display:block;padding:8px;font-size:12px;line-height:1.4;overflow:hidden;height:100%;box-sizing:border-box}
@@ -155,6 +160,14 @@ html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody h3{margin:2px 0 0
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody .meta{margin:0!important}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .co-more,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .pt,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .subt{display:none!important}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold:not(.is-open) .cmore{display:block!important;grid-area:mo!important;height:0!important;min-height:100%!important;overflow:hidden!important;padding:2px 10px 6px!important;border:0!important;box-sizing:border-box;-webkit-mask-image:linear-gradient(#000 calc(100% - 12px),transparent);mask-image:linear-gradient(#000 calc(100% - 12px),transparent)}
-html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .ing{display:block!important;margin:0 0 1px!important;line-height:1.3!important;font-size:11px!important}
-html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .lab{display:inline!important;margin:0 3px 0 0!important;padding:0!important;font-size:10.5px!important;opacity:.6;background:none!important;border:0!important}
-html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .i{display:inline!important;margin:0 4px 0 0!important;padding:0!important;font-size:11px!important;line-height:1.35!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important}`;document.head.appendChild(st)})();
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .ing{display:block!important;margin:0 0 1px!important;line-height:1.3!important;font-size:10px!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .lab{display:inline!important;margin:0 3px 0 0!important;padding:0!important;font-size:9.5px!important;opacity:.6;background:none!important;border:0!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .i{display:inline!important;margin:0 4px 0 0!important;padding:0!important;font-size:10px!important;line-height:1.3!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important}`;document.head.appendChild(st)})();
+/* v260: 「바로 만들 수 있는 요리」 설명 숨김 · 필터는 「필터 ▾」 한 단어로 접었다 펴요 */
+(function(){const st=document.createElement('style');st.textContent=`
+#h1s{display:none!important}
+.rfold>summary .rf-sum{display:none!important}
+.rfold>summary{display:flex!important;justify-content:flex-end!important;padding:2px 0!important;min-height:0!important;list-style:none}
+.rfold>summary::-webkit-details-marker{display:none}
+.rfold>summary .rf-arr{font-size:12px!important;opacity:.75;font-weight:400!important}`;document.head.appendChild(st)})();
+document.querySelectorAll('.rfold .rf-arr').forEach(a=>{const d=a.closest('details');const f=()=>{a.textContent=d.open?'필터 ▴':'필터 ▾'};f();d.addEventListener('toggle',f)});
