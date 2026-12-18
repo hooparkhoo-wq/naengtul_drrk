@@ -4,11 +4,13 @@
    ② 모두의 갤러리 상점 카드에 「선물」: 파티원 · 일촌 중 한 명을 골라 코인으로 사서 보내요
    ③ 일촌을 맺으면(갤러리 · 미니홈피) 그 사람에게 「일촌 신청」 쪽지가 가요 */
 let INBOX=[],INBOX_UN=null;
+/* v276: 쪽지 버튼 = 도트 편지봉투 (다른 버튼과 같은 12×12 · 연두 칸) */
+try{PXM.mail=['............','............','.KKKKKKKKKK.','.KK......KK.','.K.K....K.K.','.K..K..K..K.','.K...KK...K.','.K........K.','.K........K.','.KKKKKKKKKK.','............','............']}catch(e){}
 const ibMe=()=>(typeof BE==='object'&&BE&&BE.uid)||'';
 async function ibStart(){try{if(INBOX_UN)return;const be=await backend();if(!be||!be.inboxWatch)return;
   INBOX_UN=be.inboxWatch(L=>{const before=new Set(INBOX.map(x=>x.id));const fresh=L.filter(x=>!before.has(x.id));INBOX=L;ibPaint();
     if(before.size&&fresh.length){try{playSfx('success')}catch(e){}toast(fresh[0].kind==='gift'?`${fresh[0].nick||'누군가'}님이 선물을 보냈어요 💬`:`${fresh[0].nick||'누군가'}님이 일촌을 신청했어요 💬`)}},()=>{})}catch(e){}}
-function ibPaint(){const b=$('#msgBtn');if(!b)return;const n=INBOX.length;b.querySelector('.msg-n').textContent=n>9?'9+':n?String(n):'';b.classList.toggle('has',n>0);b.setAttribute('aria-pressed',String(n>0));b.setAttribute('aria-label',n?`쪽지 ${n}개`:'쪽지함');
+function ibPaint(){const b=$('#msgBtn');if(!b)return;const n=INBOX.length;b.dataset.n=n>9?'9+':n?String(n):'';b.classList.toggle('has',n>0);b.setAttribute('aria-pressed','true');b.setAttribute('aria-label',n?`쪽지 ${n}개`:'쪽지함');
   if($('#msgOv')&&$('#msgOv').classList.contains('on'))ibList()}
 function ibList(){const box=$('#msgList');if(!box)return;
   box.innerHTML=INBOX.length?INBOX.map(m=>{const who=esc(m.nick||'누군가');const g=typeof GAL!=='undefined'?GAL.find(x=>x.id===m.gid):null;
@@ -16,10 +18,10 @@ function ibList(){const box=$('#msgList');if(!box)return;
     return `<li class="ib-i"><span class="ib-th ib-gift">🤝</span><span class="ib-t"><b>${who}</b>님이 일촌을 신청했어요</span><span class="ib-a"><button type="button" class="chip ib-ok" data-ibok="${esc(m.id)}">수락</button><button type="button" class="chip" data-ibno="${esc(m.id)}">거절</button></span></li>`}).join('')
     :'<li class="ib-empty t-caption">받은 쪽지가 없어요</li>'}
 async function ibDel(id){try{const be=await backend();await be.inboxDel(id)}catch(e){}INBOX=INBOX.filter(x=>x.id!==id);ibPaint();ibList()}
-(function(){if($('#msgBtn'))return;document.body.insertAdjacentHTML('beforeend',`<button type="button" class="bgm-btn msg" id="msgBtn" aria-label="쪽지함"><span class="pxi" data-px="chat">${typeof pxi==='function'?'':''}</span><i class="msg-n" aria-hidden="true"></i></button>
+(function(){if($('#msgBtn'))return;document.body.insertAdjacentHTML('beforeend',`<button type="button" class="bgm-btn" id="msgBtn" aria-pressed="true" aria-label="쪽지함"><span class="pxi" data-px="chat">${typeof pxi==='function'?'':''}</span></button>
   <div class="ov" id="msgOv"><div class="modal ib-modal" role="dialog" aria-modal="true" aria-labelledby="msgT"><p class="mh-sh"><b id="msgT">쪽지함</b><button type="button" class="btn--text" id="msgClose">닫기</button></p><ul class="ib-list" id="msgList"></ul></div></div>
   <div class="ov" id="giftOv"><div class="modal ib-modal" role="dialog" aria-modal="true" aria-labelledby="giftT"><p class="mh-sh"><b id="giftT">누구에게 선물할까요?</b><button type="button" class="btn--text" id="giftClose">닫기</button></p><ul class="ib-list" id="giftList"></ul></div></div>`);
-  try{const p=$('#msgBtn .pxi');if(typeof pxi==='function')p.outerHTML=pxi('chat')}catch(e){}})();
+  try{const p=$('#msgBtn .pxi');if(typeof pxi==='function')p.outerHTML=pxi(PXM.mail?'mail':'chat')}catch(e){}})();
 $('#msgBtn').addEventListener('click',()=>{try{playSfx('select')}catch(e){}ibList();$('#msgOv').classList.add('on');ibStart()});
 $('#msgOv').addEventListener('click',e=>{if(e.target.id==='msgOv'||e.target.closest('#msgClose'))$('#msgOv').classList.remove('on')});
 $('#giftOv').addEventListener('click',e=>{if(e.target.id==='giftOv'||e.target.closest('#giftClose'))$('#giftOv').classList.remove('on')});
@@ -52,9 +54,10 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 setTimeout(ibStart,3500);
 (function(){const st=document.createElement('style');st.textContent=`
 #msgBtn.bgm-btn{right:calc(var(--s3) + 80px)!important}
-#msgBtn .pxi{width:22px!important;height:22px!important}
-#msgBtn .msg-n{position:absolute;top:2px;right:2px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:#FF5A5A;color:#fff;font-style:normal;font-size:9px;line-height:14px;text-align:center;display:none}
-#msgBtn.has .msg-n{display:block}
+#msgBtn.bgm-btn{background:var(--c-primary)!important;border-color:transparent!important}
+#msgBtn .pxi rect{fill:var(--c-primary-ink)!important}
+#msgBtn::after{content:attr(data-n);position:absolute;top:1px;right:1px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#FF5A5A;color:#fff;font-size:9px;line-height:14px;text-align:center;display:none}
+#msgBtn.has::after{display:block}
 html[data-ui=big] #msgBtn{display:none!important}
 .ib-modal{width:min(360px,100%)}
 .ib-list{list-style:none;margin:0;padding:0;display:grid;gap:0}
