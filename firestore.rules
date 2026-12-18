@@ -292,9 +292,15 @@ service cloud.firestore {
         && request.resource.data.img.matches('data:image/(png|jpeg|webp);base64,.*')
         && request.resource.data.likes == []
         && request.resource.data.ts == request.time;
+      // v269: 'buys' = 코인으로 산 사람 목록 (본인 아이디만 더할 수 있어요 · 올린 사람이 판 만큼 코인을 받아요)
       allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
-        && request.resource.data.likes is list && request.resource.data.likes.size() <= 1000;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'buys'])
+        && request.resource.data.likes is list && request.resource.data.likes.size() <= 1000
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['buys'])
+            || (request.resource.data.buys is list && request.resource.data.buys.size() <= 1000
+                && resource.data.uid != request.auth.uid
+                && request.resource.data.buys.toSet().difference(resource.data.get('buys', []).toSet()) == [request.auth.uid].toSet()
+                && resource.data.get('buys', []).toSet().difference(request.resource.data.buys.toSet()).size() == 0));
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
   }

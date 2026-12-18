@@ -260,3 +260,30 @@ try{galRender()}catch(e){}
 #pDraw .co-rth{flex:none;width:48px;height:48px;border-radius:8px;overflow:hidden;background:#F2F2F2;display:block}
 #pDraw .co-rth img{width:100%;height:100%;object-fit:cover;display:block}
 #pDraw .co-rcp{margin-left:auto}`;document.head.appendChild(st)})();
+/* ── v269 ① 모두의 갤러리 미니룸도 캐릭터처럼: 연두 칸 · 방 그림 · 이름 · 🪙50 · 누르면 코인으로 사고 바로 내 방 배경으로
+   ② 누가 내 캐릭터 · 미니룸을 사면 그 코인이 나에게 들어와요 — 산 사람이 그 그림에 「샀어요」 표시(buys)를 남기고,
+      내가 갤러리를 열 때 새로 팔린 만큼 받아요(이 폰에서 한 번씩만) ── */
+const GB_SENT='fridge-chef-galbuy-sent',GB_SOLD='fridge-chef-galsold';
+const gbJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
+async function gbReport(){try{if(typeof CO!=='object'||!CO.own||!CO.own.gal)return;const sent=gbJ(GB_SENT,{});const ids=Object.keys(CO.own.gal).filter(id=>!sent[id]);if(!ids.length)return;
+  const be=await backend();if(!be||!be.galBuy)return;for(const id of ids){try{await be.galBuy(id);sent[id]=1}catch(e){if(/not-found/i.test(String(e&&e.code||e)))sent[id]=1}}localStorage.setItem(GB_SENT,JSON.stringify(sent))}catch(e){}}
+function gbCredit(){try{if(typeof GAL==='undefined'||!GAL_UID||typeof coEarn!=='function'||VISIT)return;const sold=gbJ(GB_SOLD,{});let got=0,n=0,first=Object.keys(sold).length===0&&!localStorage.getItem(GB_SOLD);
+  GAL.forEach(g=>{if(g.uid!==GAL_UID)return;const c=(g.buys||[]).filter(u=>u&&u!==GAL_UID).length;const was=sold[g.id]||0;if(c>was){const k=c-was;got+=k*(g.kind==='room'?CO_PRICE.room:CO_PRICE.char);n+=k}sold[g.id]=Math.max(c,was)});
+  localStorage.setItem(GB_SOLD,JSON.stringify(sold));if(got>0){coEarn(null,got,`갤러리 판매 ${n}개`);toast(`내 그림이 ${n}번 팔렸어요 · +${got}코인`);try{playSfx('success')}catch(e){}}}catch(e){}}
+{const _csB=coSave;coSave=function(){const r=_csB.apply(this,arguments);setTimeout(gbReport,300);return r}}
+setTimeout(gbReport,4000);
+{const _grR=galRender;galRender=function(){const r=_grR.apply(this,arguments);try{gbCredit();const big=typeof coBig==='function'&&coBig();
+    document.querySelectorAll('#galGrid .gal-t.is-room').forEach(t=>{const g=GAL.find(x=>x.id===t.dataset.gal);const c=t.querySelector('.gal-cap');if(c&&g)c.textContent=String(g.nick||'익명').slice(0,10);
+      t.querySelector('.co-badge')&&t.querySelector('.co-badge').remove();if(g&&!big&&!VISIT&&!galOwned(g))t.insertAdjacentHTML('beforeend',coBadge(CO_PRICE.room))})}catch(e){}return r}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#galGrid .gal-t.is-room');if(!t)return;const g=GAL.find(x=>x.id===t.dataset.gal);if(!g||g.uid===GAL_UID||(typeof coBig==='function'&&coBig()))return;
+  e.preventDefault();e.stopPropagation();if(CO.own.gal[g.id]){coUseRoom(g);return}
+  coAsk(t,`${String(g.nick||'익명').slice(0,10)}님의 미니룸 배경 쓰기`,CO_PRICE.room,()=>{CO.own.gal[g.id]=1;coSave();coUseRoom(g);setTimeout(()=>{try{galRender()}catch(x){}},300)})},true);
+try{galRender()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#galSec #galGrid.k-room,#galSec #galGrid .gal-rooms{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:6px!important}
+#galSec #galGrid .gal-t.is-room{display:grid!important;justify-items:center;align-content:start;gap:3px;padding:6px 6px 8px!important;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--accent-point) 10%,#fff)!important;box-shadow:none!important;color:#333!important;overflow:visible!important;height:auto!important}
+#galSec #galGrid .gal-t.is-room .gal-im{width:100%!important;aspect-ratio:2/1!important;border-radius:8px;overflow:hidden;background:#fff!important}
+#galSec #galGrid .gal-t.is-room .gal-im img{width:100%!important;height:100%!important;object-fit:cover}
+#galSec #galGrid .gal-t.is-room .gal-cap{display:block!important;position:static!important;background:none!important;padding:0!important;font-size:10px!important;line-height:1.2;color:inherit!important;text-align:center}
+#galSec #galGrid .gal-t.is-room .co-badge{position:static!important;transform:none!important;margin:2px auto 0!important;padding:2px 7px 2px 3px!important;font-size:11px!important}
+#galSec #galGrid .gal-t.is-room .co-badge img{width:11px!important;height:13px!important;object-fit:contain!important}`;document.head.appendChild(st)})();

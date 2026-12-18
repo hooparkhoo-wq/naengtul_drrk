@@ -643,7 +643,7 @@ async function fbBackend(){
     addPost:(pid,p)=>F.addDoc(F.collection(db,'parties',pid,'posts'),{uid,name:NICK||'멤버',kind:p.kind==='photo'?'photo':p.kind==='recipe'?'recipe':'note',day:/^\d{4}-\d{2}-\d{2}$/.test(p.day||'')||p.day==='guestbook'||/^rm:[A-Za-z0-9_-]{1,7}$/.test(p.day||'')?p.day:'',text:String(p.text||'').slice(0,200),img:p.img||'',...(p.kind==='recipe'&&typeof p.rc==='string'?{rc:p.rc.slice(0,4000)}:{}),ts:F.serverTimestamp()}),
     delPost:(pid,id)=>F.deleteDoc(F.doc(db,'parties',pid,'posts',id)),
     // 모두의 갤러리: 사람들이 만든 캐릭터·미니룸 배경 (모든 사용자가 볼 수 있어요)
-    galWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'gallery'),F.orderBy('ts','desc'),F.limit(150)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    galWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'gallery'),F.orderBy('ts','desc'),F.limit(150)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],buys:Array.isArray(v.buys)?v.buys:[],ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],ts:F.serverTimestamp()}),
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
     /* v175 모든 사용자 공용: 링크별 정리된 레시피(links) · 정리 부탁(asks) */
@@ -657,6 +657,7 @@ async function fbBackend(){
     askFail:(lid,d,e)=>F.setDoc(F.doc(db,'asks',lid),{k:String(d.k||'').slice(0,200),url:String(d.url||'').slice(0,600),cap:String(d.cap||'').slice(0,3000),img:String(d.img||'').slice(0,1500),uid:d.uid||uid,ts:+d.ts||Date.now(),tries:(+d.tries||0)+1,fail:1,err:String(e||'').slice(0,80)}),
     askDel:lid=>F.deleteDoc(F.doc(db,'asks',lid)),
     galLike:(id,on)=>F.updateDoc(F.doc(db,'gallery',id),{likes:on?F.arrayUnion(uid):F.arrayRemove(uid)}),
+    galBuy:id=>F.updateDoc(F.doc(db,'gallery',id),{buys:F.arrayUnion(uid)}),
     watchPosts:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,kind:v.kind,day:v.day,text:v.text,img:v.img,...(typeof v.rc==='string'&&v.rc?{rc:v.rc}:{}),ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     addComment:(pid,post,text)=>F.addDoc(F.collection(db,'parties',pid,'posts',post,'comments'),{uid,name:NICK||'멤버',text:String(text).slice(0,200),ts:F.serverTimestamp()}),
     watchComments:(pid,post,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts',post,'comments'),F.orderBy('ts','asc'),F.limit(100)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
