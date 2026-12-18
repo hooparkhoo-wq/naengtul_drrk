@@ -301,3 +301,20 @@ html[data-ui=big] #party [data-pccopy],html[data-ui=big] #party .as-mngrow,html[
 #pDeco .dc-sec .mh-char-t .t-title{font-size:12.5px!important}
 #pDeco .dc-sec .mh-char-t .t-caption{font-size:10px!important}
 #pDeco .dc-sec .mh-char-arr{font-size:13px!important}`;document.head.appendChild(st)})();
+/* ── v289 위시에서 레시피 이름을 누르면 메뉴추천으로 가지 않고 그 자리(위에 뜨는 창)에서 레시피를 열어요 ── */
+(function(){document.body.insertAdjacentHTML('beforeend','<div class="ov" id="wrOv"><div class="modal wr-modal" role="dialog" aria-modal="true" aria-label="레시피"><button type="button" class="wr-x" id="wrX" aria-label="닫기">✕</button><div id="wrBody"></div></div></div>')})();
+let WR_HOME=null;
+function wrOpen(id){const r=findR(id);if(!r)return false;const D=$('#detail');if(!D)return false;if(!WR_HOME)WR_HOME={p:D.parentNode,n:D.nextSibling};
+  st.sel=r.id;try{renderDetail(ev(r))}catch(e){return false}$('#wrBody').appendChild(D);D.hidden=false;$('#wrOv').classList.add('on');document.body.style.overflow='hidden';$('#wrOv .modal').scrollTop=0;try{playSfx('select')}catch(e){}return true}
+function wrClose(){const D=$('#detail');if(D&&WR_HOME&&D.parentNode===$('#wrBody')){WR_HOME.p.insertBefore(D,WR_HOME.n&&WR_HOME.n.parentNode===WR_HOME.p?WR_HOME.n:null)}$('#wrOv').classList.remove('on');if(!document.querySelector('.ov.on'))document.body.style.overflow=''}
+$('#wrOv').addEventListener('click',e=>{if(e.target.id==='wrOv'||e.target.closest('#wrX'))wrClose()});
+document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest('#pWish [data-wopen],#pWish [data-wfind],#wishList [data-wopen],#wishList [data-wfind]');if(!o)return;
+  let id=o.dataset.wopen||'';if(!id||!findR(id)){const rr=typeof wishRecipe==='function'?wishRecipe(o.dataset.wname||o.dataset.wfind||''):null;if(rr)id=rr.id}
+  if(id&&wrOpen(id)){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}},true);
+/* 창 안에서 다른 곳으로 가는 버튼(메뉴추천 이동 등)을 누르면 창은 닫아요 */
+{const _goW=go;go=function(){try{if($('#wrOv').classList.contains('on'))wrClose()}catch(e){}return _goW.apply(this,arguments)}}
+(function(){const st=document.createElement('style');st.textContent=`
+#wrOv{z-index:40}
+#wrOv .wr-modal{position:relative;width:min(560px,100%);max-height:88vh;overflow:auto;padding:0!important;border-radius:16px}
+#wrOv .wr-x{position:sticky;top:8px;float:right;margin:8px 8px -40px 0;z-index:5;width:32px;height:32px;min-height:0!important;padding:0!important;border-radius:50%!important;border:0!important;background:rgba(255,255,255,.92)!important;box-shadow:0 1px 4px rgba(0,0,0,.15)!important;font-size:14px}
+#wrOv #detail{display:block!important;margin:0!important;border:0!important;box-shadow:none!important}`;document.head.appendChild(st)})();
