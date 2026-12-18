@@ -71,4 +71,4 @@ document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='dcGal'&&e.tar
 #galGrid .gal-t.is-char .gal-cap{display:none!important}
 #galGrid .gal-t.is-char .co-badge{transform:scale(.8);transform-origin:top right}
 #galGrid.k-mix .gal-t.is-char{justify-self:start}
-#charPrompt,#charNote{display:none!important}`;document.head.appendChild(st)})();
+#charPrompt,#charNote,#wishTop{display:none!important}`;document.head.appendChild(st)})();

@@ -777,7 +777,7 @@ function renderParty(){
   if(PARTY.id){
     const me=BE&&BE.uid;const names=Object.entries(PARTY.names||{});
     b.innerHTML=`<h3>${esc(PARTY.name||'우리 냉장고')}</h3><div class="mem">${names.map(([u,n])=>`<button type="button" class="mm${u===me?' me':''}${pview===u?' on':''}" data-pview="${esc(u)}" aria-pressed="${pview===u}">${AVATAR.svg(u===me?MYAVA:(PARTY.avatars||{})[u],62,esc(String(n).slice(0,12))+' 캐릭터')}${esc(String(n).slice(0,12))}${u===me?' (나)':''}</button>`).join('')||'<span>연결 중…</span>'}</div>
-      ${pview&&PARTY.names[pview]?viewCard(pview,me):'<p class="small" style="margin:0">캐릭터를 누르면 그 사람의 캐릭터를 크게 볼 수 있어요.</p>'}
+      ${pview&&PARTY.names[pview]?viewCard(pview,me):''}
       ${msg}<div class="row"><button type="button" class="go2 kakao" data-pshare="1">카카오톡으로 초대</button><button type="button" class="ghost" data-pcopy="1">링크 복사</button><button type="button" class="ghost" data-pava="1">내 캐릭터 코디</button></div>
       <p class="small" style="margin:0">냉장고 재료·유통기한·일주일 식단을 함께 써요. 서로의 즐겨찾기도 ★ 즐겨찾기에서 볼 수 있어요. 내 레시피는 각자 따로예요.</p>
       <div class="row"><button type="button" class="btn2 del" data-pleave="1">${leaveArm?'한 번 더 누르면 나가요':'파티 나가기'}</button><button type="button" class="btn2" data-pclose="1">닫기</button></div>`;return}
