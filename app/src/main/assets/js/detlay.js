@@ -27,7 +27,9 @@ function dlLayout(){const D=$('#detail');if(!D||document.documentElement.dataset
   const links=[q('.ig-keep',db),q('.sh-share',db),q('.ig-src',db),...(q('.ig-dacts',dh)?[...q('.ig-dacts',dh).querySelectorAll('button')]:[])].filter(x=>x&&getComputedStyle(x).display!=='none');
   const acts=q('.dl-acts',dh);if(links.length){const ln=document.createElement('div');ln.className='dl-links';(acts||dh.lastElementChild).after(ln);links.forEach(x=>{x.classList.add('dl-link');ln.appendChild(x)})}
   const ida=q('.ig-dacts',dh);if(ida)ida.classList.add('dl-gone');
-  const rcs=q('.rcs-row',dh);if(rcs){const after=q('.dl-links',dh)||acts;after&&after.after(rcs)}
+  const rcs=q('.rcs-row',dh);if(rcs){const after=q('.dl-links',dh)||acts;after&&after.after(rcs);
+    /* v293: 버튼 줄에 「레시피 팔기」 — 누르면 가격 칸이 열려요 (판매 중이면 「판매 중」) */
+    if(acts){const on=!!rcs.querySelector('.rcs-on');rcs.hidden=!on;acts.insertAdjacentHTML('beforeend',`<button type="button" class="dl-sell${on?' on':''}" aria-expanded="${on}"><span class="dl-ic" aria-hidden="true">🪙</span><span class="dl-lb">${on?'판매 중':'레시피 팔기'}</span></button>`);acts.style.setProperty('--n',acts.children.length)}}
   /* ⑥ 재료 + 조리 순서 카드 */
   const box=q('.isv-box',db)||q('.box',db),tg=q('.measure-tg',db),h3=[...db.querySelectorAll('h3')].find(h=>/조리 순서/.test(h.textContent)),ol=q('ol.steps',db);
   const card=document.createElement('section');card.className='dl-card';
@@ -135,3 +137,22 @@ html:not([data-ui=big]) #detail .dl-card .dl-more{font-size:11px!important}
 html:not([data-ui=big]) #detail .dl-card ol.steps li{font-size:12.5px!important;line-height:1.55!important;padding:5px 0!important;font-weight:400}
 html:not([data-ui=big]) #detail .dl-card ol.steps li::before{font-family:"Pretendard",sans-serif!important;font-size:12.5px!important;font-weight:800!important;min-width:20px!important}
 html:not([data-ui=big]) #detail .dl-card .measure-tg .chip{font-size:11px!important;font-weight:600}`;document.head.appendChild(st)})();
+/* v293: 레시피 상세 전체 글씨를 프리텐다드로 · 한 단계 작게 (굵기 400/600/800) · 버튼 5개는 아이콘 위 · 글자 아래 */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#detail .dl-sell');if(!b)return;e.preventDefault();const f=$('#detail .rcs-row');if(!f)return;f.hidden=!f.hidden;b.setAttribute('aria-expanded',String(!f.hidden));try{playSfx('tap')}catch(x){}if(!f.hidden){const i=f.querySelector('input');i&&i.focus()}},true);
+(function(){const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) #detail,html:not([data-ui=big]) #detail *{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif!important;font-synthesis:none;letter-spacing:-.01em}
+html:not([data-ui=big]) #detail .dh>.meta .pill{font-size:10.5px!important;font-weight:600!important;padding:3px 7px!important}
+html:not([data-ui=big]) #detail .dh>h2{font-size:18px!important;font-weight:800!important}
+html:not([data-ui=big]) #detail .dh>.pt,html:not([data-ui=big]) #detail .dh p.pt{font-size:12px!important;color:#777!important;margin:0 0 8px!important;font-weight:400}
+html:not([data-ui=big]) #detail .dl-srcrow .btn2{font-size:10.5px!important;font-weight:600!important}
+html:not([data-ui=big]) #detail .dl-acts>button{flex-direction:column!important;gap:2px!important;min-height:46px!important;font-size:10.5px!important;font-weight:600!important;padding:5px 0!important}
+html:not([data-ui=big]) #detail .dl-acts .dl-ic{font-size:14px!important}
+html:not([data-ui=big]) #detail .dl-acts .dl-sell.on{background:color-mix(in srgb,var(--accent-point) 25%,#fff)!important}
+html:not([data-ui=big]) #detail .dl-links,html:not([data-ui=big]) #detail .dl-link{font-size:10.5px!important}
+html:not([data-ui=big]) #detail .rcs-row{font-size:11.5px!important}
+html:not([data-ui=big]) #detail .pg-qbox{font-size:11.5px!important;line-height:1.55!important;font-weight:400}
+html:not([data-ui=big]) #detail .pg-qbox b,html:not([data-ui=big]) #detail .tipbox b,html:not([data-ui=big]) #detail .box>b{display:block;font-size:13px!important;font-weight:800!important;margin-bottom:2px}
+html:not([data-ui=big]) #detail .tipbox{font-size:12px!important;line-height:1.55!important;font-weight:400}
+html:not([data-ui=big]) #detail .btns button,html:not([data-ui=big]) #detail .db>div>.btn2,html:not([data-ui=big]) #detail .db button.btn2{font-size:11.5px!important;font-weight:600!important}
+html:not([data-ui=big]) #detail h3,html:not([data-ui=big]) #detail .co-ph b{font-size:14px!important;font-weight:800!important}
+html:not([data-ui=big]) #detail .soc-cmt,html:not([data-ui=big]) #detail .soc-cmt *{font-size:12px}`;document.head.appendChild(st)})();
