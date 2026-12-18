@@ -212,22 +212,32 @@ window.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('
 #bgmPlayer.cyp-in .cyp-ctl>.cyp-listbtn{padding:2px 7px!important;font-size:9.5px!important;border-radius:5px!important}
 #pSet .rb-set{padding-bottom:10px!important;margin-bottom:10px!important}`;document.head.appendChild(st)})();
 /* ── v285 식단 쓰기: 새로 쓸 때는 아침 · 점심 · 저녁 · 간식 칸을 한 번에 (고칠 때는 지금처럼 한 칸) ── */
-{const _pe=planEditHTML;planEditHTML=function(k,old){if(old)return _pe.apply(this,arguments);
-  return `<form class="pwf2" data-pwk="${k}">${MEALS.map(([v,n],i)=>`<label class="pw2r"><span>${n}</span><input type="text" maxlength="30" data-m="${v}" placeholder="${n} 메뉴" aria-label="${n} 메뉴" enterkeyhint="${i<MEALS.length-1?'next':'done'}"${i===0?' autofocus':''}></label>`).join('')}
+{const _pe=planEditHTML;planEditHTML=function(k,old){if(old)return _pe.apply(this,arguments);const L=PLAN[k]||[];
+  const cur=m=>{const v=L.find(x=>planMeal(x)===m);if(!v)return ['',''];return [v,planIsTxt(v)?planTxt(v):((findR(v)||{}).name||'')]};
+  return `<form class="pwf2" data-pwk="${k}">${MEALS.map(([v,n],i)=>{const [ov,tx]=cur(v);return `<label class="pw2r"><span>${n}</span><input type="text" maxlength="30" data-m="${v}" data-old="${esc(ov)}" value="${esc(tx)}" placeholder="${n} 메뉴" aria-label="${n} 메뉴" enterkeyhint="${i<MEALS.length-1?'next':'done'}"></label>`}).join('')}
     <div class="pwb"><button type="submit" class="chat-send">저장</button><button type="button" class="btn--text" data-pwx>취소</button></div></form>`}}
 {const _pc=planEditClose;planEditClose=function(){const r=_pc.apply(this,arguments);document.querySelectorAll('.pl-scope .pwf2').forEach(f=>{const h=f.previousElementSibling;if(h&&h.dataset.pwhid)h.hidden=false;f.remove()});return r}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.pl-scope [data-padd]'))setTimeout(()=>{const i=document.querySelector('.pl-scope .pwf2 input');i&&i.focus()},30)},false);
 document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('.pwf2 input');if(!i||e.key!=='Enter')return;const L=[...i.form.querySelectorAll('input')],n=L.indexOf(i);if(n<L.length-1){e.preventDefault();L[n+1].focus()}},true);
-document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('.pl-scope .pwf2');if(!f)return;e.preventDefault();const k=f.dataset.pwk;const L=PLAN[k]=PLAN[k]||[];let add=0,full=false;
-  f.querySelectorAll('input[data-m]').forEach(i=>{const t=i.value.replace(/[@|]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);if(!t)return;const v='t:'+t+'@'+i.dataset.m;if(L.includes(v))return;if(L.length>=6){full=true;return}L.push(v);add++;try{cfMark('plan')}catch(x){}});
-  if(!add){if(!L.length)delete PLAN[k];planEditClose();if(full)toast('하루에 6개까지 적을 수 있어요');return}
-  const o=MEALS.map(x=>x[0]);L.sort((a,b)=>o.indexOf(planMeal(a)||'z')-o.indexOf(planMeal(b)||'z'));savePlan();playSfx('success');if(full)toast('하루에 6개까지라 일부만 적었어요');renderPlan();typeof mcalRender==='function'&&mcalRender()},true);
+document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('.pl-scope .pwf2');if(!f)return;e.preventDefault();const k=f.dataset.pwk;let L=PLAN[k]=PLAN[k]||[];let ch=0,full=false;
+  f.querySelectorAll('input[data-m]').forEach(i=>{const t=i.value.replace(/[@|]/g,' ').replace(/\s+/g,' ').trim().slice(0,30),old=i.dataset.old||'';
+    const oldTx=old?(planIsTxt(old)?planTxt(old):((findR(old)||{}).name||'')):'';if(t===oldTx)return;
+    if(old){const at=L.indexOf(old);if(at>=0){L.splice(at,1);ch++}}
+    if(!t)return;const r=old&&!planIsTxt(old)?findR(old):null;const v=(r&&r.name===t?planRid(old):'t:'+t)+'@'+i.dataset.m;if(L.includes(v))return;if(L.length>=6){full=true;return}L.push(v);ch++;try{cfMark('plan')}catch(x){}});
+  if(!L.length)delete PLAN[k];if(!ch){planEditClose();if(full)toast('하루에 6개까지 적을 수 있어요');return}
+  if(L.length){const o=MEALS.map(x=>x[0]);L.sort((a,b)=>o.indexOf(planMeal(a)||'z')-o.indexOf(planMeal(b)||'z'))}savePlan();playSfx('success');toast('식단을 적었어요');if(full)toast('하루에 6개까지라 일부만 적었어요');renderPlan();typeof mcalRender==='function'&&mcalRender()},true);
+/* 끼니가 이미 있는 날에도 「+ 아침·점심·저녁 쓰기」 버튼 */
+function plAddBtns(){document.querySelectorAll('.pl-scope .day').forEach(d=>{const box=d.querySelector('.pis'),dl=d.querySelector('[data-padd]');if(!box||!dl||box.querySelector('[data-padd]')||box.querySelector('.pwf2,.pwf'))return;
+  box.insertAdjacentHTML('beforeend',`<button type="button" class="pe pe-add" data-padd="${esc(dl.dataset.padd)}">+ 아침·점심·저녁 쓰기</button>`)})}
+let PL_T=0;new MutationObserver(()=>{clearTimeout(PL_T);PL_T=setTimeout(plAddBtns,60)}).observe(document.body,{childList:true,subtree:true});
+setTimeout(plAddBtns,500);
 (function(){const st=document.createElement('style');st.textContent=`
 .pwf2{display:grid;gap:6px;margin:4px 0 6px}
 .pwf2 .pw2r{display:grid;grid-template-columns:36px 1fr;align-items:center;gap:8px}
 .pwf2 .pw2r span{font-size:12px;color:#666}
 .pwf2 input{min-width:0;font-size:14px}
-.pwf2 .pwb{display:flex;align-items:center;gap:8px;margin-top:2px}`;document.head.appendChild(st)})();
+.pwf2 .pwb{display:flex;align-items:center;gap:8px;margin-top:2px}
+.pl-scope .pe-add{display:block;margin-top:4px;padding:2px 0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:12px!important;color:#888!important;text-align:left;min-height:0!important}`;document.head.appendChild(st)})();
 /* ── v285 BGM · 파티 묶음과 간격 (간격 기준: --bgm-gap 4px · --party-gap 6px · --section-gap 28px)
    BGM: 헤더 · 곡 이름 · 곡 수 · 컨트롤을 한 덩어리로 촘촘히, 덩어리 바깥은 넓게
    파티: 이름 · 인원/얼굴 · 초대 코드 · 설명(2줄) · [코드 복사][파티원 관리]를 맨 아래 한 줄 오른쪽에
