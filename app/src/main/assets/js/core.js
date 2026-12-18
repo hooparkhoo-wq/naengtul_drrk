@@ -658,6 +658,10 @@ async function fbBackend(){
     askDel:lid=>F.deleteDoc(F.doc(db,'asks',lid)),
     galLike:(id,on)=>F.updateDoc(F.doc(db,'gallery',id),{likes:on?F.arrayUnion(uid):F.arrayRemove(uid)}),
     galBuy:id=>F.updateDoc(F.doc(db,'gallery',id),{buys:F.arrayUnion(uid)}),
+    /* v275 쪽지함: 선물 · 일촌 신청 (받는 사람만 읽고 지워요) */
+    inboxSend:(to,d)=>F.addDoc(F.collection(db,'inbox',to,'msgs'),{from:uid,nick:String(d.nick||'').slice(0,10),code:String(d.code||'').slice(0,16),kind:d.kind==='gift'?'gift':'ilchon',gid:String(d.gid||'').slice(0,40),gk:d.gk==='room'?'room':d.gk==='char'?'char':'',ts:F.serverTimestamp()}),
+    inboxWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'inbox',uid,'msgs'),F.orderBy('ts','desc'),F.limit(50)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,from:String(v.from||''),nick:String(v.nick||''),code:String(v.code||''),kind:String(v.kind||''),gid:String(v.gid||''),gk:String(v.gk||''),ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    inboxDel:id=>F.deleteDoc(F.doc(db,'inbox',uid,'msgs',id)),
     watchPosts:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,kind:v.kind,day:v.day,text:v.text,img:v.img,...(typeof v.rc==='string'&&v.rc?{rc:v.rc}:{}),ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     addComment:(pid,post,text)=>F.addDoc(F.collection(db,'parties',pid,'posts',post,'comments'),{uid,name:NICK||'멤버',text:String(text).slice(0,200),ts:F.serverTimestamp()}),
     watchComments:(pid,post,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts',post,'comments'),F.orderBy('ts','asc'),F.limit(100)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),

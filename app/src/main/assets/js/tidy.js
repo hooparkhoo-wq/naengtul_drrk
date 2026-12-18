@@ -347,14 +347,15 @@ function gsCard(g){const mine=g.uid===GAL_UID,own=galOwned(g),room=g.kind==='roo
     <button type="button" class="gs-im" data-gal="${esc(g.id)}" aria-label="${esc(g.nick||'익명')}님의 ${room?'미니룸':'캐릭터'} 크게 보기"><img src="${g.img}" alt="" loading="lazy">${hot?'<i class="gs-tag hot">HOT</i>':isNew?'<i class="gs-tag new">NEW</i>':''}</button>
     <div class="gs-info"><b class="gs-nm">${esc(String(g.nick||'익명').slice(0,10))}</b>
       <span class="gs-pr">${mine?'내 것':own?'보유':`${coImg()} ${price}`}</span>
-      <span class="gs-bt"><button type="button" class="gs-b gs-buy" data-gsbuy="${esc(g.id)}">${mine||own?'쓰기':'사기'}</button><button type="button" class="gs-b gs-like${liked?' on':''}" data-gslike="${esc(g.id)}" aria-pressed="${liked}">찜${(g.likes||[]).length?' '+(g.likes||[]).length:''}</button></span></div></div>`}
+      <span class="gs-bt"><button type="button" class="gs-b gs-buy" data-gsbuy="${esc(g.id)}">${mine||own?'쓰기':'사기'}</button><button type="button" class="gs-b gs-gift" data-gsgift="${esc(g.id)}">선물</button><button type="button" class="gs-b gs-like${liked?' on':''}" data-gslike="${esc(g.id)}" aria-pressed="${liked}">찜${(g.likes||[]).length?' '+(g.likes||[]).length:''}</button></span></div></div>`}
 {const _grG=galRender;galRender=function(){const r=_grG.apply(this,arguments);try{const G=$('#galGrid');if(!G||(typeof coBig==='function'&&coBig())||G.classList.contains('is-empty'))return r;
     const ids=[...G.querySelectorAll('.gal-t[data-gal]')].map(t=>t.dataset.gal);const L=ids.map(id=>GAL.find(x=>x.id===id)).filter(Boolean);if(!L.length)return r;
     const k=GAL_K,pages=Math.ceil(L.length/GS_N);let p=Math.min(GS_PG[k]||0,pages-1);GS_PG[k]=p;
     G.className='gal-grid gs-shop';G.innerHTML=`<div class="gs-list">${L.slice(p*GS_N,p*GS_N+GS_N).map(gsCard).join('')}</div>${pages>1?`<nav class="gs-pages" aria-label="쪽">${Array.from({length:pages},(_,i)=>`<button type="button" class="gs-pg${i===p?' on':''}" data-gspg="${i}" aria-current="${i===p?'page':'false'}">${i+1}</button>`).join('')}</nav>`:''}`}catch(e){}return r}}
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#galGrid [data-gspg],#galGrid [data-gsbuy],#galGrid [data-gslike]');if(!t)return;e.preventDefault();e.stopPropagation();
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#galGrid [data-gspg],#galGrid [data-gsbuy],#galGrid [data-gslike],#galGrid [data-gsgift]');if(!t)return;e.preventDefault();e.stopPropagation();
   if(t.dataset.gspg!=null){GS_PG[GAL_K]=+t.dataset.gspg;try{playSfx('tap')}catch(x){}galRender();$('#galSec').scrollIntoView({block:'nearest'});return}
-  const id=t.dataset.gsbuy||t.dataset.gslike,g=GAL.find(x=>x.id===id);if(!g)return;
+  const id=t.dataset.gsbuy||t.dataset.gslike||t.dataset.gsgift,g=GAL.find(x=>x.id===id);if(!g)return;
+  if(t.dataset.gsgift){if(typeof ibGiftOpen==='function')ibGiftOpen(g);return}
   if(t.dataset.gslike){const on=!(g.likes||[]).includes(GAL_UID);try{const be=await backend();await be.galLike(g.id,on);g.likes=on?[...new Set([...(g.likes||[]),GAL_UID])]:(g.likes||[]).filter(u=>u!==GAL_UID);playSfx(on?'success':'tap');galRender()}catch(x){toast('찜하지 못했어요')}return}
   if(g.kind==='room'){if(g.uid===GAL_UID||CO.own.gal[g.id]){coUseRoom(g);return}
     coAsk(t,`${String(g.nick||'익명').slice(0,10)}님의 미니룸`,CO_PRICE.room,()=>{CO.own.gal[g.id]=1;coSave();coUseRoom(g);setTimeout(()=>{try{galRender()}catch(x){}},300)});return}
@@ -380,3 +381,16 @@ try{galRender()}catch(e){}
 #galGrid .gs-pages{display:flex;justify-content:center;gap:2px;margin-top:8px}
 #galGrid .gs-pg{min-height:0!important;min-width:24px;padding:2px 6px!important;border:0!important;background:none!important;box-shadow:none!important;font-size:11px!important;color:#999!important}
 #galGrid .gs-pg.on{color:#111!important;font-weight:700;text-decoration:underline}`;document.head.appendChild(st)})();
+/* v275: 상점 카드 더 작게 · 캐릭터는 전신이 보이게 세로 칸 · [사기][선물][찜] */
+(function(){const st=document.createElement('style');st.textContent=`
+#galGrid .gs-list{gap:4px!important}
+#galGrid .gs-card{grid-template-columns:40px minmax(0,1fr)!important;gap:6px!important;padding:5px!important;border-radius:8px!important}
+#galGrid .gs-card.is-char .gs-im{width:40px!important;height:56px!important;padding:2px!important}
+#galGrid .gs-card.is-room .gs-im{width:40px!important;height:40px!important}
+#galGrid .gs-card.is-char .gs-im img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center bottom}
+#galGrid .gs-nm{font-size:10px!important}
+#galGrid .gs-pr{font-size:9.5px!important}
+#galGrid .gs-info{gap:2px!important}
+#galGrid .gs-bt{gap:2px!important}
+#galGrid .gs-b{padding:2px 0!important;font-size:9.5px!important;border-radius:4px!important}
+#galGrid .gs-tag{font-size:7px!important;padding:0 3px!important}`;document.head.appendChild(st)})();

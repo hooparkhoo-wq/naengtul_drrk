@@ -279,6 +279,21 @@ service cloud.firestore {
       }
     }
 
+    // v275 쪽지함: 선물 · 일촌 신청 — 보낸 사람은 자기 아이디로만 쓰고, 받는 사람만 읽고 지워요
+    match /inbox/{to}/msgs/{mid} {
+      allow read, delete: if request.auth != null && request.auth.uid == to;
+      allow create: if request.auth != null && request.auth.uid != to
+        && request.resource.data.keys().hasOnly(['from', 'nick', 'code', 'kind', 'gid', 'gk', 'ts'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.kind in ['gift', 'ilchon']
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
+        && request.resource.data.code is string && request.resource.data.code.size() <= 16
+        && request.resource.data.gid is string && request.resource.data.gid.size() <= 40
+        && request.resource.data.gk in ['char', 'room', '']
+        && request.resource.data.ts == request.time;
+      allow update: if false;
+    }
+
     // 모두의 갤러리: 사람들이 만든 캐릭터·미니룸 배경을 서로 구경 (로그인한 사용자 누구나 보기, 올린 사람만 지우기, 좋아요만 고칠 수 있음)
     match /gallery/{gid} {
       allow read: if request.auth != null;
