@@ -9,7 +9,7 @@ const phList=()=>{try{const L=JSON.parse(localStorage.getItem(PH_K)||'[]');retur
 function phSave(L){try{localStorage.setItem(PH_K,JSON.stringify(L.slice(0,5)))}catch(e){}}
 function phNote(){try{if(!PARTY.id)return;const L=phList().filter(x=>x.id!==PARTY.id);L.unshift({id:PARTY.id,name:String(PARTY.name||'').slice(0,30),ts:Date.now()});phSave(L);localStorage.removeItem(PH_LEFT)}catch(e){}}
 function phFind(){const L=phList();if(L.length)return L[0];const ids=new Map();
-  try{for(const k of Object.keys(localStorage)){const m=k.match(/^fridge-chef-(?:stk|stksync|stkdel|stkmig|stkcat|catstage)[:_-]([A-Za-z0-9]{16,40})$/);if(m)ids.set(m[1],(ids.get(m[1])||0)+1)}}catch(e){}
+  try{for(const k of Object.keys(localStorage)){const m=k.match(/^fridge-chef-(?:stk|stksync|stkdel|stkmig|gb)[:_-]([A-Za-z0-9]{16,40})$/);if(m)ids.set(m[1],(ids.get(m[1])||0)+1)}}catch(e){}
   try{if(typeof CO==='object'&&CO.cc)for(const k of Object.keys(CO.cc))if(/^[A-Za-z0-9]{16,40}$/.test(k))ids.set(k,(ids.get(k)||0)+1)}catch(e){}
   const best=[...ids.entries()].sort((a,b)=>b[1]-a[1])[0];return best?{id:best[0],name:''}:null}
 /* 스스로 나가면 기억해서 자동으로 다시 들어가지 않아요 */
