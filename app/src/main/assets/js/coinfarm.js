@@ -43,7 +43,7 @@ function cfRow(m,week){const [a,b]=m.prog(),got=cfGot(m,week),done=a>=b;
   return `<li class="cf-m${got?' is-got':done?' is-done':''}"><div class="cf-l"><span class="cf-tag">${esc(m.tag)}</span><b>${esc(m.t)}</b></div><span class="cf-amt">+${m.amt} ${coImg()}</span>
     <span class="cf-p">${got?'지급됨':`진행도 ${a}/${b}${m.unit||''}`}</span>
     <span class="cf-a">${got?'<button type="button" class="chip cf-b" disabled>받기 완료 ✓</button>':done?`<button type="button" class="chip cf-b cf-ok" data-cfget="${m.id}">받기</button>`:m.go?`<button type="button" class="chip cf-b" data-cfgo="${m.id}">${esc(m.go[0])}</button>`:''}</span></li>`}
-function cfPaint(){const pg=$('#pgCoin');if(!pg||(typeof TAB!=='undefined'&&TAB!=='coin'&&pg.dataset.ok))return;pg.dataset.ok='1';
+function cfPaint(){const pg=$('#cfMis');if(!pg||(typeof TAB!=='undefined'&&TAB!=='coin'&&pg.dataset.ok))return;pg.dataset.ok='1';
   const n=CF_DAILY.filter(m=>cfGot(m)).length,pct=Math.round(n/5*100);const ava=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)?`<img src="${esc(MYAVA.img)}" alt="">`:(typeof AVATAR==='object'?AVATAR.svg(MYAVA,56,NICK):'');
   pg.innerHTML=`<div class="cf-head"><h2 id="cfT" class="cf-title">${coImg()} 코인 미션</h2><p class="t-caption">매일 요리하고 미션 깨서 코인 모으기!</p></div>
   <section class="cf-card"><div class="cf-prof"><span class="cf-ava">${ava}</span><div><b class="cf-nm">${esc(String(NICK||'나').slice(0,10))}</b><p class="cf-bal">${coImg()} <b>${(CO&&CO.b)||0}</b> COIN <button type="button" class="btn--text cf-shop" data-cfshop>코인 상점 ›</button></p></div></div>
@@ -57,8 +57,8 @@ document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest
   if(g.dataset.cfget)return cfClaim(g.dataset.cfget);
   if(g.hasAttribute('data-cfshop')){go('party');setSub('deco');setTimeout(()=>{const d=$('#dcGal');if(d){d.open=true;d.scrollIntoView({block:'start'})}},250);return}
   const m=[...CF_DAILY,...CF_WEEK].find(x=>x.id===g.dataset.cfgo);if(m&&m.go){try{playSfx('tap')}catch(x){}m.go[1]()}},true);
-{const _go=go;go=function(t){const r=_go.apply(this,arguments);try{if(t==='coin'){const pg=$('#pgCoin');pg&&(pg.dataset.ok='');cfPaint();scrollTo(0,0)}}catch(e){}return r}}
-{const _cs2=coSave;coSave=function(){const r=_cs2.apply(this,arguments);try{if(typeof TAB!=='undefined'&&TAB==='coin'){$('#pgCoin').dataset.ok='';cfPaint()}}catch(e){}return r}}
+{const _go=go;go=function(t){const r=_go.apply(this,arguments);try{if(t==='coin'){const pg=$('#cfMis');pg&&(pg.dataset.ok='');cfPaint();scrollTo(0,0);try{shopTab()}catch(x){}}}catch(e){}return r}}
+{const _cs2=coSave;coSave=function(){const r=_cs2.apply(this,arguments);try{if(typeof TAB!=='undefined'&&TAB==='coin'){const m=$('#cfMis');if(m){m.dataset.ok='';cfPaint()}}}catch(e){}return r}}
 
 /* ② 앱 설정을 미니홈피 「설정」으로 */
 function asPlace(){try{const big=document.documentElement.dataset.ui==='big';const sheet=document.querySelector('#setOv .set-sheet'),pSet=$('#pSet');if(!sheet||!pSet)return;
@@ -329,3 +329,31 @@ window.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('
 #stkBoard .stk-t>span{top:-8px!important;bottom:auto!important;transform:translate(-50%,-100%)!important;z-index:20!important;max-width:none!important}
 #stkBoard .stk-t.nm-on{z-index:20}
 #stkBoard .stk-t.nm-on>span{transform:translate(-50%,-100%)!important}`;document.head.appendChild(st)})();
+
+/* ── v298 「코인미션」 탭 → 「상점」 탭: 위에 내 코인 · [상점 | 미션] 두 칸
+   상점 = 모두의 갤러리(캐릭터 · 미니룸 사고팔기 · 선물 · 찜 · 올리기) / 미션 = 오늘의 미션 · 주간 퀘스트
+   꾸미기에서는 모두의 갤러리를 뺐어요 ── */
+let SHOP_T='shop';
+(function(){const pg=$('#pgCoin');if(!pg||$('#cfMis'))return;
+  pg.innerHTML=`<div class="shop-head"><h2 class="shop-t">${pxi('tShop')} 상점</h2><span class="co-chip shop-bal">${coImg()} <b>${(CO&&CO.b)||0}</b></span></div>
+    <div class="shop-tabs" role="tablist"><button type="button" class="chip" role="tab" data-shopt="shop">상점</button><button type="button" class="chip" role="tab" data-shopt="mis">미션</button></div>
+    <section id="cfShop" class="shop-pane"></section><section id="cfMis" class="shop-pane"></section>`;
+  const g=$('#galSec');if(g)$('#cfShop').appendChild(g);
+  const tb=document.querySelector('#tabbar [data-go=coin]');if(tb){tb.setAttribute('aria-label','상점');tb.innerHTML=`${pxi('tShop')}<span class="tl">상점</span>`}})();
+function shopTab(t){if(t)SHOP_T=t;document.querySelectorAll('#pgCoin [data-shopt]').forEach(b=>{const on=b.dataset.shopt===SHOP_T;b.setAttribute('aria-selected',String(on));b.setAttribute('aria-pressed',String(on))});
+  $('#cfShop').hidden=SHOP_T!=='shop';$('#cfMis').hidden=SHOP_T!=='mis';const bal=$('#pgCoin .shop-bal b');if(bal)bal.textContent=String((CO&&CO.b)||0);
+  if(SHOP_T==='shop'){if(typeof TAB!=='undefined'&&TAB==='coin'){try{typeof galStart==='function'&&galStart()}catch(e){}}try{galRender()}catch(e){}}else{const m=$('#cfMis');m.dataset.ok='';cfPaint()}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-shopt]');if(b){e.preventDefault();try{playSfx('select')}catch(x){}shopTab(b.dataset.shopt);return}
+  const s=e.target.closest&&e.target.closest('[data-cfshop]');if(s){e.preventDefault();e.stopImmediatePropagation();shopTab('shop');scrollTo(0,0)}},true);
+{const _cpB=coPaint;coPaint=function(){const r=_cpB.apply(this,arguments);try{const b=$('#pgCoin .shop-bal b');if(b)b.textContent=String(CO.b)}catch(e){}return r}}
+shopTab('shop');
+(function(){const st=document.createElement('style');st.textContent=`
+#dcGal{display:none!important}
+.shop-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.shop-t{display:flex;align-items:center;gap:6px;font-size:19px;margin:0}.shop-t .pxi{width:22px;height:22px}
+.shop-bal{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent-point) 30%,#fff);font-size:13px}.shop-bal img{width:13px;height:15px}
+.shop-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid #E6E6E6;border-radius:12px;background:#fff;margin:0 0 12px}
+.shop-tabs .chip{min-height:0!important;padding:7px 0!important;border:0!important;border-radius:9px!important;background:none!important;box-shadow:none!important;font-size:13px!important}
+.shop-tabs .chip[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important}
+#cfShop #galSec{border:1px solid #E6E6E6;border-radius:16px;background:#fff;padding:12px}
+#cfMis .cf-head{display:none!important}`;document.head.appendChild(st)})();
