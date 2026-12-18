@@ -144,3 +144,17 @@ try{pvPaint()}catch(e){}
 #mhFeed.pv-list .pv-tx b{font-weight:700;font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #mhFeed.pv-list .pv-tx small{font-size:11px;color:var(--c-text-muted,#999)}
 #mhFeed.pv-list .pv-th{width:64px;height:64px;border-radius:6px;overflow:hidden}`;document.head.appendChild(st)})();
+/* ── v259 ①「내 홈피 BGM」 플레이어를 원래 오른쪽 위 창 크기(260px)로 ②레시피 카드: 재료를 접지 않고 사진 옆에 바로 —
+   글씨 · 간격을 줄이고, 글자가 사진보다 아래로 내려가지 않게(넘치면 잘라요) ── */
+(function(){const st=document.createElement('style');st.textContent=`
+#bgmPlayer.cyp-in{width:min(260px,100%)!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold{grid-template-columns:minmax(96px,30%) 1fr!important;grid-template-rows:auto 1fr!important;grid-template-areas:"ph hd" "ph mo"!important;align-items:stretch!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .rph-card{grid-row:1/3!important;align-self:start!important;min-height:0!important;aspect-ratio:1/1!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody{align-self:start!important;padding:6px 10px 2px!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody h3{margin:2px 0 0!important;line-height:1.25!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody .meta{margin:0!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .co-more,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .pt,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .subt{display:none!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore,html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold:not(.is-open) .cmore{display:block!important;grid-area:mo!important;height:0!important;min-height:100%!important;overflow:hidden!important;padding:2px 10px 6px!important;border:0!important;box-sizing:border-box;-webkit-mask-image:linear-gradient(#000 calc(100% - 12px),transparent);mask-image:linear-gradient(#000 calc(100% - 12px),transparent)}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .ing{display:block!important;margin:0 0 1px!important;line-height:1.3!important;font-size:11px!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .lab{display:inline!important;margin:0 3px 0 0!important;padding:0!important;font-size:10.5px!important;opacity:.6;background:none!important;border:0!important}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cmore .i{display:inline!important;margin:0 4px 0 0!important;padding:0!important;font-size:11px!important;line-height:1.35!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important}`;document.head.appendChild(st)})();
