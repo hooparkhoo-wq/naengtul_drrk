@@ -2694,3 +2694,6 @@ html[data-ui=big] .pair-it .pair-why{font-size:15px}
 #mhProf .mh-acts:not(:has(:not([data-mhedit]))){display:none!important}
 #townRows .mr-foot{display:none!important}
 #pgParty .phead:has(>h2 .fname):not(:has(.dd-mini)){display:none!important}
+/* v242: 미니룸 제목(Mini Room · 내 파티룸) 숨기고 미니룸을 조금 위로 */
+#townRows .mh-rt{display:none!important}
+#pHome>#townRows{margin-top:-10px}
