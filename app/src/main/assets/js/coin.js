@@ -7,7 +7,7 @@
    쓰기: 고양이 품종 40 · 변경권 60(파티에서 확정한 고양이를 한 번 더 바꾸기) · 갤러리 캐릭터 30 · 갤러리 미니룸 50 (산 것 · 내가 올린 것은 무료, 환불 없음)
    잠금: 놀러 간 방(VISIT)에서는 받기 · 구매 · 적용 · 고양이 변경 모두 막아요 · 부모님 모드에는 코인 화면이 없어요
    그림: 7×7 정수 격자 도트(캔버스) · 얇은 선 · 그림자/광택 없음 */
-const CO_K='fridge-chef-coin',CO_PRICE={cat:40,pass:60,char:30,room:50};
+const CO_K='fridge-chef-coin',CO_PRICE={cat:40,pass:60,char:30,room:50,rc:20};
 let CO=(()=>{try{const o=JSON.parse(localStorage.getItem(CO_K)||'{}');return {b:Math.max(0,+o.b||0),log:Array.isArray(o.log)?o.log.slice(0,30):[],got:o.got&&typeof o.got==='object'?o.got:{},own:{cat:(o.own&&o.own.cat)||{},gal:(o.own&&o.own.gal)||{}},cc:o.cc&&typeof o.cc==='object'?o.cc:{},pass:Math.max(0,+o.pass||0),q:o.q||{},wk:o.wk||{w:'',n:0},dn:o.dn||{d:'',n:0}}}catch(e){return {b:0,log:[],got:{},own:{cat:{},gal:{}},cc:{},pass:0,q:{},wk:{w:'',n:0},dn:{d:'',n:0}}}})();
 let CO_TM=0;
 function coSave(){if(typeof lsDefer==='function'){try{lsDefer(CO_K,CO);return}catch(e){}}clearTimeout(CO_TM);CO_TM=setTimeout(()=>{try{localStorage.setItem(CO_K,JSON.stringify(CO))}catch(e){}},400)}
@@ -18,13 +18,11 @@ const coWeek=()=>{const d=new Date();const t=new Date(Date.UTC(d.getFullYear(),d
 /* 지급(같은 키는 한 번만) · 차감 */
 function coEarn(key,amt,label){if(coVisit()||!amt)return false;if(key){if(CO.got[key])return false;CO.got[key]=1}CO.b+=amt;CO.log.unshift([Date.now(),amt,label]);CO.log=CO.log.slice(0,30);coSave();coPaint();
   if(!coBig()){try{toast(`${coIconText()} +${amt}코인 · ${label}`)}catch(e){}}return true}
-function coSpend(amt,label){if(coVisit()||CO.b<amt)return false;CO.b-=amt;CO.log.unshift([Date.now(),-amt,label]);CO.log=CO.log.slice(0,30);coSave();coPaint();return true}
-const coIconText=()=>'●';
+function coSpend(amt,label){if(CO.b<amt)return false;CO.b-=amt;CO.log.unshift([Date.now(),-amt,label]);CO.log=CO.log.slice(0,30);coSave();coPaint();return true}
+const coIconText=()=>'🪙';
 /* 도트 코인 아이콘 */
-let CO_ICON='';
-function coIcon(){if(CO_ICON)return CO_ICON;const M=['..aaa..','.abbba.','abbcbba','abbcbba','abbcbba','.abbba.','..aaa..'],P={a:'#B8963E',b:'#EFD27A',c:'#C9A445'},sc=2,c=document.createElement('canvas');c.width=c.height=7*sc;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
-  M.forEach((row,y)=>[...row].forEach((ch,i)=>{if(P[ch]){x.fillStyle=P[ch];x.fillRect(i*sc,y*sc,sc,sc)}}));CO_ICON=c.toDataURL('image/png');return CO_ICON}
-const coImg=()=>`<img class="co-ic" src="${coIcon()}" width="14" height="14" alt="" aria-hidden="true">`;
+/* v240: 사용자가 준 도트 코인(20×23, 배경만 투명하게) */
+const coImg=()=>`<img class="co-ic" src="img/coin.png" width="14" height="16" alt="" aria-hidden="true">`;
 const coBadge=n=>`<span class="co-badge">${coImg()}${n}</span>`;
 /* ── 오늘의 의뢰 ── */
 const CO_Q=[['ing','냉장고에 재료 넣기'],['cook','바로 되는 레시피 열어 보기'],['plan','식단에 한 끼 넣기']];
@@ -61,11 +59,11 @@ function coPopMain(p){const q=coQ(),w=coWeekTotal(),s=coStkN();const nextW=[10,3
   <details><summary>이번 주 ${PARTY.id?'파티':'나'} 냉털 ${w}개</summary><p class="co-m">${nextW?`${nextW}개가 되면 코인을 받아요 (10 · 30 · 60개)`:'이번 주 보상을 다 받았어요'} · 임박 재료(D-3 이내)를 다 쓰면 한 개에 +5 (하루 5번)</p></details>
   <details><summary>수집 보상</summary><p class="co-m">음식 스티커 ${s}장${nextS?` · 다음 ${nextS}장`:''} · 레시피 모으기 10 · 30 · 60개</p></details>
   <details><summary>최근 내역</summary><ul>${CO.log.slice(0,6).map(([t,a,l])=>`<li><span class="co-m">${a>0?'+':''}${a}</span> ${esc(l)}</li>`).join('')||'<li class="co-m">아직 없어요</li>'}</ul></details>
-  <details><summary>어디에 쓰나요</summary><p class="co-m">고양이 품종 ${CO_PRICE.cat} · 변경권 ${CO_PRICE.pass} · 갤러리 캐릭터 ${CO_PRICE.char} · 미니룸 ${CO_PRICE.room}<br>산 것은 다시 무료로 쓸 수 있고, 환불은 안 돼요.</p></details>`}
+  <details><summary>어디에 쓰나요</summary><p class="co-m">고양이 품종 ${CO_PRICE.cat} · 변경권 ${CO_PRICE.pass} · 다른 사람 캐릭터 ${CO_PRICE.char} · 미니룸 배경 ${CO_PRICE.room} · 친구 소셜 레시피 ${CO_PRICE.rc}<br>산 것은 다시 무료로 쓸 수 있고, 환불은 안 돼요.</p></details>`}
 document.addEventListener('click',e=>{const t=e.target;const chip=t.closest&&t.closest('.co-chip');if(chip){e.preventDefault();e.stopPropagation();if(document.getElementById('coPop')&&document.getElementById('coPop').dataset.k==='main'){coPopClose();return}const p=coPopAt(chip,'main','');coPopMain(p);try{playSfx('tap')}catch(x){}return}
   const pop=document.getElementById('coPop');if(pop&&!pop.contains(t))coPopClose()},true);
 /* 구매 확인 팝오버(확정할 때만 차감) */
-function coAsk(anchor,title,price,ok){if(coVisit()){toast('친구 방에서는 살 수 없어요');return}const p=coPopAt(anchor,'buy',`<p class="co-h">${esc(title)}</p><p class="co-m">${coImg()} ${price}코인 · 지금 ${CO.b}코인${CO.b<price?` · ${price-CO.b}코인 모자라요`:''}</p>
+function coAsk(anchor,title,price,ok){const p=coPopAt(anchor,'buy',`<p class="co-h">${esc(title)}</p><p class="co-m">${coImg()} ${price}코인 · 지금 ${CO.b}코인${CO.b<price?` · ${price-CO.b}코인 모자라요`:''}</p>
   <div class="co-acts"><button type="button" class="btn" data-coyes ${CO.b<price?'disabled':''}>구매</button><button type="button" class="btn--text" data-cono>닫기</button></div><p class="co-m">산 것은 환불이 안 돼요.</p>`);
   p.querySelector('[data-cono]').onclick=ev=>{ev.stopPropagation();coPopClose()};p.querySelector('[data-coyes]').onclick=ev=>{ev.stopPropagation();if(!coSpend(price,title)){toast('코인이 모자라요');return}coPopClose();try{playSfx('success')}catch(x){}ok()};try{playSfx('tap')}catch(x){}}
 /* ── 고양이: 품종 구매 · 파티 확정 잠금 · 변경권 ── */
@@ -85,14 +83,14 @@ function coCatPaint(){try{const box=$('#catSet');if(!box)return;box.querySelecto
   if(!n){box.querySelector('.cat-grid')&&box.querySelector('.cat-grid').insertAdjacentHTML('afterend','<p class="t-caption co-catnote"></p>');n=box.querySelector('.co-catnote')}if(n){n.textContent=txt;n.hidden=!txt}}catch(e){}}
 {const _csp=catSetPaint;catSetPaint=function(){const r=_csp.apply(this,arguments);coCatPaint();return r}}
 /* ── 모두의 갤러리: 다른 사람 캐릭터 30 · 미니룸 50 ── */
-{const _ga=galApply;galApply=function(t){try{if(coVisit()){toast('친구 방에서는 가져올 수 없어요');return}const g=(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===t.dataset.gal);
+{const _ga=galApply;galApply=function(t){try{const g=(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===t.dataset.gal);
     if(g&&!coBig()&&g.uid!==GAL_UID&&!CO.own.gal[g.id]){coAsk(t,`${String(g.nick||'익명').slice(0,10)}님의 캐릭터 가져오기`,CO_PRICE.char,()=>{CO.own.gal[g.id]=1;coSave();_ga.call(this,t)});return}}catch(e){}return _ga.apply(this,arguments)}}
 function coGalRoomBtn(){try{const g=GAL.find(x=>x.id===GAL_VID);const row=$('#galVisit')&&$('#galVisit').parentElement;if(!row)return;let b=document.getElementById('coRoomUse');
-    const show=g&&g.kind==='room'&&!coBig()&&!coVisit();if(!show){b&&(b.hidden=true);return}const mine=g.uid===GAL_UID,own=mine||CO.own.gal[g.id];
+    const show=g&&g.kind==='room'&&!coBig();if(!show){b&&(b.hidden=true);return}const mine=g.uid===GAL_UID,own=mine||CO.own.gal[g.id];
     if(!b){row.insertAdjacentHTML('afterbegin','<button type="button" class="btn" id="coRoomUse"></button>');b=document.getElementById('coRoomUse')}b.hidden=false;b.innerHTML=own?'이 배경 쓰기':`이 배경 쓰기 ${coBadge(CO_PRICE.room)}`}catch(e){}}
 {const _gpv=galPaintView;galPaintView=function(){const r=_gpv.apply(this,arguments);coGalRoomBtn();return r}}
-async function coUseRoom(g){if(!okRoom(g.img)){toast('이 그림은 배경으로 쓸 수 없어요');return}try{if(PARTY.id){PARTY.room=g.img;await partySet([[['room'],g.img]],'파티룸 배경을 바꿨어요. 모두에게 같이 보여요')}else{ls('fridge-chef-room',g.img);toast('미니룸 배경을 바꿨어요')}try{playSfx('success')}catch(e){}renderTown()}catch(e){toast('배경을 바꾸지 못했어요')}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#coRoomUse');if(!b)return;e.preventDefault();e.stopPropagation();if(coVisit()){toast('친구 방에서는 바꿀 수 없어요');return}
+async function coUseRoom(g){if(coVisit()){toast('배경을 샀어요 · 내 파티룸으로 돌아가서 「이 배경 쓰기」를 누르면 바뀌어요');return}if(!okRoom(g.img)){toast('이 그림은 배경으로 쓸 수 없어요');return}try{if(PARTY.id){PARTY.room=g.img;await partySet([[['room'],g.img]],'파티룸 배경을 바꿨어요. 모두에게 같이 보여요')}else{ls('fridge-chef-room',g.img);toast('미니룸 배경을 바꿨어요')}try{playSfx('success')}catch(e){}renderTown()}catch(e){toast('배경을 바꾸지 못했어요')}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#coRoomUse');if(!b)return;e.preventDefault();e.stopPropagation();
   const g=GAL.find(x=>x.id===GAL_VID);if(!g)return;if(g.uid===GAL_UID||CO.own.gal[g.id]){coUseRoom(g);return}
   coAsk(b,`${String(g.nick||'익명').slice(0,10)}님의 미니룸 배경 쓰기`,CO_PRICE.room,()=>{CO.own.gal[g.id]=1;coSave();coGalRoomBtn();coUseRoom(g)})},true);
 /* ── 클릭형 접기: 레시피 카드는 사진 · 제목 · 칩 2개만, 「재료 ▾」로 재료 · 대체 팁 · 한 줄 설명 ── */
@@ -122,3 +120,26 @@ html:not([data-ui=big]) .card.co-fold:not(.is-open) .meta .pill:nth-child(n+3){d
 .co-more{appearance:none;background:none;border:0;padding:2px 0;margin:2px 0 0;font:inherit;font-size:.82em;opacity:.65;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .co-ph{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 html:not([data-ui=big]) .pair-sec.co-why:not(.is-why) .pair-why{display:none!important}`;document.head.appendChild(st)})();
+
+/* ── v240 친구 미니홈피: 소셜 레시피는 제목만, 코인으로 가져오기 (날아다니는 「약탈」 · 몰래 맛보기는 뺐어요) ── */
+try{const tb=document.querySelector('#pSub [data-sub="draw"]');if(tb){tb.setAttribute('aria-label','친구 레시피');const sp=tb.querySelector('span:not(.pxi)');sp&&(sp.textContent='레시피')}}catch(e){}
+try{rcStart=function(){};}catch(e){}
+function coRcList(){try{return rdPool()}catch(e){return []}}
+rdRender=function(){const P=$('#pDraw');if(!P||P.hidden)return;const L=coRcList(),who=String((VROOM&&(VROOM.nick||'친구'))||'친구').slice(0,10);
+  P.innerHTML=`<section class="co-rc"><p class="mh-sh"><b>${esc(who)}님의 소셜 레시피</b></p><p class="t-caption">제목만 볼 수 있어요 · ${coImg()} ${CO_PRICE.rc}코인을 내면 내 레시피로 가져와요</p>
+    ${L.length?`<ul class="co-rcl">${L.map((x,i)=>{const have=rdHave(x.r);return `<li><button type="button" class="co-rci" data-corc="${i}">${esc(x.r.name)}<span class="co-rcp">${have?'가져옴':coBadge(CO_PRICE.rc)}</span></button></li>`}).join('')}</ul>`:'<p class="t-caption">아직 올린 소셜 레시피가 없어요.</p>'}</section>`};
+function coRcTake(x){const r=x.r;MY.unshift({...r,id:r.id||('my-sh-'+igHash(x.rc))});saveMy();ALLING=null;try{renderCats();render()}catch(e){}try{playSfx('success')}catch(e){}toast(`'${r.name}'을(를) 내 레시피에 저장했어요`);rdRender()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pDraw [data-corc]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const x=coRcList()[+b.dataset.corc];if(!x)return;
+  const have=rdHave(x.r);if(have){try{playSfx('select')}catch(z){}if(typeof igOpenRecipe==='function')igOpenRecipe(have.id);return}
+  const key='rc:'+igHash(x.rc);if(CO.own.gal[key]){coRcTake(x);return}
+  coAsk(b,`'${String(x.r.name).slice(0,20)}' 가져오기`,CO_PRICE.rc,()=>{CO.own.gal[key]=1;coSave();coRcTake(x)})},true);
+/* ── v240 다른 사람 캐릭터: 미니룸에서 친구 · 파티원 캐릭터를 누르면 30코인으로 내 캐릭터로 ── */
+document.addEventListener('click',e=>{const sl=e.target.closest&&e.target.closest('#townRows .mroom .slot');if(!sl||coBig())return;const u=sl.dataset.pview;const me=coVisit()?'':(typeof myKey==='function'?myKey():'me');if(!u||u===me)return;
+  let p=null;try{p=people_().find(x=>x.u===u)}catch(x){}if(!p||!p.a||!p.a.img)return;const img=p.a.img;let key='';try{key='av:'+igHash(img)}catch(x){key='av:'+img.length}
+  setTimeout(()=>{coAsk(sl,`${String(p.n||'친구').slice(0,10)}님의 캐릭터 가져오기`,CO.own.gal[key]?0:CO_PRICE.char,()=>{CO.own.gal[key]=1;coSave();const c=AVATAR.clean({img});if(!c||!c.img){toast('이 그림은 캐릭터로 쓸 수 없어요');return}
+    try{localStorage.setItem('fridge-chef-avatar-prev',JSON.stringify(MYAVA))}catch(x){}MYAVA=c;saveAva();try{typeof renderChar==='function'&&renderChar();renderParty()}catch(x){}toast(`${String(p.n||'친구').slice(0,10)}님의 캐릭터를 내 캐릭터로 바꿨어요`)})},0)},true);
+(function(){const st=document.createElement('style');st.textContent=`
+.co-ic{image-rendering:auto}
+.co-rcl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px}
+.co-rci{appearance:none;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;border-bottom:1px dashed color-mix(in srgb,currentColor 14%,transparent);padding:10px 2px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.co-rcp{flex:none;font-size:.85em;opacity:.85}`;document.head.appendChild(st)})();
