@@ -124,3 +124,46 @@ html:not([data-ui=big]) #fridge .it .it-img{width:27px!important;height:27px!imp
 html:not([data-ui=big]) #fridge .items .it i.q{font-size:10px!important;left:1px!important}
 html:not([data-ui=big]) #fridge .it.inv-soon::before,html:not([data-ui=big]) #fridge .it.inv-over::before{width:5px;height:5px;left:2px;top:2px}`;document.head.appendChild(st2)})();
 setTimeout(()=>{try{renderFridge()}catch(e){}},60);
+/* ── v249 음식 아이콘을 누르면 메이플 아이템 정보창처럼 ──
+   어두운 반투명 상자 · 가운데 흰 이름 · 주황 부제(D-N · 보관) · 왼쪽 아이콘 칸 + 오른쪽 주황 설명(바로 되는 메뉴 · 코인 보너스)
+   · [수량] [보관] [유통기한] · 꺼내기/닫기. 버튼은 예전 편집 칸과 같은 data-* 라 기능은 그대로예요. 밖을 누르면 닫혀요.
+   (부모님 모드는 예전 편집 칸 그대로) · 「재료 목록에서 골라 넣기」 · 「기본 양념은…」 글자 숨김 */
+let IT_RECT=null,IT_OPENT=0;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#fridge [data-it]');if(b)IT_RECT=b.getBoundingClientRect()},true);
+function itTipRecipes(x){try{const L=(typeof lastRec!=='undefined'&&lastRec&&lastRec.length?lastRec:ALL().map(ev)).filter(e=>!e.reqMiss.length&&e.used.includes(x));return L.map(e=>e.r.name).filter((n,i,a)=>a.indexOf(n)===i)}catch(e){return []}}
+{const _ri3=renderIed;renderIed=function(){_ri3.apply(this,arguments);try{const box=$('#ied');box.classList.remove('it-tip');if(itemBig()||!box||box.hidden||!openIt)return;const x=openIt,n=dleft(x),a=st.added[x],k=itemKeyAll(x);
+    const locN=(LOCS.find(l=>l[0]===locOf(x))||[])[1]||'냉장',R=itTipRecipes(x);
+    if(!box.classList.contains('it-tip-was')||box.dataset.it!==x){IT_OPENT=Date.now()}box.dataset.it=x;box.classList.add('it-tip','it-tip-was');
+    box.innerHTML=`<p class="tt-name">${esc(x)}</p><p class="tt-sub">${n===null?'유통기한 없음':ddTxt(n)} · ${esc(locN)} 보관</p>${a?`<p class="tt-sub2">(넣은 날 ${esc(a.slice(5).replace('-','.'))})</p>`:''}
+      <hr class="tt-hr"><div class="tt-main"><span class="tt-ico"><img class="it-img" src="${itemImg(k)}" alt=""></span><div class="tt-desc">
+        <p>${R.length?`이 재료로 바로 만들 수 있는 메뉴 <b>${R.length}</b>개`:'지금 이 재료로 바로 되는 메뉴는 없어요'}</p>${R.length?`<p class="tt-dim">${R.slice(0,3).map(esc).join(' · ')}${R.length>3?' …':''}</p>`:''}
+        ${n!==null&&n>=0&&n<=3&&typeof coImg==='function'?`<p>${coImg()} 다 쓰고 꺼내면 +5코인</p>`:''}${n!==null&&n<0?'<p class="tt-warn">유통기한이 지났어요</p>':''}</div></div>
+      <hr class="tt-hr"><p class="tt-h">[수량]</p><div class="tt-row"><button type="button" class="tt-b" data-qty="-1" aria-label="수량 줄이기">−</button><b class="tt-v">${st.qty[x]||1}</b><button type="button" class="tt-b" data-qty="1" aria-label="수량 늘리기">＋</button></div>
+      <p class="tt-h">[보관]</p><div class="tt-row">${LOCS.map(([kk,nn])=>`<button type="button" class="tt-b" data-loc="${kk}" aria-pressed="${locOf(x)===kk}">${nn}</button>`).join('')}</div>
+      <p class="tt-h">[유통기한]</p><div class="tt-row"><input type="date" id="iedDate" class="tt-date" value="${esc(st.exp[x]||'')}" aria-label="유통기한">${[1,3,7].map(d=>`<button type="button" class="tt-b" data-plus="${d}">+${d}일</button>`).join('')}<button type="button" class="tt-b" data-clr="1">지우기</button></div>
+      <div class="tt-row tt-end"><button type="button" class="tt-b tt-out" data-out="1">꺼내기</button><button type="button" class="tt-b" data-close="1">닫기</button></div>`;
+    /* 누른 아이콘 근처에 띄워요(화면 밖으로 안 나가게) */const w=Math.min(300,innerWidth-24);box.style.width=w+'px';const r=IT_RECT;let left=r?r.left+r.width/2-w/2:(innerWidth-w)/2;left=Math.max(12,Math.min(innerWidth-w-12,left));box.style.left=left+'px';
+    const top=r?r.bottom+6:120;box.style.top=Math.max(8,Math.min(innerHeight-box.offsetHeight-8,top))+'px';if(r&&r.bottom+6+box.offsetHeight>innerHeight-8&&r.top-6-box.offsetHeight>8)box.style.top=(r.top-6-box.offsetHeight)+'px'}catch(e){}}}
+document.addEventListener('click',e=>{const box=$('#ied');if(!box||box.hidden||!box.classList.contains('it-tip'))return;if(box.contains(e.target)||(e.target.closest&&e.target.closest('#fridge [data-it]')))return;openIt=null;try{renderFridge()}catch(x){}},true);
+addEventListener('scroll',()=>{if(Date.now()-IT_OPENT<700)return;const box=$('#ied');if(box&&!box.hidden&&box.classList.contains('it-tip')){openIt=null;try{renderFridge()}catch(x){}}},{passive:true});
+(function(){const st3=document.createElement('style');st3.textContent=`
+html:not([data-ui=big]) #pick,html:not([data-ui=big]) .side .basic{display:none!important}
+#ied.it-tip{position:fixed!important;z-index:9990!important;display:block!important;margin:0!important;padding:10px 12px 12px!important;border-radius:8px!important;background:rgba(40,44,52,.95)!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important;font-size:12.5px;line-height:1.5;box-shadow:none!important;clip-path:none!important;max-height:calc(100vh - 16px);overflow:auto}
+#ied.it-tip *{color:inherit}
+#ied.it-tip>*,#ied.it-tip>*+*{margin-top:0!important;margin-bottom:0!important}#ied.it-tip p{margin:0!important;line-height:1.45!important}#ied.it-tip .tt-hr{margin:7px 0!important}#ied.it-tip .tt-h{margin-top:6px!important}#ied.it-tip .tt-end{margin-top:10px!important}#ied.it-tip .tt-date{width:auto!important;max-width:140px;flex:none}
+#ied.it-tip p{margin:0}
+#ied.it-tip .tt-name{text-align:center;font-weight:800;font-size:15px;color:#fff!important}
+#ied.it-tip .tt-sub,#ied.it-tip .tt-sub2{text-align:center;color:#F5B547!important}
+#ied.it-tip .tt-hr{border:0;border-top:1px solid rgba(255,255,255,.22);margin:8px 0}
+#ied.it-tip .tt-main{display:flex;gap:10px;align-items:flex-start}
+#ied.it-tip .tt-ico{flex:none;width:60px;height:60px;display:grid;place-items:center;border-radius:4px;background:linear-gradient(#cfd4dc,#aeb5bf);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+#ied.it-tip .tt-ico .it-img{width:48px;height:48px;image-rendering:pixelated}
+#ied.it-tip .tt-desc{color:#F5B547!important;display:grid;gap:3px}#ied.it-tip .tt-desc p{color:#F5B547!important}#ied.it-tip .tt-desc b{color:#fff!important}#ied.it-tip .tt-dim{color:#d9c08a!important;font-size:11.5px}#ied.it-tip .tt-warn{color:#ff8a8a!important}
+#ied.it-tip .tt-h{color:#F5B547!important;margin-top:6px!important;font-size:12px}
+#ied.it-tip .tt-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:3px}
+#ied.it-tip .tt-b{appearance:none;border:1px solid rgba(255,255,255,.3)!important;background:rgba(255,255,255,.08)!important;color:#fff!important;box-shadow:none!important;border-radius:5px;padding:3px 8px;font:inherit;font-size:12px;cursor:pointer;line-height:1.4}
+#ied.it-tip .tt-b[aria-pressed=true]{background:#F5B547!important;color:#222!important;border-color:#F5B547!important}
+#ied.it-tip .tt-b:active{background:rgba(255,255,255,.22)}
+#ied.it-tip .tt-v{min-width:22px;text-align:center}
+#ied.it-tip .tt-date{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:5px;padding:2px 6px;font:inherit;font-size:12px;color-scheme:dark}
+#ied.it-tip .tt-end{justify-content:flex-end;margin-top:10px}#ied.it-tip .tt-out{border-color:#ff9a9a;color:#ffd0d0}`;document.head.appendChild(st3)})();
