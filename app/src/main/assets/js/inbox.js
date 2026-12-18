@@ -40,7 +40,9 @@ document.addEventListener('click',async e=>{const ok=e.target.closest&&e.target.
 /* 일촌 신청 쪽지: 일촌을 맺으면 그 방 주인에게 보내요 (수락할 때는 다시 보내지 않아요) */
 const _ibFriendAdd=friendAdd;
 /* v277: 일촌은 바로 맺지 않고 「일촌 신청 쪽지」 → 상대가 수락하면 서로 맺어져요 (아래) */
-async function ibSend(to,d){try{const be=await backend();if(!be||!be.inboxSend||!to||to===ibMe())return false;await be.inboxSend(to,{nick:String(NICK||'익명').slice(0,10),...d});return true}catch(e){return false}}
+let IB_ERR='';
+async function ibSend(to,d){IB_ERR='';try{const be=await backend();if(!be||!be.inboxSend){IB_ERR='no-backend';return false}if(!to){IB_ERR='no-recipient';return false}if(to===ibMe()){IB_ERR='self';return false}await be.inboxSend(to,{nick:String(NICK||'익명').slice(0,10),...d});return true}catch(e){IB_ERR=String(e&&(e.code||e.message)||e);try{console.warn('inboxSend',e)}catch(x){}return false}}
+function ibErrText(){const c=IB_ERR||'';if(/permission/i.test(c))return '쪽지를 보낼 권한이 없어요 · Firebase 규칙을 새로 올려 주세요';if(c==='no-recipient')return '받는 사람의 미니홈피 정보를 찾지 못했어요';if(c==='self')return '나에게는 보낼 수 없어요';if(c==='no-backend')return '아직 연결 중이에요 · 잠시 뒤 다시 보내 주세요';if(/unavailable|network|offline/i.test(c))return '인터넷 연결을 확인해 주세요';return `쪽지를 보내지 못했어요 (${c.slice(0,40)})`}
 async function ibSendIlchon(code,uid){try{const be=await backend();if(!be||!be.inboxSend)return;let to=uid;if(!to&&be.roomGet){const d=await be.roomGet(code);to=d&&d.owner}if(!to||to===ibMe())return;
   await be.inboxSend(to,{kind:'ilchon',nick:String(NICK||'익명').slice(0,10),code:typeof myCode==='function'?myCode():''})}catch(e){}}
 /* 선물 받을 사람: 파티원 + 일촌 */
@@ -88,7 +90,7 @@ $('#ilF').addEventListener('submit',async e=>{e.preventDefault();const t=IL_T;if
     if(!to)throw 0;if(to===ibMe()){toast('내 방이에요');return}
     const ok=await ibSend(to,{kind:'ilchon',code:typeof myCode==='function'?myCode():'',text:txt});if(!ok)throw 0;
     $('#ilOv').classList.remove('on');try{playSfx('success')}catch(x){}toast(`${t.name||'친구'}님에게 일촌 신청을 보냈어요 · 수락하면 일촌이 돼요`)}
-  catch(x){toast('신청을 보내지 못했어요 · Firebase 규칙을 올렸는지 확인해 주세요')}finally{btn.disabled=false}});
+  catch(x){toast(ibErrText().replace('쪽지를','신청을'))}finally{btn.disabled=false}});
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#friendAdd,#galFriend');if(!a)return;
   let t=null;if(a.id==='friendAdd'&&typeof VROOM!=='undefined'&&VROOM&&VISIT){if(friends().some(f=>f.code===VISIT))return;t={code:VISIT,uid:VROOM.owner,name:VROOM.nick||VROOM.name}}
   if(a.id==='galFriend'){const g=GAL.find(x=>x.id===GAL_VID);if(!g||!g.code)return;if(friends().some(f=>f.code===g.code))return;t={code:g.code,uid:g.uid,name:g.nick}}
@@ -101,7 +103,7 @@ const rcsKey=r=>String(r&&r.name||'').replace(/\s+/g,'');
 function rcsSet(o){try{localStorage.setItem(RCS_K,JSON.stringify(o))}catch(e){}try{typeof publishMyRoom==='function'&&publishMyRoom()}catch(e){}}
 {const _rms=rdMySoc;rdMySoc=function(){const S=rcsGet();const keys=Object.keys(S);if(!keys.length)return [];
   const out=[],seen=new Set(),pool=[...MY.filter(r=>r&&r.src&&RD_SOC_RE.test(r.src)),...(Array.isArray(IGR)?IGR:[])];
-  for(const r of pool){const k=rcsKey(r);if(!k||seen.has(k)||!(k in S)||!r.req||!r.req.length||!r.steps||!r.steps.length)continue;
+  for(const r of pool){const k=rcsKey(r);if(/10000recipe/i.test(r.src||''))continue;if(!k||seen.has(k)||!(k in S)||!r.req||!r.req.length||!r.steps||!r.steps.length)continue;
     const lite={...r,steps:(r.steps||[]).filter(s=>!/^재료 준비:/.test(s)).slice(0,10).map(s=>String(s).slice(0,140)),tip:'',point:String(r.point||'').slice(0,40)};const p=shPack(lite);if(!p)continue;seen.add(k);out.push(p);if(out.length>=12)break}return out}}
 {const _mrdS=myRoomData;myRoomData=function(){const d=_mrdS.apply(this,arguments);try{const S=rcsGet(),o={};Object.keys(S).slice(0,12).forEach(k=>{const v=+S[k];o[k.slice(0,40)]=Number.isInteger(v)?Math.max(0,Math.min(999,v)):CO_PRICE.rc});d.rcp=o;if(!Object.keys(o).length)delete d.soc}catch(e){}return d}}
 /* 친구 쪽: 판매로 올린 것만 · 주인이 정한 가격 */
@@ -109,7 +111,7 @@ function coRcPrice(x){try{const m=VROOM&&VROOM.rcp,k=rcsKey(x.r);return m&&Numbe
 {const _crl=coRcList;coRcList=function(){const L=_crl.apply(this,arguments);try{const m=VROOM&&VROOM.rcp;if(!m||typeof m!=='object')return [];return L.filter(x=>x.kind==='soc'&&rcsKey(x.r) in m)}catch(e){return []}}}
 function coRcSold(x,pr){try{const to=VROOM&&VROOM.owner;if(to&&pr>0)ibSend(to,{kind:'sale',gk:'rc',gid:rcsKey(x.r).slice(0,40),amt:pr})}catch(e){}}
 {const _rdS=renderDetail;renderDetail=function(e){const r0=_rdS.apply(this,arguments);try{const r=e&&e.r,box=$('#detail');if(!r||!box||(typeof VISIT!=='undefined'&&VISIT)||(typeof coBig==='function'&&coBig()))return r0;
-    const soc=r.ig||RD_SOC_RE.test(r.src||'');if(!soc)return r0;box.querySelector('.rcs-row')&&box.querySelector('.rcs-row').remove();const k=rcsKey(r),S=rcsGet(),on=k in S;
+    const soc=(r.ig||RD_SOC_RE.test(r.src||''))&&!/10000recipe/i.test(r.src||'')&&!(typeof HALL!=='undefined'&&HALL.some(h=>h.id===r.id));if(!soc)return r0;/* v301: 만개의레시피(명예의 전당)는 누구나 있으니 팔기 없음 */box.querySelector('.rcs-row')&&box.querySelector('.rcs-row').remove();const k=rcsKey(r),S=rcsGet(),on=k in S;
     const h=box.querySelector('.sv-row')||box.querySelector('.dh h2')||box.querySelector('h2');if(!h)return r0;
     h.insertAdjacentHTML('afterend',`<form class="rcs-row" data-rcsk="${esc(k)}">${on?`<span class="rcs-on">판매 중 · ${coImg()} ${+S[k]}</span><button type="button" class="chip" data-rcsoff>판매 내리기</button>`:`<span>내 미니홈피에서 팔기</span><label class="gal-upp">${coImg()}<input type="number" inputmode="numeric" min="0" max="999" value="${CO_PRICE.rc}" aria-label="레시피 판매 가격"></label><button type="submit" class="chip rcs-go">팔기 올리기</button>`}</form>`)}catch(x){}return r0}}
 document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('.rcs-row');if(!f)return;e.preventDefault();const S=rcsGet();if(Object.keys(S).length>=12&&!(f.dataset.rcsk in S)){toast('판매는 12개까지 올릴 수 있어요');return}
@@ -151,9 +153,9 @@ $('#pmOv').addEventListener('click',e=>{if(e.target.id==='pmOv'||e.target.closes
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#pmNew')){e.preventDefault();pmOpen()}
   const r=e.target.closest&&e.target.closest('[data-ibre]');if(r){e.preventDefault();e.stopPropagation();const m=INBOX.find(x=>x.id===r.dataset.ibre);if(m)pmOpen({uid:m.from,name:m.nick})}},true);
 $('#pmF').addEventListener('submit',async e=>{e.preventDefault();const p=PM_PEOPLE[+$('#pmTo').value];const t=$('#pmMsg').value.trim().slice(0,200);if(!p){toast('받는 사람을 골라 주세요');return}if(!t){toast('내용을 적어 주세요');return}
-  const b=e.target.querySelector('[type=submit]');b.disabled=true;try{const be=await backend();let to=p.uid;if(!to&&p.code&&be.roomGet){const d=await be.roomGet(p.code);to=d&&d.owner}if(!to)throw 0;
+  const b=e.target.querySelector('[type=submit]');b.disabled=true;try{const be=await backend();let to=p.uid;if(!to&&p.code&&be.roomGet){const d=await be.roomGet(p.code);to=d&&d.owner}if(!to){IB_ERR='no-recipient';throw 0}
     const ok=await ibSend(to,{kind:'msg',text:t,code:typeof myCode==='function'?myCode():''});if(!ok)throw 0;$('#pmOv').classList.remove('on');try{playSfx('success')}catch(x){}toast(`${p.name}님에게 쪽지를 보냈어요`)}
-  catch(x){toast('쪽지를 보내지 못했어요 · Firebase 규칙을 올렸는지 확인해 주세요')}finally{b.disabled=false}});
+  catch(x){if(!IB_ERR)IB_ERR=x?String(x.code||x.message||x):'no-recipient';toast(ibErrText())}finally{b.disabled=false}});
 (function(){const st=document.createElement('style');st.textContent=`
 #msgOv,#giftOv,#ilOv,#pmOv{z-index:60!important;padding-top:calc(env(safe-area-inset-top) + 64px)!important;align-items:flex-start}
 #wrOv{z-index:60!important;padding-top:calc(env(safe-area-inset-top) + 56px)!important}
