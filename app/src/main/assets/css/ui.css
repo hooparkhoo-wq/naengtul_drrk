@@ -2711,3 +2711,13 @@ html[data-ui=big] .pair-it .pair-why{font-size:15px}
 @keyframes dcHop{0%{transform:translateY(0)}40%{transform:translateY(-5px)}70%{transform:translateY(1px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.mh-deco-pane .dc-sec>summary .dc-ico{animation:none!important}}
 #pDeco.mh-deco-pane{gap:4px!important;row-gap:4px!important}
+/* v245: 안내 글 줄이기 — 스티커 안내 · 한 달 식단 제목 · 캐릭터 1·2단계 설명과 '원하는 특징' 라벨 · 꾸미기 목록 설명 · 위시 안내
+   · 소셜 계정·설정의 피드 주소/자동 확인/새글 등록 칸 · 소셜 팔로우 상태 줄 · 메뉴추천 부제 */
+#stkWhere{display:none!important}
+html:not([data-ui=big]) #mcal>summary{display:none!important}
+.steps3>li:nth-child(1)>div>p.t-caption,.steps3>li:nth-child(2)>div>p.t-caption,.char-feat>.t-caption{display:none!important}
+.mh-deco-pane .dc-sec .mh-char-t .t-caption{display:none!important}
+#pWish .mh-wish>p.t-caption:first-child{display:none!important}
+#cfgFeed,#cfgOpts,.ig-man{display:none!important}
+#igStat{display:none!important}
+.res>.phead>.t-caption{display:none!important}
