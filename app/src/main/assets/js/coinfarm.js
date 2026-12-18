@@ -270,3 +270,24 @@ try{renderParty()}catch(e){}
 #asWrap{padding-top:var(--section-gap)!important}
 html[data-ui=big] #bgmPlayer.cyp-in .cyp-listbtn,html[data-ui=big] #bgmPlayer.cyp-in [data-bgm=stop],html[data-ui=big] #bgmPlayer.cyp-in [data-bgm=prev],html[data-ui=big] #bgmPlayer.cyp-in [data-bgm=next],html[data-ui=big] #bgmPlayer.cyp-in .cyp-list,
 html[data-ui=big] #party [data-pccopy],html[data-ui=big] #party .as-mngrow,html[data-ui=big] #party .as-faces{display:none!important}`;document.head.appendChild(st)})();
+/* v287: 위시리스트의 「재료 ○%」 빼기 · 설정의 BGM · 파티 한 단계 더 작게 */
+(function(){const st=document.createElement('style');st.textContent=`
+#wishList .wi .pill,#wishTop .pill{display:none!important}
+#pSet{--section-gap:20px}
+#rbT.rb-h{font-size:12px!important}#rbT.rb-h .pxi{width:14px!important;height:14px!important}
+#rbT .as-bgmb{font-size:9px!important;padding:1px 4px!important}
+#bgmPlayer.cyp-in .cyp-title{font-size:11.5px!important}
+#bgmPlayer.cyp-in .cyp-foot{font-size:10px!important}
+#bgmPlayer.cyp-in .cyp-ctl{gap:5px!important}
+#bgmPlayer.cyp-in .cyp-ctl>button{font-size:8.5px!important}
+#bgmPlayer.cyp-in #cypPlay{width:18px!important;height:18px!important}
+#bgmPlayer.cyp-in #cypVol{height:12px}
+#bgmPlayer.cyp-in .cyp-ctl>.cyp-listbtn{font-size:9px!important;padding:2px 6px!important}
+#party.pl-set{gap:5px!important}
+#party.pl-set>h3{font-size:12.5px!important}
+#party.pl-set .pk-tog{font-size:11px!important;padding:2px 8px!important}
+#party.pl-set .as-face{width:20px!important;height:20px!important}
+#party.pl-set .pl-lab{font-size:10.5px!important}
+#party.pl-set .pl-code{font-size:13px!important}
+#party.pl-set .as-pcap{font-size:10px!important}
+#party.pl-set .as-mngrow [data-pccopy],#party.pl-set .as-mng{font-size:10px!important;padding:3px 8px!important}`;document.head.appendChild(st)})();
