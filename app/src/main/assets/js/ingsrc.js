@@ -86,13 +86,13 @@ function isvLines(cap){const P=isvParts(cap);let L=P.ing.flatMap(l=>l.split(/\s*
     const cap=r.mine||r.ig||/instagram|youtu|blog/i.test(r.src||'')?isvCapOf(r):'';const L=cap?isvLines(cap):[];
     const mark=l=>{if(/^(물|찬물|뜨거운\s?물|소금|설탕|후추|통후추|식용유|(진|양조|국|조선|맛)?간장|올리브유\s*or\s*식용유|식용유\s*or)/.test(l.replace(/^(다진|약간의)\s*/,''))&&!isvScan(l).some(g=>g.alt.some(a=>!BASIC.includes(a.n)&&!ING_FREE.test(a.n))))return '<span class="isv-m base">기본</span>';const G=isvScan(l);if(!G.length)return '<span class="isv-m"></span>';const ns=G.flatMap(g=>g.alt.map(a=>a.n));if(ns.some(n=>BASIC.includes(n)||ING_FREE.test(n))&&!ns.some(n=>!BASIC.includes(n)&&!ING_FREE.test(n)))return '<span class="isv-m base">기본</span>';return ns.some(n=>okIng(n))?'<span class="isv-m own">있음</span>':'<span class="isv-m need">필요</span>'};
     box.classList.add('isv-box');
-    box.innerHTML=`<b>재료</b>${row('보유 재료',own,'own')}${row('추가 필요',need,'need')}${row('있으면 더 좋음',more,'more')}${!own.length&&!need.length&&!more.length?'<div class="isv-row"><span>필요한 재료가 모두 기본 양념이에요</span></div>':''}${sub?`<div class="small">대체: ${esc(sub)}</div>`:''}<span class="small">기본 양념(소금·설탕·간장·식용유·후추)은 있다고 봐요</span>`
+    box.innerHTML=`<b>재료</b>${row('보유 재료',own,'own')}${row('추가 필요',need,'need')}${row('있으면 더 좋음',more,'isv-more')}${!own.length&&!need.length&&!more.length?'<div class="isv-row"><span>필요한 재료가 모두 기본 양념이에요</span></div>':''}${sub?`<div class="small">대체: ${esc(sub)}</div>`:''}<span class="small">기본 양념(소금·설탕·간장·식용유·후추)은 있다고 봐요</span>`
       +(L.length?`<details class="isv-src"><summary>원문 재료 보기 (${L.length}줄)</summary><ul>${L.map(l=>IG_SECT.test(l.replace(/[\[\]【】()<>:：\s]/g,''))?`<li class="isv-h">${esc(l.replace(/[\[\]【】<>:：]/g,'').trim())}</li>`:`<li>${mark(l)}<span>${esc(l)}</span></li>`).join('')}</ul></details>`:'');
     /* 위쪽 「먼저 준비할 재료」 칸은 같은 내용이라 빼요 */[...d.querySelectorAll('.box')].forEach(b=>{const t=b.querySelector('b');if(t&&t.textContent.trim()==='먼저 준비할 재료')b.remove()})}catch(x){}}}
 (function(){const st=document.createElement('style');st.textContent=`
 .isv-box .isv-row{display:flex;gap:8px;align-items:baseline;margin:4px 0;line-height:1.45}
 .isv-box .isv-lab{flex:none;min-width:86px;font-weight:700;font-size:.92em}
-.isv-box .isv-row.own .isv-lab{color:var(--ok,#2e7d32)}.isv-box .isv-row.need .isv-lab{color:var(--danger,#c62828)}.isv-box .isv-row.more .isv-lab{opacity:.75}
+.isv-box .isv-row.own .isv-lab{color:var(--ok,#2e7d32)}.isv-box .isv-row.need .isv-lab{color:var(--danger,#c62828)}.isv-box .isv-row.isv-more .isv-lab{opacity:.75}
 .isv-src{margin-top:8px}.isv-src summary{cursor:pointer;font-size:.9em;font-weight:600}
 .isv-src ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px}.isv-src li{display:flex;gap:8px;font-size:.92em}
 .isv-src li.isv-h{font-weight:700;margin-top:4px;opacity:.8}
