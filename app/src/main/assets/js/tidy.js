@@ -185,3 +185,8 @@ document.querySelectorAll('details.rfold').forEach(d=>{const row=d.parentElement
 /* v263: 카드에서 「있으면 더 좋음」 줄은 빼요 (보유 재료 · 추가 필요만) — 상세 화면에는 그대로 */
 {const _cdV=card;card=function(e){let h=_cdV.apply(this,arguments);try{if(!(typeof coBig==='function'&&coBig()))h=String(h).replace(/<div class="ing"><span class="lab">있으면 더 좋음<\/span>[\s\S]*?<\/div>/g,'')}catch(x){}return h}}
 try{render()}catch(e){}
+/* v264: 설정의 「썸네일 이름 상태」 · 「지운 레시피」 숨김 / 모두의 갤러리 인벤토리 칸(회색 칸 · 빈칸) 없앰 */
+(function(){const st=document.createElement('style');st.textContent=`
+#setIgt,#setRhide{display:none!important}
+#galGrid .gal-inv-empty{display:none!important}
+#galGrid .gal-t.is-char{background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important}`;document.head.appendChild(st)})();
