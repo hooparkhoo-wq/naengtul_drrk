@@ -68,11 +68,29 @@ const itemBig=()=>document.documentElement.dataset.ui==='big';
     if(k&&h&&!itemBig()&&!h.querySelector('.it-img'))h.insertAdjacentHTML('afterbegin',`<img class="it-img ied-img" src="${itemImg(k)}" alt="" aria-hidden="true">`);
     const n=dleft(openIt);if(n!==null&&n>=0&&n<=3&&!itemBig()&&typeof coImg==='function'&&!box.querySelector('.ied-coin'))box.querySelector('.row:last-child')&&box.querySelector('.row:last-child').insertAdjacentHTML('beforebegin',`<p class="small ied-coin">${coImg()} 임박 재료예요 · 다 쓰고 「꺼내기」를 누르면 +5코인</p>`)}catch(e){}}}
 (function(){const st=document.createElement('style');st.textContent=`
-html:not([data-ui=big]) .it.it-ico{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;min-width:0;padding:2px;border:0!important;background:transparent!important;box-shadow:none!important}
 .it-img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;display:block}
-.it.it-ico .it-q{position:absolute;right:0;bottom:0;font-style:normal;font-size:10px;font-weight:700;line-height:1;padding:1px 3px;border-radius:6px;background:var(--surface,#fff);color:var(--ink,#222);border:1px solid color-mix(in srgb,currentColor 18%,transparent)}
-.it.it-ico.on{outline:1.5px solid var(--accent-point,#38E8C6);outline-offset:1px;border-radius:10px}
 .it.it-ico:active .it-img{transform:translateY(-2px)}
 #ied .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ied-img{width:32px;height:32px}
 .ied-coin{display:flex;align-items:center;gap:4px;margin:6px 0 2px}`;document.head.appendChild(st)})();
 try{renderFridge()}catch(e){}
+
+/* ── v247 메이플 인벤토리처럼: 칸마다 네모 슬롯 · 수량은 왼쪽 아래 굵은 숫자 · 빈 슬롯으로 줄 맞추기 · 임박 재료는 왼쪽 위 작은 시계 점 ── */
+const INV_S=44,INV_G=3;
+function invFill(){try{if(itemBig())return;document.querySelectorAll('#fridge .items').forEach(box=>{box.querySelectorAll('.inv-empty,.empty-s').forEach(x=>x.remove());const n=box.querySelectorAll('.it').length,w=box.clientWidth||INV_S;
+    const gt=getComputedStyle(box).gridTemplateColumns;const cols=Math.max(1,gt&&gt!=='none'?gt.split(' ').filter(Boolean).length:Math.floor((w+INV_G)/(INV_S+INV_G))),rows=Math.max(1,Math.ceil(n/cols)),need=rows*cols-n;if(need>0)box.insertAdjacentHTML('beforeend','<span class="inv-empty" aria-hidden="true"></span>'.repeat(need))})}catch(e){}}
+{const _rfI=renderFridge;renderFridge=function(){const r=_rfI.apply(this,arguments);invFill();try{document.querySelectorAll('#fridge .it').forEach(b=>{const x=b.dataset.it;const n=dleft(x);b.classList.toggle('inv-soon',n!==null&&n<=3&&n>=0);b.classList.toggle('inv-over',n!==null&&n<0);if(!itemBig()){const q=b.querySelector('.q');if(q)q.textContent=q.textContent.replace(/^×/,'')}})}catch(e){}return r}}
+let INV_RT=0;addEventListener('resize',()=>{clearTimeout(INV_RT);INV_RT=setTimeout(invFill,150)});
+(function(){const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) #fridge .items{display:grid!important;grid-template-columns:repeat(auto-fill,${INV_S}px)!important;gap:${INV_G}px!important;align-content:start;justify-content:start}
+html:not([data-ui=big]) #fridge .it,html:not([data-ui=big]) #fridge .inv-empty{position:relative;box-sizing:border-box;width:${INV_S}px;height:${INV_S}px;min-width:0;margin:0;padding:3px;border:0!important;border-radius:6px;background:#EEEEEE!important;box-shadow:inset 0 0 0 1px #E1E1E1!important;display:grid;place-items:center;overflow:hidden;color:#333;font-size:10px;line-height:1.15;text-align:center;transform:none}
+html:not([data-ui=big]) #fridge .it>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all;font-size:10px;font-weight:700;letter-spacing:-.3px}
+html:not([data-ui=big]) #fridge .it .dd,html:not([data-ui=big]) #fridge .it .lo,html:not([data-ui=big]) #fridge .it .age,html:not([data-ui=big]) #fridge .it [class*="age"]{display:none!important}
+html:not([data-ui=big]) #fridge .it .it-img{width:36px;height:36px}
+html:not([data-ui=big]) #fridge .items .it i.q{position:absolute!important;left:2px!important;right:auto!important;top:auto!important;bottom:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;font-style:normal!important;font-size:12px!important;font-weight:800!important;line-height:1.1!important;color:#fff!important;opacity:1!important;text-shadow:-1px 0 #333,1px 0 #333,0 -1px #333,0 1px #333,-1px -1px #333,1px 1px #333,-1px 1px #333,1px -1px #333}
+html:not([data-ui=big]) #fridge .it.inv-soon::before,html:not([data-ui=big]) #fridge .it.inv-over::before{content:"";position:absolute;left:3px;top:3px;width:6px;height:6px;background:#F2A33A;box-shadow:0 0 0 1px #fff;image-rendering:pixelated}
+html:not([data-ui=big]) #fridge .it.inv-over::before{background:#E5484D}
+html:not([data-ui=big]) #fridge .it.on{box-shadow:inset 0 0 0 2px var(--accent-point,#38E8C6)!important;background:#F7F7F7!important}
+html:not([data-ui=big]) #fridge .it:active{background:#E6E6E6!important}
+html:not([data-ui=big]) #fridge .it.drop{animation:invDrop .3s steps(3) 1}
+@keyframes invDrop{0%{transform:translateY(-6px)}100%{transform:translateY(0)}}`;document.head.appendChild(st)})();
+setTimeout(()=>{try{renderFridge()}catch(e){}},50);
