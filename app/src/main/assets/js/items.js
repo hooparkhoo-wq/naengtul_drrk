@@ -1,0 +1,78 @@
+/* ── v246 냉장고 슬롯: 48종 도트 식재료 아이콘 (사용자가 준 시트 그대로, img/items/<키>.png) ──
+   · itemKey(이름): 앞말(다진 · 냉동 · 생 …)을 떼고 동의어 표로 키를 찾아요. 정확히 같은 이름 → 끝이 같은 이름(2글자 이상) 순서.
+   · 슬롯에는 아이콘 + 수량만. 이름 · 유통기한 D-N · 꺼내기 · 코인 보너스는 눌렀을 때 아래 편집 칸에서.
+   · 표에 없는 재료와 부모님 모드는 지금 글자 칸 그대로예요. 그림은 image-rendering:pixelated로만 그려요. */
+const ITEM_SYN={
+ egg:'계란 달걀 메추리알 노른자 흰자 계란노른자 반숙란 구운계란',
+ green_onion:'대파 쪽파 파 실파 송송파',
+ onion:'양파 적양파 샬롯 양파채',
+ garlic:'마늘 다진마늘 통마늘 깐마늘 마늘종',
+ potato:'감자 알감자',
+ sweet_potato:'고구마 호박고구마 밤고구마',
+ carrot:'당근',
+ tofu:'두부 순두부 연두부 부침두부',
+ beef:'소고기 쇠고기 차돌박이 우삼겹 불고기 스테이크 등심 안심 양지 갈비 소갈비 채끝 홍두깨',
+ pork_belly:'삼겹살 목살 돼지고기 돼지목살 대패삼겹살 앞다리살 항정살 수육 오겹살 돼지앞다리',
+ chicken:'닭 닭고기 닭다리 닭가슴살 닭다리살 닭날개 닭봉 생닭 닭안심 닭정육',
+ bacon:'베이컨',
+ sausage:'소시지 소세지 비엔나 비엔나소시지 핫도그 프랑크소시지',
+ ham:'햄 슬라이스햄 프로슈토 잠봉 하몽 샌드위치햄',
+ ground_meat:'다짐육 다진고기 다진소고기 다진돼지고기 간고기 갈은고기',
+ duck:'오리 오리고기 훈제오리',
+ shrimp:'새우 칵테일새우 대하 새우살 냉동새우 깐새우',
+ squid:'오징어 한치 주꾸미 쭈꾸미 낙지 갑오징어',
+ salmon:'연어 회 생선 광어 고등어 갈치 대구 삼치 연어회 생선회',
+ mussel:'홍합 조개 바지락 굴 모시조개 꼬막 가리비',
+ crab_stick:'게맛살 맛살 크래미 게살',
+ spam:'스팸 런천미트 통조림햄',
+ tuna_can:'참치캔 참치 통조림 꽁치캔 고등어캔 참치통조림',
+ fish_cake:'어묵 오뎅 어묵바 사각어묵',
+ spinach:'시금치 청경채 나물 근대',
+ cabbage:'양배추 배추 알배추',
+ cucumber:'오이',
+ mushroom:'버섯 표고 표고버섯 새송이 새송이버섯 느타리 느타리버섯 팽이 팽이버섯 양송이 양송이버섯',
+ zucchini:'애호박 호박 주키니 쥬키니',
+ perilla_leaf:'깻잎',
+ lettuce:'상추 양상추 로메인 샐러드채소 쌈채소',
+ broccoli:'브로콜리',
+ soy_sauce:'간장 진간장 국간장 양조간장 맛간장 쯔유',
+ jang_pot:'된장 쌈장 청국장',
+ gochujang:'고추장',
+ oil_bottle:'참기름 들기름 식용유 올리브유 올리브오일 기름 카놀라유 포도씨유',
+ kimchi:'김치 깍두기 총각김치 묵은지 열무김치 배추김치',
+ rice:'밥 쌀 햇반 찬밥 즉석밥 현미 잡곡',
+ noodle:'국수 소면 라면 우동 면 칼국수 당면 냉면 쫄면 중면',
+ pasta_dry:'파스타 스파게티 파스타면 펜네 링귀니 푸실리',
+ cheese:'치즈 모짜렐라 모짜렐라치즈 체다 체다치즈 슬라이스치즈 파마산 크림치즈 피자치즈',
+ milk:'우유 두유 생우유',
+ butter:'버터 마가린',
+ chili:'고추 청양고추 홍고추 풋고추 페퍼론치노 고춧가루 꽈리고추',
+ gim:'김 김밥김 조미김 파래김 김가루',
+ curry_powder:'카레 카레가루 고형카레 강황',
+ flour:'밀가루 부침가루 튀김가루 전분 감자전분 빵가루 소금 설탕',
+ sauce_bottle:'케첩 마요네즈 마요 소스 굴소스 핫소스 스리라차 돈까스소스 머스타드 칠리소스 데리야끼소스 바베큐소스'};
+const ITEM_MAP=(()=>{const m=new Map();for(const [k,v] of Object.entries(ITEM_SYN))for(const w of v.split(' '))if(w&&!m.has(w))m.set(w,k);return m})();
+const ITEM_LONG=[...ITEM_MAP.keys()].filter(w=>w.length>=2).sort((a,b)=>b.length-a.length);
+const ITEM_PRE=/^(다진|냉동|생|채썬|깐|삶은|데친|구운|훈제|국산|수입|유기농|무농약|손질|슬라이스|통)\s*/;
+const ITEM_CACHE=new Map();
+function itemKey(name){const raw=String(name||'').replace(/\s+/g,'');if(!raw)return '';if(ITEM_CACHE.has(raw))return ITEM_CACHE.get(raw);
+  let k=ITEM_MAP.get(raw)||'';if(!k){const s=raw.replace(ITEM_PRE,'');k=ITEM_MAP.get(s)||'';if(!k){for(const w of ITEM_LONG)if(s.endsWith(w)){k=ITEM_MAP.get(w);break}}}
+  ITEM_CACHE.set(raw,k);return k}
+const itemImg=k=>`img/items/${k}.png`;
+const itemBig=()=>document.documentElement.dataset.ui==='big';
+/* 슬롯: 아이콘 + 수량만 (표에 없는 재료 · 부모님 모드는 그대로) */
+{const _ih=itemHtml;itemHtml=function(x){const h=_ih.apply(this,arguments);try{if(itemBig())return h;const k=itemKey(x);if(!k)return h;const q=st.qty[x]>1?`<i class="q it-q">×${st.qty[x]}</i>`:'';
+    return h.replace(/^<button type="button" class="it/,'<button type="button" class="it it-ico').replace(/<span>[\s\S]*<\/button>$/,`<img class="it-img" src="${itemImg(k)}" alt="" loading="lazy" decoding="async">${q}</button>`)}catch(e){return h}}}
+/* 편집 칸(눌렀을 때): 아이콘 · 이름 · D-N · 꺼내기 + 임박이면 코인 보너스 안내 */
+{const _ri=renderIed;renderIed=function(){_ri.apply(this,arguments);try{const box=$('#ied');if(!box||box.hidden||!openIt)return;const k=itemKey(openIt),h=box.querySelector('.h');
+    if(k&&h&&!itemBig()&&!h.querySelector('.it-img'))h.insertAdjacentHTML('afterbegin',`<img class="it-img ied-img" src="${itemImg(k)}" alt="" aria-hidden="true">`);
+    const n=dleft(openIt);if(n!==null&&n>=0&&n<=3&&!itemBig()&&typeof coImg==='function'&&!box.querySelector('.ied-coin'))box.querySelector('.row:last-child')&&box.querySelector('.row:last-child').insertAdjacentHTML('beforebegin',`<p class="small ied-coin">${coImg()} 임박 재료예요 · 다 쓰고 「꺼내기」를 누르면 +5코인</p>`)}catch(e){}}}
+(function(){const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) .it.it-ico{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;min-width:0;padding:2px;border:0!important;background:transparent!important;box-shadow:none!important}
+.it-img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;display:block}
+.it.it-ico .it-q{position:absolute;right:0;bottom:0;font-style:normal;font-size:10px;font-weight:700;line-height:1;padding:1px 3px;border-radius:6px;background:var(--surface,#fff);color:var(--ink,#222);border:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.it.it-ico.on{outline:1.5px solid var(--accent-point,#38E8C6);outline-offset:1px;border-radius:10px}
+.it.it-ico:active .it-img{transform:translateY(-2px)}
+#ied .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ied-img{width:32px;height:32px}
+.ied-coin{display:flex;align-items:center;gap:4px;margin:6px 0 2px}`;document.head.appendChild(st)})();
+try{renderFridge()}catch(e){}
