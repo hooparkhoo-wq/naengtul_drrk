@@ -75,7 +75,6 @@ html:not([data-ui=big]) #detail .rph-detail{position:relative;border-radius:14px
 #detail .dl-db{display:block!important}`;document.head.appendChild(st)})();
 /* v280: 레시피 상세 글꼴은 프리텐다드 · 여백과 글씨 크기는 보내 준 그림대로 (사진 → 칩 → 이름 → 출처 → 버튼 → 카드) */
 (function(){const st=document.createElement('style');st.textContent=`
-html:not([data-ui=big]) #detail,html:not([data-ui=big]) #detail *:not(.pxi):not(svg):not(svg *){font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif!important;letter-spacing:-.01em}
 html:not([data-ui=big]) #detail{padding:16px 16px 20px!important}
 html:not([data-ui=big]) #detail .rph-detail{aspect-ratio:3/1!important;max-height:none!important;margin:0 0 14px!important;border-radius:12px!important}
 html:not([data-ui=big]) #detail .rph-detail img{width:100%;height:100%;object-fit:cover}
@@ -106,20 +105,23 @@ html:not([data-ui=big]) #detail .dl-ing .isv-row.need .isv-lab{color:#d9363e!imp
 html:not([data-ui=big]) #detail .dl-more{font-size:11.5px!important;margin:2px 0 0!important}
 html:not([data-ui=big]) #detail .dl-hr{margin:14px 0 12px!important}
 html:not([data-ui=big]) #detail .dl-card ol.steps li{font-size:13.5px!important;line-height:1.5!important;padding:6px 0!important;border:0!important;gap:12px}
-html:not([data-ui=big]) #detail .dl-card ol.steps li::before{font:700 13.5px/1.5 "Pretendard",sans-serif!important;min-width:22px!important;width:auto!important;margin-right:10px!important}
+html:not([data-ui=big]) #detail .dl-card ol.steps li::before{font-size:13.5px!important;line-height:1.5!important;min-width:22px!important;width:auto!important;margin-right:10px!important}
 html:not([data-ui=big]) #detail .dl-card ol.steps li{display:flex!important;grid-template-columns:none!important;padding-left:0!important;gap:0!important}
 html:not([data-ui=big]) #detail .dl-card ol.steps li>span{margin:0!important;padding:0!important}
 html:not([data-ui=big]) #detail .pair-sec h3,html:not([data-ui=big]) #detail .co-ph b,html:not([data-ui=big]) #detail .co-ph h3{font-size:15px!important;font-weight:700!important}`;document.head.appendChild(st)})();
 /* v282: 사진은 자르지 않고 원래 비율 그대로 · 글꼴은 프리텐다드(굵기 400/600/800만 써서 글씨가 깨지지 않게) · 버튼 아이콘과 간격 */
 (function(){const st=document.createElement('style');st.textContent=`
-html:not([data-ui=big]) #detail,html:not([data-ui=big]) #detail *{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif!important;font-synthesis:none;-webkit-font-smoothing:antialiased}
 html:not([data-ui=big]) #detail .rph-detail{aspect-ratio:auto!important;height:auto!important;max-height:none!important;min-height:0!important}
 html:not([data-ui=big]) #detail .rph-detail img{position:static!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;display:block}
 html:not([data-ui=big]) #detail .dh>h2,html:not([data-ui=big]) #detail .dl-h{font-weight:800!important}
 html:not([data-ui=big]) #detail .dl-ing .isv-lab,html:not([data-ui=big]) #detail .dl-card ol.steps li::before,html:not([data-ui=big]) #detail .dh>.meta .pill,html:not([data-ui=big]) #detail .dl-who{font-weight:600!important}
-html:not([data-ui=big]) #detail .dl-card ol.steps li::before{font-family:"Pretendard",sans-serif!important}
 html:not([data-ui=big]) #detail .dl-acts>button{gap:4px!important;font-size:11.5px!important;font-weight:600!important;min-height:38px!important;padding:6px 0!important;color:#222!important;overflow:hidden}
 html:not([data-ui=big]) #detail .dl-acts .dl-ic{font-size:13px;flex:none;line-height:1;font-weight:400;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important}
-html:not([data-ui=big]) #detail .dl-acts .favbig .dl-ic,html:not([data-ui=big]) #detail .dl-acts .rt-wish .dl-ic{font-family:"Pretendard",sans-serif!important;font-size:15px;color:#222}
+html:not([data-ui=big]) #detail .dl-acts .favbig .dl-ic,html:not([data-ui=big]) #detail .dl-acts .rt-wish .dl-ic{font-size:15px;color:#222}
 html:not([data-ui=big]) #detail .dl-acts .dl-lb{font-weight:600!important}
 html:not([data-ui=big]) #detail .dl-srcrow .btn2{font-weight:600!important;gap:4px}`;document.head.appendChild(st)})();
+/* v290: 글꼴은 원래대로(앱 기본) · 「썸네일 글씨로 이름 다시 읽기」와 「@계정 인스타 레시피」 글자 숨김 (레이아웃은 그대로) */
+(function(){const st=document.createElement('style');st.textContent=`
+#detail .igt-btn,#detail .dl-who{display:none!important}
+html:not([data-ui=big]) #detail .dl-acts>button{font-size:10.5px!important;gap:3px!important;letter-spacing:-.02em}
+html:not([data-ui=big]) #detail .dl-acts .dl-ic{font-size:12px!important}`;document.head.appendChild(st)})();
