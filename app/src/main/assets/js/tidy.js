@@ -287,3 +287,27 @@ try{galRender()}catch(e){}
 #galSec #galGrid .gal-t.is-room .gal-cap{display:block!important;position:static!important;background:none!important;padding:0!important;font-size:10px!important;line-height:1.2;color:inherit!important;text-align:center}
 #galSec #galGrid .gal-t.is-room .co-badge{position:static!important;transform:none!important;margin:2px auto 0!important;padding:2px 7px 2px 3px!important;font-size:11px!important}
 #galSec #galGrid .gal-t.is-room .co-badge img{width:11px!important;height:13px!important;object-fit:contain!important}`;document.head.appendChild(st)})();
+/* ── v270 ① 놀러 간 방의 「초대 코드 · 파티 들어가기」 줄 숨김
+   ② 음식 스티커: 「2026년 12월」 옆에 작게 「외식비 ○만원 방어」 (그 달 스티커 1개 = 집밥 1끼 = 외식 1만원 아낀 셈)
+   ③ 스티커를 누르면 음식 이름 · 올린 사람(나)만 「이름 고치기」 → 파티원 화면에도 바뀐 이름으로 ── */
+const STK_SAVE_PER=10000;
+const wonTxt=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+{const _rsS=renderStk;renderStk=function(){const r=_rsS.apply(this,arguments);try{const mon=$('#stkMon');if(!mon)return r;const n=stkList().filter(s=>String(s.day||'').slice(0,7)===stkMon).length;
+    let el=$('#stkSave');if(!el){mon.insertAdjacentHTML('afterend','<span id="stkSave" class="stk-save"></span>');el=$('#stkSave')}let won=0;try{won=typeof siseTotals==='function'?(+siseTotals(stkMon).month||0):0}catch(x){}if(!won)won=n*STK_SAVE_PER;/* 스티커마다 매긴 외식 시세 합(없으면 1끼 1만원) */
+    el.textContent=n&&won?`외식비 ${wonTxt(won)} 방어`:'';el.hidden=!(n&&won)}catch(e){}return r}}
+function stkMineId(id){try{if(VISIT)return false;const me=typeof me_==='function'?me_():null;const u=typeof SP_UID==='object'?SP_UID[id]:'';return !u||!me||u===me}catch(e){return true}}
+{const _sov=stkOpenView;stkOpenView=function(id){const r=_sov.apply(this,arguments);try{const t=document.querySelector('#stkVw .stk-vw-t');if(!t)return r;t.querySelector('.stk-ren')&&t.querySelector('.stk-ren').remove();
+    if(stkMineId(id))t.insertAdjacentHTML('beforeend','<span class="stk-ren"><button type="button" class="btn--text" id="stkRenBtn">이름 고치기</button></span>')}catch(e){}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#stkRenBtn');if(!b)return;e.preventDefault();e.stopPropagation();const s=stkList().find(x=>x.id===stkVid);if(!s)return;
+  b.parentElement.innerHTML=`<form id="stkRenF" class="stk-renf"><input type="text" maxlength="20" value="${esc(s.name||'')}" placeholder="음식 이름" aria-label="음식 이름"><button type="submit" class="chip">저장</button></form>`;const i=$('#stkRenF input');i&&i.focus()},true);
+document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('#stkRenF');if(!f)return;e.preventDefault();const v=f.querySelector('input').value.trim().slice(0,20);
+  const L=stkList(),s=L.find(x=>x.id===stkVid);if(!s)return;s.name=v;if(!stkStore(L))return;
+  try{const bid=typeof STK_OWN==='object'&&STK_OWN.bid;if(bid&&BE&&BE.stkPut&&PARTY.id)BE.stkPut(bid,stkNorm(s)).catch(()=>toast('파티원 화면에는 아직 안 바뀌었어요 · 잠시 뒤 다시 해 주세요'))}catch(x){}
+  $('#stkVwName').textContent=v||'이름 없는 요리';$('#stkVwImg').alt=v||'음식 스티커';f.parentElement.innerHTML='<button type="button" class="btn--text" id="stkRenBtn">이름 고치기</button>';try{playSfx('success')}catch(x){}toast('이름을 바꿨어요');renderStk();try{renderRecent()}catch(x){}},true);
+(function(){const st=document.createElement('style');st.textContent=`
+#mhVisit .mv-pnote{display:none!important}
+.stk-month .stk-save{align-self:center;margin-left:6px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent-point) 35%,#fff);font-size:11px;font-weight:400;white-space:nowrap}
+#stkVw .stk-vw-t{flex-wrap:wrap}
+#stkVw .stk-ren{flex-basis:100%;display:flex;justify-content:center;margin-top:4px}
+#stkVw .stk-renf{display:flex;gap:6px;width:100%;max-width:260px}
+#stkVw .stk-renf input{flex:1;min-width:0}`;document.head.appendChild(st)})();
