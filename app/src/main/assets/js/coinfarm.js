@@ -190,7 +190,7 @@ window.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('
   sp.textContent=nm;document.querySelectorAll('#stkBoard .stk-t.nm-on').forEach(x=>{if(x!==t)x.classList.remove('nm-on')});t.classList.add('nm-on');
   clearTimeout(STK_NM.t);STK_NM={id,t:setTimeout(()=>{t.classList.remove('nm-on');STK_NM={id:'',t:0}},3000)}},true);
 (function(){const st=document.createElement('style');st.textContent=`
-#mhProf .co-chip,.ss-bub{display:none!important}
+#mhProf .co-chip,.ss-bub,#asProf{display:none!important}
 #stkBoard .stk-t>span:empty{display:block}
 #stkBoard .stk-t:not(.nm-on)>span{visibility:hidden}
 #stkBoard .stk-t>span{opacity:0;transform:translate(-50%,4px);transition:opacity .15s,transform .15s;pointer-events:none}
