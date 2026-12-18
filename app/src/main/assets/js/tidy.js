@@ -153,7 +153,7 @@ try{pvPaint()}catch(e){}
    글씨 · 간격을 줄이고, 글자가 사진보다 아래로 내려가지 않게(넘치면 잘라요) ── */
 (function(){const st=document.createElement('style');st.textContent=`
 #bgmPlayer.cyp-in{width:min(260px,100%)!important}
-html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold{grid-template-columns:minmax(96px,30%) 1fr!important;grid-template-rows:1fr auto auto 1fr!important;grid-template-areas:"ph ." "ph hd" "ph mo" "ph ."!important;align-items:stretch!important;min-height:104px}
+html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold{grid-template-columns:100px 1fr!important;grid-template-rows:1fr auto auto 1fr!important;grid-template-areas:"ph ." "ph hd" "ph mo" "ph ."!important;align-items:stretch!important;min-height:104px}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .rph-card{grid-area:ph!important;grid-row:1/5!important;align-self:stretch!important;height:100%!important;min-height:104px!important;aspect-ratio:auto!important;margin:0!important}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .rph-card img{width:100%!important;height:100%!important;object-fit:cover!important}
 html:not([data-ui=big]) :is(.res,#igFeed) .card.co-fold .cbody{grid-area:hd!important;align-self:end!important;padding:8px 10px 2px!important}
