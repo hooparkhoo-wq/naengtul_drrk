@@ -72,3 +72,75 @@ document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='dcGal'&&e.tar
 #galGrid .gal-t.is-char .co-badge{transform:scale(.8);transform-origin:top right}
 #galGrid.k-mix .gal-t.is-char{justify-self:start}
 #charPrompt,#charNote,#wishTop{display:none!important}`;document.head.appendChild(st)})();
+/* ── v258 갤러리 ──
+   「내 것」: 캐릭터(인벤토리 칸) / 미니룸 두 칸으로 나눠요.
+   「캐릭터」: 다른 사람 캐릭터에 코인 가격 표시 · 누르면 코인으로 사기(산 건 누르면 내 캐릭터로) */
+const galOwned=g=>!!g&&(g.uid===GAL_UID||(typeof CO==='object'&&CO.own&&CO.own.gal&&CO.own.gal[g.id]));
+{const _grM=galRender;galRender=function(){const r=_grM.apply(this,arguments);try{const G=$('#galGrid');if(!G)return r;
+    if(G.classList.contains('k-mix')){const ch=[...G.querySelectorAll('.gal-t.is-char')],rm=[...G.querySelectorAll('.gal-t.is-room')];G.innerHTML='';G.classList.remove('k-mix');G.classList.add('k-split');
+      if(ch.length){G.insertAdjacentHTML('beforeend','<p class="gal-sub">캐릭터</p><div class="gal-inv"></div>');const iv=G.querySelector('.gal-inv');ch.forEach(t=>iv.appendChild(t))}
+      if(rm.length){G.insertAdjacentHTML('beforeend','<p class="gal-sub">미니룸</p><div class="gal-rooms"></div>');const rr=G.querySelector('.gal-rooms');rm.forEach(t=>rr.appendChild(t))}
+      const iv=G.querySelector('.gal-inv');if(iv){const cs=getComputedStyle(iv).gridTemplateColumns;const cols=Math.max(1,cs&&cs!=='none'?cs.split(' ').filter(Boolean).length:5);const need=Math.ceil(ch.length/cols)*cols-ch.length;if(need>0)iv.insertAdjacentHTML('beforeend','<span class="gal-inv-empty" aria-hidden="true"></span>'.repeat(need))}}
+    if(G.classList.contains('k-char')&&typeof coBadge==='function'&&!(typeof coBig==='function'&&coBig())&&!VISIT){
+      G.querySelectorAll('.gal-t.is-char').forEach(t=>{const g=GAL.find(x=>x.id===t.dataset.gal);t.querySelector('.co-badge')&&t.querySelector('.co-badge').remove();if(g&&!galOwned(g))t.insertAdjacentHTML('beforeend',coBadge(CO_PRICE.char))})}}catch(e){}return r}}
+let GAL_DT=0;
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#galSec .gal-t.is-char'))GAL_DT=Date.now()},true);
+document.addEventListener('click',e=>{const t=typeof galCharTile==='function'&&galCharTile(e);if(!t)return;if(GAL_DT&&Date.now()-GAL_DT>550)return;
+  try{galApply(t)}catch(x){}setTimeout(()=>{try{galRender()}catch(x){}},400)},true);
+{const _cs=typeof coSave==='function'?coSave:null;if(_cs){coSave=function(){const r=_cs.apply(this,arguments);try{GAL_K==='char'&&galRender()}catch(e){}return r}}}
+try{const tip=$('#galSec .gal-tip');if(tip)tip.textContent='눌러서 코인으로 가져오기'}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#galGrid.k-split{display:block!important}
+#galGrid .gal-sub{margin:10px 0 6px!important;font-size:12px;color:var(--c-text-muted,#888)}
+#galGrid .gal-sub:first-child{margin-top:0!important}
+#galGrid .gal-inv{display:grid;grid-template-columns:repeat(auto-fill,56px);gap:4px;justify-content:start}
+#galGrid .gal-rooms{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#galGrid .gal-rooms .gal-cap{display:none!important}
+#galGrid .gal-t.is-char .co-badge{position:absolute;left:50%;bottom:2px;margin:0!important;transform:translateX(-50%) scale(.82);transform-origin:bottom center;padding:1px 5px 1px 2px;font-size:10px!important}
+#galGrid .gal-t .co-badge img,#galGrid .gal-t .co-badge .co-ic{width:11px!important;height:13px!important;max-width:none!important;object-fit:contain!important;position:static!important}`;document.head.appendChild(st)})();
+/* ── v258 미니홈피 게시물 보기 방식 3가지 (오른쪽 위 버튼) ──
+   ▦ 바둑판: 사진만 3칸씩 (사진 없는 글은 글자 칸) · ☰ 목록: 왼쪽 글 · 오른쪽 작은 사진 · ▬ 크게: 지금처럼 하나씩 크게
+   바둑판 · 목록에서 하나를 누르면 「크게」로 바뀌고 그 글로 가요. 고른 방식은 이 폰에 기억해요. */
+const PV_K='fridge-chef-postview';let PV=(()=>{try{const v=localStorage.getItem(PV_K);return /^(grid|list|card)$/.test(v)?v:'card'}catch(e){return 'card'}})();
+function pvPaint(){const fd=$('#mhFeed');if(!fd)return;fd.classList.remove('pv-grid','pv-list','pv-card');fd.classList.add('pv-'+PV);
+  const note=fd.querySelector('.cy-note');if(note&&!note.querySelector('.pv-bar'))note.insertAdjacentHTML('beforeend',`<span class="pv-bar" role="group" aria-label="보기 방식">${[['grid','바둑판'],['list','목록'],['card','크게']].map(([k,t])=>`<button type="button" class="pv-b pv-${k}" data-pv="${k}" aria-label="${t}로 보기"><i></i><i></i><i></i><i></i></button>`).join('')}</span>`);
+  fd.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pv===PV)));
+  const arts=[...fd.querySelectorAll('article.cy-post')];let wrap=fd.querySelector('.pv-wrap');
+  if(arts.length&&!wrap){arts[0].insertAdjacentHTML('beforebegin','<div class="pv-wrap"></div>');wrap=fd.querySelector('.pv-wrap');arts.forEach(a=>wrap.appendChild(a))}
+  arts.forEach((a,i)=>{a.dataset.pvi=i;if(a.querySelector('.pv-mini'))return;const im=a.querySelector('img');const src=im&&im.getAttribute('src');
+    const body=a.querySelector('.cy-body'),rb=a.querySelector('.sh-rc b,.sh-rc strong,[class*=sh-] b,b');const t=((body&&body.textContent)||(rb&&rb.textContent)||'').replace(/\s+/g,' ').trim();
+    const when=(a.querySelector('.cy-when')||{}).textContent||'';const n=(a.querySelector('.cy-cmt summary b')||{}).textContent||'';
+    a.insertAdjacentHTML('afterbegin',`<div class="pv-mini${src?' has-img':''}"><span class="pv-tx"><b>${esc(t.slice(0,60)||'사진')}</b><small>${esc(when)}${n?` · 💬 ${esc(n)}`:''}</small></span>${src?`<span class="pv-th"><img src="${esc(src)}" alt="" loading="lazy"></span>`:''}</div>`)})}
+{const _rpV=renderPosts;renderPosts=function(){const r=_rpV.apply(this,arguments);try{pvPaint()}catch(e){}return r}}
+{const _hpV=hpPaint;hpPaint=function(){const r=_hpV.apply(this,arguments);try{document.querySelectorAll('#mhFeed article.cy-post').forEach(a=>{const m=a.querySelector('.pv-mini small');const n=(a.querySelector('.cy-cmt summary b')||{}).textContent||'';if(m){const base=((a.querySelector('.cy-when')||{}).textContent||'');m.textContent=base+(n?` · 💬 ${n}`:'')}})}catch(e){}return r}}
+document.addEventListener('click',e=>{const fd=$('#mhFeed');if(!fd||!fd.contains(e.target))return;const b=e.target.closest('[data-pv]');
+  if(b){e.preventDefault();e.stopPropagation();PV=b.dataset.pv;try{localStorage.setItem(PV_K,PV)}catch(x){}try{playSfx('select')}catch(x){}pvPaint();return}
+  if(PV==='card')return;const m=e.target.closest('.pv-mini');if(!m)return;e.preventDefault();e.stopPropagation();const a=m.closest('article');PV='card';try{localStorage.setItem(PV_K,PV)}catch(x){}pvPaint();try{playSfx('tap')}catch(x){}
+  setTimeout(()=>{try{a.scrollIntoView({block:'start',behavior:'smooth'})}catch(x){}},30)},true);
+try{pvPaint()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#mhFeed .cy-note{display:flex!important;align-items:center;gap:6px;flex-wrap:nowrap}
+#mhFeed .pv-bar{margin-left:auto;display:inline-flex;gap:6px;flex:none}
+#mhFeed .pv-b{width:24px;height:24px;min-height:0!important;padding:3px!important;border:0!important;border-radius:4px!important;background:none!important;box-shadow:none!important;display:grid;gap:2px;cursor:pointer}
+#mhFeed .pv-b i{display:block;border-radius:1.5px;background:#D6D6D6}
+#mhFeed .pv-b[aria-pressed=true] i{background:#333}
+#mhFeed .pv-grid.pv-b,#mhFeed .pv-b.pv-grid{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+#mhFeed .pv-b.pv-list{grid-template-columns:1fr 5px;grid-template-rows:repeat(2,1fr)}
+#mhFeed .pv-b.pv-list i:nth-child(odd){width:100%}#mhFeed .pv-b.pv-list i:nth-child(even){width:5px}
+#mhFeed .pv-b.pv-card{grid-template-rows:1fr 1fr}#mhFeed .pv-b.pv-card i:nth-child(n+3){display:none}
+#mhFeed .pv-mini{display:none}
+#mhFeed.pv-grid .pv-wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+#mhFeed.pv-grid article.cy-post,#mhFeed.pv-list article.cy-post{padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important}
+#mhFeed.pv-grid article.cy-post>:not(.pv-mini),#mhFeed.pv-list article.cy-post>:not(.pv-mini){display:none!important}
+#mhFeed.pv-grid .pv-mini{display:block;aspect-ratio:1;border-radius:6px;overflow:hidden;background:#F2F2F2;cursor:pointer}
+#mhFeed.pv-grid .pv-mini .pv-tx{display:none}
+#mhFeed.pv-grid .pv-mini:not(.has-img) .pv-tx{display:block;padding:8px;font-size:12px;line-height:1.4;overflow:hidden;height:100%;box-sizing:border-box}
+#mhFeed.pv-grid .pv-mini:not(.has-img) .pv-tx small{display:none}
+#mhFeed .pv-th{display:block;width:100%;height:100%}#mhFeed .pv-th img{width:100%;height:100%;object-fit:cover;display:block;margin:0!important;border-radius:0!important}
+#mhFeed.pv-list .pv-wrap{display:grid}
+#mhFeed.pv-list article.cy-post+article.cy-post{border-top:1px dashed color-mix(in srgb,var(--surface-sub) 12%,transparent)!important}
+#mhFeed.pv-list .pv-mini{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;cursor:pointer}
+#mhFeed.pv-list .pv-tx{display:grid;gap:3px;min-width:0}
+#mhFeed.pv-list .pv-tx b{font-weight:700;font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#mhFeed.pv-list .pv-tx small{font-size:11px;color:var(--c-text-muted,#999)}
+#mhFeed.pv-list .pv-th{width:64px;height:64px;border-radius:6px;overflow:hidden}`;document.head.appendChild(st)})();
