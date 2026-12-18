@@ -31,3 +31,5 @@ function decoIcons(){const a=$('#dcCharAva');if(a&&typeof AVATAR!=='undefined')a
 if(typeof charOpen==='function'){charOpen=function(){if(typeof setSub==='function')setSub('deco');const d=$('#dcChar');if(!d)return;d.open=true;typeof renderChar==='function'&&renderChar();setTimeout(()=>d.scrollIntoView({block:'start',behavior:'smooth'}),80)}}
 if(typeof renderChar==='function'){const _rcD=renderChar;renderChar=function(){const r=_rcD.apply(this,arguments);decoIcons();return r}}
 decoIcons();
+/* v244: 누른 순간 잠깐 포인트 색 · 콩 모션 (iPhone은 :active가 짧아서 클래스로 한 번 더) */
+document.addEventListener('pointerdown',e=>{const s=e.target.closest&&e.target.closest('.mh-deco-pane .dc-sec>summary');if(!s)return;s.classList.remove('dc-tap');void s.offsetWidth;s.classList.add('dc-tap');setTimeout(()=>s.classList.remove('dc-tap'),340)},{passive:true});

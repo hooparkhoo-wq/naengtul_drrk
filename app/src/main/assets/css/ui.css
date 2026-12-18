@@ -2699,3 +2699,15 @@ html[data-ui=big] .pair-it .pair-why{font-size:15px}
 #pHome>#townRows{margin-top:-10px}
 /* v243: 디데이 글씨(버튼) 숨김 */
 #mhProf .mh-acts{display:none!important}
+/* v244: 꾸미기 목록 — 연두 배경 없이 · 그림과 글을 한 덩어리로 · 누를 때만 모션과 포인트 색 */
+.mh-deco-pane .dc-sec.mh-char{background:transparent!important;border-radius:12px;margin:0!important}
+.mh-deco-pane .dc-sec>summary{gap:8px!important;padding:8px 6px!important;border-radius:12px;transition:background-color .12s,transform .12s;-webkit-tap-highlight-color:transparent}
+.mh-deco-pane .dc-sec .mh-char-t{flex:0 1 auto!important;gap:0!important;line-height:1.25}
+.mh-deco-pane .dc-sec .mh-char-t .t-caption{font-size:11px;opacity:.7}
+.mh-deco-pane .dc-sec .mh-char-arr{margin-left:auto;opacity:.35}
+.mh-deco-pane .dc-sec .dc-ico{width:34px!important;height:34px!important}
+.mh-deco-pane .dc-sec>summary:active,.mh-deco-pane .dc-sec>summary.dc-tap{background:color-mix(in srgb,var(--accent-point) 22%,transparent);transform:scale(.98)}
+.mh-deco-pane .dc-sec>summary:active .dc-ico,.mh-deco-pane .dc-sec>summary.dc-tap .dc-ico{animation:dcHop .32s steps(4) 1}
+@keyframes dcHop{0%{transform:translateY(0)}40%{transform:translateY(-5px)}70%{transform:translateY(1px)}100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.mh-deco-pane .dc-sec>summary .dc-ico{animation:none!important}}
+#pDeco.mh-deco-pane{gap:4px!important;row-gap:4px!important}
