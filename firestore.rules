@@ -287,8 +287,8 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid != to
         && request.resource.data.keys().hasOnly(['from', 'nick', 'code', 'kind', 'gid', 'gk', 'text', 'amt', 'ts'])
         && request.resource.data.from == request.auth.uid
-        && request.resource.data.kind in ['gift', 'ilchon', 'ilchon_ok', 'sale']
-        && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 80))
+        && request.resource.data.kind in ['gift', 'ilchon', 'ilchon_ok', 'sale', 'msg']
+        && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 200))
         && (!('amt' in request.resource.data) || (request.resource.data.amt is int && request.resource.data.amt >= 0 && request.resource.data.amt <= 999))
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
         && request.resource.data.code is string && request.resource.data.code.size() <= 16

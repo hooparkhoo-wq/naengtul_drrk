@@ -14,17 +14,18 @@ try{PXM.mail=['............','............','.KKKKKKKKKK.','.KK......KK.','.K.K.
 const ibMe=()=>(typeof BE==='object'&&BE&&BE.uid)||'';
 async function ibStart(){try{if(INBOX_UN)return;const be=await backend();if(!be||!be.inboxWatch)return;
   INBOX_UN=be.inboxWatch(L=>{L=ibAuto(L);const before=new Set(INBOX.map(x=>x.id));const fresh=L.filter(x=>!before.has(x.id));INBOX=L;ibPaint();
-    if(before.size&&fresh.length){try{playSfx('success')}catch(e){}toast(fresh[0].kind==='gift'?`${fresh[0].nick||'누군가'}님이 선물을 보냈어요 💬`:`${fresh[0].nick||'누군가'}님이 일촌을 신청했어요 💬`)}},()=>{})}catch(e){}}
+    if(before.size&&fresh.length){try{playSfx('success')}catch(e){}toast(fresh[0].kind==='gift'?`${fresh[0].nick||'누군가'}님이 선물을 보냈어요 💌`:fresh[0].kind==='msg'?`${fresh[0].nick||'누군가'}님에게 쪽지가 왔어요 💌`:`${fresh[0].nick||'누군가'}님이 일촌을 신청했어요 💌`)}},()=>{})}catch(e){}}
 function ibPaint(){const b=$('#msgBtn');if(!b)return;const n=INBOX.length;b.dataset.n=n>9?'9+':n?String(n):'';b.classList.toggle('has',n>0);b.setAttribute('aria-pressed','true');b.setAttribute('aria-label',n?`쪽지 ${n}개`:'쪽지함');
   if($('#msgOv')&&$('#msgOv').classList.contains('on'))ibList()}
 function ibList(){const box=$('#msgList');if(!box)return;
   box.innerHTML=INBOX.length?INBOX.map(m=>{const who=esc(m.nick||'누군가');const g=typeof GAL!=='undefined'?GAL.find(x=>x.id===m.gid):null;
     if(m.kind==='gift')return `<li class="ib-i">${g?`<span class="ib-th${m.gk==='room'?' is-room':''}"><img src="${g.img}" alt=""></span>`:'<span class="ib-th ib-gift">🎁</span>'}<span class="ib-t"><b>${who}</b>님이 ${m.gk==='room'?'미니룸':'캐릭터'}을 선물했어요</span><span class="ib-a"><button type="button" class="chip ib-ok" data-ibok="${esc(m.id)}">받기</button></span></li>`;
+    if(m.kind==='msg')return `<li class="ib-i ib-pm"><span class="ib-th ib-gift">✉️</span><span class="ib-t"><b>${who}</b> <span class="ib-when">${ibWhen(m.ts)}</span><br><span class="ib-msg2">${esc(m.text||'')}</span></span><span class="ib-a"><button type="button" class="chip ib-ok" data-ibre="${esc(m.id)}">답장</button><button type="button" class="chip" data-ibno="${esc(m.id)}">지우기</button></span></li>`;
     return `<li class="ib-i"><span class="ib-th ib-gift">🤝</span><span class="ib-t"><b>${who}</b>님이 일촌을 신청했어요${m.text?`<br><span class="ib-msg">“${esc(m.text)}”</span>`:''}</span><span class="ib-a"><button type="button" class="chip ib-ok" data-ibok="${esc(m.id)}">수락</button><button type="button" class="chip" data-ibno="${esc(m.id)}">거절</button></span></li>`}).join('')
     :'<li class="ib-empty t-caption">받은 쪽지가 없어요</li>'}
 async function ibDel(id){try{const be=await backend();await be.inboxDel(id)}catch(e){}INBOX=INBOX.filter(x=>x.id!==id);ibPaint();ibList()}
 (function(){if($('#msgBtn'))return;document.body.insertAdjacentHTML('beforeend',`<button type="button" class="bgm-btn" id="msgBtn" aria-pressed="true" aria-label="쪽지함"><span class="pxi" data-px="chat">${typeof pxi==='function'?'':''}</span></button>
-  <div class="ov" id="msgOv"><div class="modal ib-modal" role="dialog" aria-modal="true" aria-labelledby="msgT"><p class="mh-sh"><b id="msgT">쪽지함</b><button type="button" class="btn--text" id="msgClose">닫기</button></p><ul class="ib-list" id="msgList"></ul></div></div>
+  <div class="ov" id="msgOv"><div class="modal ib-modal" role="dialog" aria-modal="true" aria-labelledby="msgT"><p class="mh-sh ib-head"><b id="msgT">쪽지함</b><span><button type="button" class="chip ib-ok" id="pmNew">✉ 쪽지 쓰기</button><button type="button" class="btn--text" id="msgClose">닫기</button></span></p><ul class="ib-list" id="msgList"></ul></div></div>
   <div class="ov" id="giftOv"><div class="modal ib-modal" role="dialog" aria-modal="true" aria-labelledby="giftT"><p class="mh-sh"><b id="giftT">누구에게 선물할까요?</b><button type="button" class="btn--text" id="giftClose">닫기</button></p><ul class="ib-list" id="giftList"></ul></div></div>`);
   try{const p=$('#msgBtn .pxi');if(typeof pxi==='function')p.outerHTML=pxi(PXM.mail?'mail':'chat')}catch(e){}})();
 $('#msgBtn').addEventListener('click',()=>{try{playSfx('select')}catch(e){}ibList();$('#msgOv').classList.add('on');ibStart()});
@@ -136,3 +137,30 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
 .rcs-row .rcs-go{background:var(--accent-point)!important;color:var(--on-accent)!important}
 .rcs-on{font-weight:700}
 #galGrid .gs-card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}`;document.head.appendChild(st)})();
+
+/* ── v296 쪽지 주고받기 · 쪽지함 창이 위쪽 바에 가려지던 것 고침 ── */
+const ibWhen=t=>{try{const d=new Date(+t||Date.now()),n=new Date();return d.toDateString()===n.toDateString()?`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`:`${d.getMonth()+1}.${d.getDate()}`}catch(e){return ''}};
+(function(){document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="pmOv"><form class="modal ib-modal" id="pmF" role="dialog" aria-modal="true" aria-labelledby="pmT"><p class="mh-sh ib-head"><b id="pmT">쪽지 쓰기</b><button type="button" class="btn--text" id="pmClose">닫기</button></p>
+  <label class="pm-to"><span>받는 사람</span><select id="pmTo" aria-label="받는 사람"></select></label><textarea id="pmMsg" rows="4" maxlength="200" placeholder="하고 싶은 말을 적어 주세요 (200자까지)" aria-label="쪽지 내용"></textarea>
+  <button type="submit" class="btn btn--primary" style="width:100%;margin-top:8px">보내기</button></form></div>`)})();
+let PM_PEOPLE=[];
+async function pmOpen(pre){PM_PEOPLE=await ibPeople();if(pre&&pre.uid&&!PM_PEOPLE.some(p=>p.uid===pre.uid))PM_PEOPLE.unshift({uid:pre.uid,name:pre.name||'친구',tag:'답장'});
+  const sel=$('#pmTo');sel.innerHTML=PM_PEOPLE.length?PM_PEOPLE.map((p,i)=>`<option value="${i}">${esc(p.name)} · ${p.tag}</option>`).join(''):'<option value="">보낼 수 있는 파티원 · 일촌이 없어요</option>';
+  if(pre&&pre.uid){const i=PM_PEOPLE.findIndex(p=>p.uid===pre.uid);if(i>=0)sel.value=String(i)}$('#pmMsg').value='';$('#pmOv').classList.add('on');try{playSfx('select')}catch(e){}setTimeout(()=>$('#pmMsg').focus(),60)}
+$('#pmOv').addEventListener('click',e=>{if(e.target.id==='pmOv'||e.target.closest('#pmClose'))$('#pmOv').classList.remove('on')});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#pmNew')){e.preventDefault();pmOpen()}
+  const r=e.target.closest&&e.target.closest('[data-ibre]');if(r){e.preventDefault();e.stopPropagation();const m=INBOX.find(x=>x.id===r.dataset.ibre);if(m)pmOpen({uid:m.from,name:m.nick})}},true);
+$('#pmF').addEventListener('submit',async e=>{e.preventDefault();const p=PM_PEOPLE[+$('#pmTo').value];const t=$('#pmMsg').value.trim().slice(0,200);if(!p){toast('받는 사람을 골라 주세요');return}if(!t){toast('내용을 적어 주세요');return}
+  const b=e.target.querySelector('[type=submit]');b.disabled=true;try{const be=await backend();let to=p.uid;if(!to&&p.code&&be.roomGet){const d=await be.roomGet(p.code);to=d&&d.owner}if(!to)throw 0;
+    const ok=await ibSend(to,{kind:'msg',text:t,code:typeof myCode==='function'?myCode():''});if(!ok)throw 0;$('#pmOv').classList.remove('on');try{playSfx('success')}catch(x){}toast(`${p.name}님에게 쪽지를 보냈어요`)}
+  catch(x){toast('쪽지를 보내지 못했어요 · Firebase 규칙을 올렸는지 확인해 주세요')}finally{b.disabled=false}});
+(function(){const st=document.createElement('style');st.textContent=`
+#msgOv,#giftOv,#ilOv,#pmOv{z-index:60!important;padding-top:calc(env(safe-area-inset-top) + 64px)!important;align-items:flex-start}
+#wrOv{z-index:60!important;padding-top:calc(env(safe-area-inset-top) + 56px)!important}
+.ib-modal{max-height:calc(100vh - 140px);overflow:auto;padding:16px!important;border-radius:16px!important}
+.ib-head{display:flex!important;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px!important}
+.ib-head>span{display:flex;align-items:center;gap:8px}
+.ib-head .chip{padding:4px 10px!important;min-height:0!important;font-size:12px!important}
+.ib-pm .ib-t{font-size:13px}.ib-when{font-size:10.5px;color:#999}.ib-msg2{display:block;margin-top:3px;white-space:pre-wrap;word-break:break-all;color:#333}
+.pm-to{display:flex;align-items:center;gap:8px;margin:4px 0 8px;font-size:12px;color:#666}.pm-to select{flex:1;min-width:0}
+#pmMsg{width:100%;box-sizing:border-box}`;document.head.appendChild(st)})();
