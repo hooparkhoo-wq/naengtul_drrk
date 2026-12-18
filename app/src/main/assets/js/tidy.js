@@ -190,3 +190,36 @@ try{render()}catch(e){}
 #setIgt,#setRhide{display:none!important}
 #galGrid .gal-inv-empty{display:none!important}
 #galGrid .gal-t.is-char{background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important}`;document.head.appendChild(st)})();
+/* ── v265 설정 레이아웃 정리 (보내 준 그림의 배치만 따라요 · 도트 감성은 그대로) ──
+   「♪ 내 홈피 BGM ───」 제목 줄 → 둥근 플레이어 카드(위: BGM · 곡 이름 / 아래: 재생 · 정지 · 이전/다음 · 볼륨 · LIST / 곡 수)
+   → 구분선 → 파티 이름 · 「👥 2명 ▾」 · 초대 코드 상자 + 코드 복사 · 설명 → 구분선 → 「파티 나가기」 */
+(function(){const h=$('#rbT');if(h&&!h.querySelector('.pxi')){h.classList.add('rb-h');h.insertAdjacentHTML('afterbegin',pxi('noteOn'))}})();
+{const _rpL=renderParty;renderParty=function(){const r=_rpL.apply(this,arguments);try{const b=$('#party');if(!b||!PARTY.id)return r;b.classList.add('pl-set');
+    b.querySelectorAll(':scope>p.small').forEach(p=>{if(/참여했어요|다시 연결했어요|들어왔어요/.test(p.textContent))p.classList.add('pl-gone')});
+    const pc=b.querySelector('.pc-row');if(pc){const code=pc.querySelector('b');if(code)code.classList.add('pl-code');const lab=pc.querySelector('.small');if(lab)lab.classList.add('pl-lab');const cp=pc.querySelector('[data-pccopy]');if(cp&&!cp.querySelector('.pl-ic'))cp.insertAdjacentHTML('beforeend','<span class="pl-ic" aria-hidden="true"> ⧉</span>')}
+    const lv=b.querySelector('[data-pleave]');if(lv){const row=lv.closest('.row');row&&row.classList.add('pl-leave')}}catch(e){}return r}}
+try{renderParty()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#pSet .rb-set{padding-bottom:18px!important;border-bottom:1px solid #ECECEC!important;margin-bottom:6px}
+#rbT.rb-h{display:flex!important;align-items:center;gap:6px}
+#rbT.rb-h .pxi{width:18px;height:18px;flex:none}
+#rbT.rb-h::after{content:"";flex:1;height:1px;margin-left:8px;background:color-mix(in srgb,var(--accent-point) 70%,#fff)}
+#bgmPlayer.cyp-in{width:auto!important;max-width:360px!important;padding:12px 14px!important;border-radius:14px!important;border:1px solid #E6E6E6!important;background:#fff!important;box-shadow:0 2px 8px rgba(0,0,0,.05)!important}
+#bgmPlayer.cyp-in .cyp-top{display:flex!important;align-items:center;gap:10px;padding-bottom:10px!important;border-bottom:1px solid #EFEFEF;margin-bottom:10px}
+#bgmPlayer.cyp-in .cyp-lbl{padding:3px 8px!important;border-radius:6px!important;font-size:12px!important}
+#bgmPlayer.cyp-in .cyp-title{flex:1;min-width:0;border:0!important;background:none!important;padding:0!important;box-shadow:none!important;text-align:left!important;font-size:13px}
+#bgmPlayer.cyp-in .cyp-ctl{display:flex!important;align-items:center;gap:8px;background:none!important;padding:0!important}
+#bgmPlayer.cyp-in .cyp-ctl>button{min-height:0!important;background:none!important;border:0!important;box-shadow:none!important;padding:4px!important;font-size:12px}
+#bgmPlayer.cyp-in #cypPlay{width:34px;height:30px;border-radius:8px!important;background:var(--accent-point)!important;display:grid;place-items:center}
+#bgmPlayer.cyp-in #cypVol{flex:1;min-width:60px}
+#bgmPlayer.cyp-in .cyp-ctl>.cyp-listbtn{border:1px solid #E1E1E1!important;border-radius:8px!important;padding:4px 10px!important}
+#bgmPlayer.cyp-in .cyp-foot{margin:10px 0 0!important;border:0!important;padding:0!important}
+#party.pl-set>h3{font-size:17px!important;margin:4px 0 10px!important}
+#party.pl-set .pl-gone{display:none!important}
+#party.pl-set .pk-tog{padding:6px 14px!important;font-size:14px}
+#party.pl-set .pc-row{gap:10px!important;margin:12px 0 8px;flex-wrap:nowrap!important}
+#party.pl-set .pl-lab{flex:none;font-size:13px}
+#party.pl-set .pl-code{flex:1;min-width:0;text-align:center;font-size:17px!important;letter-spacing:1px!important;padding:6px 10px;border:1px solid #E6E6E6;border-radius:10px;background:#fff;white-space:nowrap}
+#party.pl-set [data-pccopy]{flex:none;border:1px solid #E1E1E1!important;border-radius:10px!important;background:#fff!important;padding:6px 12px!important;min-height:0!important;box-shadow:none!important;white-space:nowrap}
+#party.pl-set .pl-leave{margin-top:12px;padding-top:16px;border-top:1px solid #ECECEC}
+#party.pl-set .pl-leave [data-pleave]{border:1px solid #E1E1E1!important;border-radius:999px!important;background:#fff!important;padding:8px 18px!important;color:var(--c-text)!important;text-decoration:none!important;box-shadow:none!important;min-height:0!important}`;document.head.appendChild(st)})();
