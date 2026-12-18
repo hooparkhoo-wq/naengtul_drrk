@@ -184,11 +184,7 @@ html:not([data-ui=big]) #pSet{padding-top:2px}
    ③ 설정의 홈피 BGM 플레이어를 작게 */
 let STK_NM={id:'',t:0};
 /* 스티커를 톡 누르면(통통 튀는 건 그대로) 올린 사람이 정한 음식 이름이 3초 동안 말풍선으로 · 길게 누르면 크게 보기(내 스티커는 이름 고치기) */
-window.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#stkBoard [data-stk]');if(!t)return;const id=t.dataset.stk;const s=stkList().find(x=>x.id===id);if(!s)return;
-  let nm=String(s.name||'').trim();let sp=t.querySelector(':scope>span');if(!sp){t.insertAdjacentHTML('beforeend','<span></span>');sp=t.querySelector(':scope>span')}
-  if(!nm){if(typeof stkMineId==='function'&&stkMineId(id))nm='꾹 눌러 이름 적기';else return}
-  sp.textContent=nm;document.querySelectorAll('#stkBoard .stk-t.nm-on').forEach(x=>{if(x!==t)x.classList.remove('nm-on')});t.classList.add('nm-on');
-  clearTimeout(STK_NM.t);STK_NM={id,t:setTimeout(()=>{t.classList.remove('nm-on');STK_NM={id:'',t:0}},3000)}},true);
+/* (v283 클릭 처리는 v291에서 손가락 뗄 때 처리로 바꿨어요) */
 (function(){const st=document.createElement('style');st.textContent=`
 #mhProf .co-chip,.ss-bub,#asProf{display:none!important}
 #stkBoard .stk-t>span:empty{display:block}
@@ -318,3 +314,18 @@ document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest
 #wrOv .wr-modal{position:relative;width:min(560px,100%);max-height:88vh;overflow:auto;padding:0!important;border-radius:16px}
 #wrOv .wr-x{position:sticky;top:8px;float:right;margin:8px 8px -40px 0;z-index:5;width:32px;height:32px;min-height:0!important;padding:0!important;border-radius:50%!important;border:0!important;background:rgba(255,255,255,.92)!important;box-shadow:0 1px 4px rgba(0,0,0,.15)!important;font-size:14px}
 #wrOv #detail{display:block!important;margin:0!important;border:0!important;box-shadow:none!important}`;document.head.appendChild(st)})();
+/* v291: 음식 스티커를 한 번 톡 → 음식 이름 말풍선 (손가락을 뗄 때 바로 · 이름이 없으면 「이름 없는 요리」) · 말풍선이 잘리지 않게 위쪽에 */
+let STK_UP={x:0,y:0,t:0,id:''},STK_LAST=0;
+function stkShowNm(t){const id=t.dataset.stk;const s=stkList().find(x=>x.id===id);if(!s)return;let nm=String(s.name||'').trim();
+  if(!nm)nm=(typeof stkMineId==='function'&&stkMineId(id))?'꾹 눌러 이름 적기':'이름 없는 요리';
+  let sp=t.querySelector(':scope>span');if(!sp){t.insertAdjacentHTML('beforeend','<span></span>');sp=t.querySelector(':scope>span')}sp.textContent=nm;
+  document.querySelectorAll('#stkBoard .stk-t.nm-on').forEach(x=>{if(x!==t)x.classList.remove('nm-on')});t.classList.add('nm-on');
+  clearTimeout(STK_NM.t);STK_NM={id,t:setTimeout(()=>{t.classList.remove('nm-on');STK_NM={id:'',t:0}},3000)}}
+window.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('#stkBoard [data-stk]');if(t)STK_UP={x:e.clientX,y:e.clientY,t:Date.now(),id:t.dataset.stk}},true);
+window.addEventListener('pointerup',e=>{const t=e.target.closest&&e.target.closest('#stkBoard [data-stk]');if(!t||t.dataset.stk!==STK_UP.id)return;if(Date.now()-STK_UP.t>600||Math.hypot(e.clientX-STK_UP.x,e.clientY-STK_UP.y)>12)return;STK_LAST=Date.now();stkShowNm(t)},true);
+window.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#stkBoard [data-stk]');if(!t||Date.now()-STK_LAST<700)return;stkShowNm(t)},true);
+(function(){const st=document.createElement('style');st.textContent=`
+#stkBoard,#stkBoard .stk-t,#stkBoard .stk-grid,#stkBoard>*{overflow:visible!important}
+#stkBoard .stk-t>span{top:-8px!important;bottom:auto!important;transform:translate(-50%,-100%)!important;z-index:20!important;max-width:none!important}
+#stkBoard .stk-t.nm-on{z-index:20}
+#stkBoard .stk-t.nm-on>span{transform:translate(-50%,-100%)!important}`;document.head.appendChild(st)})();
