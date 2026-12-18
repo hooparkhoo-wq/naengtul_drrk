@@ -417,3 +417,31 @@ try{bgmUI()}catch(e){}
 #cypList .bg-pv.on{background:#d9f24a;color:#222}
 #cypList .bg-pv+.bg-pr{margin-left:6px}
 #cypList [data-bgmk].bg-pving{color:#333}`;document.head.appendChild(st)})();
+
+/* ── v304 브금 목록에는 산 곡만 · 안 산 곡은 상점에서 미리듣기/사기 ── */
+let BGS_MORE=false;
+function bgShopPaint(){const sec=$('#bgShop');if(!sec)return;const L=BGM_LIST.map((x,i)=>[x,i]).filter(([x])=>!bgOwned(x[0]));
+  if(!L.length){sec.hidden=true;return}sec.hidden=false;const show=BGS_MORE?L:L.slice(0,5);
+  const sig=show.map(([[k]])=>k).join('|')+'#'+BGS_MORE+'#'+BPV.k+'#'+L.length;if(sec.dataset.sig===sig)return;sec.dataset.sig=sig;
+  sec.innerHTML=`<h3 class="bgs-t">${pxi('noteOn')} BGM</h3><ul class="bgs-l">${show.map(([[k,t],i])=>{const on=BPV.k===k;return `<li class="${on?'on':''}"><button type="button" class="bgs-pv${on?' on':''}" data-bgpv="${i}" aria-label="미리듣기">${on?'■':'▶'}</button><span class="bgs-n">${esc(t)}</span><button type="button" class="bgs-buy" data-bgbuy="${i}">${coImg()} ${BG_PRICE}</button></li>`}).join('')}</ul>${L.length>5?`<button type="button" class="bgs-more" data-bgmore>${BGS_MORE?'접기':`더 보기 ${L.length-5}`}</button>`:''}`}
+(function(){const sh=$('#cfShop');if(!sh||$('#bgShop'))return;const s=document.createElement('section');s.id='bgShop';sh.insertBefore(s,sh.firstChild);bgShopPaint()})();
+window.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#bgShop [data-bgpv],#bgShop [data-bgbuy],#bgShop [data-bgmore]');if(!t)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  if(t.dataset.bgmore!==undefined){BGS_MORE=!BGS_MORE;bgShopPaint();return}
+  const k=(BGM_LIST[+(t.dataset.bgpv??t.dataset.bgbuy)]||[])[0];if(!k)return;if(t.dataset.bgpv!==undefined)pvPlay(k);else bgBuy(k,t)},true);
+{const _buS=bgmUI;bgmUI=function(){const r=_buS.apply(this,arguments);try{let n=0;document.querySelectorAll('#cypList [data-bgmk]').forEach(x=>{const lock=x.classList.contains('bg-lock');const li=x.closest('li');if(li)li.classList.toggle('bg-hide',lock);if(!lock)n++});
+  const c=$('#cypCount');if(c&&BGM_LIST.length)c.textContent=`${n}곡`;bgShopPaint()}catch(e){}return r}}
+{const _stB=shopTab;shopTab=function(){const r=_stB.apply(this,arguments);try{bgShopPaint()}catch(e){}return r}}
+try{bgmUI()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#cypList li.bg-hide{display:none!important}
+#bgShop{border:1px solid #E6E6E6;border-radius:16px;background:#fff;padding:12px;margin:0 0 12px}
+#bgShop .bgs-t{display:flex;align-items:center;gap:6px;font-size:14px;margin:0 0 8px}#bgShop .bgs-t .pxi{width:16px;height:16px}
+#bgShop .bgs-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#bgShop li{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:10px}
+#bgShop li.on{background:color-mix(in srgb,var(--accent-point) 22%,#fff)}
+#bgShop .bgs-n{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bgShop .bgs-pv{flex:none;width:26px;height:22px;min-height:0!important;padding:0!important;border:0!important;border-radius:7px!important;background:#f1f1f1!important;color:#555;font-size:9px;box-shadow:none!important}
+#bgShop .bgs-pv.on{background:var(--accent-point)!important;color:#222}
+#bgShop .bgs-buy{flex:none;display:inline-flex;align-items:center;gap:3px;min-height:0!important;padding:4px 9px!important;border:1px solid #E6E6E6!important;border-radius:999px!important;background:#fff!important;font-size:11px;font-weight:700;box-shadow:none!important}
+#bgShop .bgs-buy img{width:10px;height:12px}
+#bgShop .bgs-more{display:block;margin:6px auto 0;min-height:0!important;padding:4px 10px!important;border:0!important;background:none!important;box-shadow:none!important;font-size:11px;color:#888}`;document.head.appendChild(st)})();
