@@ -230,3 +230,18 @@ async function pbSend(to,d){const be=await backend();if(!be||!be.setFields||!PAR
     try{const be=await backend();const L=pbClean(PB).filter(x=>x.id!==id);if(be&&be.setFields&&PARTY.id){await be.setFields(PARTY.id,[[['pmbox'],L]]);PB=L}}catch(e){}INBOX=INBOX.filter(x=>x.id!==id);ibPaint();ibList();return}return _ibD.apply(this,arguments)}}
 /* v308: 내 레시피 상점 제목 줄 없애기 */
 (function(){const st=document.createElement('style');st.textContent=`#pDraw .rcm-h{display:none!important}#pDraw .rcm{padding-top:0!important}`;document.head.appendChild(st)})();
+
+/* ── v311 파티에 있을 때 내 레시피가 팔리면 → 파티원 수로 나눠서(n분의 1) 다 같이 받아요
+   · 나는 내 몫(+나머지), 다른 파티원에게는 「파티 나눔」 쪽지(gid가 pt:로 시작)로 몫을 보내요 → 받는 쪽은 그대로 받기만 (다시 나누지 않아요)
+   · 파티 칸(pmbox)으로 받은 판매 쪽지는 처리한 뒤 다시 처리되지 않게 지운 표시를 남겨요 ── */
+ibAuto=function(L){const keep=[];for(const m of L){if(m.kind!=='ilchon_ok'&&m.kind!=='sale'){keep.push(m);continue}if(IB_DONE.has(m.id))continue;IB_DONE.add(m.id);
+    if(m._pb){try{const del=pbDel();del.add(m.id);localStorage.setItem(PB_DEL_K,JSON.stringify([...del].slice(-200)))}catch(x){}}
+    try{if(m.kind==='ilchon_ok'&&m.code){_ibFriendAdd(m.code,m.nick);toast(`${m.nick||'친구'}님이 일촌 신청을 수락했어요 🤝`);try{typeof renderVisitBar==='function'&&renderVisitBar()}catch(x){}}
+      if(m.kind==='sale'&&m.amt>0&&typeof coEarn==='function'){const split=String(m.gid||'').startsWith('pt:');
+        if(split){coEarn(null,m.amt,'파티 레시피 판매');toast(`파티 레시피가 팔렸어요 · 나눠서 +${m.amt}코인`)}
+        else{const me=ibMe();const others=PARTY&&PARTY.id&&PARTY.names?Object.keys(PARTY.names).filter(u=>u&&u!==me):[];const n=others.length+1,share=n>1?Math.floor(m.amt/n):0;
+          if(share>0){const mine=m.amt-share*others.length;coEarn(null,mine,'레시피 판매');others.forEach(u=>{ibSend(u,{kind:'sale',gk:'rc',gid:('pt:'+String(m.gid||'')).slice(0,40),amt:share,text:'파티 나눔'}).catch(()=>{})});
+            toast(`${m.nick||'누군가'}님이 레시피를 샀어요 · 파티 ${n}명이 나눠서 +${mine}코인`)}
+          else{coEarn(null,m.amt,'레시피 판매');toast(`${m.nick||'누군가'}님이 내 레시피를 샀어요 · +${m.amt}코인`)}}}
+      try{playSfx('success')}catch(x){}}catch(x){}
+    if(!m._pb)backend().then(be=>be.inboxDel(m.id)).catch(()=>{})}return keep};
