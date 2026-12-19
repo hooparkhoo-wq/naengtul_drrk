@@ -98,11 +98,13 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 
 /* ── v277 레시피 팔기: 내 소셜 레시피 상세에서 「팔기 올리기」 → 가격 → 친구가 내 미니홈피 「레시피」에서 사요 (판 만큼 내 코인) ── */
 const RCS_K='fridge-chef-rcsell';
+/* v305: 소셜 레시피 = 인스타·유튜브·블로그 등에서 가져온 것 (만개의레시피·명예의 전당 제외) */
+function rcsIsSoc(r){if(!r)return false;const src=String(r.src||'');if(/10000recipe/i.test(src)||(typeof HALL!=='undefined'&&HALL.some(h=>h.id===r.id)))return false;return !!(r.ig||r.igp||r.from||/^(my-ig-|ig-|yt-)/.test(String(r.id||''))||RD_SOC_RE.test(src)||/^https?:\/\//.test(src))}
 const rcsGet=()=>{try{const o=JSON.parse(localStorage.getItem(RCS_K)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}};
 const rcsKey=r=>String(r&&r.name||'').replace(/\s+/g,'');
 function rcsSet(o){try{localStorage.setItem(RCS_K,JSON.stringify(o))}catch(e){}try{typeof publishMyRoom==='function'&&publishMyRoom()}catch(e){}}
 {const _rms=rdMySoc;rdMySoc=function(){const S=rcsGet();const keys=Object.keys(S);if(!keys.length)return [];
-  const out=[],seen=new Set(),pool=[...MY.filter(r=>r&&r.src&&RD_SOC_RE.test(r.src)),...(Array.isArray(IGR)?IGR:[])];
+  const out=[],seen=new Set(),pool=[...MY.filter(r=>rcsIsSoc(r)),...(Array.isArray(IGR)?IGR:[])];
   for(const r of pool){const k=rcsKey(r);if(/10000recipe/i.test(r.src||''))continue;if(!k||seen.has(k)||!(k in S)||!r.req||!r.req.length||!r.steps||!r.steps.length)continue;
     const lite={...r,steps:(r.steps||[]).filter(s=>!/^재료 준비:/.test(s)).slice(0,10).map(s=>String(s).slice(0,140)),tip:'',point:String(r.point||'').slice(0,40)};const p=shPack(lite);if(!p)continue;seen.add(k);out.push(p);if(out.length>=12)break}return out}}
 {const _mrdS=myRoomData;myRoomData=function(){const d=_mrdS.apply(this,arguments);try{const S=rcsGet(),o={};Object.keys(S).slice(0,12).forEach(k=>{const v=+S[k];o[k.slice(0,40)]=Number.isInteger(v)?Math.max(0,Math.min(999,v)):CO_PRICE.rc});d.rcp=o;if(!Object.keys(o).length)delete d.soc}catch(e){}return d}}
@@ -111,7 +113,7 @@ function coRcPrice(x){try{const m=VROOM&&VROOM.rcp,k=rcsKey(x.r);return m&&Numbe
 {const _crl=coRcList;coRcList=function(){const L=_crl.apply(this,arguments);try{const m=VROOM&&VROOM.rcp;if(!m||typeof m!=='object')return [];return L.filter(x=>x.kind==='soc'&&rcsKey(x.r) in m)}catch(e){return []}}}
 function coRcSold(x,pr){try{const to=VROOM&&VROOM.owner;if(to&&pr>0)ibSend(to,{kind:'sale',gk:'rc',gid:rcsKey(x.r).slice(0,40),amt:pr})}catch(e){}}
 {const _rdS=renderDetail;renderDetail=function(e){const r0=_rdS.apply(this,arguments);try{const r=e&&e.r,box=$('#detail');if(!r||!box||(typeof VISIT!=='undefined'&&VISIT)||(typeof coBig==='function'&&coBig()))return r0;
-    const soc=(r.ig||RD_SOC_RE.test(r.src||''))&&!/10000recipe/i.test(r.src||'')&&!(typeof HALL!=='undefined'&&HALL.some(h=>h.id===r.id));if(!soc)return r0;/* v301: 만개의레시피(명예의 전당)는 누구나 있으니 팔기 없음 */box.querySelector('.rcs-row')&&box.querySelector('.rcs-row').remove();const k=rcsKey(r),S=rcsGet(),on=k in S;
+    const soc=rcsIsSoc(r);if(!soc)return r0;/* v301: 만개의레시피(명예의 전당)는 누구나 있으니 팔기 없음 */box.querySelector('.rcs-row')&&box.querySelector('.rcs-row').remove();const k=rcsKey(r),S=rcsGet(),on=k in S;
     const h=box.querySelector('.sv-row')||box.querySelector('.dh h2')||box.querySelector('h2');if(!h)return r0;
     h.insertAdjacentHTML('afterend',`<form class="rcs-row" data-rcsk="${esc(k)}">${on?`<span class="rcs-on">판매 중 · ${coImg()} ${+S[k]}</span><button type="button" class="chip" data-rcsoff>판매 내리기</button>`:`<span>내 미니홈피에서 팔기</span><label class="gal-upp">${coImg()}<input type="number" inputmode="numeric" min="0" max="999" value="${CO_PRICE.rc}" aria-label="레시피 판매 가격"></label><button type="submit" class="chip rcs-go">팔기 올리기</button>`}</form>`)}catch(x){}return r0}}
 document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('.rcs-row');if(!f)return;e.preventDefault();const S=rcsGet();if(Object.keys(S).length>=12&&!(f.dataset.rcsk in S)){toast('판매는 12개까지 올릴 수 있어요');return}
@@ -166,3 +168,43 @@ $('#pmF').addEventListener('submit',async e=>{e.preventDefault();const p=PM_PEOP
 .ib-pm .ib-t{font-size:13px}.ib-when{font-size:10.5px;color:#999}.ib-msg2{display:block;margin-top:3px;white-space:pre-wrap;word-break:break-all;color:#333}
 .pm-to{display:flex;align-items:center;gap:8px;margin:4px 0 8px;font-size:12px;color:#666}.pm-to select{flex:1;min-width:0}
 #pmMsg{width:100%;box-sizing:border-box}`;document.head.appendChild(st)})();
+
+/* ── v305 내 미니홈피 「레시피」 칸 = 내 레시피 상점 관리
+   · 팔고 있는 레시피: 가격 바꾸기 · 판매 내리기 / 「＋ 팔 레시피 고르기」: 내 소셜 레시피 중에서 골라 바로 팔기 (12개까지) ── */
+let RCM_ADD=false;
+function rcmPool(){const out=[],seen=new Set();for(const r of [...MY.filter(r=>rcsIsSoc(r)),...(Array.isArray(IGR)?IGR:[])]){if(!rcsIsSoc(r))continue;const k=rcsKey(r);if(!k||seen.has(k)||!r.req||!r.req.length||!r.steps||!r.steps.length)continue;seen.add(k);out.push(r)}return out}
+function rcmPaint(){const P=$('#pDraw');if(!P||P.hidden||(typeof VISIT!=='undefined'&&VISIT))return;const S=rcsGet(),pool=rcmPool(),byK=Object.fromEntries(pool.map(r=>[rcsKey(r),r]));
+  const sell=Object.keys(S).filter(k=>byK[k]),cand=pool.filter(r=>!(rcsKey(r) in S));
+  const ph=r=>{try{let u=r.img||'';if(!u&&typeof imfPostOf==='function'){const p=imfPostOf(r);u=p&&p.img||''}if(u&&typeof igProxy==='function'&&/cdninstagram|fbcdn/.test(u))u=igProxy(u);return u?`<img class="rcm-ph" src="${esc(u)}" alt="" loading="lazy">`:'<span class="rcm-ph"></span>'}catch(e){return '<span class="rcm-ph"></span>'}};
+  P.innerHTML=`<section class="rcm"><div class="rcm-h"><b>내 레시피 상점</b><span class="t-caption">${sell.length}/12</span></div>
+    ${sell.length?`<ul class="rcm-l">${sell.map(k=>`<li>${ph(byK[k])}<span class="rcm-n">${esc(byK[k].name)}</span><label class="rcm-pr">${coImg()}<input type="number" inputmode="numeric" min="0" max="999" value="${+S[k]||0}" data-rcmpr="${esc(k)}" aria-label="가격"></label><button type="button" class="rcm-off" data-rcmoff="${esc(k)}">내리기</button></li>`).join('')}</ul>`:'<p class="t-caption rcm-none">아직 팔고 있는 레시피가 없어요</p>'}
+    ${cand.length?`<button type="button" class="rcm-add${RCM_ADD?' on':''}" data-rcmadd>${RCM_ADD?'접기':'＋ 팔 레시피 고르기'}</button>`:''}
+    ${RCM_ADD&&cand.length?`<ul class="rcm-l rcm-c">${cand.slice(0,60).map(r=>`<li>${ph(r)}<span class="rcm-n">${esc(r.name)}</span><button type="button" class="rcm-go" data-rcmsell="${esc(rcsKey(r))}">${coImg()} ${CO_PRICE.rc} 팔기</button></li>`).join('')}</ul>`:''}
+    ${!pool.length?'<p class="t-caption rcm-none">소셜 탭에서 인스타·유튜브·블로그 레시피를 가져오면 여기서 팔 수 있어요</p>':''}</section>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#pDraw [data-rcmadd],#pDraw [data-rcmoff],#pDraw [data-rcmsell]');if(!t)return;e.preventDefault();const S=rcsGet();
+  if(t.dataset.rcmadd!==undefined){RCM_ADD=!RCM_ADD;try{playSfx('tap')}catch(x){}rcmPaint();return}
+  if(t.dataset.rcmoff){delete S[t.dataset.rcmoff];rcsSet(S);try{playSfx('tap')}catch(x){}toast('판매를 내렸어요');rcmPaint();return}
+  if(t.dataset.rcmsell){if(Object.keys(S).length>=12){toast('판매는 12개까지 올릴 수 있어요');return}S[t.dataset.rcmsell]=CO_PRICE.rc;rcsSet(S);try{playSfx('success')}catch(x){}toast('판매를 올렸어요 · 가격은 위에서 바꿀 수 있어요');rcmPaint()}},true);
+document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('#pDraw [data-rcmpr]');if(!i)return;const S=rcsGet(),k=i.dataset.rcmpr;if(!(k in S))return;let v=Math.round(+i.value);if(!Number.isFinite(v))v=CO_PRICE.rc;v=Math.max(0,Math.min(999,v));i.value=v;S[k]=v;rcsSet(S);try{playSfx('tap')}catch(x){}toast(`가격을 ${v}코인으로 바꿨어요`)});
+{const _rdrM=rdRender;rdRender=function(){if(typeof VISIT!=='undefined'&&VISIT)return _rdrM.apply(this,arguments);try{rcmPaint()}catch(e){}}}
+{const _rtpM=rdTabPaint;rdTabPaint=function(){const big0=typeof coBig==='function'&&coBig();if(!(typeof VISIT!=='undefined'&&VISIT)&&!big0){const b=document.querySelector('#pSub [data-sub="draw"]');if(b){b.hidden=false;b.classList.remove('vis-hide')}return}const r=_rtpM.apply(this,arguments);try{const b=document.querySelector('#pSub [data-sub="draw"]');const big=typeof coBig==='function'&&coBig();
+  if(b&&!(typeof VISIT!=='undefined'&&VISIT)&&!big){b.hidden=false;b.classList.remove('vis-hide')}}catch(e){}return r}}
+try{rdTabPaint()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+.rcm{padding:4px 2px}
+.rcm-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}.rcm-h b{font-size:14px}
+.rcm-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rcm-l li{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid #EEE;border-radius:12px;background:#fff}
+.rcm-ph{flex:none;width:38px;height:38px;border-radius:8px;object-fit:cover;background:#f3f3f3}
+.rcm-n{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcm-pr{flex:none;display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border:1px solid #E3E3E3;border-radius:8px}.rcm-pr img{width:10px;height:12px}
+.rcm-pr input{width:40px!important;min-height:0!important;padding:3px 0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:12.5px!important;text-align:right}
+.rcm-off,.rcm-go,.rcm-add{flex:none;min-height:0!important;padding:5px 10px!important;border:0!important;border-radius:9px!important;background:#f1f1f1!important;box-shadow:none!important;font-size:11.5px!important;color:#333!important;text-decoration:none!important}
+.rcm-go{display:inline-flex;align-items:center;gap:3px;background:var(--accent-point)!important;color:var(--on-accent)!important}.rcm-go img{width:10px;height:12px}
+.rcm-add{display:block;margin:10px auto 8px}.rcm-add.on{background:#fff!important;border:1px solid #E3E3E3!important}
+.rcm-c li{border-style:dashed}
+.rcm-none{text-align:center;margin:12px 0}`;document.head.appendChild(st)})();
+/* 내 홈피에서도 「레시피」 칸 열기 (원래는 놀러 갔을 때만 열렸어요) */
+{const _ssM=setSub;setSub=function(k){const own=k==='draw'&&!(typeof VISIT!=='undefined'&&VISIT)&&!(typeof coBig==='function'&&coBig());if(!own)return _ssM.apply(this,arguments);
+  const r=_ssM.call(this,'home');try{pSub='draw';document.querySelectorAll('#pSub [data-sub]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.sub==='draw')));
+    for(const [n,q] of Object.entries(PANES)){const el=$(q);if(el)el.hidden=n!=='draw'}rcmPaint()}catch(e){}return r}}

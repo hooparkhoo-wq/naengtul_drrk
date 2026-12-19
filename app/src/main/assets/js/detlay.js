@@ -180,3 +180,44 @@ html:not([data-ui=big]) #detail .pair-sec.co-why .pair-why,html:not([data-ui=big
 /* v302: 「@누구 인스타 레시피」 줄(어떤 모양이든) · 아래 작은 글자 줄(원문 게시물 보기 · 공유하기 · 이 글 숨기기) 지우기 */
 {const _rdP3=renderDetail;renderDetail=function(){const r=_rdP3.apply(this,arguments);try{document.querySelectorAll('#detail .dh>p,#detail .dh>div:not([class])').forEach(p=>{const t=p.textContent.trim();if(t.length<60&&(/(인스타|유튜브|블로그|틱톡)\s*레시피|가져온 레시피/.test(t)||/^@[\w.]+.{0,20}레시피$/.test(t)))p.remove()})}catch(e){}return r}}
 (function(){const st=document.createElement('style');st.textContent=`#detail .dl-links{display:none!important}`;document.head.appendChild(st)})();
+
+/* ── v305 「@계정 페이지 열기」 버튼 지우기 · 위시 창에서는 「레시피 팔기」 없음 ── */
+function dlTrim(){const D=$('#detail');if(!D)return;
+  D.querySelectorAll('.sv-open').forEach(a=>{if(/페이지 열기/.test(a.textContent))a.remove()});
+  const sr=D.querySelector('.dl-srcrow');if(sr&&!sr.querySelector('a,button'))sr.hidden=true;
+  if(D.closest('#wrOv')||D.closest('#wrBody')){D.querySelectorAll('.dl-sell,.rcs-row').forEach(x=>x.remove());const a=D.querySelector('.dl-acts');a&&a.style.setProperty('--n',a.children.length)}}
+{const _rdT=renderDetail;renderDetail=function(){const r=_rdT.apply(this,arguments);try{dlTrim()}catch(e){}return r}}
+
+/* ── v305 재료 원문 칸 지우기 · 조리 순서 각 줄에 그 단계에서 쓰는 재료 양을 작게 ──
+   r.ingd = [[냉장고 매칭 이름(|대체), 원문 한 줄]] → 단계 글에 그 재료가 나오면 그 단계에, 못 찾은 양념은 「양념·소스·붓」 단계(없으면 첫 단계)에 */
+const DL_PART=/(으로|에서|에게|하고|이랑|을|를|이|가|은|는|과|와|에|로|도|만|랑)$/;
+const DL_SAUCE=/간장|맛술|술$|설탕|당$|알룰로스|올리고|물엿|시럽|소스|액젓|액$|식초|기름|고춧가루|고추장|된장|후추|소금|마늘|생강|꿀|케첩|마요|청$|육수/;
+function dlTok(s){return (String(s).match(/[가-힣]+/g)||[]).map(t=>t.replace(DL_PART,'')).filter(Boolean)}
+function dlHit(names,s,toks){return names.some(n=>n&&(s.includes(n)||toks.some(t=>(t.length>=2&&(n.endsWith(t)||n.includes(t)))||(t.length===1&&n.length>1&&n.startsWith(t)&&/^[닭소돼]/.test(t)))))}
+function dlAmts(r){const D=$('#detail');if(!D||!r)return;D.querySelectorAll('.pg-ingd').forEach(x=>x.hidden=true);
+  const lis=[...D.querySelectorAll('.dl-card ol.steps>li, ol.steps>li')];D.querySelectorAll('.dl-amt').forEach(x=>x.remove());
+  const I=(Array.isArray(r.ingd)?r.ingd:[]).filter(x=>Array.isArray(x)&&x[1]&&/\d|약간|조금|적당|한\s?(줌|꼬집)|컵|큰술|작은술|숟/.test(x[1]));if(!lis.length||!I.length)return;
+  const S=lis.map(li=>{const c=li.cloneNode(true);c.querySelectorAll('.dl-amt').forEach(x=>x.remove());const s=c.textContent;return {s,toks:dlTok(s),a:[]}});
+  const left=[];I.forEach(([n,t])=>{const names=String(n||'').split('|').map(x=>x.trim()).filter(Boolean);const i=S.findIndex(o=>dlHit(names,o.s,o.toks));if(i>=0)S[i].a.push(t);else left.push([names,t])});
+  left.forEach(([names,t])=>{let i=-1;if(names.some(x=>DL_SAUCE.test(x)))i=S.findIndex(o=>/양념|소스|간장|붓/.test(o.s));if(i<0)i=S.findIndex(o=>o.a.length);if(i<0)i=0;S[i].a.push(t)});
+  S.forEach((o,i)=>{if(!o.a.length)return;const seen=new Set(),a=o.a.filter(x=>{const k=String(x).trim();if(seen.has(k))return false;seen.add(k);return true});
+    let host=lis[i].querySelector(':scope>span:last-child')||lis[i];host.insertAdjacentHTML('beforeend',`<span class="dl-amt">${a.map(x=>esc(String(x).slice(0,40))).join(' · ')}</span>`)})}
+/* 「조리 순서가 이상하면 …」 줄 → 위 칩 줄의 버튼 하나로 (누르면 아래에 펼쳐져요) */
+function dlFixRow(){const D=$('#detail');if(!D)return;const f=D.querySelector('.soc-free2'),m=D.querySelector('.dh .meta');if(!f||!m)return;
+  if(!f.open||f.dataset.dlp){f.classList.add('dl-fhid');f.dataset.dlp='1'}
+  if(!m.querySelector('.dl-fixp'))m.insertAdjacentHTML('beforeend','<button type="button" class="pill dl-fixp">▶ 조리 순서 정리하기</button>')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#detail .dl-fixp');if(!b)return;e.preventDefault();const f=$('#detail .soc-free2');if(!f)return;const on=!f.open;f.open=on;f.classList.toggle('dl-fhid',!on);b.classList.toggle('on',on);if(on)f.scrollIntoView({block:'nearest',behavior:'smooth'})});
+{const _rdA=renderDetail;renderDetail=function(e){const r0=_rdA.apply(this,arguments);try{dlAmts(e&&e.r)}catch(x){}try{dlFixRow()}catch(x){}return r0}}
+(function(){const st=document.createElement('style');st.textContent=`
+#detail .pg-ingd{display:none!important}
+#detail .dl-amt{display:block;margin-top:2px;font-size:11.5px;line-height:1.45;color:#8a8a8a;font-weight:400}
+#detail .dh .meta{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+#detail .dh .meta::-webkit-scrollbar{display:none}
+#detail .dh .meta>*{flex:0 0 auto;white-space:nowrap}
+#detail .dl-fixp{cursor:pointer;border:0;font:inherit}
+#detail .dl-fixp.on{background:color-mix(in srgb,var(--accent-point) 35%,#fff)!important}
+#detail .soc-free2.dl-fhid{display:none!important}
+#detail .soc-free2>summary{display:none}
+#detail .btns:has([data-act=edit]){display:flex!important;align-items:center!important;gap:8px!important}
+#detail .btns [data-act=edit],#detail .btns [data-act=del]{display:inline-flex!important;align-items:center;justify-content:center;min-height:0!important;height:34px;padding:0 16px!important;margin:0!important;border:0!important;border-radius:10px!important;background:#f1f1f1!important;color:#222!important;text-decoration:none!important;font-size:13px!important;line-height:1!important;box-shadow:none!important}
+#detail .btns [data-act=del].armed,#detail .btns [data-act=del][aria-pressed=true]{background:#fde8e8!important;color:#d9363e!important}`;document.head.appendChild(st)})();

@@ -301,7 +301,7 @@ html[data-ui=big] #party [data-pccopy],html[data-ui=big] #party .as-mngrow,html[
 (function(){document.body.insertAdjacentHTML('beforeend','<div class="ov" id="wrOv"><div class="modal wr-modal" role="dialog" aria-modal="true" aria-label="레시피"><button type="button" class="wr-x" id="wrX" aria-label="닫기">✕</button><div id="wrBody"></div></div></div>')})();
 let WR_HOME=null;
 function wrOpen(id){const r=findR(id);if(!r)return false;const D=$('#detail');if(!D)return false;if(!WR_HOME)WR_HOME={p:D.parentNode,n:D.nextSibling};
-  st.sel=r.id;try{renderDetail(ev(r))}catch(e){return false}$('#wrBody').appendChild(D);D.hidden=false;$('#wrOv').classList.add('on');document.body.style.overflow='hidden';$('#wrOv .modal').scrollTop=0;try{playSfx('select')}catch(e){}return true}
+  st.sel=r.id;try{renderDetail(ev(r))}catch(e){return false}$('#wrBody').appendChild(D);D.hidden=false;try{dlTrim()}catch(e){}$('#wrOv').classList.add('on');document.body.style.overflow='hidden';$('#wrOv .modal').scrollTop=0;try{playSfx('select')}catch(e){}return true}
 function wrClose(){const D=$('#detail');if(D&&WR_HOME&&D.parentNode===$('#wrBody')){WR_HOME.p.insertBefore(D,WR_HOME.n&&WR_HOME.n.parentNode===WR_HOME.p?WR_HOME.n:null)}$('#wrOv').classList.remove('on');if(!document.querySelector('.ov.on'))document.body.style.overflow=''}
 $('#wrOv').addEventListener('click',e=>{if(e.target.id==='wrOv'||e.target.closest('#wrX'))wrClose()});
 document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest('#pWish [data-wopen],#pWish [data-wfind],#wishList [data-wopen],#wishList [data-wfind]');if(!o)return;
@@ -445,3 +445,23 @@ try{bgmUI()}catch(e){}
 #bgShop .bgs-buy{flex:none;display:inline-flex;align-items:center;gap:3px;min-height:0!important;padding:4px 9px!important;border:1px solid #E6E6E6!important;border-radius:999px!important;background:#fff!important;font-size:11px;font-weight:700;box-shadow:none!important}
 #bgShop .bgs-buy img{width:10px;height:12px}
 #bgShop .bgs-more{display:block;margin:6px auto 0;min-height:0!important;padding:4px 10px!important;border:0!important;background:none!important;box-shadow:none!important;font-size:11px;color:#888}`;document.head.appendChild(st)})();
+
+/* ── v305 브금: 목록에서 곡을 누르면 그 곡이 내 미니홈피 BGM이 돼요 (놀러 온 사람도 이 곡을 들어요)
+   · 지금 홈피 BGM인 곡에 「홈피」 표시 · 파티원이 사서 같이 쓰는 곡에는 「파티」 표시 ── */
+{const _buH=bgmUI;bgmUI=function(){const r=_buH.apply(this,arguments);try{const mine=typeof rbMine==='function'?rbMine():'',L=bgLocal();
+  document.querySelectorAll('#cypList [data-bgmk]').forEach(x=>{const k=(BGM_LIST[+x.dataset.bgmk]||[])[0];if(!k)return;const tag=k===mine?'홈피':(!bgFree(k)&&!L[k]&&BG_PARTY.includes(k))?'파티':'';
+    let s=x.querySelector('.bg-tag');if(!tag){s&&s.remove();return}if(!s){x.insertAdjacentHTML('beforeend','<span class="bg-tag"></span>');s=x.querySelector('.bg-tag')}if(s.textContent!==tag)s.textContent=tag;s.classList.toggle('is-home',tag==='홈피')})}catch(e){}return r}}
+document.addEventListener('click',e=>{const it=e.target.closest&&e.target.closest('#cypList [data-bgmk]');if(!it||(typeof VISIT!=='undefined'&&VISIT))return;const k=(BGM_LIST[+it.dataset.bgmk]||[])[0];if(!k||!bgOwned(k))return;
+  setTimeout(()=>{try{if(typeof rbMine==='function'&&rbMine()===k){toast('🎵 미니홈피 BGM으로 정했어요');bgmUI()}}catch(x){}},60)});
+try{bgmUI()}catch(e){}
+
+/* ── v305 줄 간격: 백업 코드 칸 · 내 아이디 · 파티 설명 ── */
+(function(){const st=document.createElement('style');st.textContent=`
+#cypList .bg-tag{margin-left:auto;flex:none;padding:1px 6px;border-radius:999px;background:#f1f1f1;color:#777;font-size:9.5px;line-height:1.5}
+#cypList .bg-tag.is-home{background:var(--accent-point);color:var(--on-accent)}
+#bk{min-height:0!important;height:52px!important;padding:12px!important;line-height:1.4!important;margin:10px 0 6px!important;resize:vertical}
+#acBox .ac-me{margin:0 0 6px!important}
+#acBox .t-caption{margin:0 0 12px!important;line-height:1.55!important}
+#acBox .set-chips{margin-top:0!important;gap:8px}
+#party .as-pcap{margin:10px 0 12px!important;line-height:1.55!important}
+#party.pl-set .as-mngrow{margin:0 0 14px!important}`;document.head.appendChild(st)})();
