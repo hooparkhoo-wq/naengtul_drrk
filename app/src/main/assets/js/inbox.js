@@ -208,3 +208,25 @@ try{rdTabPaint()}catch(e){}
 {const _ssM=setSub;setSub=function(k){const own=k==='draw'&&!(typeof VISIT!=='undefined'&&VISIT)&&!(typeof coBig==='function'&&coBig());if(!own)return _ssM.apply(this,arguments);
   const r=_ssM.call(this,'home');try{pSub='draw';document.querySelectorAll('#pSub [data-sub]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.sub==='draw')));
     for(const [n,q] of Object.entries(PANES)){const el=$(q);if(el)el.hidden=n!=='draw'}rcmPaint()}catch(e){}return r}}
+
+/* ── v308 쪽지 길 하나 더: Firebase 규칙이 아직 옛날 것이라 쪽지함(inbox)이 막히면,
+   받는 사람이 같은 파티원일 때는 파티 문서의 pmbox 칸으로 보내요 (파티원끼리는 지금 규칙으로도 써져요)
+   · 최근 14일 · 30개까지만 남겨요 · 받은 사람이 지우면 칸에서도 빠져요 ── */
+let PB=[],PB_SEEN=null;const PB_DEL_K='fridge-chef-pbdel';
+const pbDel=()=>{try{return new Set(JSON.parse(localStorage.getItem(PB_DEL_K)||'[]'))}catch(e){return new Set()}};
+const pbClean=L=>(Array.isArray(L)?L:[]).filter(x=>x&&typeof x==='object'&&x.id&&x.to&&Date.now()-(+x.ts||0)<14*864e5).slice(-30);
+const pbIsMember=u=>!!(PARTY&&PARTY.id&&PARTY.names&&u&&Object.prototype.hasOwnProperty.call(PARTY.names,u));
+async function pbSend(to,d){const be=await backend();if(!be||!be.setFields||!PARTY.id)throw new Error('no-party');
+  const m={id:'pb'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),to,from:ibMe(),nick:String(d.nick||NICK||'익명').slice(0,10),code:String(d.code||'').slice(0,16),kind:String(d.kind||'msg'),gid:String(d.gid||'').slice(0,40),gk:String(d.gk||''),text:String(d.text||'').slice(0,200),amt:Number.isInteger(d.amt)?d.amt:0,ts:Date.now()};
+  const L=[...pbClean(PB),m].slice(-30);await be.setFields(PARTY.id,[[['pmbox'],L]]);PB=L}
+{const _ibs=ibSend;ibSend=async function(to,d){const ok=await _ibs.apply(this,arguments);if(ok)return ok;
+  if(/permission/i.test(IB_ERR)&&pbIsMember(to)){try{await pbSend(to,{nick:String(NICK||'익명').slice(0,10),...d});IB_ERR='';return true}catch(e){}}return false}}
+{const _arP=applyRemote0;applyRemote0=function(d){const r=_arP.apply(this,arguments);try{PB=pbClean(d&&d.pmbox);const me=ibMe(),del=pbDel();const mine=PB.filter(x=>x.to===me&&!del.has(x.id));
+    const ids=new Set(mine.map(x=>x.id));if(PB_SEEN){const fresh=mine.filter(x=>!PB_SEEN.has(x.id));if(fresh.length){const f=fresh[0];try{playSfx('success')}catch(e){}toast(f.kind==='gift'?`${f.nick||'누군가'}님이 선물을 보냈어요 💌`:f.kind==='msg'?`${f.nick||'누군가'}님에게 쪽지가 왔어요 💌`:`${f.nick||'누군가'}님의 쪽지 💌`)}}
+    PB_SEEN=ids;ibPaint()}catch(e){}return r}}
+{const _ibP=ibPaint;ibPaint=function(){try{const me=ibMe(),del=pbDel();let mine=PB.filter(x=>x.to===me&&!del.has(x.id)).map(x=>({...x,_pb:true}));mine=ibAuto(mine);
+    const base=INBOX.filter(x=>!x._pb);INBOX=[...base,...mine].sort((a,b)=>(b.ts||0)-(a.ts||0))}catch(e){}return _ibP.apply(this,arguments)}}
+{const _ibD=ibDel;ibDel=async function(id){const m=INBOX.find(x=>x.id===id);if(m&&m._pb){const del=pbDel();del.add(id);try{localStorage.setItem(PB_DEL_K,JSON.stringify([...del].slice(-200)))}catch(e){}
+    try{const be=await backend();const L=pbClean(PB).filter(x=>x.id!==id);if(be&&be.setFields&&PARTY.id){await be.setFields(PARTY.id,[[['pmbox'],L]]);PB=L}}catch(e){}INBOX=INBOX.filter(x=>x.id!==id);ibPaint();ibList();return}return _ibD.apply(this,arguments)}}
+/* v308: 내 레시피 상점 제목 줄 없애기 */
+(function(){const st=document.createElement('style');st.textContent=`#pDraw .rcm-h{display:none!important}#pDraw .rcm{padding-top:0!important}`;document.head.appendChild(st)})();

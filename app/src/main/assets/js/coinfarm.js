@@ -452,7 +452,7 @@ try{bgmUI()}catch(e){}
   document.querySelectorAll('#cypList [data-bgmk]').forEach(x=>{const k=(BGM_LIST[+x.dataset.bgmk]||[])[0];if(!k)return;const tag=k===mine?'홈피':(!bgFree(k)&&!L[k]&&BG_PARTY.includes(k))?'파티':'';
     let s=x.querySelector('.bg-tag');if(!tag){s&&s.remove();return}if(!s){x.insertAdjacentHTML('beforeend','<span class="bg-tag"></span>');s=x.querySelector('.bg-tag')}if(s.textContent!==tag)s.textContent=tag;s.classList.toggle('is-home',tag==='홈피')})}catch(e){}return r}}
 document.addEventListener('click',e=>{const it=e.target.closest&&e.target.closest('#cypList [data-bgmk]');if(!it||(typeof VISIT!=='undefined'&&VISIT))return;const k=(BGM_LIST[+it.dataset.bgmk]||[])[0];if(!k||!bgOwned(k))return;
-  setTimeout(()=>{try{if(typeof rbMine==='function'&&rbMine()===k){toast('🎵 미니홈피 BGM으로 정했어요');bgmUI()}}catch(x){}},60)});
+  setTimeout(()=>{try{if(typeof plGet==='function'&&plGet().length)return;if(typeof rbMine==='function'&&rbMine()===k){toast('🎵 미니홈피 BGM으로 정했어요');bgmUI()}}catch(x){}},60)});
 try{bgmUI()}catch(e){}
 
 /* ── v305 줄 간격: 백업 코드 칸 · 내 아이디 · 파티 설명 ── */
@@ -465,3 +465,72 @@ try{bgmUI()}catch(e){}
 #acBox .set-chips{margin-top:0!important;gap:8px}
 #party .as-pcap{margin:10px 0 12px!important;line-height:1.55!important}
 #party.pl-set .as-mngrow{margin:0 0 14px!important}`;document.head.appendChild(st)})();
+
+/* ── v308 앱 설정 칸: 제목만 보이고 누르면 펼쳐져요 ── */
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('#asWrap>.set-sec>h3');if(!h)return;e.preventDefault();const s=h.parentElement;const on=!s.classList.contains('as-open');s.classList.toggle('as-open',on);h.setAttribute('aria-expanded',String(on));try{playSfx('tap')}catch(x){}});
+(function(){const st=document.createElement('style');st.textContent=`
+#asWrap>.set-sec{padding-top:12px!important;padding-bottom:12px!important}
+#asWrap>.set-sec>h3{display:flex!important;align-items:center;justify-content:space-between;margin:0!important;cursor:pointer;-webkit-user-select:none;user-select:none}
+#asWrap>.set-sec>h3::after{content:"▾";font-size:11px;color:#999;transition:transform .15s}
+#asWrap>.set-sec.as-open>h3{margin-bottom:10px!important}
+#asWrap>.set-sec.as-open>h3::after{transform:rotate(180deg)}
+#asWrap>.set-sec:not(.as-open)>:not(h3){display:none!important}`;document.head.appendChild(st)})();
+
+/* ── v308 홈피 재생 목록: 산 곡 여러 개를 골라 순서대로 (최대 10곡)
+   · 목록의 ＋ 를 누르면 담기고 번호가 붙어요(다시 누르면 빼요) · 위 「재생 순서」에서 ▲▼ 로 순서 바꾸기
+   · 내 홈피: 한 곡이 끝나면 다음 곡 · 놀러 온 사람도 같은 순서로 들어요
+   · 방 문서 bgm 칸(160자)에 「첫 곡 이름 + 줄바꿈 + 나머지 곡의 4글자 표」로 담아요 (규칙 바꾸지 않아도 돼요) ── */
+const PL_K='fridge-chef-roompl',PL_MAX=10;
+function plHash(k){let h=2166136261;for(const c of String(k)){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return (h%1679616).toString(36).padStart(4,'0')}
+function plGet(){try{const L=JSON.parse(localStorage.getItem(PL_K)||'[]');return Array.isArray(L)?[...new Set(L)].filter(k=>BGM_FILES[k]&&bgOwned(k)).slice(0,PL_MAX):[]}catch(e){return []}}
+let PL_PUBT=0;
+function plSet(L){L=[...new Set(L)].filter(k=>BGM_FILES[k]).slice(0,PL_MAX);try{localStorage.setItem(PL_K,JSON.stringify(L))}catch(e){}
+  if(L[0]){try{ls('fridge-chef-roombgm',L[0]);const s=$('#rbSel');if(s)s.value=L[0]}catch(e){}}
+  clearTimeout(PL_PUBT);PL_PUBT=setTimeout(()=>{try{pubSig='';publishMyRoom()}catch(e){}},1200);try{rbFoot()}catch(e){}try{bgmUI()}catch(e){}}
+function plToggle(k){const L=plGet();const i=L.indexOf(k);if(i>=0)L.splice(i,1);else{if(L.length>=PL_MAX){toast(`홈피 재생 목록은 ${PL_MAX}곡까지예요`);return}L.push(k)}
+  plSet(L);try{playSfx(i>=0?'reject':'select')}catch(e){}if(i<0&&L.length===1){try{bgmPick(k)}catch(e){}}}
+function plMove(k,d){const L=plGet();const i=L.indexOf(k),j=i+d;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];plSet(L);try{playSfx('tap')}catch(e){}}
+/* 방 문서에 실어 보내기 */
+{const _mrP=myRoomData;myRoomData=function(){const d=_mrP.apply(this,arguments);try{const L=plGet();if(L.length>1){const f=L[0];if(f.length<150){const n=Math.floor((160-f.length-1)/4);d.bgm=f+'\n'+L.slice(1,1+n).map(plHash).join('')}else d.bgm=f}else if(L.length===1)d.bgm=L[0]}catch(e){}return d}}
+/* 놀러 간 방: 그 방의 재생 목록 */
+const RBPL={src:'',list:[],i:0};
+function rbPlOf(v){if(typeof v!=='string'||!v)return [];const [f,hs='']=v.split('\n');const out=[];if(BGM_FILES[f])out.push(f);
+  for(let p=0;p+4<=hs.length;p+=4){const h=hs.slice(p,p+4);const m=BGM_LIST.find(x=>plHash(x[0])===h);if(m&&!out.includes(m[0]))out.push(m[0])}return out}
+rbRoomSong=function(){if(!(typeof VISIT!=='undefined'&&VISIT&&VROOM))return '';const v=VROOM.bgm||'';if(v!==RBPL.src){RBPL.src=v;RBPL.list=rbPlOf(v);RBPL.i=0}return RBPL.list.length?RBPL.list[RBPL.i%RBPL.list.length]:''};
+/* 곡이 끝나면 다음 곡 */
+function plCtx(){const vis=typeof VISIT!=='undefined'&&VISIT;if(vis){return RBPL.list.length>1&&RB.cur&&BGM.cur===RB.cur?{vis:true,L:RBPL.list}:null}
+  const L=plGet();return L.length>1&&L.includes(BGM.cur)?{vis:false,L}:null}
+function plWatch(){try{const a=BGM.a;if(!a)return;const c=plCtx();
+  if(c){if(a.loop){a.loop=false;a._plOff=true}if(!a._plEv){a._plEv=1;a.addEventListener('ended',()=>{try{const c2=plCtx();if(!c2||BGM.a!==a)return;
+      if(c2.vis){RBPL.i=(RBPL.i+1)%RBPL.list.length;rbSync()}else{const i=c2.L.indexOf(BGM.cur);const nx=c2.L[(i+1)%c2.L.length];BG_SKIP=true;try{bgmPick(nx)}finally{BG_SKIP=false}}}catch(e){}})}}
+  else if(a._plOff&&!a.loop){a.loop=true;a._plOff=false}}catch(e){}}
+setInterval(plWatch,1000);
+/* 내 방에서 다른 곡을 눌러 들어도 홈피 BGM(첫 곡)은 재생 목록 그대로 */
+{const _bpL=bgmPick;bgmPick=function(k){const r=_bpL.apply(this,arguments);try{const L=plGet();if(L.length&&!(typeof VISIT!=='undefined'&&VISIT)&&(ls('fridge-chef-roombgm')||'')!==L[0]){ls('fridge-chef-roombgm',L[0]);const s=$('#rbSel');if(s)s.value=L[0];rbFoot()}setTimeout(plWatch,300)}catch(e){}return r}}
+/* 목록 화면: ＋/번호 배지 · 위에 재생 순서 */
+window.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#cypList .bg-pl,#bgPlBox [data-plmv],#bgPlBox [data-plx]');if(!t)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  if(typeof VISIT!=='undefined'&&VISIT)return;
+  if(t.classList.contains('bg-pl')){const it=t.closest('[data-bgmk]');const k=it&&(BGM_LIST[+it.dataset.bgmk]||[])[0];if(k)plToggle(k);return}
+  if(t.dataset.plx){plToggle(t.dataset.plx);return}const [k,d]=[t.dataset.plk,+t.dataset.plmv];plMove(k,d)},true);
+{const _buL=bgmUI;bgmUI=function(){const r=_buL.apply(this,arguments);try{const L=plGet(),vis=typeof VISIT!=='undefined'&&VISIT;
+  document.querySelectorAll('#cypList [data-bgmk]').forEach(x=>{const k=(BGM_LIST[+x.dataset.bgmk]||[])[0];if(!k)return;let b=x.querySelector('.bg-pl');
+    if(vis||x.classList.contains('bg-lock')){b&&b.remove();return}
+    if(L.length){const tg=x.querySelector('.bg-tag.is-home');tg&&tg.remove()}
+    if(!b){x.insertAdjacentHTML('beforeend','<span class="bg-pl" role="button"></span>');b=x.querySelector('.bg-pl')}
+    const i=L.indexOf(k);const tx=i>=0?String(i+1):'＋';if(b.textContent!==tx)b.textContent=tx;b.classList.toggle('on',i>=0);b.setAttribute('aria-label',i>=0?'홈피 재생 목록에서 빼기':'홈피 재생 목록에 담기')});
+  const ol=$('#cypList');if(!ol)return r;let box=$('#bgPlBox');if(vis||!L.length){box&&(box.hidden=true);return r}
+  if(!box){ol.insertAdjacentHTML('afterend','<div id="bgPlBox"></div>');box=$('#bgPlBox')}box.hidden=false;
+  const sig=L.join('|');if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML=`<p class="bpl-t">홈피 재생 순서</p><ol class="bpl-l">${L.map((k,i)=>`<li><span class="bpl-no">${i+1}</span><span class="bpl-n">${esc(bgmTitle(k))}</span><button type="button" data-plk="${esc(k)}" data-plmv="-1" aria-label="위로"${i?'':' disabled'}>▲</button><button type="button" data-plk="${esc(k)}" data-plmv="1" aria-label="아래로"${i<L.length-1?'':' disabled'}>▼</button><button type="button" data-plx="${esc(k)}" aria-label="빼기">✕</button></li>`).join('')}</ol>`}}catch(e){}return r}}
+try{bgmUI()}catch(e){}
+(function(){const st=document.createElement('style');st.textContent=`
+#cypList .bg-pl{flex:none;margin-left:auto;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:#f1f1f1;color:#888;font-size:11px;line-height:1;cursor:pointer}
+#cypList .bg-tag~.bg-pl{margin-left:6px}
+#cypList .bg-pl.on{background:var(--accent-point);color:var(--on-accent);font-weight:700}
+#bgPlBox{order:5;margin:8px 0 6px;padding:8px 10px;border:1px solid #EEE;border-radius:12px;background:#fff}
+#bgPlBox .bpl-t{margin:0 0 4px;font-size:11px;color:#888}
+#bgPlBox .bpl-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#bgPlBox li{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0}
+#bgPlBox .bpl-no{flex:none;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;background:var(--accent-point);color:var(--on-accent);font-size:10.5px;font-weight:700}
+#bgPlBox .bpl-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bgPlBox li button{flex:none;width:22px;height:20px;min-height:0!important;padding:0!important;border:0!important;border-radius:6px!important;background:#f3f3f3!important;box-shadow:none!important;font-size:9px!important;color:#555!important}
+#bgPlBox li button:disabled{opacity:.35}`;document.head.appendChild(st)})();

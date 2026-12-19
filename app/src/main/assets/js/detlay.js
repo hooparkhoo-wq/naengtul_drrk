@@ -244,3 +244,5 @@ function dlClaudeKey(){const D=$('#detail');if(!D)return;if(D.querySelector('[da
 #pDraw .rcm-off,#pDraw .rcm-go,#pDraw .rcm-add{font-size:10.5px!important;padding:4px 9px!important;border-radius:8px!important}
 #pDraw .rcm-ph{width:32px!important;height:32px!important}
 #pDraw .rcm-l li{padding:5px 6px!important;gap:7px!important}`;document.head.appendChild(st)})();
+/* v308: 레시피 상세의 댓글 칸 없애기 */
+(function(){const st=document.createElement('style');st.textContent=`#detail .soc-cmt{display:none!important}`;document.head.appendChild(st)})();

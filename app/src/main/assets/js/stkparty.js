@@ -31,7 +31,7 @@ async function spPublish(force){try{if(!PARTY.id||VISIT||!SP_OK)return;const me=
 function spPeers(){try{if(!PARTY.id)return [];const me=me_(),S=(PARTY.__stkst)||{};return (PARTY.mem||Object.keys(PARTY.names||{})).filter(u=>u&&u!==me).map(u=>({u,n:String((PARTY.names||{})[u]||'파티원').slice(0,10),s:S[u]||null}))}catch(e){return []}}
 let SP_DSIG=null;
 {const _ar=applyRemote;applyRemote=function(d){let keep=null;try{if(d&&typeof d==='object'){PARTY.__stkst=d.stkst&&typeof d.stkst==='object'?d.stkst:{};
-      /* 스티커 상태(stkst)만 바뀐 거면 「냉장고·식단을 바꿨어요」 안내를 띄우지 않아요 */const {stkst,ntc,bgmown,updatedAt,updatedBy,...rest}=d;const sig=JSON.stringify(rest);if(SP_DSIG!==null&&sig===SP_DSIG){const pm=$('#putmsg');keep=pm?pm.textContent:null}SP_DSIG=sig}}catch(e){}
+      /* 스티커 상태(stkst)만 바뀐 거면 「냉장고·식단을 바꿨어요」 안내를 띄우지 않아요 */const {stkst,ntc,bgmown,pmbox,updatedAt,updatedBy,...rest}=d;const sig=JSON.stringify(rest);if(SP_DSIG!==null&&sig===SP_DSIG){const pm=$('#putmsg');keep=pm?pm.textContent:null}SP_DSIG=sig}}catch(e){}
     const r=_ar.apply(this,arguments);try{if(keep!==null){const pm=$('#putmsg');if(pm)pm.textContent=keep}spNote2()}catch(e){}return r}}
 function spNote2(){try{const base=document.getElementById('stkSync');if(!base||VISIT||!PARTY.id)return;let el=document.getElementById('stkPeers');if(!el){base.insertAdjacentHTML('afterend','<div class="t-caption" id="stkPeers"></div>');el=document.getElementById('stkPeers')}
     const P=spPeers();const cur=+SP_VER||0;
