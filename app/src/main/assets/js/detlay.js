@@ -190,7 +190,7 @@ function dlTrim(){const D=$('#detail');if(!D)return;
 
 /* ── v305 재료 원문 칸 지우기 · 조리 순서 각 줄에 그 단계에서 쓰는 재료 양을 작게 ──
    r.ingd = [[냉장고 매칭 이름(|대체), 원문 한 줄]] → 단계 글에 그 재료가 나오면 그 단계에, 못 찾은 양념은 「양념·소스·붓」 단계(없으면 첫 단계)에 */
-const DL_PART=/(으로|에서|에게|하고|이랑|을|를|이|가|은|는|과|와|에|로|도|만|랑)$/;
+let DL_RID='';const DL_PART=/(으로|에서|에게|하고|이랑|을|를|이|가|은|는|과|와|에|로|도|만|랑)$/;
 const DL_SAUCE=/간장|맛술|술$|설탕|당$|알룰로스|올리고|물엿|시럽|소스|액젓|액$|식초|기름|고춧가루|고추장|된장|후추|소금|마늘|생강|꿀|케첩|마요|청$|육수/;
 function dlTok(s){return (String(s).match(/[가-힣]+/g)||[]).map(t=>t.replace(DL_PART,'')).filter(Boolean)}
 function dlHit(names,s,toks){return names.some(n=>n&&(s.includes(n)||toks.some(t=>(t.length>=2&&(n.endsWith(t)||n.includes(t)))||(t.length===1&&n.length>1&&n.startsWith(t)&&/^[닭소돼]/.test(t)))))}
@@ -209,8 +209,8 @@ function dlFixRow(){const D=$('#detail');if(!D)return;const f=D.querySelector('.
   dlKRow(D)}
 function dlKRow(D){if(D.querySelector('.dl-fixp'))return;const bt=D.querySelector('.btns [data-act=edit]');const row=bt&&bt.parentElement;const h='<button type="button" class="btn2 dl-fixp">Claude로 정리</button>';
   if(row)row.insertAdjacentHTML('beforeend',h);else{const c=D.querySelector('.dl-card');c&&c.insertAdjacentHTML('afterend',`<div class="btns dl-krow">${h}</div>`)}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#detail .dl-fixp');if(!b)return;e.preventDefault();const k=$('#detail [data-socorg]');if(k){k.click();return}const f=$('#detail .soc-free2');if(!f)return;const on=!f.open;f.open=on;f.classList.toggle('dl-fhid',!on);b.classList.toggle('on',on);if(on)f.scrollIntoView({block:'nearest',behavior:'smooth'})});
-{const _rdA=renderDetail;renderDetail=function(e){const r0=_rdA.apply(this,arguments);try{dlAmts(e&&e.r)}catch(x){}try{dlFixRow()}catch(x){}return r0}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#detail .dl-fixp');if(!b)return;e.preventDefault();const k=$('#detail [data-socorg]');if(k){k.click();return}const f=$('#detail .soc-free2');if(!f){dlClaudeMine(b);return}const on=!f.open;f.open=on;f.classList.toggle('dl-fhid',!on);b.classList.toggle('on',on);if(on)f.scrollIntoView({block:'nearest',behavior:'smooth'})});
+{const _rdA=renderDetail;renderDetail=function(e){const r0=_rdA.apply(this,arguments);try{DL_RID=e&&e.r&&e.r.id||''}catch(x){}try{dlAmts(e&&e.r)}catch(x){}try{dlFixRow()}catch(x){}return r0}}
 (function(){const st=document.createElement('style');st.textContent=`
 #detail .pg-ingd{display:none!important}
 #detail .dl-amt{display:block;margin-top:2px;font-size:11.5px;line-height:1.45;color:#8a8a8a;font-weight:400}
@@ -228,7 +228,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 (function(){const st=document.createElement('style');st.textContent=`
 .card .meta .pill.my,.card .meta .pill.ig,.card .meta .pill.yt,.card .meta .pill.blog,.card .meta .pill.hall{display:none!important}`;document.head.appendChild(st)})();
 /* v307: 수정 · 삭제 · Claude로 정리 — 작게 한 줄 (키가 있으면 바로 정리, 없으면 무료 정리 방법이 아래에 펼쳐져요) */
-function dlClaudeKey(){const D=$('#detail');if(!D)return;if(D.querySelector('[data-socorg]'))dlKRow(D)}
+function dlClaudeKey(){const D=$('#detail');if(!D)return;if(D.querySelector('[data-socorg]')||D.querySelector('.btns [data-act=edit]'))dlKRow(D)}
 {const _rdK=renderDetail;renderDetail=function(){const r=_rdK.apply(this,arguments);try{dlClaudeKey()}catch(e){}return r}}
 (function(){const st=document.createElement('style');st.textContent=`
 #detail .btns:has([data-act=edit]),#detail .btns.dl-krow{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;margin-top:12px!important}
@@ -246,3 +246,22 @@ function dlClaudeKey(){const D=$('#detail');if(!D)return;if(D.querySelector('[da
 #pDraw .rcm-l li{padding:5px 6px!important;gap:7px!important}`;document.head.appendChild(st)})();
 /* v308: 레시피 상세의 댓글 칸 없애기 */
 (function(){const st=document.createElement('style');st.textContent=`#detail .soc-cmt{display:none!important}`;document.head.appendChild(st)})();
+
+/* v309: 원문 글이 없는 내 레시피도 「Claude로 정리」 — 레시피 내용을 부탁과 함께 복사하고 Claude를 열어요 → 답을 붙여 넣으면 재료 · 조리 순서 · 양을 채워요 (이름은 그대로) */
+function dlMineText(r){const L=[r.name||''];const I=Array.isArray(r.ingd)&&r.ingd.length?r.ingd.map(x=>x[1]):[...(r.req||[]),...(r.opt||[])];
+  if(I.length)L.push('','재료',...I.map(x=>String(x)));if(r.steps&&r.steps.length)L.push('','만드는 법',...r.steps.map((x,i)=>`${i+1}. ${x}`));if(r.tip)L.push('','팁',String(r.tip));return L.join('\n')}
+function dlClaudeMine(b){const id=DL_RID||st.sel;const i=MY.findIndex(x=>x&&x.id===id);const r=i>=0?MY[i]:null;if(!r||i<0){toast('내 레시피만 정리할 수 있어요');return}
+  const pr=socPrompt(dlMineText(r),r.src||'',true);try{navigator.clipboard.writeText(pr)}catch(x){}const q=encodeURIComponent(pr);try{window.open(q.length<7000?'https://claude.ai/new?q='+q:'https://claude.ai/new','_blank','noopener')}catch(x){}
+  const D=$('#detail');let pn=D.querySelector('.dl-kpanel');if(!pn){(b.closest('.btns')||b).insertAdjacentHTML('afterend',`<div class="dl-kpanel"><textarea rows="3" placeholder="Claude 답을 여기에 붙여 넣어 주세요" aria-label="Claude 답"></textarea><button type="button" class="btn2 dl-kfill">채우기</button></div>`);pn=D.querySelector('.dl-kpanel')}
+  pn.hidden=false;b.classList.add('on');try{playSfx('tap')}catch(x){}toast('부탁할 글을 복사했어요 · Claude 답을 아래 칸에 붙여 넣어 주세요')}
+function dlKFill(t){const id=DL_RID||st.sel;const i=MY.findIndex(x=>x&&x.id===id);if(i<0)return false;try{const o=parseOut(t);if(!o||o.error)throw new Error(o&&o.error||'형식');const n=norm({...o,name:o.name||MY[i].name,id:'my-tmp'},0);if(!n||!n.req.length||!n.steps.length)throw new Error('형식');
+    const keep=MY[i];MY[i]={...keep,req:n.req,opt:n.opt||[],steps:n.steps,...(n.ingd?{ingd:n.ingd}:{}),...(n.tip?{tip:n.tip}:{}),...(n.time?{time:n.time}:{}),...(n.tools&&n.tools.length?{tools:n.tools}:{}),...(n.diff?{diff:n.diff}:{}),name:keep.name,id:keep.id};
+    saveMy();ALLING=null;try{playSfx('success')}catch(x){}toast(`'${keep.name}' 조리 순서를 정리했어요`);try{render()}catch(x){}try{renderDetail(ev(MY[i]))}catch(x){}return true}
+  catch(x){try{playSfx('error')}catch(e){}toast('답을 읽지 못했어요 · 코드 블록 전체를 복사했는지 확인해 주세요');return false}}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#detail .dl-kfill');if(!b)return;e.preventDefault();const ta=b.parentElement.querySelector('textarea');let t=ta.value;
+  if(!t){try{t=await Promise.race([navigator.clipboard.readText(),new Promise(r=>setTimeout(()=>r(''),1500))])}catch(x){}if(t)ta.value=t}if(!t){ta.focus();return}dlKFill(t)});
+document.addEventListener('input',e=>{const ta=e.target.closest&&e.target.closest('#detail .dl-kpanel textarea');if(ta&&/\}\s*`*\s*$/.test(ta.value))dlKFill(ta.value)});
+(function(){const st=document.createElement('style');st.textContent=`
+#detail .dl-kpanel{display:flex;gap:6px;align-items:stretch;margin:8px 0 0}
+#detail .dl-kpanel textarea{flex:1;min-height:0!important;height:56px!important;padding:8px 10px!important;font-size:12px!important;line-height:1.4!important;border:1px solid #E3E3E3!important;border-radius:8px!important;background:#fff!important;resize:vertical}
+#detail .dl-kpanel .dl-kfill{flex:none;min-height:0!important;padding:0 12px!important;border:0!important;border-radius:8px!important;background:var(--accent-point)!important;color:var(--on-accent)!important;font-size:11.5px!important;font-weight:600!important;box-shadow:none!important}`;document.head.appendChild(st)})();

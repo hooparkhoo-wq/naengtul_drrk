@@ -534,3 +534,11 @@ try{bgmUI()}catch(e){}
 #bgPlBox .bpl-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bgPlBox li button{flex:none;width:22px;height:20px;min-height:0!important;padding:0!important;border:0!important;border-radius:6px!important;background:#f3f3f3!important;box-shadow:none!important;font-size:9px!important;color:#555!important}
 #bgPlBox li button:disabled{opacity:.35}`;document.head.appendChild(st)})();
+
+/* ── v309 미니홈피 틀이 오른쪽 탭 줄보다 짧으면 탭 줄 끝까지 내려와요 · 앱 설정은 상자 대신 선으로 ── */
+(function(){const st=document.createElement('style');st.textContent=`
+#pgParty .mh-body>#mhMain{align-self:stretch!important}
+#asWrap>.set-sec{border:0!important;border-bottom:1px solid #EDEDED!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:11px 2px!important;margin:0!important}
+#asWrap>.set-sec:first-of-type{border-top:1px solid #EDEDED!important}
+#asWrap>.set-sec>h3{font-size:12.5px!important;line-height:1.4!important}
+#asWrap>.set-sec>h3::after{font-size:10px}`;document.head.appendChild(st)})();
