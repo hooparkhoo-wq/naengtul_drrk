@@ -645,3 +645,30 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 #cfMis .cf2-b.is-got{opacity:.55}
 #cfMis .cf2-sh{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;font-size:13px}#cfMis .cf2-sh b{display:inline-flex;align-items:center;gap:5px}#cfMis .cf2-sh .pxi{width:15px;height:15px}#cfMis .cf2-sh span{font-size:11px;color:#888}
 #cfMis .cf-logd{margin-top:14px}`;document.head.appendChild(st)})();
+
+/* ── v313 상점 · 미션 버튼 전체적으로 작게 ── */
+(function(){const st=document.createElement('style');st.textContent=`
+#pgCoin .shop-tabs{padding:2px!important;border-radius:10px!important;margin:0 0 10px!important}
+#pgCoin .shop-tabs .chip{padding:5px 0!important;border-radius:8px!important;font-size:11.5px!important}
+#shopCat{padding:3px!important;gap:2px!important;margin:0 0 10px!important}
+#shopCat button{padding:4px 9px!important;font-size:11px!important;flex:0 0 auto!important;gap:3px!important}
+#shopCat button .pxi{width:12px!important;height:12px!important}
+#bgShop{padding:10px 10px 2px!important;border-radius:14px!important}
+#bgShop .bgs-t{font-size:12.5px!important}
+#bgShop .bgs-more{padding:2px 8px!important;font-size:10px!important}
+#bgShop li{gap:8px!important;padding:8px 0!important}
+#bgShop .bgs-th{width:38px!important;height:38px!important;border-radius:8px!important}
+#bgShop .bgs-th .pxi{width:17px!important;height:17px!important}
+#bgShop .bgs-i{gap:3px!important}
+#bgShop .bgs-n{font-size:11.5px!important}
+#bgShop .bgs-pv{padding:2px 7px!important;font-size:9.5px!important}
+#bgShop .bgs-pr{font-size:11px!important;gap:2px!important}
+#bgShop .bgs-pr img{width:10px!important;height:12px!important}
+#bgShop .bgs-buy{padding:5px 9px!important;font-size:10.5px!important}
+#cfMis .cf2-tabs{padding:3px!important;gap:2px!important;margin:0 0 10px!important}
+#cfMis .cf2-tabs button{padding:5px 0!important;font-size:11px!important}
+#cfMis .cf2{gap:10px!important;padding:10px!important;border-radius:14px!important}
+#cfMis .cf2-ic{width:38px!important;height:38px!important;border-radius:10px!important}
+#cfMis .cf2-ic .pxi{width:19px!important;height:19px!important}
+#cfMis .cf2-t{font-size:11.5px!important}
+#cfMis .cf2-b{padding:5px 9px!important;font-size:10.5px!important}`;document.head.appendChild(st)})();
