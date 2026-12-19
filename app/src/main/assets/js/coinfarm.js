@@ -556,3 +556,92 @@ function pfIcons(root){try{if(!root)return;const w=document.createTreeWalker(roo
 #party h3 .pf-ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
 #party .pk-crown .pf-ic,#party .pf-ic+.pf-ic{margin-right:2px}
 #party.pl-set .pl-leave{padding:16px 0 18px!important;margin:14px 0 0!important}`;document.head.appendChild(st)})();
+
+/* ── v312 상점 · 미션 레이아웃 (참고 이미지 배치) ──
+   상점: 맨 위 종류 줄 [BGM | 캐릭터 | 미니룸 | 내 것] → BGM 칸은 「제목 + 더보기」, 줄마다 [그림 칸 | 곡 이름 · ▶ 미리듣기 | 🪙가격 | 구매하기]
+   미션: [오늘의 미션 | 주간 미션] → 카드마다 [아이콘 칸 | 제목 · 작은 설명 · 🪙+보상 · 진행 막대 · a/b | 보상 받기 / 진행 중 / 완료] */
+let SHOP_CAT='bgm';
+const BGS_TILE=['#e9eefc','#e6f4ea','#fdebf1','#fff3dc','#ece9fb','#e3f3f6'];
+bgShopPaint=function(){const sec=$('#bgShop');if(!sec)return;const L=BGM_LIST.map((x,i)=>[x,i]).filter(([x])=>!bgOwned(x[0]));
+  if(!L.length){sec.innerHTML='<div class="bgs-h"><h3 class="bgs-t">'+pxi('noteOn')+' BGM</h3></div><p class="t-caption bgs-none">모든 곡을 가지고 있어요</p>';sec.hidden=SHOP_CAT!=='bgm';return}
+  sec.hidden=SHOP_CAT!=='bgm';const show=BGS_MORE?L:L.slice(0,5);
+  const sig=show.map(([[k]])=>k).join('|')+'#'+BGS_MORE+'#'+BPV.k+'#'+L.length+'#v312';if(sec.dataset.sig===sig)return;sec.dataset.sig=sig;
+  sec.innerHTML=`<div class="bgs-h"><h3 class="bgs-t">${pxi('noteOn')} BGM</h3>${L.length>5?`<button type="button" class="bgs-more" data-bgmore>${BGS_MORE?'접기':'더보기'} <span aria-hidden="true">${BGS_MORE?'‹':'›'}</span></button>`:''}</div>
+  <ul class="bgs-l">${show.map(([[k,t],i])=>{const on=BPV.k===k;return `<li class="${on?'on':''}"><span class="bgs-th" style="background:${BGS_TILE[i%BGS_TILE.length]}">${pxi(on?'noteOn':'noteOn')}</span>
+    <div class="bgs-i"><span class="bgs-n">${esc(t)}</span><button type="button" class="bgs-pv${on?' on':''}" data-bgpv="${i}">${on?'■ 멈춤':'▶ 미리듣기'}</button></div>
+    <span class="bgs-pr">${coImg()}<b>${BG_PRICE}</b></span><button type="button" class="bgs-buy" data-bgbuy="${i}">구매하기</button></li>`}).join('')}</ul>`};
+function shopCatPaint(){const sh=$('#cfShop');if(!sh)return;let row=$('#shopCat');
+  if(!row){sh.insertAdjacentHTML('afterbegin',`<div id="shopCat" class="shop-cat" role="tablist" aria-label="상점 종류">${[['bgm','noteOn','BGM'],['char','tChar','캐릭터'],['room','house','미니룸'],['mine','bag','내 것']].map(([k,ic,l])=>`<button type="button" role="tab" data-shopcat="${k}">${pxi(ic)}<span>${l}</span></button>`).join('')}</div>`);row=$('#shopCat')}
+  row.querySelectorAll('[data-shopcat]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.shopcat===SHOP_CAT)));
+  const g=$('#galSec'),b=$('#bgShop');if(b)b.hidden=SHOP_CAT!=='bgm';if(g){g.hidden=SHOP_CAT==='bgm';g.classList.add('shop-gal')}
+  if(SHOP_CAT!=='bgm'&&typeof GAL_K!=='undefined'&&GAL_K!==SHOP_CAT){GAL_K=SHOP_CAT;try{galRender()}catch(e){}}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-shopcat]');if(!t)return;e.preventDefault();SHOP_CAT=t.dataset.shopcat;try{playSfx('select')}catch(x){}shopCatPaint();bgShopPaint()},true);
+{const _stC=shopTab;shopTab=function(){const r=_stC.apply(this,arguments);try{shopCatPaint();bgShopPaint()}catch(e){}return r}}
+try{shopCatPaint();bgShopPaint()}catch(e){}
+
+/* 미션 */
+let MIS_T='day';
+const CF_IC={att:'cal',stk:'camera',ing:'fridge',gb:'chat',bgm:'noteOn',w3:'cal',wr:'scroll'};
+const CF_TILE={att:'#fff1e6',stk:'#e9eefc',ing:'#e6f4ea',gb:'#fdebf1',bgm:'#ece9fb',w3:'#fff3dc',wr:'#e3f3f6'};
+cfRow=function(m,week){const [a,b]=m.prog(),got=cfGot(m,week),done=a>=b,p=Math.max(0,Math.min(100,Math.round(a/b*100)));
+  const btn=got?'<button type="button" class="cf2-b is-got" disabled>완료</button>':done?`<button type="button" class="cf2-b is-ok" data-cfget="${m.id}">보상 받기</button>`:`<button type="button" class="cf2-b"${m.go?` data-cfgo="${m.id}"`:''}>진행 중</button>`;
+  return `<li class="cf2${got?' is-got':done?' is-done':''}"><span class="cf2-ic" style="background:${CF_TILE[m.id]||'#f3f3f3'}">${pxi(CF_IC[m.id]||'spark')}</span>
+    <div class="cf2-c"><b class="cf2-t">${esc(m.t)}</b><span class="cf2-s">${esc(m.tag)}</span>
+      <div class="cf2-pr"><span class="cf2-amt">${coImg()}+${m.amt}</span><span class="cf2-bar"><i style="width:${p}%"></i></span><span class="cf2-n">${a} / ${b}</span></div></div>${btn}</li>`};
+function cfMd(s){const d=new Date(s+'T12:00:00');return `${d.getMonth()+1}.${d.getDate()} (${'일월화수목금토'[d.getDay()]})`}
+cfPaint=function(){const pg=$('#cfMis');if(!pg||(typeof TAB!=='undefined'&&TAB!=='coin'&&pg.dataset.ok))return;pg.dataset.ok='1';
+  const n=CF_DAILY.filter(m=>cfGot(m)).length,pct=Math.round(n/5*100);const w0=cfWeek(),we=new Date(w0+'T12:00:00');we.setDate(we.getDate()+6);
+  pg.innerHTML=`<div class="cf2-tabs" role="tablist"><button type="button" role="tab" data-mist="day" aria-selected="${MIS_T==='day'}">오늘의 미션</button><button type="button" role="tab" data-mist="week" aria-selected="${MIS_T==='week'}">주간 미션</button></div>
+  ${MIS_T==='day'?`<div class="cf2-bonus"><div class="cf2-bh"><b>오늘 ${n} / 5</b><span>모두 완료 ${coImg()}+50</span></div><span class="cf2-bar big"><i style="width:${pct}%"></i></span></div>
+    <ul class="cf2-l">${CF_DAILY.map(m=>cfRow(m)).join('')}</ul>`
+  :`<div class="cf2-sh"><b>${pxi('spark')} 주간 미션</b><span>${cfMd(w0)} ~ ${cfMd(ymd(we))}</span></div><ul class="cf2-l">${CF_WEEK.map(m=>cfRow(m,true)).join('')}</ul>`}
+  <details class="cf-logd"><summary>내 코인 내역</summary><ul class="cf-log">${(CO&&CO.log||[]).slice(0,30).map(([t,a,l])=>`<li><span>${esc(String(l||'').slice(0,24))}</span><b class="${a<0?'neg':''}">${a>0?'+':''}${a}</b></li>`).join('')||'<li class="t-caption">아직 내역이 없어요</li>'}</ul></details>`};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-mist]');if(!t)return;e.preventDefault();MIS_T=t.dataset.mist;try{playSfx('select')}catch(x){}const m=$('#cfMis');if(m){m.dataset.ok='';cfPaint()}},true);
+(function(){const st=document.createElement('style');st.textContent=`
+#shopCat{display:flex;gap:4px;padding:4px;margin:0 0 12px;border:1px solid #EAEAEA;border-radius:999px;background:#fff;overflow-x:auto;scrollbar-width:none}
+#shopCat::-webkit-scrollbar{display:none}
+#shopCat button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:0!important;padding:7px 10px!important;border:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;font-size:12px!important;color:#333!important;white-space:nowrap}
+#shopCat button .pxi{width:15px;height:15px}
+#shopCat button[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
+#bgShop{border:1px solid #EAEAEA!important;border-radius:16px!important;padding:12px 12px 4px!important}
+#bgShop .bgs-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px}
+#bgShop .bgs-t{margin:0!important;font-size:14px}
+#bgShop .bgs-more{margin:0!important;padding:4px 10px!important;border:1px solid #E3E3E3!important;border-radius:999px!important;background:#fff!important;font-size:11px!important;color:#444!important}
+#bgShop .bgs-l{gap:0!important}
+#bgShop li{gap:10px!important;padding:10px 0!important;border-radius:0!important;border-bottom:1px solid #F0F0F0}
+#bgShop li:last-child{border-bottom:0}
+#bgShop li.on{background:none!important}
+#bgShop .bgs-th{flex:none;width:50px;height:50px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}
+#bgShop .bgs-th .pxi{width:22px;height:22px}
+#bgShop .bgs-i{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+#bgShop .bgs-n{font-size:12.5px!important;line-height:1.3;white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}
+#bgShop .bgs-pv{width:auto!important;height:auto!important;padding:3px 9px!important;border-radius:999px!important;background:#f3f3f3!important;font-size:10.5px!important;color:#333!important}
+#bgShop .bgs-pv.on{background:var(--accent-point)!important}
+#bgShop .bgs-pr{flex:none;display:inline-flex;align-items:center;gap:3px;font-size:12.5px}
+#bgShop .bgs-pr img{width:12px;height:14px}
+#bgShop .bgs-buy{padding:7px 11px!important;border:0!important;border-radius:999px!important;background:var(--accent-point)!important;color:var(--on-accent)!important;font-size:11.5px!important;font-weight:700}
+#galSec.shop-gal .gal-head,#galSec.shop-gal>p.t-caption:not(.gal-tip),#galSec.shop-gal .gal-tabs [data-galk]{display:none!important}
+#galSec.shop-gal .gal-tabs{justify-content:flex-end}
+#cfMis .cf2-tabs{display:flex;gap:4px;padding:4px;margin:0 0 12px;border:1px solid #EAEAEA;border-radius:999px;background:#fff}
+#cfMis .cf2-tabs button{flex:1;min-height:0!important;padding:8px 0!important;border:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;font-size:12.5px!important;color:#666!important}
+#cfMis .cf2-tabs button[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
+#cfMis .cf2-bonus{padding:10px 12px;margin:0 0 10px;border:1px solid #EAEAEA;border-radius:14px;background:#fff}
+#cfMis .cf2-bh{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;font-size:12px}#cfMis .cf2-bh span{display:inline-flex;align-items:center;gap:3px;color:#777;font-size:11px}#cfMis .cf2-bh img{width:10px;height:12px}
+#cfMis .cf2-bar{flex:1;height:7px;border-radius:999px;background:#EDEDED;overflow:hidden;display:block}
+#cfMis .cf2-bar>i{display:block;height:100%;border-radius:999px;background:var(--accent-point)}
+#cfMis .cf2-l{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#cfMis .cf2{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #EAEAEA;border-radius:16px;background:#fff}
+#cfMis .cf2.is-done{background:color-mix(in srgb,var(--accent-point) 14%,#fff);border-color:color-mix(in srgb,var(--accent-point) 45%,#fff)}
+#cfMis .cf2-ic{flex:none;width:48px;height:48px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
+#cfMis .cf2-ic .pxi{width:24px;height:24px}
+#cfMis .cf2-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#cfMis .cf2-t{font-size:12.5px;line-height:1.35}
+#cfMis .cf2-s{font-size:10.5px;color:#999}
+#cfMis .cf2-pr{display:flex;align-items:center;gap:7px;margin-top:3px}
+#cfMis .cf2-amt{flex:none;display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700}#cfMis .cf2-amt img{width:11px;height:13px}
+#cfMis .cf2-n{flex:none;font-size:10.5px;color:#777}
+#cfMis .cf2-b{flex:none;min-height:0!important;padding:8px 12px!important;border:0!important;border-radius:999px!important;background:#EFEFEF!important;box-shadow:none!important;font-size:11.5px!important;font-weight:600;color:#444!important;white-space:nowrap}
+#cfMis .cf2-b.is-ok{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
+#cfMis .cf2-b.is-got{opacity:.55}
+#cfMis .cf2-sh{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;font-size:13px}#cfMis .cf2-sh b{display:inline-flex;align-items:center;gap:5px}#cfMis .cf2-sh .pxi{width:15px;height:15px}#cfMis .cf2-sh span{font-size:11px;color:#888}
+#cfMis .cf-logd{margin-top:14px}`;document.head.appendChild(st)})();
