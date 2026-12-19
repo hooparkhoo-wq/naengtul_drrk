@@ -221,3 +221,6 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #detail .btns:has([data-act=edit]){display:flex!important;align-items:center!important;gap:8px!important}
 #detail .btns [data-act=edit],#detail .btns [data-act=del]{display:inline-flex!important;align-items:center;justify-content:center;min-height:0!important;height:34px;padding:0 16px!important;margin:0!important;border:0!important;border-radius:10px!important;background:#f1f1f1!important;color:#222!important;text-decoration:none!important;font-size:13px!important;line-height:1!important;box-shadow:none!important}
 #detail .btns [data-act=del].armed,#detail .btns [data-act=del][aria-pressed=true]{background:#fde8e8!important;color:#d9363e!important}`;document.head.appendChild(st)})();
+/* v306: 레시피 카드의 출처 칩(내 레시피 · 인스타 · @계정 · 유튜브 · 블로그 · 명예의 전당) 지우기 — 「재료 %」는 그대로 */
+(function(){const st=document.createElement('style');st.textContent=`
+.card .meta .pill.my,.card .meta .pill.ig,.card .meta .pill.yt,.card .meta .pill.blog,.card .meta .pill.hall{display:none!important}`;document.head.appendChild(st)})();
