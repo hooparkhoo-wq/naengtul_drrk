@@ -205,8 +205,11 @@ function dlAmts(r){const D=$('#detail');if(!D||!r)return;D.querySelectorAll('.pg
 /* 「조리 순서가 이상하면 …」 줄 → 위 칩 줄의 버튼 하나로 (누르면 아래에 펼쳐져요) */
 function dlFixRow(){const D=$('#detail');if(!D)return;const f=D.querySelector('.soc-free2'),m=D.querySelector('.dh .meta');if(!f||!m)return;
   if(!f.open||f.dataset.dlp){f.classList.add('dl-fhid');f.dataset.dlp='1'}
-  if(!m.querySelector('.dl-fixp'))m.insertAdjacentHTML('beforeend','<button type="button" class="pill dl-fixp">▶ 조리 순서 정리하기</button>')}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#detail .dl-fixp');if(!b)return;e.preventDefault();const f=$('#detail .soc-free2');if(!f)return;const on=!f.open;f.open=on;f.classList.toggle('dl-fhid',!on);b.classList.toggle('on',on);if(on)f.scrollIntoView({block:'nearest',behavior:'smooth'})});
+  m.querySelectorAll('.dl-fixp').forEach(x=>x.remove());const bt=D.querySelector('.btns [data-act=edit]');const row=bt&&bt.parentElement;
+  dlKRow(D)}
+function dlKRow(D){if(D.querySelector('.dl-fixp'))return;const bt=D.querySelector('.btns [data-act=edit]');const row=bt&&bt.parentElement;const h='<button type="button" class="btn2 dl-fixp">Claude로 정리</button>';
+  if(row)row.insertAdjacentHTML('beforeend',h);else{const c=D.querySelector('.dl-card');c&&c.insertAdjacentHTML('afterend',`<div class="btns dl-krow">${h}</div>`)}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#detail .dl-fixp');if(!b)return;e.preventDefault();const k=$('#detail [data-socorg]');if(k){k.click();return}const f=$('#detail .soc-free2');if(!f)return;const on=!f.open;f.open=on;f.classList.toggle('dl-fhid',!on);b.classList.toggle('on',on);if(on)f.scrollIntoView({block:'nearest',behavior:'smooth'})});
 {const _rdA=renderDetail;renderDetail=function(e){const r0=_rdA.apply(this,arguments);try{dlAmts(e&&e.r)}catch(x){}try{dlFixRow()}catch(x){}return r0}}
 (function(){const st=document.createElement('style');st.textContent=`
 #detail .pg-ingd{display:none!important}
@@ -224,3 +227,20 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* v306: 레시피 카드의 출처 칩(내 레시피 · 인스타 · @계정 · 유튜브 · 블로그 · 명예의 전당) 지우기 — 「재료 %」는 그대로 */
 (function(){const st=document.createElement('style');st.textContent=`
 .card .meta .pill.my,.card .meta .pill.ig,.card .meta .pill.yt,.card .meta .pill.blog,.card .meta .pill.hall{display:none!important}`;document.head.appendChild(st)})();
+/* v307: 수정 · 삭제 · Claude로 정리 — 작게 한 줄 (키가 있으면 바로 정리, 없으면 무료 정리 방법이 아래에 펼쳐져요) */
+function dlClaudeKey(){const D=$('#detail');if(!D)return;if(D.querySelector('[data-socorg]'))dlKRow(D)}
+{const _rdK=renderDetail;renderDetail=function(){const r=_rdK.apply(this,arguments);try{dlClaudeKey()}catch(e){}return r}}
+(function(){const st=document.createElement('style');st.textContent=`
+#detail .btns:has([data-act=edit]),#detail .btns.dl-krow{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;margin-top:12px!important}
+#detail .btns [data-act=edit],#detail .btns [data-act=del],#detail .btns .dl-fixp{height:28px!important;padding:0 11px!important;border-radius:8px!important;font-size:11.5px!important;font-weight:600!important;flex:0 0 auto!important;width:auto!important;min-width:0!important}
+#detail .btns .dl-fixp{display:inline-flex!important;align-items:center;justify-content:center;min-height:0!important;margin:0!important;border:0!important;background:color-mix(in srgb,var(--accent-point) 35%,#fff)!important;color:#222!important;text-decoration:none!important;line-height:1!important;box-shadow:none!important}
+#detail .btns .dl-fixp.on{background:var(--accent-point)!important}`;document.head.appendChild(st)})();
+/* v307: 원문 재료 보기(접힌 줄)도 지워요 — 양은 조리 순서에 */
+(function(){const st=document.createElement('style');st.textContent=`#detail .isv-src{display:none!important}
+/* 내 레시피 상점: 글자 작게 (가격 칸은 아이폰 확대 방지로 16px을 줄여 보여요) */
+#pDraw .rcm-n{font-size:11.5px!important}
+#pDraw .rcm-pr{padding:1px 6px!important;border-radius:7px!important;gap:2px!important}
+#pDraw .rcm-pr input{font-size:16px!important;width:44px!important;height:22px!important;line-height:22px!important;transform:scale(.7);transform-origin:left center;margin:0 -13px 0 2px!important;padding:0!important;text-align:left!important}
+#pDraw .rcm-off,#pDraw .rcm-go,#pDraw .rcm-add{font-size:10.5px!important;padding:4px 9px!important;border-radius:8px!important}
+#pDraw .rcm-ph{width:32px!important;height:32px!important}
+#pDraw .rcm-l li{padding:5px 6px!important;gap:7px!important}`;document.head.appendChild(st)})();

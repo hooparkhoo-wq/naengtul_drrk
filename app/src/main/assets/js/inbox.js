@@ -179,7 +179,7 @@ function rcmPaint(){const P=$('#pDraw');if(!P||P.hidden||(typeof VISIT!=='undefi
   P.innerHTML=`<section class="rcm"><div class="rcm-h"><b>내 레시피 상점</b><span class="t-caption">${sell.length}/12</span></div>
     ${sell.length?`<ul class="rcm-l">${sell.map(k=>`<li>${ph(byK[k])}<span class="rcm-n">${esc(byK[k].name)}</span><label class="rcm-pr">${coImg()}<input type="number" inputmode="numeric" min="0" max="999" value="${+S[k]||0}" data-rcmpr="${esc(k)}" aria-label="가격"></label><button type="button" class="rcm-off" data-rcmoff="${esc(k)}">내리기</button></li>`).join('')}</ul>`:'<p class="t-caption rcm-none">아직 팔고 있는 레시피가 없어요</p>'}
     ${cand.length?`<button type="button" class="rcm-add${RCM_ADD?' on':''}" data-rcmadd>${RCM_ADD?'접기':'＋ 팔 레시피 고르기'}</button>`:''}
-    ${RCM_ADD&&cand.length?`<ul class="rcm-l rcm-c">${cand.slice(0,60).map(r=>`<li>${ph(r)}<span class="rcm-n">${esc(r.name)}</span><button type="button" class="rcm-go" data-rcmsell="${esc(rcsKey(r))}">${coImg()} ${CO_PRICE.rc} 팔기</button></li>`).join('')}</ul>`:''}
+    ${RCM_ADD&&cand.length?`<ul class="rcm-l rcm-c">${cand.slice(0,60).map(r=>`<li>${ph(r)}<span class="rcm-n">${esc(r.name)}</span><button type="button" class="rcm-go" data-rcmsell="${esc(rcsKey(r))}">팔기</button></li>`).join('')}</ul>`:''}
     ${!pool.length?'<p class="t-caption rcm-none">소셜 탭에서 인스타·유튜브·블로그 레시피를 가져오면 여기서 팔 수 있어요</p>':''}</section>`}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#pDraw [data-rcmadd],#pDraw [data-rcmoff],#pDraw [data-rcmsell]');if(!t)return;e.preventDefault();const S=rcsGet();
   if(t.dataset.rcmadd!==undefined){RCM_ADD=!RCM_ADD;try{playSfx('tap')}catch(x){}rcmPaint();return}
