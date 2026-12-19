@@ -542,3 +542,17 @@ try{bgmUI()}catch(e){}
 #asWrap>.set-sec:first-of-type{border-top:1px solid #EDEDED!important}
 #asWrap>.set-sec>h3{font-size:12.5px!important;line-height:1.4!important}
 #asWrap>.set-sec>h3::after{font-size:10px}`;document.head.appendChild(st)})();
+
+/* ── v310 파티 칸의 이모지 아이콘(🎉 👥 👑)을 도트 아이콘으로 · 「파티 나가기」 위아래 간격 ── */
+Object.assign(PXM,{
+ pMem:['............','..KK....KK..','.K..K..K..K.','.K..K..K..K.','..KK....KK..','............','.KKKK..KKKK.','K....KK....K','K....KK....K','KKKKKKKKKKKK','............','............'],
+ pCrown:['............','............','K....KK....K','KK..K..K..KK','K.KK....KK.K','K..........K','K..........K','KKKKKKKKKKKK','K..........K','KKKKKKKKKKKK','............','............']});
+const PF_IC={'🎉':'house','👥':'pMem','👑':'pCrown'};
+function pfIcons(root){try{if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/[🎉👥👑]/u.test(n.nodeValue)?1:3});const L=[];let n;while(n=w.nextNode())L.push(n);
+  L.forEach(t=>{const f=document.createDocumentFragment();String(t.nodeValue).split(/([🎉👥👑])/u).forEach(p=>{if(PF_IC[p]){const s=document.createElement('span');s.innerHTML=pxi(PF_IC[p]);const e=s.firstElementChild||s;e.classList&&e.classList.add('pf-ic');f.appendChild(e)}else if(p)f.appendChild(document.createTextNode(p.replace(/^\s+/,' ')))});t.replaceWith(f)})}catch(e){}}
+(function(){const b=$('#party');if(!b)return;pfIcons(b);let busy=false;new MutationObserver(()=>{if(busy)return;busy=true;try{pfIcons(b)}finally{busy=false}}).observe(b,{childList:true,subtree:true,characterData:true})})();
+(function(){const st=document.createElement('style');st.textContent=`
+#party .pf-ic{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+#party h3 .pf-ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+#party .pk-crown .pf-ic,#party .pf-ic+.pf-ic{margin-right:2px}
+#party.pl-set .pl-leave{padding:16px 0 18px!important;margin:14px 0 0!important}`;document.head.appendChild(st)})();

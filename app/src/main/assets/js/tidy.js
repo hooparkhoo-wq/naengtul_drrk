@@ -299,10 +299,10 @@ try{galRender()}catch(e){}
 /* ── v270 ① 놀러 간 방의 「초대 코드 · 파티 들어가기」 줄 숨김
    ② 음식 스티커: 「2026년 12월」 옆에 작게 「외식비 ○만원 방어」 (그 달 스티커 1개 = 집밥 1끼 = 외식 1만원 아낀 셈)
    ③ 스티커를 누르면 음식 이름 · 올린 사람(나)만 「이름 고치기」 → 파티원 화면에도 바뀐 이름으로 ── */
-const STK_SAVE_PER=10000;
+const STK_SAVE_PER=12000;/* v310: 스티커 1장 = 12,000원 */
 const wonTxt=n=>Math.round(n).toLocaleString('ko-KR')+'원';
 {const _rsS=renderStk;renderStk=function(){const r=_rsS.apply(this,arguments);try{const mon=$('#stkMon');if(!mon)return r;const n=stkList().filter(s=>String(s.day||'').slice(0,7)===stkMon).length;
-    let el=$('#stkSave');if(!el){mon.insertAdjacentHTML('afterend','<span id="stkSave" class="stk-save"></span>');el=$('#stkSave')}let won=0;try{won=typeof siseTotals==='function'?(+siseTotals(stkMon).month||0):0}catch(x){}if(!won)won=n*STK_SAVE_PER;/* 스티커마다 매긴 외식 시세 합(없으면 1끼 1만원) */
+    let el=$('#stkSave');if(!el){mon.insertAdjacentHTML('afterend','<span id="stkSave" class="stk-save"></span>');el=$('#stkSave')}const won=n*STK_SAVE_PER;/* 스티커마다 매긴 외식 시세 합(없으면 1끼 1만원) */
     el.textContent=n&&won?`외식비 ${wonTxt(won)} 방어`:'';el.hidden=!(n&&won)}catch(e){}return r}}
 function stkMineId(id){try{if(VISIT)return false;const me=typeof me_==='function'?me_():null;const u=typeof SP_UID==='object'?SP_UID[id]:'';return !u||!me||u===me}catch(e){return true}}
 {const _sov=stkOpenView;stkOpenView=function(id){const r=_sov.apply(this,arguments);try{const t=document.querySelector('#stkVw .stk-vw-t');if(!t)return r;t.querySelector('.stk-ren')&&t.querySelector('.stk-ren').remove();
