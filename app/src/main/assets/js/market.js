@@ -91,8 +91,8 @@ function mkShopOpen(id,tab){const s=mkFind(id);if(!s)return;MKO_ID=id;if(tab)MKO
   ov.querySelector('.mko-body').innerHTML=`<div class="mko-top">${miniStall(s,mkIdx(s.id),'is-big')}<div class="mko-r"><div class="mko-h"><b>${esc(s.nick)}네 가판대 ${pxi('star')}</b><button type="button" class="mko-x" data-mkclose aria-label="닫기">✕</button></div>
       <p class="mks-who">판매자 : ${esc(s.nick)}${s.mine?' (나)':''}${il?` <span class="mks-sep">|</span> 일촌`:''}</p><p class="mko-say">${esc(s.title)}</p></div></div>
     <p class="mko-sec">판매 상품 (${s.items.length})</p>
-    ${true?`<ul class="mko-l">${s.items.map(i=>{const g=i.type==='char'||i.type==='room'?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
-      return `<li><span class="mko-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span><span class="mko-n"><b>${esc(i.name)}</b><span class="mko-p">${coImg()}${i.price}</span></span>
+    ${true?`<ul class="mko-l mko-grid">${s.items.map(i=>{const g=i.type==='char'||i.type==='room'?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
+      return `<li class="mko-card"><span class="mko-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span><span class="mko-n"><b>${esc(i.name)}</b><span class="mko-p">${coImg()}${Number(i.price).toLocaleString('ko-KR')}</span></span>
       ${s.sample?'<button type="button" class="mko-b" disabled>예시</button>':s.mine?'<button type="button" class="mko-b" disabled>내 것</button>':`<button type="button" class="mko-b is-buy" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매하기'}</button>`}</li>`}).join('')}</ul>`
     :`<dl class="mko-info"><div><dt>판매자</dt><dd>${esc(s.nick)}${il?' (일촌)':''}</dd></div><div><dt>파는 물건</dt><dd>${s.items.length}개</dd></div>${s.sample?'':`<div><dt>팔린 횟수</dt><dd>${sold}번</dd></div><div><dt>처음 올린 날</dt><dd>${first&&isFinite(first)?new Date(first).toLocaleDateString('ko-KR'):'-'}</dd></div>`}</dl>`}
     ${s.sample?'<p class="mko-foot">예시 가판대예요 · 살 수 없어요</p>':`<p class="mko-foot">${pxi('clock')||''} 영업 중${last?` · 마지막 올림 ${mkAgo(last)}`:''}</p>`}`;
@@ -403,5 +403,16 @@ const st=document.createElement('style');st.textContent=`
 .mk-st2.is-big .mk-st2-nm{font-size:7px}.mk-st2.is-big .mk-st2-nm.is-long{font-size:5.5px}
 .mk-imgrow{padding-top:6px!important;min-height:120px!important}
 .mk-stall.on .mk-st2-nm{color:#2c5d00}`;document.head.appendChild(st9)}
+{const s10=document.createElement('style');s10.textContent=`
+/* v326 상점 안 상품 = 카드 (그림 · 이름 · 가격 · 구매하기) */
+#mkShopOv .mko-grid{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px!important;max-height:56vh}
+#mkShopOv .mko-grid li.mko-card{flex-direction:column;align-items:center;gap:4px!important;padding:10px 6px 8px!important;border:1px solid #EEE!important;border-radius:16px!important;background:#fafafa}
+#mkShopOv .mko-card .mko-im{width:100%!important;height:64px!important;border-radius:10px!important;background:none!important}
+#mkShopOv .mko-card .mko-im img{object-fit:contain}
+#mkShopOv .mko-card .mko-n{align-items:center;text-align:center;gap:2px}
+#mkShopOv .mko-card .mko-n b{font-size:12px}
+#mkShopOv .mko-card .mko-p{justify-content:center;font-size:12px!important}
+#mkShopOv .mko-card .mko-p img{width:12px;height:14px}
+#mkShopOv .mko-card .mko-b{margin-top:2px;padding:5px 10px!important;font-size:10.5px!important}`;document.head.appendChild(s10)}
 window.mkPaint=mkPaint;
 })();
