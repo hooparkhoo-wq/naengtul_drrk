@@ -321,6 +321,11 @@ service cloud.firestore {
                 && resource.data.uid != request.auth.uid
                 && request.resource.data.buys.toSet().difference(resource.data.get('buys', []).toSet()) == [request.auth.uid].toSet()
                 && resource.data.get('buys', []).toSet().difference(request.resource.data.buys.toSet()).size() == 0));
+      // v330: 올린 사람은 자기 물건의 가격(price)만 바꿀 수 있어요 (0~999 정수)
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price'])
+        && request.resource.data.price is int && request.resource.data.price >= 0 && request.resource.data.price <= 999;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
   }

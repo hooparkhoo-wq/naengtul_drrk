@@ -737,7 +737,7 @@ function invPaint(){const b=$('#dcInv .dc-body');if(!b)return;const I=invItems()
     <div class="inv-grid">${L.map(x=>INV_T==='pet'?`<button type="button" class="inv-it${x.k===cur?' on':''}" data-invpet="${esc(x.k)}"><img src="${esc(x.img)}" alt=""><span>${esc(x.n)}</span></button>`
       :`<button type="button" class="inv-it" data-invgal="${esc(x.id)}"><img src="${esc(x.img)}" alt="" loading="lazy"><span>${esc(String(x.nick||'익명').slice(0,8))}</span></button>`).join('')||`<p class="inv-none">${INV_T==='pet'?'고양이가 없어요':'아직 산 게 없어요 · 파밍 › 자유시장에서 살 수 있어요'}</p>`}</div>`}
 (function(){const pane=$('#pDeco');if(!pane||$('#dcInv'))return;
-  pane.insertAdjacentHTML('afterbegin',`<details class="mh-char dc-sec" id="dcInv"><summary><span class="mh-char-ava dc-ico" aria-hidden="true">${pxi('bag')}</span><span class="mh-char-t"><b class="t-title">내 보관함</b><span class="t-caption">산 캐릭터 · 미니룸 · 펫</span></span><span class="mh-char-ar" aria-hidden="true">▾</span></summary><div class="dc-body"></div></details>`);
+  pane.insertAdjacentHTML('afterbegin',`<details class="mh-char dc-sec" id="dcInv"><summary><span class="mh-char-ava dc-ico" aria-hidden="true">${pxi('bag')}</span><span class="mh-char-t"><b class="t-title">내 보관함</b><span class="t-caption">산 캐릭터 · 미니룸 · 펫</span></span></summary><div class="dc-body"></div></details>`);
   pane.addEventListener('toggle',e=>{if(e.target.id==='dcInv'&&e.target.open){try{typeof galStart==='function'&&galStart()}catch(x){}invPaint()}},true)})();
 {const _grV=galRender;galRender=function(){const r=_grV.apply(this,arguments);try{const d=$('#dcInv');if(d&&d.open)invPaint()}catch(e){}return r}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-invt],[data-invgal],[data-invpet]');if(!t)return;e.preventDefault();
@@ -777,3 +777,9 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 .inv-none{grid-column:1/-1;text-align:center;font-size:11px;color:#999;margin:10px 0}`;document.head.appendChild(st)})();
 /* v329 파밍 화면: 제목(아이콘·글자) 없애고 코인 칩만 오른쪽, 위쪽 간격 넓게 */
 {const st=document.createElement('style');st.textContent=`#pgCoin .shop-t{display:none!important}#pgCoin .shop-head{justify-content:flex-end!important;margin-top:18px!important;margin-bottom:10px!important}`;document.head.appendChild(st)}
+/* v330 내 보관함: 화살표 없애고 산 것들 더 작게 (한 줄 5개) */
+{const st=document.createElement('style');st.textContent=`#dcInv .mh-char-ar,#dcInv summary::after{display:none!important}#dcInv summary{list-style:none}#dcInv summary::-webkit-details-marker{display:none}
+#dcInv .inv-tabs{gap:3px;margin:0 0 6px}#dcInv .inv-tabs button{padding:3px 0!important;font-size:10px!important}
+#dcInv .inv-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#dcInv .inv-it{gap:1px;padding:4px 2px!important;border-radius:10px!important}#dcInv .inv-it img{height:34px}
+#dcInv .inv-it span{font-size:9px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;document.head.appendChild(st)}

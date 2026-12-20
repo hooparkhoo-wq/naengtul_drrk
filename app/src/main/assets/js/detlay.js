@@ -265,3 +265,10 @@ document.addEventListener('input',e=>{const ta=e.target.closest&&e.target.closes
 #detail .dl-kpanel{display:flex;gap:6px;align-items:stretch;margin:8px 0 0}
 #detail .dl-kpanel textarea{flex:1;min-height:0!important;height:56px!important;padding:8px 10px!important;font-size:12px!important;line-height:1.4!important;border:1px solid #E3E3E3!important;border-radius:8px!important;background:#fff!important;resize:vertical}
 #detail .dl-kpanel .dl-kfill{flex:none;min-height:0!important;padding:0 12px!important;border:0!important;border-radius:8px!important;background:var(--accent-point)!important;color:var(--on-accent)!important;font-size:11.5px!important;font-weight:600!important;box-shadow:none!important}`;document.head.appendChild(st)})();
+
+/* v330 상세 버튼 줄: 「한 번 더 누르면 …」처럼 글자가 바뀌어도 칸 밖으로 넘치지 않게 (아이콘 + 두 줄 작은 글자) */
+(function(){const fix=b=>{if(b.querySelector('.dl-ic'))return;const t=b.textContent.trim();if(!t)return;const arm=/한 번 더/.test(t);
+  b.innerHTML=`<span class="dl-ic" aria-hidden="true">${pxi(/지우|삭제/.test(t)?'dlTrash':'spark')}</span><span class="dl-lb${arm?' dl-arm':''}">${esc(arm?'한 번 더 누르면 지워요':t)}</span>`};
+  const mo=new MutationObserver(()=>{document.querySelectorAll('#detail .dl-acts>button').forEach(fix)});
+  const go=()=>{const d=$('#detail');if(d)mo.observe(d,{childList:true,subtree:true,characterData:true})};go();
+  const st=document.createElement('style');st.textContent=`#detail .dl-acts>button{overflow:hidden;min-width:0}#detail .dl-acts .dl-lb{max-width:100%;overflow:hidden;text-overflow:ellipsis}#detail .dl-acts .dl-lb.dl-arm{white-space:normal!important;font-size:9.5px!important;line-height:1.15;word-break:keep-all;text-align:center;color:#d65a5a}`;document.head.appendChild(st)})();

@@ -646,6 +646,7 @@ async function fbBackend(){
     galWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'gallery'),F.orderBy('ts','desc'),F.limit(150)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],buys:Array.isArray(v.buys)?v.buys:[],price:Number.isInteger(v.price)?v.price:null,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],...(Number.isInteger(d.price)?{price:Math.max(0,Math.min(999,d.price))}:{}),ts:F.serverTimestamp()}),
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
+    galSetPrice:(id,p)=>F.updateDoc(F.doc(db,'gallery',id),{price:Math.max(0,Math.min(999,Math.round(+p)||0))}),
     /* v175 모든 사용자 공용: 링크별 정리된 레시피(links) · 정리 부탁(asks) */
     linkGet:async lid=>{const d=await F.getDoc(F.doc(db,'links',lid));return d.exists()?d.data():null},
     /* v180: 출처 · 신뢰도 등급(q)을 함께 기록하고, 불완전한(partial) 결과는 공용 보관함에 올리지 않아요 */
@@ -677,7 +678,7 @@ async function fbBackend(){
     roomGet:code=>F.getDoc(F.doc(db,'rooms',code)).then(x=>x.exists()?x.data():null),
     roomPut:(code,d)=>F.setDoc(F.doc(db,'rooms',code),{...d,pub:!!d.pub,owner:uid,updatedAt:F.serverTimestamp()}),
     // 랜덤 미니홈피: 공개(pub:true)한 방만 (이름·닉네임만 가져와요)
-    roomList:()=>F.getDocs(F.query(F.collection(db,'rooms'),F.where('pub','==',true),F.limit(100))).then(qs=>qs.docs.map(d=>{const v=d.data();return {code:d.id,name:String(v.name||'').slice(0,20),nick:String(v.nick||'').slice(0,10)}})),
+    roomList:()=>F.getDocs(F.query(F.collection(db,'rooms'),F.where('pub','==',true),F.limit(100))).then(qs=>qs.docs.map(d=>{const v=d.data();return {code:d.id,name:String(v.name||'').slice(0,20),nick:String(v.nick||'').slice(0,10),owner:String(v.owner||''),ava:typeof v.ava==='string'&&v.ava.length<130000?v.ava:'',rcp:v.rcp&&typeof v.rcp==='object'?v.rcp:{},soc:Array.isArray(v.soc)?v.soc.filter(x=>typeof x==='string').slice(0,40):[]}})),
     watchRoom:(code,cb,err)=>F.onSnapshot(F.doc(db,'rooms',code),x=>cb(x.exists()?x.data():null),err),
     watchGuest:(code,cb,err)=>F.onSnapshot(F.query(F.collection(db,'rooms',code,'guest'),F.orderBy('ts','desc'),F.limit(100)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,text:v.text,from:typeof v.from==='string'?v.from:'',ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     // from: 남긴 사람의 파티룸 접속코드(이름을 누르면 그 사람 미니홈피로)
