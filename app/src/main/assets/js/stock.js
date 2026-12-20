@@ -439,3 +439,24 @@ html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) main.wrap,ht
   const st=document.createElement('style');st.textContent=`#topBal{position:fixed;z-index:41;transform:translateY(-50%);font-size:10px;color:#777;white-space:nowrap;pointer-events:none}
 #topBal[hidden],html[data-ui=big] #topBal{display:none!important}
 #pgCoin .shop-head{display:none!important}`;document.head.appendChild(st)})();
+/* ── v348 메뉴추천 · 소셜: 위 칩 줄에는 「필터」만 · 나머지(전체 · 반찬 · 밀프랩 · 술안주 · 즐겨찾기 · 재료 100%만 · 내가 가져온 글)는 필터 안 「보기」 칸으로 ── */
+(function(){
+  function setup(modes){if(!modes||modes.dataset.fx)return;const tog=modes.querySelector('.rf-tog');const fold=modes.nextElementSibling&&modes.nextElementSibling.matches('details.rfold')?modes.nextElementSibling:null;const box=fold&&fold.querySelector('.filters');if(!tog||!box)return;modes.dataset.fx='1';
+    let orig=[];const grab=()=>{orig=[...modes.querySelectorAll('button')].filter(b=>b!==tog);orig.forEach(b=>{if(!b.classList.contains('fx-moved'))b.classList.add('fx-moved')})};grab();
+    const g=document.createElement('div');g.className='fx-view';g.innerHTML='<div class="fx-h">보기</div><div class="row fx-chips"></div>';box.prepend(g);const row=g.querySelector('.fx-chips');
+    const paint=()=>{grab();row.innerHTML='';orig.forEach((b,i)=>{if(b.hidden)return;const c=document.createElement('button');c.type='button';c.className='chip fx-chip';c.dataset.fx=i;c.textContent=b.textContent.trim();const on=b.getAttribute('aria-pressed')==='true'||b.classList.contains('on');c.setAttribute('aria-pressed',String(on));row.appendChild(c)});
+      const act=orig.some((b,i)=>i>0&&(b.getAttribute('aria-pressed')==='true'||b.classList.contains('on')));tog.classList.toggle('fx-has',act)};
+    row.addEventListener('click',e=>{const c=e.target.closest('[data-fx]');if(!c)return;e.preventDefault();const b=orig[+c.dataset.fx];b&&b.click();setTimeout(paint,0)});
+    paint();new MutationObserver(paint).observe(modes,{attributes:true,subtree:true,childList:true,characterData:true,attributeFilter:['aria-pressed','class','hidden']});
+    /* 필터를 누르면 접힌 칸이 열려요 (원래 동작) · 열려 있지 않으면 열기 */}
+  const run=()=>{document.querySelectorAll('#rtools>.modes, #pgInsta .modes').forEach(setup)};run();setTimeout(run,800);setTimeout(run,2500);
+  if(typeof igRender==='function'){const _ir=igRender;igRender=function(){const r=_ir.apply(this,arguments);try{run()}catch(e){}return r}}
+  const st=document.createElement('style');st.textContent=`
+html body .modes button.fx-moved.fx-moved,html body #rtools .modes button.fx-moved,html body #pgInsta .modes button.fx-moved{display:none!important}
+.fx-view{margin:0 0 10px}.fx-h{font-weight:600;font-size:14px;margin-bottom:6px}
+.fx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fx-chip{min-height:0!important;padding:6px 10px!important;border:0!important;border-radius:8px!important;background:#F1F1F1!important;box-shadow:none!important;font-size:12px!important;color:#444!important}
+.fx-chip[aria-pressed=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
+.rf-tog.fx-has{position:relative}.rf-tog.fx-has::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:2px;background:var(--accent-point)}
+/* 소셜 카드 제목이 별 아이콘 밖으로 넘치지 않게 */
+#pgInsta .ig-card h3{font-size:14px!important;line-height:1.3!important;padding-right:30px!important;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}`;document.head.appendChild(st)})();
