@@ -66,12 +66,12 @@ function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' 
   ${miniStall(s,i)}</button>`}
 function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll();const F=mkFilter(L);const show=MK_MORE?F:F.slice(0,8);
   const rows=[];for(let i=0;i<show.length;i+=2)rows.push(show.slice(i,i+2));
-  const cnt=$('#mkCnt');const ban=$('#mkBan');if(ban)ban.innerHTML=`${pxi('horn')}<span>현재 <b>${n}</b>개의 유저 가판대가 영업 중이에요!</span><img class="mk-bcat" src="img/cats/persian-sit.png" alt="">`;if(cnt){cnt.innerHTML=`${pxi('pMem')}<b>${n}</b>`;cnt.setAttribute('aria-label',`현재 ${n}개의 가판대가 영업 중이에요`)}
+  const cnt=$('#mkCnt');const ban=$('#mkBan');if(ban)ban.innerHTML=`${pxi('horn')}<span>현재 <b>${n}</b>개의 유저 가판대가 영업 중이에요!</span><img class="mk-bcat" src="img/cats/persian-sit.png" alt="">`;if(cnt){const hn=mkHereList().length;cnt.innerHTML=`${pxi('pMem')}<b>${hn}</b>`;cnt.setAttribute('aria-label',`지금 시장을 보고 있는 사람 ${hn}명`)}
   const pl=$('#mkPlaza');if(!pl)return;
   const slots=[],rest=show;rows.length=0;for(let i=0;i<rest.length;i+=2)rows.push(rest.slice(i,i+2));
   const scene=`<div class="mk-topwrap"><img class="mk-bgtop" src="img/market/top.jpg" alt="" aria-hidden="true">${slots.map((st,k)=>`<div class="mk-slot s${k}">${stallHTML(st,k)}</div>`).join('')}${slots.length?`<span class="mk-say mk-say-top" aria-hidden="true">${MK_SAY[0]}</span>`:''}</div>`;
   const floor=(inner,ri,last)=>`<div class="mk-row mk-imgrow">${inner}</div>`;
-  pl.innerHTML=scene+(rows.length?rows.map((r,ri)=>floor(`${stallHTML(r[0],ri*2)}<span class="mk-mid" aria-hidden="true"><span class="mk-say">${MK_SAY[ri%MK_SAY.length]}</span>${ri===0?'<img class="mk-walker" src="img/default-char.png" alt="">':''}</span>${r[1]?stallHTML(r[1],ri*2+1):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}`,ri,ri===rows.length-1)).join(''):'')+(show.length?'':floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p>`,0,false))+'<img class="mk-bgbot" src="img/market/bottom.jpg" alt="" aria-hidden="true">'+`
+  pl.innerHTML=scene+(rows.length?rows.map((r,ri)=>floor(`${stallHTML(r[0],ri*2)}<span class="mk-mid" aria-hidden="true">${mkWalkers(ri,rows.length)}</span>${r[1]?stallHTML(r[1],ri*2+1):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}`,ri,ri===rows.length-1)).join(''):'')+(show.length?'':floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p><span class="mk-mid mk-mid-empty" aria-hidden="true">${mkWalkers(0,1)}</span>`,0,false))+'<img class="mk-bgbot" src="img/market/bottom.jpg" alt="" aria-hidden="true">'+`
     ${F.length>8?`<button type="button" class="mk-more" data-mkmore>${MK_MORE?'접기':`가판대 더 보기 ${F.length-8}`}</button>`:''}`;
   const fab=$('#mkFab');if(fab){fab.hidden=big();fab.disabled=vis();fab.innerHTML=`${pxi('tent')}<span>${myStall().isOpen?'내 가판대 관리':'내 노점상 열기'}</span>`}
   mkSheetPaint()}
@@ -85,7 +85,7 @@ function mkSheetPaint(){const sh=$('#mkSheet');if(!sh)return;const s=MK_SEL&&mkF
   ${s.mine||s.sample||!s.uid?'':`<div class="mks-acts"><button type="button" class="mks-b" data-mkchat="${esc(s.id)}">${pxi('chat')} 대화/교환</button></div>`}`}
 /* v330 가판대 카드에서 바로 사요 (상점 들어가기 · 가판대 관리 없음) */
 function mkBuyCard(s,i){const g=i.type==='char'||i.type==='room'?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
-  const btn=s.sample?'<button type="button" class="mks-buy" disabled>예시</button>':s.mine?'<button type="button" class="mks-buy" disabled>내 것</button>'
+  const btn=s.sample?'<button type="button" class="mks-buy" disabled>예시</button>':s.mine?''
     :i.type==='rc'?`<button type="button" class="mks-buy is-buy" data-mkrcbuy="${esc(i.tradeId)}">${typeof rdHave==='function'&&i.r&&rdHave(i.r)?'보기':'구매'}</button>`
     :`<button type="button" class="mks-buy${own?'':' is-buy'}" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매'}</button>`;
   return `<span class="mks-it"><span class="mks-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span><span class="mks-in">${esc(i.type==='rc'?i.name:kindNm[i.type]||i.name)}</span><span class="mks-ip">${coImg()}${Number(i.price).toLocaleString('ko-KR')}</span>${btn}</span>`}
@@ -99,7 +99,7 @@ function mkShopOpen(id,tab){const s=mkFind(id);if(!s)return;MKO_ID=id;if(tab)MKO
     <p class="mko-sec">판매 상품 (${s.items.length})</p>
     ${true?`<ul class="mko-l mko-grid">${s.items.map(i=>{const g=i.type==='char'||i.type==='room'?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
       return `<li class="mko-card"><span class="mko-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span><span class="mko-n"><b>${esc(i.name)}</b><span class="mko-p">${coImg()}${Number(i.price).toLocaleString('ko-KR')}</span></span>
-      ${s.sample?'<button type="button" class="mko-b" disabled>예시</button>':s.mine?'<button type="button" class="mko-b" disabled>내 것</button>':i.type==='rc'?`<button type="button" class="mko-b is-buy" data-mkrcbuy="${esc(i.tradeId)}">${typeof rdHave==='function'&&i.r&&rdHave(i.r)?'보기':'구매하기'}</button>`:`<button type="button" class="mko-b is-buy" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매하기'}</button>`}</li>`}).join('')}</ul>`
+      ${s.sample?'<button type="button" class="mko-b" disabled>예시</button>':s.mine?'':i.type==='rc'?`<button type="button" class="mko-b is-buy" data-mkrcbuy="${esc(i.tradeId)}">${typeof rdHave==='function'&&i.r&&rdHave(i.r)?'보기':'구매하기'}</button>`:`<button type="button" class="mko-b is-buy" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매하기'}</button>`}</li>`}).join('')}</ul>`
     :`<dl class="mko-info"><div><dt>판매자</dt><dd>${esc(s.nick)}${il?' (일촌)':''}</dd></div><div><dt>파는 물건</dt><dd>${s.items.length}개</dd></div>${s.sample?'':`<div><dt>팔린 횟수</dt><dd>${sold}번</dd></div><div><dt>처음 올린 날</dt><dd>${first&&isFinite(first)?new Date(first).toLocaleDateString('ko-KR'):'-'}</dd></div>`}</dl>`}
     ${s.sample?'<p class="mko-foot">예시 가판대예요 · 살 수 없어요</p>':`<p class="mko-foot">${pxi('clock')||''} 영업 중${last?` · 마지막 올림 ${mkAgo(last)}`:''}</p>`}`;
   ov.classList.add('on');try{playSfx('select')}catch(e){}}
@@ -682,5 +682,27 @@ function mkAfterBuy(){try{if($('#mkShopOv').classList.contains('on'))mkShopOpen(
 #mkSheet .mks-buy:disabled{opacity:.6}
 #mkSheet .mks-acts{grid-template-columns:1fr!important}
 #mkMyOv .mkm-info em{font-size:9.5px}`;document.head.appendChild(s14)}
+
+/* ── v331 시장을 지금 보고 있는 사람만 광장에 (가짜 구경꾼 없음) ──
+   시장 화면이 보이는 동안: 내 자리 쓰기(mkhere/{uid}) · 45초마다 살아있음 · 2분 넘게 소식 없는 사람은 빠져요 · 나가면 지워요 */
+const MKH={on:false,L:[],un:null,beat:0,re:0,be:null,sig:''};
+function mkHereList(){const now=Date.now(),seen=new Set();return MKH.L.filter(p=>p&&p.uid&&now-p.ts<120000&&!seen.has(p.uid)&&seen.add(p.uid))}
+function mkWalkers(ri,nRows){const L=mkHereList(),k=Math.max(1,nRows);return L.filter((p,j)=>j%k===ri).slice(0,3).map(p=>`<span class="mk-who"><span class="mk-say">${esc(p.nick||'익명')}</span><img class="mk-walker" src="${esc(p.ava||'img/default-char.png')}" alt=""></span>`).join('')}
+function mkHereSoft(){const sig=mkHereList().map(p=>p.uid+(p.ava||'').length).join(',');if(sig===MKH.sig)return;MKH.sig=sig;mkPaint()}
+async function mkHereStart(){if(MKH.on)return;MKH.on=true;try{const be=await backend();if(!MKH.on||!be||typeof be.mkHere!=='function'){return}MKH.be=be;
+  const ava=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'';be.mkHere({nick:String(typeof NICK!=='undefined'&&NICK||'나'),ava}).catch(()=>{});
+  MKH.beat=setInterval(()=>{be.mkHereBeat().catch(()=>{})},45000);
+  const sub=()=>{try{MKH.un&&MKH.un()}catch(e){}try{MKH.un=be.mkHereWatch(L=>{MKH.L=L||[];mkHereSoft()},()=>{MKH.L=[];mkHereSoft()})}catch(e){MKH.un=null}};
+  sub();MKH.re=setInterval(()=>{sub();mkHereSoft()},60000)}catch(e){}}
+function mkHereStop(){if(!MKH.on)return;MKH.on=false;clearInterval(MKH.beat);clearInterval(MKH.re);try{MKH.un&&MKH.un()}catch(e){}MKH.un=null;MKH.L=[];MKH.sig='';try{MKH.be&&MKH.be.mkHereDel().catch(()=>{})}catch(e){}}
+function mkHereSync(){const P=$('#cfMkt');const show=!!(P&&!P.hidden&&P.offsetParent!==null&&document.visibilityState==='visible');show?mkHereStart():mkHereStop()}
+setInterval(mkHereSync,3000);document.addEventListener('visibilitychange',mkHereSync);window.addEventListener('pagehide',mkHereStop);
+{const _mpH=mkPaint;mkPaint=function(){const r=_mpH.apply(this,arguments);setTimeout(mkHereSync,0);return r}}
+{const s15=document.createElement('style');s15.textContent=`
+/* v331 접속자 */
+.mk-imgrow .mk-mid{flex-direction:row!important;align-items:flex-end!important;justify-content:center;gap:2px}
+.mk-who{display:flex;flex-direction:column;align-items:center;min-width:0}
+.mk-who .mk-say{max-width:64px;overflow:hidden;text-overflow:ellipsis;font-size:9px!important;padding:2px 6px!important}
+.mk-mid-empty{display:flex;justify-content:center;gap:4px;margin-top:6px}`;document.head.appendChild(s15)}
 window.mkPaint=mkPaint;
 })();

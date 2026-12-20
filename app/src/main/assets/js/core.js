@@ -646,6 +646,11 @@ async function fbBackend(){
     galWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'gallery'),F.orderBy('ts','desc'),F.limit(150)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],buys:Array.isArray(v.buys)?v.buys:[],price:Number.isInteger(v.price)?v.price:null,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],...(Number.isInteger(d.price)?{price:Math.max(0,Math.min(999,d.price))}:{}),ts:F.serverTimestamp()}),
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
+    /* v331 자유시장 접속자: 시장을 보고 있는 동안만 mkhere/{uid} 에 있어요 (나가면 지워요) */
+    mkHere:d=>F.setDoc(F.doc(db,'mkhere',uid),{uid,nick:String(d.nick||'').slice(0,10),ava:typeof d.ava==='string'&&d.ava.length<=80000?d.ava:'',ts:F.serverTimestamp()}),
+    mkHereBeat:()=>F.setDoc(F.doc(db,'mkhere',uid),{ts:F.serverTimestamp()},{merge:true}),
+    mkHereDel:()=>F.deleteDoc(F.doc(db,'mkhere',uid)),
+    mkHereWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'mkhere'),F.where('ts','>',new Date(Date.now()-120000)),F.limit(40)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {uid:String(v.uid||d.id),nick:String(v.nick||'').slice(0,10),ava:typeof v.ava==='string'?v.ava:'',ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     galSetPrice:(id,p)=>F.updateDoc(F.doc(db,'gallery',id),{price:Math.max(0,Math.min(999,Math.round(+p)||0))}),
     /* v175 모든 사용자 공용: 링크별 정리된 레시피(links) · 정리 부탁(asks) */
     linkGet:async lid=>{const d=await F.getDoc(F.doc(db,'links',lid));return d.exists()?d.data():null},
