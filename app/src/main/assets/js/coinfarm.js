@@ -845,3 +845,5 @@ document.querySelectorAll('#catSet .cat-grid>button').forEach(b=>{const t=b.text
 {const st=document.createElement('style');st.textContent=`#pDeco #charPr ol.steps3>li.card{padding:0!important;margin:0!important;min-height:0!important;border:0!important;background:none!important}
 #pDeco #charPr ol.steps3{gap:10px!important}#pDeco #charPr ol.steps3>li.card{display:grid!important;grid-template-columns:16px minmax(0,1fr)!important;column-gap:8px!important;align-items:start!important}#pDeco #charPr .stepno{grid-column:1;grid-row:1;position:static!important}#pDeco #charPr ol.steps3>li>div{grid-column:2;grid-row:1}#pDeco #charPr ol.steps3>li>div>*{margin:0!important}#pDeco #charPr ol.steps3>li>div{gap:5px!important}
 #pDeco #charPr .t-title{font-size:11px!important;line-height:16px!important}#pDeco #charPr .char-feat input{height:30px!important;margin:0!important}`;document.head.appendChild(st)}
+/* v338 고양이 칸: 스티커 안내 · 파티 고양이 안내 · 「내 고양이 이미지 올리기」 글자 없애기 (올리기는 프롬프트 칸의 [이미지 올리기]) */
+{const st=document.createElement('style');st.textContent=`#catSet #catNow,#catSet .co-catnote,#catSet .cat-rule,#catSet #catUp{display:none!important}`;document.head.appendChild(st)}
