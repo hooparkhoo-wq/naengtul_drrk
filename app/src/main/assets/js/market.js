@@ -53,7 +53,7 @@ function mkMyItems(){const out=[];try{const me=typeof GAL_UID!=='undefined'?GAL_
     Object.keys(S).forEach(k=>{const r=byK[k];if(!r)return;let img=r.img||'';if(!img&&typeof imfPostOf==='function'){const p=imfPostOf(r);img=p&&p.img||''}out.push({tradeId:tid('rc',k),type:'rc',ref:k,name:r.name,img,price:+S[k]||0})})}catch(e){}
   return out}
 function mkSamples(){return MK_SAMPLE.map((s,i)=>({id:'s'+i,uid:'',nick:s.nick,code:'',sample:true,title:`${s.nick}네 ${s.title}`,min:s.min,ava:'',items:s.kinds.map((k,j)=>({tradeId:'s'+i+j,type:k,ref:'',name:kindNm[k],img:'',price:s.min+j*30}))}))}
-function mkAll(){const real=mkStalls();const m=mkMine();const L=[...(m?[m]:[]),...real];const n=real.length+(m?1:0);return {L:n<3?[...L,...mkSamples()]:L,n}}
+function mkAll(){const real=mkStalls();const m=mkMine();const L=[...(m?[m]:[]),...real];const n=real.length+(m?1:0);return {L,n}}
 function mkFilter(L){const q=MK_Q.trim().toLowerCase();if(!q)return L;return L.filter(s=>(s.nick+' '+s.title+' '+s.items.map(i=>i.name+' '+kindNm[i.type]).join(' ')).toLowerCase().includes(q))}
 /* 화면 */
 function ava(s){return `<img src="${esc(s.ava||'img/default-char.png')}" alt="" loading="lazy">`}
@@ -66,7 +66,11 @@ function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll(
   const rows=[];for(let i=0;i<show.length;i+=2)rows.push(show.slice(i,i+2));
   const cnt=$('#mkCnt');const ban=$('#mkBan');if(ban)ban.innerHTML=`${pxi('horn')}<span>현재 <b>${n}</b>개의 유저 가판대가 영업 중이에요!</span><img class="mk-bcat" src="img/cats/persian-sit.png" alt="">`;if(cnt){cnt.innerHTML=`${pxi('pMem')}<b>${n}</b>`;cnt.setAttribute('aria-label',`현재 ${n}개의 가판대가 영업 중이에요`)}
   const pl=$('#mkPlaza');if(!pl)return;
-  pl.innerHTML=`<div class="mk-sky" aria-hidden="true"><i></i><i></i><i></i><span class="mk-town"></span></div>${rows.length?rows.map((r,ri)=>`<div class="mk-row"><i class="mk-tree l" aria-hidden="true"></i><i class="mk-tree r" aria-hidden="true"></i><i class="mk-lamp l" aria-hidden="true"></i><i class="mk-lamp r" aria-hidden="true"></i>${stallHTML(r[0],ri*2)}<span class="mk-mid" aria-hidden="true"><span class="mk-say">${MK_SAY[ri%MK_SAY.length]}</span>${ri===0?'<img class="mk-walker" src="img/default-char.png" alt="">':''}<i class="mk-stairs"></i></span>${r[1]?stallHTML(r[1],ri*2+1):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}</div>`).join(''):'<p class="mk-none">찾는 가판대가 없어요</p>'}
+  const scene=`<div class="mk-sky" aria-hidden="true"><i></i><i></i><i></i><span class="mk-town"><b class="d1"></b><b class="d2"></b><b class="d3"></b><b class="tw"></b></span></div>
+    <div class="mk-ter" aria-hidden="true"><i class="mk-bigtree l"></i><i class="mk-bigtree r"></i><i class="mk-ban2 l">${pxi('tRecipe')}</i><i class="mk-ban2 r">${pxi('tFridge')}</i><i class="mk-fence l"></i><i class="mk-fence r"></i><span class="mk-wall l"></span><span class="mk-bigstairs"></span><span class="mk-wall r"></span></div>`;
+  const floor=(inner,ri,last)=>`<div class="mk-row${last?' is-last':''}"><i class="mk-lamp l" aria-hidden="true"></i><i class="mk-lamp r" aria-hidden="true"></i>${inner}</div>`;
+  pl.innerHTML=scene+(rows.length?rows.map((r,ri)=>floor(`${stallHTML(r[0],ri*2)}<span class="mk-mid" aria-hidden="true"><span class="mk-say">${MK_SAY[ri%MK_SAY.length]}</span>${ri===0?'<img class="mk-walker" src="img/default-char.png" alt="">':''}</span>${r[1]?stallHTML(r[1],ri*2+1):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}`,ri,ri===rows.length-1)).join('')
+    :floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p>`,0,false)+floor('',1,true))+'<i class="mk-bush l" aria-hidden="true"></i><i class="mk-bush r" aria-hidden="true"></i>'+`
     ${F.length>8?`<button type="button" class="mk-more" data-mkmore>${MK_MORE?'접기':`가판대 더 보기 ${F.length-8}`}</button>`:''}`;
   const fab=$('#mkFab');if(fab){fab.hidden=big();fab.disabled=vis();fab.innerHTML=`${pxi('tent')}<span>${myStall().isOpen?'내 가판대 관리':'내 노점상 열기'}</span>`}
   mkSheetPaint()}
@@ -294,5 +298,44 @@ const st=document.createElement('style');st.textContent=`
   linear-gradient(#e8a97c,#e8a97c) 88% 100%/16% 24px no-repeat,linear-gradient(#f2e8d6,#f2e8d6) 87% 100%/14% 16px no-repeat,
   linear-gradient(#93c47d,#93c47d) 0 100%/100% 8px no-repeat!important}
 .mk-town::before{content:"";position:absolute;left:50%;bottom:30px;margin-left:-6px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #a996c4}`;document.head.appendChild(st3)}
+{const st4=document.createElement('style');st4.textContent=`
+/* v319 광장 다시 그리기 (참고 이미지 구성) */
+#cfMkt .mk-ban{display:none!important}
+.mk-plaza{padding:0!important;background:#eadfd8!important;border-radius:18px!important}
+.mk-sky{height:96px!important;margin:0!important;background:linear-gradient(#a9dcf7,#d9effb)!important}
+.mk-sky i{background:#fff!important}
+.mk-town{height:52px!important;background:linear-gradient(#a8d58a,#a8d58a) 0 100%/100% 10px no-repeat!important}
+.mk-town::before,.mk-town::after{display:none!important}
+.mk-town b{position:absolute;bottom:8px;display:block;background:#f3ead8}
+.mk-town .d1{left:20%;width:44px;height:22px}.mk-town .d1::before{content:"";position:absolute;left:-2px;right:-2px;top:-16px;height:18px;border-radius:24px 24px 0 0;background:#f0a15f}
+.mk-town .d2{left:36%;width:36px;height:18px}.mk-town .d2::before{content:"";position:absolute;left:-2px;right:-2px;top:-14px;height:16px;border-radius:20px 20px 0 0;background:#6f8fd6}
+.mk-town .d3{left:62%;width:40px;height:16px}.mk-town .d3::before{content:"";position:absolute;left:-2px;right:-2px;top:-12px;height:14px;border-radius:22px 22px 0 0;background:#f08aa0}
+.mk-town .tw{left:76%;width:20px;height:40px}.mk-town .tw::before{content:"";position:absolute;left:-3px;right:-3px;top:-10px;height:12px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#e07b5a}
+.mk-ter{position:relative;height:108px;background:linear-gradient(#93cf62,#93cf62) 0 0/100% 6px no-repeat}
+.mk-wall{position:absolute;top:6px;bottom:0;width:calc(50% - 38px);background:radial-gradient(ellipse 9px 6px at 50% 50%,#d8d4ce 62%,#aaa59d 66%,transparent 72%) 0 0/20px 13px,radial-gradient(ellipse 9px 6px at 50% 50%,#d8d4ce 62%,#aaa59d 66%,transparent 72%) 10px 6.5px/20px 13px,#bdb7ae;box-shadow:inset 0 5px 0 #86c454}
+.mk-wall.l{left:0}.mk-wall.r{right:0}
+.mk-bigstairs{position:absolute;left:50%;top:0;bottom:0;width:76px;margin-left:-38px;background:repeating-linear-gradient(180deg,#f1ede6 0 9px,#cfc8bc 9px 11px);box-shadow:inset 6px 0 0 #d9d3c8,inset -6px 0 0 #d9d3c8}
+.mk-bigtree{position:absolute;top:-62px;width:64px;height:58px;border-radius:50% 50% 45% 45%;background:#7cc35a;box-shadow:inset -8px -8px 0 #63a948,14px 10px 0 -6px #8fd06a;z-index:1}
+.mk-bigtree::after{content:"";position:absolute;left:28px;bottom:-14px;width:10px;height:18px;background:#9b6b45}
+.mk-bigtree.l{left:-10px}.mk-bigtree.r{right:-10px}
+.mk-ban2{position:absolute;top:-34px;width:24px;height:34px;border-radius:2px 2px 8px 8px;background:#fbf2d8;display:flex;align-items:flex-start;justify-content:center;padding-top:5px;z-index:2;box-shadow:0 -6px 0 -3px #b7834f}
+.mk-ban2::after{content:"";position:absolute;left:11px;top:-8px;width:3px;height:72px;background:#b7834f;z-index:-1}
+.mk-ban2 .pxi{width:14px;height:14px;color:#c08a3a}
+.mk-ban2.l{left:22%}.mk-ban2.r{right:22%}
+.mk-fence{position:absolute;top:-12px;height:12px;width:22%;background:linear-gradient(#b98552,#b98552) 0 3px/100% 3px no-repeat,repeating-linear-gradient(90deg,#a8743f 0 4px,transparent 4px 22px)}
+.mk-fence.l{left:24%}.mk-fence.r{right:24%}
+.mk-row{grid-template-columns:1fr 50px 1fr!important;padding:16px 10px 14px!important;border:0!important;box-shadow:none!important;background:repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 30px),repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 16px),#ece2dc;position:relative;margin-bottom:22px}
+.mk-row::after{content:"";position:absolute;left:0;right:0;bottom:-22px;height:22px;background:radial-gradient(ellipse 9px 6px at 50% 50%,#d8d4ce 62%,#aaa59d 66%,transparent 72%) 0 0/20px 13px,radial-gradient(ellipse 9px 6px at 50% 50%,#d8d4ce 62%,#aaa59d 66%,transparent 72%) 10px 6.5px/20px 13px,#bdb7ae;box-shadow:inset 0 3px 0 #e6e0d6}
+.mk-row.is-last{margin-bottom:0;min-height:60px}.mk-row.is-last::after{display:none}
+.mk-tree,.mk-stairs{display:none!important}
+.mk-lamp{bottom:10px!important;height:50px!important;width:4px!important;background:#4b4f57!important}
+.mk-lamp::before{top:-12px!important;left:-5px!important;width:14px!important;height:14px!important;border-radius:4px 4px 2px 2px!important;background:#ffe38a!important;box-shadow:0 0 0 2px #4b4f57,0 0 10px 2px rgba(255,220,120,.6)!important}
+.mk-lamp.l{left:8px!important}.mk-lamp.r{right:8px!important}
+.mk-empty{grid-column:1/-1;justify-self:center;align-self:center;position:relative;margin:18px 0;padding:8px 18px;border-radius:14px;background:#fff8e6;font-size:12px;color:#444;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.mk-empty::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff8e6;border-bottom:0}
+.mk-bush{position:absolute;bottom:-6px;width:70px;height:34px;border-radius:40px 40px 0 0;background:#7cc35a;box-shadow:inset -8px -6px 0 #63a948;z-index:2}
+.mk-bush.l{left:-14px}.mk-bush.r{right:-14px}
+.mk-plaza{position:relative;overflow:hidden}
+.mk-more{margin:8px auto 10px!important}`;document.head.appendChild(st4)}
 window.mkPaint=mkPaint;
 })();
