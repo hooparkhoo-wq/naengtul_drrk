@@ -442,7 +442,7 @@ html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) main.wrap,ht
 /* ── v348 메뉴추천 · 소셜: 위 칩 줄에는 「필터」만 · 나머지(전체 · 반찬 · 밀프랩 · 술안주 · 즐겨찾기 · 재료 100%만 · 내가 가져온 글)는 필터 안 「보기」 칸으로 ── */
 (function(){
   function setup(modes){if(!modes||modes.dataset.fx)return;const tog=modes.querySelector('.rf-tog');const fold=modes.nextElementSibling&&modes.nextElementSibling.matches('details.rfold')?modes.nextElementSibling:null;const box=fold&&fold.querySelector('.filters');if(!tog||!box)return;modes.dataset.fx='1';
-    let orig=[];const grab=()=>{orig=[...modes.querySelectorAll('button')].filter(b=>b!==tog);orig.forEach(b=>{if(!b.classList.contains('fx-moved'))b.classList.add('fx-moved')})};grab();
+    let orig=[];const grab=()=>{orig=[...modes.querySelectorAll('button')].filter(b=>b!==tog&&b.id!=='addBtn');orig.forEach(b=>{if(!b.classList.contains('fx-moved'))b.classList.add('fx-moved')})};grab();
     const g=document.createElement('div');g.className='fx-view';g.innerHTML='<div class="fx-h">보기</div><div class="row fx-chips"></div>';box.prepend(g);const row=g.querySelector('.fx-chips');
     const paint=()=>{grab();row.innerHTML='';orig.forEach((b,i)=>{if(b.hidden)return;const c=document.createElement('button');c.type='button';c.className='chip fx-chip';c.dataset.fx=i;c.textContent=b.textContent.trim();const on=b.getAttribute('aria-pressed')==='true'||b.classList.contains('on');c.setAttribute('aria-pressed',String(on));row.appendChild(c)});
       const act=orig.some((b,i)=>i>0&&(b.getAttribute('aria-pressed')==='true'||b.classList.contains('on')));tog.classList.toggle('fx-has',act)};
@@ -452,7 +452,7 @@ html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) main.wrap,ht
   const run=()=>{document.querySelectorAll('#rtools>.modes, #pgInsta .modes').forEach(setup)};run();setTimeout(run,800);setTimeout(run,2500);
   if(typeof igRender==='function'){const _ir=igRender;igRender=function(){const r=_ir.apply(this,arguments);try{run()}catch(e){}return r}}
   const st=document.createElement('style');st.textContent=`
-html body .modes button.fx-moved.fx-moved,html body #rtools .modes button.fx-moved,html body #pgInsta .modes button.fx-moved{display:none!important}
+html body .modes button.fx-moved.fx-moved:not(#addBtn),html body #rtools .modes button.fx-moved,html body #pgInsta .modes button.fx-moved{display:none!important}
 .fx-view{margin:0 0 10px}.fx-h{font-weight:600;font-size:14px;margin-bottom:6px}
 .fx-chips{display:flex;flex-wrap:wrap;gap:6px}
 .fx-chip{min-height:0!important;padding:6px 10px!important;border:0!important;border-radius:8px!important;background:#F1F1F1!important;box-shadow:none!important;font-size:12px!important;color:#444!important}
@@ -509,3 +509,27 @@ html:not([data-ui=big]) body[data-tab=recipe] main.wrap{padding-left:var(--rl-cl
 html:not([data-ui=big]) body[data-tab=recipe] main.wrap>.res{background:var(--paper,#fff);box-shadow:0 0 0 1px var(--paper-line,#E4E4E4);border-radius:var(--r3,12px) 0 var(--r3,12px) var(--r3,12px);padding:16px 12px!important;min-width:0}
 html:not([data-ui=big]) body[data-tab=insta] #pgInsta{margin-top:22px!important;margin-left:var(--rl-cl,12px)!important;margin-right:calc(var(--rl-right,12px) + var(--rl-w,42px))!important;padding:16px 12px!important;background:var(--paper,#fff);box-shadow:0 0 0 1px var(--paper-line,#E4E4E4);border-radius:var(--r3,12px) 0 var(--r3,12px) var(--r3,12px);max-width:none!important;box-sizing:border-box}
 html:not([data-ui=big]) body[data-tab=insta] #pgInsta>#igSec{margin-top:0!important}`;document.head.appendChild(st)}
+/* v353 메뉴추천 · 소셜 정리: 위쪽 여백 줄이고 「+ 내 레시피」는 필터 옆으로 · 글자 크기 통일 (제목 13 · 본문 11 · 작은 글 10) */
+(function(){const mv=()=>{const a=$('#addBtn'),m=document.querySelector('#rtools>.modes'),t=m&&m.querySelector('.rf-tog');if(a&&t&&a.nextElementSibling!==t){t.before(a)}};mv();setTimeout(mv,1500);
+  const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) body[data-tab=recipe] main.wrap{padding-top:14px!important}
+html:not([data-ui=big]) body[data-tab=recipe] .res>.phead{display:none!important}
+html:not([data-ui=big]) body[data-tab=recipe] #rtools>.modes{gap:6px!important}
+html:not([data-ui=big]) body[data-tab=recipe] #rtools>.modes #addBtn{margin:0 0 0 auto!important;min-height:0!important;padding:6px 10px!important;border-radius:8px!important;font-size:11px!important;line-height:1.2!important}
+html:not([data-ui=big]) body[data-tab=recipe] #rtools>.modes #addBtn+.rf-tog{margin-left:0!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .rf-tog{min-height:0!important;padding:6px 10px!important;border-radius:8px!important;font-size:11px!important;line-height:1.2!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .rsearch{margin:0!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .rsearch input{height:38px!important;min-height:0!important;font-size:16px!important;padding:0 2px!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .rsearch input::placeholder{font-size:12px!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .filters{font-size:11px!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .filters>div>div:first-child,html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .fx-h,html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .filters label.f{font-size:12px!important;font-weight:700!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .filters .tool,html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .fx-chip{font-size:11px!important}
+html:not([data-ui=big]) body[data-tab=recipe] .res .sec>h2,html:not([data-ui=big]) body[data-tab=insta] #pgInsta h2,html:not([data-ui=big]) body[data-tab=insta] #pgInsta .sec>h3{font-size:13px!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .card .meta{font-size:10px!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .card .ing{font-size:11px!important;line-height:1.45!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .shuf{font-size:11px!important;padding:5px 10px!important;min-height:0!important}
+html:not([data-ui=big]) body[data-tab=insta] #pgInsta .ig-head{gap:6px!important;margin:0 0 8px!important}
+html:not([data-ui=big]) body[data-tab=insta] #pgInsta .ig-head :is(.chip,.newb,select){font-size:11px!important;min-height:0!important;padding:5px 10px!important;border-radius:8px!important;height:auto!important;line-height:1.3!important}
+html:not([data-ui=big]) body[data-tab=insta] #pgInsta .ig-head select{padding-right:22px!important}
+html:not([data-ui=big]) body[data-tab=insta] #pgInsta>#igSec{padding-top:0!important}
+html:not([data-ui=big]) body[data-tab=insta] #pgInsta .ig-feed{margin-top:4px!important}html:not([data-ui=big]) body[data-tab=insta] #pgInsta .modes{margin-bottom:0!important}`;document.head.appendChild(st)})();
