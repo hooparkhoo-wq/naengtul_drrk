@@ -2,7 +2,7 @@
 // 결과 (stock-data 가지, out/ 폴더):
 //   stocks.json   인기 종목: 기간별 캔들 + 거래량 (상세 차트용)
 //   dir.json      전체 종목 목록 [야후기호, 이름, 코드, 시장, 묶음번호] (하루 한 번 새로)
-//   q.json        전체 종목 [현재가, 전일 종가, 오늘 고가, 오늘 저가] (15분마다)
+//   q.json        전체 종목 [현재가, 전일 종가, 오늘 고가, 오늘 저가, 거래량] (15분마다)
 //   i/<n>.json    묶음별 오늘 5분 선 차트 (15분마다)
 //   h/<n>.json    묶음별 1달(일) · 1년(주) 선 차트 (하루 한 번)
 // 실패한 건 지난번 값을 그대로 둬요 (이전 가지는 prev/ 폴더에 받아 둬요).
@@ -173,7 +173,7 @@ async function spark(syms, range, interval) {
   if (!j) j = await get(`https://query2.finance.yahoo.com/v7/finance/spark?${qs}`, 'json', 1);
   const out = {};
   if (!j) return out;
-  if (j.spark && j.spark.result) { for (const r of j.spark.result) { const R = r.response && r.response[0]; if (!R) continue; const q = R.indicators && R.indicators.quote && R.indicators.quote[0] || {}; out[r.symbol] = { t: R.timestamp || [], c: q.close || [], pc: R.meta && (R.meta.chartPreviousClose ?? R.meta.previousClose), p: R.meta && R.meta.regularMarketPrice }; } }
+  if (j.spark && j.spark.result) { for (const r of j.spark.result) { const R = r.response && r.response[0]; if (!R) continue; const q = R.indicators && R.indicators.quote && R.indicators.quote[0] || {}; out[r.symbol] = { t: R.timestamp || [], c: q.close || [], pc: R.meta && (R.meta.chartPreviousClose ?? R.meta.previousClose), p: R.meta && R.meta.regularMarketPrice, v: (R.meta && R.meta.regularMarketVolume) ?? (Array.isArray(q.volume) ? q.volume.reduce((a, b) => a + (b || 0), 0) : null) }; } }
   else for (const [s, R] of Object.entries(j)) { if (R && Array.isArray(R.close)) out[s] = { t: R.timestamp || [], c: R.close, pc: R.chartPreviousClose ?? R.previousClose, p: null }; }
   return out;
 }
@@ -188,7 +188,7 @@ await pool(chunks.map((c, i) => [c, i]), 4, async ([c, i]) => {
     const s = x[0], r = R[s], dp = x[3] === 'KR' ? 0 : 2;
     if (r && r.c && r.c.length) {
       const t = [], cc = []; r.c.forEach((v, k) => { if (v != null) { t.push(r.t[k]); cc.push(r2(v, dp)); } });
-      if (cc.length) { const price = r.p ?? cc[cc.length - 1]; I[s] = { t, c: cc }; q[s] = [r2(price, dp), r2(r.pc, dp), r2(Math.max(...cc), dp), r2(Math.min(...cc), dp)]; okI++; continue; }
+      if (cc.length) { const price = r.p ?? cc[cc.length - 1]; I[s] = { t, c: cc }; q[s] = [r2(price, dp), r2(r.pc, dp), r2(Math.max(...cc), dp), r2(Math.min(...cc), dp), r.v != null && isFinite(r.v) ? Math.round(r.v) : null]; okI++; continue; }
     }
     if (prevI[s]) I[s] = prevI[s];
   }

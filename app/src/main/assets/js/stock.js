@@ -46,7 +46,7 @@ const DIR_IDX={},TL={};
 async function tLoad(sym){if(TL[sym]&&Date.now()-TL[sym].at<3e5)return;try{const r=await fetch(ST_BASE+'t/'+encodeURIComponent(sym)+'.json?t='+Math.floor(Date.now()/3e5));if(r.ok){TL[sym]={d:await r.json(),at:Date.now()}}}catch(e){}}
 async function dirLoad(){if(DIR)return DIR;if(DIR_BUSY)return DIR_BUSY;DIR_BUSY=(async()=>{try{const r=await fetch(ST_BASE+'dir.json?t='+Math.floor(Date.now()/36e5));if(r.ok){const j=await r.json();if(j&&Array.isArray(j.list)){DIR=j.list;DIR.forEach(e=>DIR_IDX[e[0]]=e)}}}catch(e){}DIR_BUSY=null;return DIR})();return DIR_BUSY}
 async function qLoad(force){if(QQ&&!force&&Date.now()-QQ_AT<3e5)return QQ;if(QQ_BUSY)return QQ_BUSY;QQ_BUSY=(async()=>{try{const r=await fetch(ST_BASE+'q.json?t='+Math.floor(Date.now()/3e5));if(r.ok){const j=await r.json();if(j&&j.q){QQ=j;QQ_AT=Date.now();for(const k in EXT)delete EXT[k]}}}catch(e){}QQ_BUSY=null;return QQ})();return QQ_BUSY}
-function mkX(e){const qq=QQ&&QQ.q[e[0]];if(!qq||qq[0]==null)return null;const [p,pc,hi,lo]=qq;const x={sym:e[0],name:e[1],code:e[2],mkt:e[3],alias:'',ch:e[4],price:p,prev:pc,chg:pc?p-pc:0,chgPct:pc?(p-pc)/pc*100:0,vol:null,high:hi,low:lo,h52:null,l52:null,mt:QQ.ts,s:{},lite:true};
+function mkX(e){const qq=QQ&&QQ.q[e[0]];if(!qq||qq[0]==null)return null;const [p,pc,hi,lo,vv]=qq;const x={sym:e[0],name:e[1],code:e[2],mkt:e[3],alias:'',ch:e[4],price:p,prev:pc,chg:pc?p-pc:0,chgPct:pc?(p-pc)/pc*100:0,vol:vv==null?null:vv,high:hi,low:lo,h52:null,l52:null,mt:QQ.ts,s:{},lite:true};
   const c=CHK[e[4]];if(c){const I=c.i&&c.i[e[0]],H=c.h&&c.h[e[0]];const ln=o=>o&&o.c&&o.c.length?{t:o.t,o:o.c,h:o.c,l:o.c,c:o.c,v:o.c.map(()=>0)}:null;
     x.s.d=ln(I);if(H){x.s.D=ln(H.D||H.m);x.s.W=ln(H.W||H.y);x.s.M=ln(H.M);const w=H.W||H.y;if(w&&w.c.length){const c=w.c.slice(-52);x.h52=Math.max(...c);x.l52=Math.min(...c)}}}
   return x}
@@ -284,12 +284,12 @@ let ST_VIEW='order';
 (function(){const tabs=document.querySelector('#pgCoin .shop-tabs'),a=tabs&&tabs.querySelector('[data-shopt=stk]');if(a&&!tabs.querySelector('[data-shopt=stkh]'))a.insertAdjacentHTML('afterend','<button type="button" class="chip" role="tab" data-shopt="stkh">보유 종목</button>')})();
 function stViewSync(){const s=$('#cfStk');if(s){s.classList.toggle('v-hold',ST_VIEW==='hold');s.classList.toggle('v-order',ST_VIEW!=='hold')}
   const a=document.querySelector('#pgCoin [data-shopt=stk]'),b=document.querySelector('#pgCoin [data-shopt=stkh]'),on=typeof SHOP_T!=='undefined'&&SHOP_T==='stk';
-  if(a)a.setAttribute('aria-selected',String(on&&ST_VIEW!=='hold'));if(b){b.setAttribute('aria-selected',String(on&&ST_VIEW==='hold'));b.hidden=a?a.hidden:true}}
-{const _sv=shopTab;shopTab=function(t){if(t==='stkh'){ST_VIEW='hold';t='stk'}else if(t==='stk')ST_VIEW='order';const r=_sv.call(this,t);try{stViewSync()}catch(e){}return r}}
+  const VK={order:'stk',hold:'stkh',rank:'stkr',fav:'stkf',theme:'stkt'};document.querySelectorAll('#pgCoin .cf-rail [data-shopt^=stk]').forEach(x=>{x.setAttribute('aria-selected',String(on&&VK[ST_VIEW]===x.dataset.shopt));if(x!==a&&a)x.hidden=a.hidden});if(s)s.classList.toggle('v-x',['rank','fav','theme'].includes(ST_VIEW))}
+{const _sv=shopTab;shopTab=function(t){const VM={stkh:'hold',stkr:'rank',stkf:'fav',stkt:'theme'};if(VM[t]){ST_VIEW=VM[t];t='stk'}else if(t==='stk')ST_VIEW='order';const r=_sv.call(this,t);try{stViewSync()}catch(e){}return r}}
 {const _tsh=stTabShow;stTabShow=function(){const r=_tsh.apply(this,arguments);try{stViewSync()}catch(e){}return r}}
 {const _sp3=stPaint;stPaint=function(){const r=_sp3.apply(this,arguments);try{stViewSync()}catch(e){}return r}}
 stViewSync();
-{const st=document.createElement('style');st.textContent=`#pgCoin#pgCoin #cfStk.v-order .st-tabs,#pgCoin#pgCoin #cfStk.v-order .st-tabs~*{display:none!important}
+{const st=document.createElement('style');st.textContent=`#pgCoin#pgCoin #cfStk.v-order .st-tabs,#pgCoin#pgCoin #cfStk.v-order .st-tabs~*:not(.stx){display:none!important}
 #pgCoin#pgCoin #cfStk.v-hold .st-q,#pgCoin#pgCoin #cfStk.v-hold .st-list{display:none!important}
 #pgCoin#pgCoin #cfStk.v-order .st-sum{display:none!important}
 #cfStk.v-hold .st-tabs{margin-top:10px}`;document.head.appendChild(st)}
@@ -339,6 +339,49 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #cfStk .sh-r2 dt{font-size:10.5px;color:#999}#cfStk .sh-r2 dd{margin:0;font-size:11px}
 #cfStk.v-hold .st-tabs{margin:0 0 4px!important}`;document.head.appendChild(st)}
 window.stTotal=()=>{try{return stSum().total}catch(e){return (typeof CO==='object'&&CO.b)||0}};
+
+/* ── v360 투자 탭: 순위(거래량 · 상승률 · 하락률) · 관심종목 · 테마 ── */
+(function(){const tabs=document.querySelector('#pgCoin .shop-tabs'),h=tabs&&tabs.querySelector('[data-shopt=stkh]');if(h&&!tabs.querySelector('[data-shopt=stkr]'))h.insertAdjacentHTML('afterend','<button type="button" class="chip" role="tab" data-shopt="stkr">순위</button><button type="button" class="chip" role="tab" data-shopt="stkf">관심종목</button><button type="button" class="chip" role="tab" data-shopt="stkt">테마</button>')})();
+let SX={rk:'vol',mk:'KR',th:0,busy:false};
+/* 테마: 앱이 고른 종목 묶음 (시세가 있는 종목만 보여요) */
+const ST_THEMES=[['반도체',['005930.KS','000660.KS','NVDA','AMD','AVGO','TSM','INTC','QCOM','MU','ASML','ARM']],['AI · 빅테크',['NVDA','MSFT','GOOGL','META','AMZN','AAPL','PLTR','ORCL','035420.KS','035720.KS']],
+  ['2차전지 · 전기차',['373220.KS','006400.KS','051910.KS','TSLA','RIVN','LCID','ALB']],['자동차',['005380.KS','000270.KS','TSLA','TM','F','GM','HMC']],['바이오 · 헬스케어',['207940.KS','068270.KS','LLY','JNJ','PFE','MRNA','ABBV','UNH','NVO']],
+  ['게임 · 엔터',['259960.KS','352820.KS','NFLX','DIS','RBLX','EA','TTWO','SPOT']],['금융',['105560.KS','055550.KS','JPM','BAC','V','MA','GS','PYPL']],['소비재 · 식품',['KO','PEP','MCD','SBUX','NKE','COST','WMT','PG']],['우주 · 방산',['012450.KS','LMT','RTX','NOC','BA','RKLB']]];
+function sxAll(){const out=new Map();(SD&&SD.list||[]).forEach(x=>out.set(x.sym,x));if(DIR&&QQ)for(const e of DIR){if(out.has(e[0]))continue;const x=find(e[0]);if(x)out.set(e[0],x)}return [...out.values()]}
+function sxRow(x,i,extra){const P=sp(),fav=P.fav.includes(x.sym);return `<li><button type="button" class="st-row sx-row" data-stsym="${esc(x.sym)}">${i!=null?`<span class="sx-no">${i+1}</span>`:''}<span class="st-nm"><b>${esc(x.name)}${fav?' <i class="st-fav">★</i>':''}</b><em>${esc(x.code)}${extra?` · ${extra}`:''}</em></span>
+  <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(2)}%</em></span></button></li>`}
+async function sxNeed(){if(SX.busy)return;if(DIR&&QQ)return;SX.busy=true;try{await Promise.all([dirLoad(),qLoad()])}catch(e){}SX.busy=false;sxPaint()}
+function sxPaint(){const P0=$('#cfStk');if(!P0||!['rank','fav','theme'].includes(ST_VIEW))return;let box=P0.querySelector(':scope>.stx');if(!box){box=document.createElement('div');box.className='stx';P0.appendChild(box)}
+  if(!SD){box.innerHTML='<p class="st-none">시세를 불러오는 중이에요…</p>';return}
+  const seg=(k,opts,cur)=>`<div class="sh-seg sx-seg" role="tablist">${opts.map(([v,l])=>`<button type="button" role="tab" data-sx${k}="${v}" aria-selected="${cur===v}">${l}</button>`).join('')}</div>`;
+  let html='';
+  if(ST_VIEW==='rank'){sxNeed();let L=sxAll().filter(x=>(x.mkt==='US')===(SX.mk==='US'));
+    if(SX.rk==='vol'){L=L.filter(x=>x.vol!=null&&x.vol>0).sort((a,b)=>b.vol-a.vol)}else if(SX.rk==='up'){L=L.filter(x=>x.chgPct>0).sort((a,b)=>b.chgPct-a.chgPct)}else{L=L.filter(x=>x.chgPct<0).sort((a,b)=>a.chgPct-b.chgPct)}L=L.slice(0,50);
+    html=`<div class="sx-top">${seg('rk',[['vol','거래량'],['up','상승률'],['dn','하락률']],SX.rk)}${seg('mk',[['KR','국내'],['US','해외']],SX.mk)}</div>
+      <ul class="st-list sx-list">${L.map((x,i)=>sxRow(x,i,SX.rk==='vol'?`거래량 ${fmtV(x.vol)}`:'')).join('')||`<li class="st-none">${SX.rk==='vol'?'거래량 정보를 모으는 중이에요 · 조금 뒤에 다시 봐 주세요':'해당 종목이 없어요'}</li>`}</ul>
+      <p class="sx-note">${SX.mk==='KR'?'국내는 지금 시세를 받는 종목 안에서 순위를 매겨요 · ':''}시세는 15분마다 새로 받아요</p>`}
+  else if(ST_VIEW==='fav'){const L=sp().fav.map(s=>find(s)).filter(Boolean);
+    html=`<ul class="st-list sx-list">${L.map(x=>sxRow(x,null)).join('')||'<li class="st-none">관심종목이 없어요<br><span>종목을 열고 ☆를 누르면 여기에 모여요</span></li>'}</ul>`;if(sp().fav.length&&L.length<sp().fav.length)sxNeed()}
+  else{sxNeed();const T=ST_THEMES[SX.th]||ST_THEMES[0];const L=T[1].map(s=>find(s)).filter(Boolean);const avg=L.length?L.reduce((a,x)=>a+(+x.chgPct||0),0)/L.length:0;
+    html=`<div class="sx-themes">${ST_THEMES.map((t,i)=>`<button type="button" class="sx-th" data-sxth="${i}" aria-pressed="${SX.th===i}">${esc(t[0])}</button>`).join('')}</div>
+      <p class="sx-avg">${esc(T[0])} 평균 <b class="${upCls(avg)}">${arrow(avg)}${avg>0?'+':''}${avg.toFixed(2)}%</b></p>
+      <ul class="st-list sx-list">${L.map(x=>sxRow(x,null)).join('')||'<li class="st-none">시세를 불러오는 중이에요…</li>'}</ul><p class="sx-note">테마 종목은 앱이 골라 묶었어요 · 시세가 있는 종목만 보여요</p>`}
+  if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html}}
+{const _sp5=stPaint;stPaint=function(){const r=_sp5.apply(this,arguments);try{sxPaint()}catch(e){}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cfStk [data-sxrk],#cfStk [data-sxmk],#cfStk [data-sxth]');if(!b)return;e.preventDefault();const D=b.dataset;
+  if(D.sxrk)SX.rk=D.sxrk;if(D.sxmk)SX.mk=D.sxmk;if(D.sxth!=null)SX.th=+D.sxth;try{playSfx('tap')}catch(x){}sxPaint()},true);
+{const st=document.createElement('style');st.textContent=`
+#pgCoin#pgCoin #cfStk.v-x>:not(.stx){display:none!important}#cfStk:not(.v-x)>.stx{display:none}
+#cfStk .sx-top{display:flex;justify-content:space-between;gap:6px;margin:0 0 8px}
+#cfStk .sx-seg button{padding:5px 9px!important}
+#cfStk .sx-list .sx-row{display:flex!important;align-items:center;gap:8px}
+#cfStk .sx-no{flex:none;width:18px;font-size:11px;font-weight:700;color:#888;text-align:center}
+#cfStk .sx-row .st-nm{flex:1;min-width:0}#cfStk .sx-row .st-pr{flex:none;text-align:right}
+#cfStk .sx-note{margin:8px 2px 0;font-size:10px;color:#aaa}
+#cfStk .sx-themes{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding-bottom:2px}#cfStk .sx-themes::-webkit-scrollbar{display:none}
+#cfStk .sx-th{flex:none;min-height:0!important;padding:5px 10px!important;border:0!important;border-radius:8px!important;background:#F1F1F1!important;box-shadow:none!important;font-size:11px!important;color:#555!important;white-space:nowrap}
+#cfStk .sx-th[aria-pressed=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
+#cfStk .sx-avg{margin:0 2px 6px;font-size:11px;color:#777}`;document.head.appendChild(st)}
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();
@@ -371,7 +414,7 @@ window.stSvg=stSvg;window.stPaint=stPaint;
   const head=pg.querySelector('.shop-head');
   const pull=()=>{[...pg.children].forEach(c=>{if(c!==body&&c!==head&&c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')main.appendChild(c)})};pull();
   new MutationObserver(pull).observe(pg,{childList:true});
-  const IC={mkt:['tent','자유시장'],stk:['chartUp','주식주문'],stkh:['coin','보유 종목'],mis:['trophy','미션'],shop:['tShop','상점']};
+  const IC={mkt:['tent','자유시장'],stk:['chartUp','주식주문'],stkh:['coin','보유 종목'],stkr:['trophy','순위'],stkf:['star','관심종목'],stkt:['spark','테마'],mis:['trophy','미션'],shop:['tShop','상점']};
   const paint=()=>{tabs.querySelectorAll('[data-shopt]').forEach(b=>{const x=IC[b.dataset.shopt];if(!x||b.querySelector('.cf-rl'))return;b.innerHTML=`${pxi(x[0])}<span class="cf-rl">${x[1]}</span>`})};paint();
   new MutationObserver(paint).observe(tabs,{childList:true,subtree:true,characterData:true});
   const st=document.createElement('style');st.textContent=`
@@ -412,7 +455,7 @@ html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza .mk-mid{overflow:visible;z-ind
   const sync=()=>{const t=typeof TAB!=='undefined'?TAB:'';
     rail.querySelectorAll('[data-rcgo]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rcgo===t)));
     if(t==='insta'){const r=tb.querySelector('[data-go=recipe]');tb.querySelectorAll('[data-go]').forEach(b=>b.removeAttribute('aria-current'));r&&r.setAttribute('aria-current','page');try{moveInd()}catch(x){}}
-    const inv=t==='invest';document.querySelectorAll('#pgCoin .cf-rail [data-shopt]').forEach(b=>{const stk=b.dataset.shopt==='stk'||b.dataset.shopt==='stkh';b.classList.toggle('rail-off',inv?!stk:stk)})};
+    const inv=t==='invest';document.querySelectorAll('#pgCoin .cf-rail [data-shopt]').forEach(b=>{const stk=/^stk/.test(b.dataset.shopt);b.classList.toggle('rail-off',inv?!stk:stk)})};
   {const _go=go;go=function(t){if(t==='invest'){const r=_go.apply(this,arguments);document.body.dataset.tab='invest';const want=()=>{try{if(TAB==='invest'&&SHOP_T!=='stk'){shopTab('stk');if(SHOP_T!=='stk'){['#cfMkt','#cfMis','#cfShop'].forEach(q=>{const e=$(q);if(e)e.hidden=true});const k=$('#cfStk');if(k){k.hidden=false;try{window.stPaint()}catch(z){}}}}}catch(x){}};want();let n=0;const iv=setInterval(()=>{n++;if(TAB!=='invest'||SHOP_T==='stk'||n>20){clearInterval(iv);return}want()},300);sync();return r}
     const r=_go.apply(this,arguments);if(t==='coin'){try{if(SHOP_T==='stk')shopTab('mkt')}catch(x){}}sync();return r}}
   {const _st=shopTab;shopTab=function(){const r=_st.apply(this,arguments);try{sync()}catch(x){}return r}}
@@ -613,3 +656,6 @@ details.rfold.fx-gone{display:none!important}
 html:not([data-ui=big]) body[data-tab=fridge] .rc-rail{position:fixed;z-index:30;right:12px;display:flex;flex-direction:column;gap:var(--rl-rgap,3px)}
 html:not([data-ui=big]) body[data-tab=fridge] main.wrap{padding-top:14px!important;padding-left:var(--rl-cl,12px)!important;padding-right:calc(var(--rl-right,12px) + var(--rl-w,42px))!important}
 html:not([data-ui=big]) body[data-tab=fridge] main.wrap>.side{background:var(--paper,#fff);box-shadow:0 0 0 1px var(--paper-line,#E4E4E4);border-radius:var(--r3,12px) 0 var(--r3,12px) var(--r3,12px);padding:16px 12px!important;min-width:0}`;document.head.appendChild(st)})();
+/* v360 레시피 화면: 섹션 제목 · 설명 글자 없애기 (「다른 메뉴 추천」 버튼은 그대로) */
+{const st=document.createElement('style');st.textContent=`body[data-tab=recipe] main.wrap .res .sec>h2,body[data-tab=recipe] main.wrap .res .sec>h3,body[data-tab=recipe] #h2s{display:none!important}
+body[data-tab=recipe] main.wrap .res .sec>#shuf,body[data-tab=recipe] main.wrap .res .sec>.shuf{margin-top:0!important}`;document.head.appendChild(st)}
