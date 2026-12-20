@@ -75,7 +75,7 @@ function pack(R, dp) {
   ts.forEach((t, i) => { const c = q.close && q.close[i]; if (c == null) return; out.t.push(t); out.o.push(r2(q.open[i] ?? c, dp)); out.h.push(r2(q.high[i] ?? c, dp)); out.l.push(r2(q.low[i] ?? c, dp)); out.c.push(r2(c, dp)); out.v.push(q.volume && q.volume[i] || 0); });
   return out;
 }
-const prevTop = {}; const pS = rd('stocks.json'); (pS && pS.list || []).forEach(x => prevTop[x.sym] = x);
+const prevTop = {}; const pS = rd('stocks.json'); (pS && pS.list || []).forEach(x => { const t = rd(`t/${x.sym}.json`); prevTop[x.sym] = t ? { ...x, s: { ...(x.s || {}), ...t } } : x; });
 let fx = pS && pS.fx || 1400;
 { const F = await chart('KRW=X', '1d', '1d'); if (F && F.meta && F.meta.regularMarketPrice) fx = r2(F.meta.regularMarketPrice, 2); }
 const top = [];
@@ -96,7 +96,9 @@ for (const [sym, name, code, mkt, alias] of TOP) {
 }
 log('top', top.length);
 if (!top.length) { log('no top data'); process.exit(1); }
-wr('stocks.json', { v: 1, ts: now, fx, list: top });
+/* 긴 캔들(일·주·월봉)은 종목별 파일로 · 목록 파일엔 오늘(5분)만 */
+for (const x of top) { const { d, ...rest } = x.s || {}; if (Object.keys(rest).length) wr(`t/${x.sym}.json`, rest); }
+wr('stocks.json', { v: 2, ts: now, fx, list: top.map(x => ({ ...x, s: { d: x.s && x.s.d } })) });
 
 /* ── 2. 전체 종목 목록 (하루 한 번) ── */
 let dir = rd('dir.json');
