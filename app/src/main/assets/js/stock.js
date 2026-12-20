@@ -325,3 +325,15 @@ html:not([data-ui=big]) #pgCoin .shop-tabs.cf-rail .chip[aria-selected=true]{bac
 html:not([data-ui=big]) #pgCoin .cf-rl{font-size:9px;line-height:1.1;letter-spacing:-.02em}
 html[data-ui=big] #pgCoin .cf-rl{margin-left:3px}
 html:not([data-ui=big]) #pgCoin .cf-main #cfMkt .mk-top{margin-top:0}`;document.head.appendChild(st)})();
+/* v342 파밍 오른쪽 탭 = 미니홈피 탭(#pSub)과 같은 크기 · 글꼴 · 아이콘 (실제 화면에서 잰 값) */
+{const st=document.createElement('style');st.textContent=`html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip{display:grid!important;justify-items:center;align-content:normal;gap:1px!important;width:42px;height:40px;min-height:40px!important;padding:5px 2px!important;font-family:Galmuri11,Pretendard,"NEXON Lv1 Gothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif!important;font-size:9px!important;font-weight:400!important;line-height:12.6px!important;letter-spacing:normal!important;color:#585858!important;background:color-mix(in srgb,var(--surface-sub) 10%,var(--bg-main))!important;border-radius:0 var(--r1) var(--r1) 0!important}
+html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip .pxi{width:14px!important;height:14px!important;color:#585858}
+html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip .cf-rl{font-size:9px!important;line-height:10.35px!important;letter-spacing:normal!important;font-weight:inherit}
+html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700!important}
+html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip[aria-selected=true] .pxi{color:var(--on-accent)!important}
+html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail{gap:3px!important;padding-top:var(--s5)!important}
+html:not([data-ui=big]) #pgCoin#pgCoin .cf-main{background:var(--paper,#fff)!important;box-shadow:0 0 0 1px var(--paper-line,#E4E4E4)!important;border-radius:var(--r3,12px) 0 var(--r3,12px) var(--r3,12px)!important}`;document.head.appendChild(st)}
+/* v342 시장 광장은 카드 양옆 끝까지 → 가판대가 원래 크기 그대로 */
+{const st=document.createElement('style');st.textContent=`html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza{margin-left:-12px!important;margin-right:-12px!important;border-radius:0!important}
+html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza .mk-row{grid-template-columns:minmax(0,1fr) 0 minmax(0,1fr)!important}
+html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza .mk-mid{overflow:visible;z-index:2}`;document.head.appendChild(st)}
