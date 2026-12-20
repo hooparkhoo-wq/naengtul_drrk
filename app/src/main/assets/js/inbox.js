@@ -245,3 +245,9 @@ ibAuto=function(L){const keep=[];for(const m of L){if(m.kind!=='ilchon_ok'&&m.ki
           else{coEarn(null,m.amt,'레시피 판매');toast(`${m.nick||'누군가'}님이 내 레시피를 샀어요 · +${m.amt}코인`)}}}
       try{playSfx('success')}catch(x){}}catch(x){}
     if(!m._pb)backend().then(be=>be.inboxDel(m.id)).catch(()=>{})}return keep};
+
+/* ── v316 미니홈피 「레시피」 칸 없애기: 내 홈피의 「팔 레시피 고르기」 · 놀러 간 홈피에서 레시피 사기 둘 다 ── */
+rdTabPaint=function(){try{document.querySelectorAll('#pSub [data-sub="draw"]').forEach(b=>{b.hidden=true;b.classList.add('vis-hide')});if(typeof pSub!=='undefined'&&pSub==='draw')setSub('home')}catch(e){}};
+{const _ssX=setSub;setSub=function(k){if(k==='draw')k='home';return _ssX.call(this,k)}}
+(function(){const st=document.createElement('style');st.textContent=`#pSub [data-sub="draw"]{display:none!important}`;document.head.appendChild(st)})();
+try{rdTabPaint()}catch(e){}

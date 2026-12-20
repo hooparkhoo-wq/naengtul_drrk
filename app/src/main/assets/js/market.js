@@ -49,7 +49,7 @@ function mkMine(){const S=myStall();if(!S.isOpen)return null;const it=mkMyItems(
   if(!it.length)return null;const ava=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'';return {id:'me',uid:'me',nick:String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10),code:'',items:it,min:Math.min(...it.map(i=>i.price)),title:S.title||`${String(typeof NICK!=='undefined'&&NICK||'나').slice(0,8)}네 가판대`,ava,mine:true}}
 /* 내가 팔 수 있는 것 (공식 BGM · 확정 고양이는 처음부터 빠져요) */
 function mkMyItems(){const out=[];try{const me=typeof GAL_UID!=='undefined'?GAL_UID:'';(typeof GAL!=='undefined'?GAL:[]).filter(g=>g&&g.uid===me&&g.img).forEach(g=>out.push({tradeId:tid(g.kind,g.id),type:g.kind==='room'?'room':'char',ref:g.id,name:g.kind==='room'?'미니룸':'캐릭터',img:g.img,price:galPrice(g)}))}catch(e){}
-  try{const S=typeof rcsGet==='function'?rcsGet():{};const pool=typeof rcmPool==='function'?rcmPool():[];const byK=Object.fromEntries(pool.map(r=>[rcsKey(r),r]));
+  if(false)try{const S=typeof rcsGet==='function'?rcsGet():{};const pool=typeof rcmPool==='function'?rcmPool():[];const byK=Object.fromEntries(pool.map(r=>[rcsKey(r),r]));
     Object.keys(S).forEach(k=>{const r=byK[k];if(!r)return;let img=r.img||'';if(!img&&typeof imfPostOf==='function'){const p=imfPostOf(r);img=p&&p.img||''}out.push({tradeId:tid('rc',k),type:'rc',ref:k,name:r.name,img,price:+S[k]||0})})}catch(e){}
   return out}
 function mkSamples(){return MK_SAMPLE.map((s,i)=>({id:'s'+i,uid:'',nick:s.nick,code:'',sample:true,title:`${s.nick}네 ${s.title}`,min:s.min,ava:'',items:s.kinds.map((k,j)=>({tradeId:'s'+i+j,type:k,ref:'',name:kindNm[k],img:'',price:s.min+j*30}))}))}
@@ -90,7 +90,7 @@ function mkMyOpen(){if(vis()){toast('내 홈피로 돌아와서 가판대를 열
     <ul class="mko-l">${items.length?items.map(i=>`<li><span class="mko-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type])}</span><span class="mko-n">${esc(i.name)}<em>${kindNm[i.type]}</em></span>
       ${i.type==='rc'?`<label class="mkm-pr">${coImg()}<input type="number" inputmode="numeric" min="0" max="999" value="${i.price}" data-mkrcpr="${esc(i.ref)}" aria-label="가격"></label>`:`<span class="mko-p">${coImg()}${i.price}</span>`}
       <button type="button" class="mko-b${on(i)?' is-buy':''}" data-mkput="${esc(i.type+'|'+i.ref)}">${on(i)?'진열 중':'진열'}</button></li>`).join(''):'<li class="mkm-none">진열할 물건이 없어요</li>'}</ul>
-    <div class="mkm-add"><button type="button" class="mko-b" data-mkaddrc>${pxi('tRecipe')} 레시피</button><button type="button" class="mko-b" data-mkaddgal>${pxi('tChar')} 캐릭터 · 미니룸</button><button type="button" class="mko-b" disabled>스킨</button><button type="button" class="mko-b" disabled>펫</button></div>`;
+    <div class="mkm-add"><button type="button" class="mko-b" data-mkaddgal>${pxi('tChar')} 캐릭터 · 미니룸</button><button type="button" class="mko-b" disabled>스킨</button><button type="button" class="mko-b" disabled>펫</button></div>`;
   ov.classList.add('on');try{playSfx('select')}catch(e){}}
 /* 붙이기 */
 function mkMount(){const pg=$('#pgCoin');if(!pg||$('#cfMkt'))return;
