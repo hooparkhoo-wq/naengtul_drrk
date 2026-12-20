@@ -418,5 +418,17 @@ const st=document.createElement('style');st.textContent=`
 /* v327 판매자 줄 · 상점 안 이름 말풍선 없애기 */
 #mkSheet .mks-who,#mkShopOv .mks-who,#mkShopOv .mko-say{display:none!important}
 #mkSheet .mks-h{margin-bottom:6px}`;document.head.appendChild(s11)}
+{const s12=document.createElement('style');s12.textContent=`
+/* v328 상점 창: 「영업 중」 줄 훨씬 작게 · 상품 카드도 작게 (한 줄 4개) */
+#mkShopOv .mko-foot{display:inline-flex!important;width:auto!important;margin:8px auto 0!important;padding:2px 8px!important;background:none!important;font-size:9.5px!important;color:#999!important;gap:3px!important}
+#mkShopOv .mko-body{display:flex;flex-direction:column}
+#mkShopOv .mko-foot .pxi{width:10px!important;height:10px!important}
+#mkShopOv .mko-grid{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}
+#mkShopOv .mko-grid li.mko-card{padding:6px 4px!important;border-radius:12px!important;gap:2px!important}
+#mkShopOv .mko-card .mko-im{height:44px!important}
+#mkShopOv .mko-card .mko-n b{font-size:10.5px!important}
+#mkShopOv .mko-card .mko-p{font-size:10.5px!important}
+#mkShopOv .mko-card .mko-p img{width:10px!important;height:12px!important}
+#mkShopOv .mko-card .mko-b{padding:3px 8px!important;font-size:9.5px!important}`;document.head.appendChild(s12)}
 window.mkPaint=mkPaint;
 })();

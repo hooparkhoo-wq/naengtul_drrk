@@ -697,3 +697,81 @@ setInterval(()=>{try{if(!PARTY.id||!RBS_INIT||(typeof VISIT!=='undefined'&&VISIT
 [...CF_DAILY,...CF_WEEK].forEach(m=>{if(m.amt<1000)m.amt*=1000});
 {const _cpN=coPaint;coPaint=function(){const r=_cpN.apply(this,arguments);try{document.querySelectorAll('.co-chip b').forEach(b=>b.textContent=Number(CO.b||0).toLocaleString('ko-KR'))}catch(e){}return r}}
 try{coPaint()}catch(e){}
+
+/* ── v328 ① 상점 메뉴 이름 → 「파밍」 ── */
+(function(){const h=document.querySelector('#pgCoin .shop-t');if(h)h.innerHTML=`${pxi('tShop')} 파밍`;
+  const tb=document.querySelector('#tabbar [data-go=coin]');if(tb){tb.setAttribute('aria-label','파밍');const l=tb.querySelector('.tl');if(l)l.textContent='파밍'}})();
+
+/* ── v328 ② 고양이도 프롬프트로 만들기 (캐릭터 · 미니룸처럼: 특징 적기 → 프롬프트 복사 → ChatGPT → 이미지 올리기) · 「내 고양이」 칸은 무료 ── */
+const CAT_PROMPT=`너는 메이플스토리(MapleStory) 펫 스타일의 픽셀 아트 디자이너야. 아래 특징을 가진 고양이 한 마리를 도트 스프라이트로 그려 줘.
+
+- 정면을 보고 얌전히 앉아 있는 전신, 둥글고 귀여운 비율
+- 메이플스토리 펫처럼 깔끔한 외곽선과 부드러운 셰이딩, 도트(픽셀) 질감 유지
+- 정사각형 512×512, 고양이가 가운데에 꽉 차게
+- 배경은 완전히 투명한 PNG (바닥 · 그림자 · 글자 · 테두리 없음)
+- 결과는 이미지 1장만
+
+[고양이 특징]
+[여기에 원하는 특징 입력]`;
+const catPromptFilled=()=>{const f=(($('#catFeat')||{}).value||'').trim();return CAT_PROMPT.replace('[여기에 원하는 특징 입력]',f||'털 색과 무늬는 자유롭게, 귀엽게')};
+{const _cco=coCatOwn;coCatOwn=function(k){return k==='custom'||_cco(k)}}
+(function(){const cs=$('#catSet');if(!cs||$('#catPr'))return;const g=cs.querySelector('.cat-grid');
+  (g||cs).insertAdjacentHTML('afterend',`<details class="cat-pr dc-mini" id="catPr"><summary>${pxi('spark')} 프롬프트로 내 고양이 만들기</summary>
+    <label class="dc-feat"><input type="text" id="catFeat" maxlength="80" placeholder="원하는 특징 (예: 삼색 · 통통 · 빨간 리본)" aria-label="고양이 특징"></label>
+    <div class="dc-row"><button type="button" class="dc-b is-main" id="catPCopy">프롬프트 복사</button><a class="dc-b" id="catPGpt" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a><button type="button" class="dc-b" id="catPUp">이미지 올리기</button></div></details>`)})();
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#catPCopy,#catPGpt,#catPUp');if(!t)return;
+  if(typeof VISIT!=='undefined'&&VISIT){e.preventDefault();toast('친구 방에서는 고양이를 바꿀 수 없어요');return}
+  if(t.id==='catPUp'){e.preventDefault();const f=$('#catFile');f&&f.click();return}
+  const ok=await copyText(catPromptFilled());try{playSfx('copy')}catch(x){}
+  if(t.id==='catPCopy'){e.preventDefault();toast(ok?'프롬프트를 복사했어요. ChatGPT에 붙여넣어 주세요!':'복사가 막혀 있어요');t.textContent=ok?'복사됨 ✓':'프롬프트 복사';setTimeout(()=>t.textContent='프롬프트 복사',1800)}
+  else toast('프롬프트를 복사하고 ChatGPT를 열어요')},true);
+try{coCatPaint()}catch(e){}
+
+/* ── v328 ③ 꾸미기 패널 맨 위 「내 보관함」: 내가 산 캐릭터 · 미니룸 · 펫(고양이) → 누르면 바로 써요 ── */
+let INV_T='char';
+function invItems(){const own=(typeof CO==='object'&&CO.own&&CO.own.gal)||{};const G=typeof GAL!=='undefined'?GAL:[];
+  return {char:G.filter(g=>g&&own[g.id]&&g.kind!=='room'),room:G.filter(g=>g&&own[g.id]&&g.kind==='room'),
+    pet:[...CAT_BREEDS.filter(([k])=>coCatOwn(k)).map(([k,n])=>({k,n,img:`img/cats/${k}-sit.png`})),...(catCfg().custom?[{k:'custom',n:'내 고양이',img:catCfg().custom}]:[])]}}
+function invPaint(){const b=$('#dcInv .dc-body');if(!b)return;const I=invItems(),L=I[INV_T]||[];const cur=catCfg().breed;
+  b.innerHTML=`<div class="inv-tabs" role="tablist">${[['char','캐릭터'],['room','미니룸'],['pet','펫']].map(([k,l])=>`<button type="button" role="tab" data-invt="${k}" aria-selected="${INV_T===k}">${l} ${I[k].length}</button>`).join('')}</div>
+    <div class="inv-grid">${L.map(x=>INV_T==='pet'?`<button type="button" class="inv-it${x.k===cur?' on':''}" data-invpet="${esc(x.k)}"><img src="${esc(x.img)}" alt=""><span>${esc(x.n)}</span></button>`
+      :`<button type="button" class="inv-it" data-invgal="${esc(x.id)}"><img src="${esc(x.img)}" alt="" loading="lazy"><span>${esc(String(x.nick||'익명').slice(0,8))}</span></button>`).join('')||`<p class="inv-none">${INV_T==='pet'?'고양이가 없어요':'아직 산 게 없어요 · 파밍 › 자유시장에서 살 수 있어요'}</p>`}</div>`}
+(function(){const pane=$('#pDeco');if(!pane||$('#dcInv'))return;
+  pane.insertAdjacentHTML('afterbegin',`<details class="mh-char dc-sec" id="dcInv"><summary><span class="mh-char-ava dc-ico" aria-hidden="true">${pxi('bag')}</span><span class="mh-char-t"><b class="t-title">내 보관함</b><span class="t-caption">산 캐릭터 · 미니룸 · 펫</span></span><span class="mh-char-ar" aria-hidden="true">▾</span></summary><div class="dc-body"></div></details>`);
+  pane.addEventListener('toggle',e=>{if(e.target.id==='dcInv'&&e.target.open){try{typeof galStart==='function'&&galStart()}catch(x){}invPaint()}},true)})();
+{const _grV=galRender;galRender=function(){const r=_grV.apply(this,arguments);try{const d=$('#dcInv');if(d&&d.open)invPaint()}catch(e){}return r}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-invt],[data-invgal],[data-invpet]');if(!t)return;e.preventDefault();
+  if(t.dataset.invt){INV_T=t.dataset.invt;try{playSfx('tap')}catch(x){}invPaint();return}
+  if(typeof VISIT!=='undefined'&&VISIT){toast('내 홈피로 돌아와서 써 주세요');return}
+  if(t.dataset.invpet){const b=document.querySelector(`#catSet [data-cat="${t.dataset.invpet}"]`);if(b){b.hidden=false;b.click()}setTimeout(invPaint,120);return}
+  const g=(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===t.dataset.invgal);if(!g)return;
+  if(g.kind==='room'){try{coUseRoom(g)}catch(x){}}else{t.dataset.gal=g.id;try{galApply(t)}finally{delete t.dataset.gal}}try{playSfx('success')}catch(x){}},true);
+
+/* ── v328 ④ 프롬프트로 만드는 칸(캐릭터 · 고양이 · 미니룸) 작게 ── */
+(function(){const st=document.createElement('style');st.textContent=`
+#dcChar .steps3{gap:8px!important}
+#dcChar .steps3>li.card{padding:10px!important;border-radius:14px!important}
+#dcChar .steps3 .stepno{width:20px!important;height:20px!important;font-size:10px!important}
+#dcChar .steps3 .t-title,#dcRoom .t-title{font-size:12px!important}
+#dcChar .steps3 .t-caption,#dcRoom .t-caption,#dcCat .t-caption{font-size:10.5px!important;line-height:1.45!important}
+#dcChar .btn,#dcRoom .btn{min-height:0!important;padding:6px 12px!important;font-size:11px!important;border-radius:10px!important}
+#dcChar .btn--text,#dcRoom .btn--text,#dcCat .btn--text{font-size:11px!important}
+#dcChar .prompt,#dcRoom .prompt{font-size:10px!important;max-height:90px;overflow:auto}
+#dcChar .char-feat input,#dcRoom input[type=text]{min-height:0!important;padding:6px 10px!important}
+#dcChar .hero-char{padding:10px!important}
+.dc-mini{margin:8px 0;padding:8px 10px;border:1px solid #EEE;border-radius:12px;background:#fff}
+.dc-mini summary{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;cursor:pointer;list-style:none}.dc-mini summary::-webkit-details-marker{display:none}
+.dc-mini summary .pxi{width:13px;height:13px}
+.dc-feat{display:block;margin:8px 0 6px}
+.dc-feat input{width:100%;min-height:0!important;padding:6px 10px!important;border:1px solid #E3E3E3!important;border-radius:9px!important;font-size:16px!important;transform:scale(.8);transform-origin:left center;width:125%!important;margin-right:-25%}
+.dc-row{display:flex;flex-wrap:wrap;gap:5px}
+.dc-b{display:inline-flex;align-items:center;min-height:0!important;padding:5px 10px!important;border:0!important;border-radius:999px!important;background:#f1f1f1!important;box-shadow:none!important;font-size:10.5px!important;color:#333!important;text-decoration:none!important}
+.dc-b.is-main{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
+.inv-tabs{display:flex;gap:4px;margin:0 0 8px}
+.inv-tabs button{flex:1;min-height:0!important;padding:5px 0!important;border:0!important;border-radius:999px!important;background:#f1f1f1!important;box-shadow:none!important;font-size:11px!important;color:#555!important}
+.inv-tabs button[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
+.inv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.inv-it{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0!important;padding:8px 4px!important;border:1px solid #EEE!important;border-radius:14px!important;background:#fafafa!important;box-shadow:none!important;font-size:10.5px!important;color:#333!important}
+.inv-it img{width:100%;height:56px;object-fit:contain}
+.inv-it.on{border-color:var(--accent-point)!important;background:color-mix(in srgb,var(--accent-point) 14%,#fff)!important}
+.inv-none{grid-column:1/-1;text-align:center;font-size:11px;color:#999;margin:10px 0}`;document.head.appendChild(st)})();
