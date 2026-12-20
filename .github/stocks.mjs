@@ -196,6 +196,15 @@ await pool(chunks.map((c, i) => [c, i]), 4, async ([c, i]) => {
 });
 log('intraday ok', okI, '/', dir.list.length);
 wr('q.json', { ts: now, fx, q });
+/* v360 거래량: spark에는 거래량이 없어서, 미국은 Yahoo 「거래 활발(most_actives)」 목록에서 거래량을 받아 q에 넣어요 (실패하면 건너뛰어요) */
+try {
+  const ma = await get('https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=most_actives&count=100&formatted=false', 'json', 1)
+    || await get('https://query2.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=most_actives&count=100&formatted=false', 'json', 1);
+  const qs = ma && ma.finance && ma.finance.result && ma.finance.result[0] && ma.finance.result[0].quotes || [];
+  let nv = 0; for (const x of qs) { const s = x && x.symbol, v = x && (x.regularMarketVolume && (x.regularMarketVolume.raw ?? x.regularMarketVolume)); if (s && q[s] && isFinite(v)) { q[s][4] = Math.round(v); nv++; } }
+  log('volume most_actives', qs.length, 'matched', nv);
+  if (nv) wr('q.json', { ts: now, fx, q });
+} catch (e) { log('volume skip', String(e).slice(0, 80)); }
 
 const meta = rd('meta.json') || {};
 const histOld = !meta.h || now - meta.h > 20 * 3600 || process.env.FORCE_HIST || meta.hv !== 2;
