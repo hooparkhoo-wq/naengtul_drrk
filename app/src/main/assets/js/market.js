@@ -60,17 +60,18 @@ function ava(s){return `<img src="${esc(s.ava||'img/default-char.png')}" alt="" 
 const MK_CATS=typeof CAT_BREEDS!=='undefined'?CAT_BREEDS.map(x=>x[0]):['persian'];
 function mkPet(s){const h=[...String(s.id)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);return `<img class="mk-pet" src="img/cats/${MK_CATS[h%MK_CATS.length]}-sit.png" alt="" loading="lazy">`}
 const MK_FLAG=['fcat','ffork','fchef','fpaw'];
-function miniStall(s,i,cls){const k=(i<0?0:i);const c=MK_AWN[k%MK_AWN.length];return `<span class="mk-tent ${cls||''}${k%2?' is-r':''}" style="--awn:${c}"><i class="mk-flag">${pxi(MK_FLAG[k%MK_FLAG.length])}</i><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-crate"></i></span>`}
+function miniStall(s,i,cls){return `<span class="mk-st2 ${cls||''}"><span class="mk-st2-own">${ava(s)}</span><img class="mk-st2-img" src="img/market/stall.png" alt="" draggable="false"></span>`}
+function miniStallOld(s,i,cls){const k=(i<0?0:i);const c=MK_AWN[k%MK_AWN.length];return `<span class="mk-tent ${cls||''}${k%2?' is-r':''}" style="--awn:${c}"><i class="mk-flag">${pxi(MK_FLAG[k%MK_FLAG.length])}</i><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-crate"></i></span>`}
 function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' is-mine':''}${s.sample?' is-sample':''}${MK_SEL===s.id?' on':''}" data-mkst="${esc(s.id)}" data-i="${i}" aria-label="${esc(s.title)} 가판대">
   <span class="mk-sign"><b>${esc(s.title)}</b><span>${coImg()}${s.min}~</span>${s.sample?'<i class="mk-ex">예시</i>':''}</span>${miniStall(s,i)}</button>`}
 function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll();const F=mkFilter(L);const show=MK_MORE?F:F.slice(0,8);
   const rows=[];for(let i=0;i<show.length;i+=2)rows.push(show.slice(i,i+2));
   const cnt=$('#mkCnt');const ban=$('#mkBan');if(ban)ban.innerHTML=`${pxi('horn')}<span>현재 <b>${n}</b>개의 유저 가판대가 영업 중이에요!</span><img class="mk-bcat" src="img/cats/persian-sit.png" alt="">`;if(cnt){cnt.innerHTML=`${pxi('pMem')}<b>${n}</b>`;cnt.setAttribute('aria-label',`현재 ${n}개의 가판대가 영업 중이에요`)}
   const pl=$('#mkPlaza');if(!pl)return;
-  const slots=show.slice(0,4),rest=show.slice(4);rows.length=0;for(let i=0;i<rest.length;i+=2)rows.push(rest.slice(i,i+2));
+  const slots=[],rest=show;rows.length=0;for(let i=0;i<rest.length;i+=2)rows.push(rest.slice(i,i+2));
   const scene=`<div class="mk-topwrap"><img class="mk-bgtop" src="img/market/top.jpg" alt="" aria-hidden="true">${slots.map((st,k)=>`<div class="mk-slot s${k}">${stallHTML(st,k)}</div>`).join('')}${slots.length?`<span class="mk-say mk-say-top" aria-hidden="true">${MK_SAY[0]}</span>`:''}</div>`;
   const floor=(inner,ri,last)=>`<div class="mk-row mk-imgrow">${inner}</div>`;
-  pl.innerHTML=scene+(rows.length?rows.map((r,ri)=>floor(`${stallHTML(r[0],4+ri*2)}<span class="mk-mid" aria-hidden="true"><span class="mk-say">${MK_SAY[ri%MK_SAY.length]}</span>${ri===0?'<img class="mk-walker" src="img/default-char.png" alt="">':''}</span>${r[1]?stallHTML(r[1],5+ri*2):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}`,ri,ri===rows.length-1)).join(''):'')+(show.length?'':floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p>`,0,false))+'<img class="mk-bgbot" src="img/market/bottom.jpg" alt="" aria-hidden="true">'+`
+  pl.innerHTML=scene+(rows.length?rows.map((r,ri)=>floor(`${stallHTML(r[0],ri*2)}<span class="mk-mid" aria-hidden="true"><span class="mk-say">${MK_SAY[ri%MK_SAY.length]}</span>${ri===0?'<img class="mk-walker" src="img/default-char.png" alt="">':''}</span>${r[1]?stallHTML(r[1],ri*2+1):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}`,ri,ri===rows.length-1)).join(''):'')+(show.length?'':floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p>`,0,false))+'<img class="mk-bgbot" src="img/market/bottom.jpg" alt="" aria-hidden="true">'+`
     ${F.length>8?`<button type="button" class="mk-more" data-mkmore>${MK_MORE?'접기':`가판대 더 보기 ${F.length-8}`}</button>`:''}`;
   const fab=$('#mkFab');if(fab){fab.hidden=big();fab.disabled=vis();fab.innerHTML=`${pxi('tent')}<span>${myStall().isOpen?'내 가판대 관리':'내 노점상 열기'}</span>`}
   mkSheetPaint()}
@@ -383,5 +384,17 @@ const st=document.createElement('style');st.textContent=`
 .mk-slot .mk-tent .mk-cnt,.mk-imgrow .mk-tent .mk-cnt{bottom:0!important}
 .mk-imgrow{padding-bottom:36px!important;align-items:end}
 .mk-imgrow .mk-mid{align-self:end}`;document.head.appendChild(st7)}
+{const st8=document.createElement('style');st8.textContent=`
+/* v323 가판대 = 보내 주신 가판대 그림 (자르기 · 크기만) · 주인 캐릭터는 진열대 뒤에 */
+.mk-st2{position:relative;display:block;width:100%;max-width:150px;aspect-ratio:300/232;margin-top:2px}
+.mk-st2-img{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;-webkit-user-select:none;user-select:none}
+.mk-st2-own{position:absolute;left:35%;width:30%;bottom:22%;height:40%;z-index:1;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.mk-st2-own img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.mk-st2.is-big{width:112px;max-width:112px;flex:none}
+.mk-imgrow{grid-template-columns:1fr 34px 1fr!important;padding:12px 8% 34px!important;min-height:150px!important}
+.mk-imgrow .mk-stall{width:100%}
+.mk-imgrow .mk-sign{margin-bottom:-4px;position:relative;z-index:3}
+.mk-mid .mk-say{font-size:9px!important;padding:2px 6px!important}
+.mk-stall.on .mk-st2-img{filter:drop-shadow(0 0 3px var(--accent-point))}`;document.head.appendChild(st8)}
 window.mkPaint=mkPaint;
 })();
