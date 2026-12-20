@@ -854,5 +854,14 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mk
 #mkPlaza .mkx-ctl button:active{background:var(--accent-point)!important}
 html[data-ui=big] #mkPlaza .mkx-ctl{display:none}`;document.head.appendChild(st)}
 
+{const s21=document.createElement('style');s21.textContent=`
+/* v357 가판대 카드의 물건: 한 줄에 하나씩 · 이름이 잘리지 않게 (그림 · 이름/가격 · 구매) */
+#mkSheet .mks-items{display:flex!important;flex-direction:column;gap:5px!important}
+#mkSheet .mks-it{display:grid!important;grid-template-columns:36px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px!important;align-items:center;justify-items:start;padding:5px 6px!important;text-align:left}
+#mkSheet .mks-it .mks-im{grid-row:1/3;grid-column:1;width:36px!important;height:36px!important;display:flex;align-items:center;justify-content:center}
+#mkSheet .mks-it .mks-im img,#mkSheet .mks-it .mks-im .pxi{max-width:100%;max-height:100%;object-fit:contain}
+#mkSheet .mks-it .mks-in{grid-column:2;grid-row:1;max-width:100%;white-space:normal!important;overflow:hidden;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere;font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#mkSheet .mks-it .mks-ip{grid-column:2;grid-row:2;font-size:10.5px}
+#mkSheet .mks-it .mks-buy{grid-column:3;grid-row:1/3;width:auto!important;min-width:44px;min-height:32px!important;margin:0!important;padding:0 10px!important}`;document.head.appendChild(s21)}
 window.mkPaint=mkPaint;
 })();
