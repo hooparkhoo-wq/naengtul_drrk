@@ -59,17 +59,18 @@ function mkFilter(L){const q=MK_Q.trim().toLowerCase();if(!q)return L;return L.f
 function ava(s){return `<img src="${esc(s.ava||'img/default-char.png')}" alt="" loading="lazy">`}
 const MK_CATS=typeof CAT_BREEDS!=='undefined'?CAT_BREEDS.map(x=>x[0]):['persian'];
 function mkPet(s){const h=[...String(s.id)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);return `<img class="mk-pet" src="img/cats/${MK_CATS[h%MK_CATS.length]}-sit.png" alt="" loading="lazy">`}
-function miniStall(s,i,cls){const c=MK_AWN[(i<0?0:i)%MK_AWN.length];return `<span class="mk-tent ${cls||''}" style="--awn:${c}"><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-pot"></i></span>`}
+const MK_FLAG=['fcat','ffork','fchef','fpaw'];
+function miniStall(s,i,cls){const k=(i<0?0:i);const c=MK_AWN[k%MK_AWN.length];return `<span class="mk-tent ${cls||''}${k%2?' is-r':''}" style="--awn:${c}"><i class="mk-flag">${pxi(MK_FLAG[k%MK_FLAG.length])}</i><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-crate"></i></span>`}
 function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' is-mine':''}${s.sample?' is-sample':''}${MK_SEL===s.id?' on':''}" data-mkst="${esc(s.id)}" data-i="${i}" aria-label="${esc(s.title)} 가판대">
   <span class="mk-sign"><b>${esc(s.title)}</b><span>${coImg()}${s.min}~</span>${s.sample?'<i class="mk-ex">예시</i>':''}</span>${miniStall(s,i)}</button>`}
 function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll();const F=mkFilter(L);const show=MK_MORE?F:F.slice(0,8);
   const rows=[];for(let i=0;i<show.length;i+=2)rows.push(show.slice(i,i+2));
   const cnt=$('#mkCnt');const ban=$('#mkBan');if(ban)ban.innerHTML=`${pxi('horn')}<span>현재 <b>${n}</b>개의 유저 가판대가 영업 중이에요!</span><img class="mk-bcat" src="img/cats/persian-sit.png" alt="">`;if(cnt){cnt.innerHTML=`${pxi('pMem')}<b>${n}</b>`;cnt.setAttribute('aria-label',`현재 ${n}개의 가판대가 영업 중이에요`)}
   const pl=$('#mkPlaza');if(!pl)return;
-  const scene='<img class="mk-bgtop" src="img/market/top.jpg" alt="" aria-hidden="true">';
+  const slots=show.slice(0,4),rest=show.slice(4);rows.length=0;for(let i=0;i<rest.length;i+=2)rows.push(rest.slice(i,i+2));
+  const scene=`<div class="mk-topwrap"><img class="mk-bgtop" src="img/market/top.jpg" alt="" aria-hidden="true">${slots.map((st,k)=>`<div class="mk-slot s${k}">${stallHTML(st,k)}</div>`).join('')}${slots.length?`<span class="mk-say mk-say-top" aria-hidden="true">${MK_SAY[0]}</span>`:''}</div>`;
   const floor=(inner,ri,last)=>`<div class="mk-row mk-imgrow">${inner}</div>`;
-  pl.innerHTML=scene+(rows.length?rows.map((r,ri)=>floor(`${stallHTML(r[0],ri*2)}<span class="mk-mid" aria-hidden="true"><span class="mk-say">${MK_SAY[ri%MK_SAY.length]}</span>${ri===0?'<img class="mk-walker" src="img/default-char.png" alt="">':''}</span>${r[1]?stallHTML(r[1],ri*2+1):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}`,ri,ri===rows.length-1)).join('')
-    :floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p>`,0,false))+'<img class="mk-bgbot" src="img/market/bottom.jpg" alt="" aria-hidden="true">'+`
+  pl.innerHTML=scene+(rows.length?rows.map((r,ri)=>floor(`${stallHTML(r[0],4+ri*2)}<span class="mk-mid" aria-hidden="true"><span class="mk-say">${MK_SAY[ri%MK_SAY.length]}</span>${ri===0?'<img class="mk-walker" src="img/default-char.png" alt="">':''}</span>${r[1]?stallHTML(r[1],5+ri*2):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}`,ri,ri===rows.length-1)).join(''):'')+(show.length?'':floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p>`,0,false))+'<img class="mk-bgbot" src="img/market/bottom.jpg" alt="" aria-hidden="true">'+`
     ${F.length>8?`<button type="button" class="mk-more" data-mkmore>${MK_MORE?'접기':`가판대 더 보기 ${F.length-8}`}</button>`:''}`;
   const fab=$('#mkFab');if(fab){fab.hidden=big();fab.disabled=vis();fab.innerHTML=`${pxi('tent')}<span>${myStall().isOpen?'내 가판대 관리':'내 노점상 열기'}</span>`}
   mkSheetPaint()}
@@ -109,7 +110,7 @@ function mkUp(kind){if(vis()||big())return;let v=parseInt(($('#mkUpPr')||{}).val
   const t=$(kind==='room'?'#galUpRoom':'#galUpChar');if(!t||typeof galUp!=='function'){toast('잠시 후 다시 눌러 주세요');return}t.dataset.arm='1';t.dataset.t=t.textContent;try{galUp(kind,t)}catch(e){}$('#mkMyOv').classList.remove('on');toast(kind==='room'?'내 미니룸을 올리는 중이에요':'내 캐릭터를 올리는 중이에요')}
 /* 붙이기 */
 function mkMount(){const pg=$('#pgCoin');if(!pg||$('#cfMkt'))return;
-  try{Object.assign(PXM,{horn:['............','.........KK.','.......KK.K.','.....KK...K.','.KKKK.....K.','.K........K.','.K........K.','.KKKK.....K.','..K..KK...K.','..K....KK.K.','..KK.....KK.','............'],clock:['....KKKK....','..KK....KK..','.K....K...K.','.K....K...K.','K.....K....K','K.....KKK..K','K..........K','K..........K','.K........K.','.K........K.','..KK....KK..','....KKKK....'],search:['............','...KKKK.....','..K....K....','.K......K...','.K......K...','.K......K...','.K......K...','..K....K....','...KKKKKK...','.......KKK..','........KKK.','.........KK.'],tent:['.....KK.....','....KKKK....','...KKKKKK...','..KKKKKKKK..','.KKKKKKKKKK.','K.K.K..K.K.K','.K........K.','.K..KKKK..K.','.K..K..K..K.','.K..K..K..K.','.KKKKKKKKKK.','............']})}catch(e){}
+  try{Object.assign(PXM,{fcat:['............','.K........K.','.KK......KK.','.KKKKKKKKKK.','.K........K.','.K.KK..KK.K.','.K........K.','.K...KK...K.','.K..K..K..K.','..K......K..','...KKKKKK...','............'],ffork:['............','.K.K.K..KK..','.K.K.K.KKK..','.K.K.K.KKK..','.KKKKK.KKK..','..KKK..KKK..','...K....KK..','...K....KK..','...K....KK..','...K....KK..','...K....KK..','............'],fchef:['............','...KK.KK....','..K..K..K...','.K.......K..','.K.......K..','..K.....K...','..KKKKKKK...','..K.....K...','..K.....K...','..KKKKKKK...','............','............'],fpaw:['............','..KK....KK..','..KK....KK..','KK..KKKK..KK','KK.KKKKKK.KK','...KKKKKK...','..KKKKKKKK..','..KKKKKKKK..','...KKKKKK...','............','............','............'],horn:['............','.........KK.','.......KK.K.','.....KK...K.','.KKKK.....K.','.K........K.','.K........K.','.KKKK.....K.','..K..KK...K.','..K....KK.K.','..KK.....KK.','............'],clock:['....KKKK....','..KK....KK..','.K....K...K.','.K....K...K.','K.....K....K','K.....KKK..K','K..........K','K..........K','.K........K.','.K........K.','..KK....KK..','....KKKK....'],search:['............','...KKKK.....','..K....K....','.K......K...','.K......K...','.K......K...','.K......K...','..K....K....','...KKKKKK...','.......KKK..','........KKK.','.........KK.'],tent:['.....KK.....','....KKKK....','...KKKKKK...','..KKKKKKKK..','.KKKKKKKKKK.','K.K.K..K.K.K','.K........K.','.K..KKKK..K.','.K..K..K..K.','.K..K..K..K.','.KKKKKKKKKK.','............']})}catch(e){}
   const tabs=pg.querySelector('.shop-tabs');if(tabs&&!tabs.querySelector('[data-shopt=mkt]')){const s=tabs.querySelector('[data-shopt=shop]');if(s)s.textContent='공식 상점';
     const m=tabs.querySelector('[data-shopt=mis]');(m||tabs.lastChild).insertAdjacentHTML('beforebegin',`<button type="button" class="chip" role="tab" data-shopt="mkt">자유시장 ${pxi('tent')}</button>`)}
   const sec=document.createElement('section');sec.id='cfMkt';sec.className='shop-pane';sec.hidden=true;
@@ -348,5 +349,31 @@ const st=document.createElement('style');st.textContent=`
 .mk-imgrow .mk-empty{margin:26px 0 6px!important;background:#fffbea!important;border:2px solid #efe3bf;color:#3d3a33!important;font-size:12.5px!important}
 .mk-imgrow .mk-empty::after{border-top-color:#efe3bf!important}
 .mk-bgbot{margin-top:-1px}`;document.head.appendChild(st5)}
+{const st6=document.createElement('style');st6.textContent=`
+/* v321 가판대 디자인 (참고 이미지): 위 그림의 계단 양옆 단 위에 4개 · 옆 깃발 · 진열 상자 · 고양이 */
+.mk-topwrap{position:relative}
+.mk-slot{position:absolute;width:44%;display:flex;justify-content:center;z-index:2}
+.mk-slot.s0{left:1%;top:1%}.mk-slot.s1{right:1%;top:1%}
+.mk-slot.s2{left:0;bottom:1%}.mk-slot.s3{right:0;bottom:1%}
+.mk-slot .mk-stall{gap:1px!important}
+.mk-slot .mk-sign{padding:3px 8px!important;font-size:9.5px!important;border-radius:9px!important;border:1.5px solid #e8dfcf}
+.mk-slot .mk-sign::after{border-top-color:#fff!important}
+.mk-slot .mk-tent{width:104px!important;height:66px!important;margin-top:3px!important}
+.mk-slot .mk-nm{display:none}
+.mk-say-top{position:absolute!important;left:50%!important;top:36%!important;transform:translate(-50%,-50%)!important;z-index:3}
+.mk-awn{height:20px!important}
+.mk-awn::before{top:20px!important;height:36px!important}
+.mk-own{top:15px!important;width:36px!important;height:36px!important;margin-left:-18px!important}
+.mk-flag{position:absolute;left:-10px;top:4px;width:18px;height:26px;border-radius:2px 2px 7px 7px;background:var(--awn);display:flex;align-items:flex-start;justify-content:center;padding-top:4px;z-index:3;box-shadow:0 -5px 0 -3px #8c6a45}
+.mk-flag::after{content:"";position:absolute;left:7px;top:-6px;width:2px;height:60px;background:#8c6a45;z-index:-1}
+.mk-flag .pxi{width:12px;height:12px;color:#fff}
+.mk-tent.is-r .mk-flag{left:auto;right:-10px}
+.mk-crate{position:absolute;left:6px;bottom:15px;width:22px;height:10px;border-radius:2px;background:#c0875a;box-shadow:inset 0 -3px 0 #a26f45}
+.mk-crate::before{content:"";position:absolute;left:1px;right:1px;top:-6px;height:8px;border-radius:5px 5px 2px 2px;background:radial-gradient(circle at 4px 4px,#7fbf5a 3.5px,transparent 4px) 0 0/7px 8px repeat-x}
+.mk-tent.is-r .mk-crate{left:auto;right:30px}
+.mk-pot{display:none!important}
+.mk-pet{right:8px!important;bottom:13px!important;width:20px!important;height:20px!important}
+.mk-tent.is-r .mk-pet{right:auto!important;left:8px!important}
+.mk-tent.is-big .mk-flag{display:none}`;document.head.appendChild(st6)}
 window.mkPaint=mkPaint;
 })();
