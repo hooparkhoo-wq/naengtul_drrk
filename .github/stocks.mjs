@@ -41,7 +41,8 @@ const TOP = [
   ['DIS', '디즈니', 'DIS', 'US', 'disney'],
   ['SBUX', '스타벅스', 'SBUX', 'US', 'starbucks'],
 ];
-const RANGES = { d: ['1d', '5m'], w: ['5d', '30m'], m: ['1mo', '1d'], y: ['1y', '1wk'] };
+/* d = 오늘(5분) · D = 일봉 6달 · W = 주봉 2년 · M = 월봉 5년 */
+const RANGES = { d: ['1d', '5m'], D: ['6mo', '1d'], W: ['2y', '1wk'], M: ['5y', '1mo'] };
 const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'Accept': '*/*' };
 const OUT = 'out', PREV = 'prev', CH = 20;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -90,7 +91,7 @@ for (const [sym, name, code, mkt, alias] of TOP) {
   const price = meta.regularMarketPrice, pc = meta.chartPreviousClose ?? meta.previousClose, d = row.s.d || { h: [], l: [], v: [] };
   Object.assign(row, { price: r2(price, dp), prev: r2(pc, dp), chg: r2(price - pc, dp), chgPct: r2((price - pc) / pc * 100, 2), vol: meta.regularMarketVolume ?? d.v.reduce((a, b) => a + b, 0),
     high: r2(meta.regularMarketDayHigh ?? Math.max(...d.h), dp), low: r2(meta.regularMarketDayLow ?? Math.min(...d.l), dp),
-    h52: r2(meta.fiftyTwoWeekHigh ?? Math.max(...(row.s.y ? row.s.y.h : [price])), dp), l52: r2(meta.fiftyTwoWeekLow ?? Math.min(...(row.s.y ? row.s.y.l : [price])), dp), mt: meta.regularMarketTime || 0 });
+    h52: r2(meta.fiftyTwoWeekHigh ?? Math.max(...(row.s.W ? row.s.W.h.slice(-52) : [price])), dp), l52: r2(meta.fiftyTwoWeekLow ?? Math.min(...(row.s.W ? row.s.W.l.slice(-52) : [price])), dp), mt: meta.regularMarketTime || 0 });
   top.push(row);
 }
 log('top', top.length);
@@ -178,21 +179,22 @@ log('intraday ok', okI, '/', dir.list.length);
 wr('q.json', { ts: now, fx, q });
 
 const meta = rd('meta.json') || {};
-const histOld = !meta.h || now - meta.h > 20 * 3600 || process.env.FORCE_HIST;
+const histOld = !meta.h || now - meta.h > 20 * 3600 || process.env.FORCE_HIST || meta.hv !== 2;
 let okH = 0;
 await pool(chunks.map((c, i) => [c, i]), 4, async ([c, i]) => {
   if (!c) return;
   if (!histOld) { const p = rd(`h/${i}.json`); if (p) wr(`h/${i}.json`, p); return; }
-  const M = await spark(c.map(x => x[0]), '1mo', '1d'); await sleep(120);
-  const Y = await spark(c.map(x => x[0]), '1y', '1wk');
+  const D = await spark(c.map(x => x[0]), '6mo', '1d'); await sleep(120);
+  const Wk = await spark(c.map(x => x[0]), '2y', '1wk'); await sleep(120);
+  const Mo = await spark(c.map(x => x[0]), '5y', '1mo');
   const prevH = rd(`h/${i}.json`) || {}; const H = {};
   for (const x of c) {
     const s = x[0], dp = x[3] === 'KR' ? 0 : 2; const o = {};
-    for (const [k, r] of [['m', M[s]], ['y', Y[s]]]) { if (r && r.c && r.c.length) { const t = [], cc = []; r.c.forEach((v, j) => { if (v != null) { t.push(r.t[j]); cc.push(r2(v, dp)); } }); if (cc.length) o[k] = { t, c: cc }; } }
-    if (o.m || o.y) { H[s] = { ...(prevH[s] || {}), ...o }; okH++; } else if (prevH[s]) H[s] = prevH[s];
+    for (const [k, r] of [['D', D[s]], ['W', Wk[s]], ['M', Mo[s]]]) { if (r && r.c && r.c.length) { const t = [], cc = []; r.c.forEach((v, j) => { if (v != null) { t.push(r.t[j]); cc.push(r2(v, dp)); } }); if (cc.length) o[k] = { t, c: cc }; } }
+    if (o.D || o.W || o.M) { H[s] = o; okH++; } else if (prevH[s]) H[s] = prevH[s];
   }
   wr(`h/${i}.json`, H); await sleep(120);
 });
-if (histOld) meta.h = okH > 100 ? now : (meta.h || 0);
+if (histOld && okH > 100) { meta.h = now; meta.hv = 2; }
 wr('meta.json', { ...meta, run: now, okI, okH, n: dir.list.length });
 log('hist', histOld ? okH : 'kept');
