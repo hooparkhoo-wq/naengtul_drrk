@@ -1,8 +1,15 @@
 // 냉털셰프 모의투자 시세 모으기 (GitHub Actions에서 15분마다)
-// 야후 파이낸스 차트 API에서 종목별 시세 · 기간별 캔들을 받아 stocks.json 하나로 만들어요.
-// 앱은 raw.githubusercontent.com/…/stock-data/stocks.json 을 읽어요 (브라우저에서 바로 읽을 수 있는 주소).
-// 한 종목이 실패하면 지난번 값을 그대로 둬요.
-const SYMS = [
+// 결과 (stock-data 가지, out/ 폴더):
+//   stocks.json   인기 종목: 기간별 캔들 + 거래량 (상세 차트용)
+//   dir.json      전체 종목 목록 [야후기호, 이름, 코드, 시장, 묶음번호] (하루 한 번 새로)
+//   q.json        전체 종목 [현재가, 전일 종가, 오늘 고가, 오늘 저가] (15분마다)
+//   i/<n>.json    묶음별 오늘 5분 선 차트 (15분마다)
+//   h/<n>.json    묶음별 1달(일) · 1년(주) 선 차트 (하루 한 번)
+// 실패한 건 지난번 값을 그대로 둬요 (이전 가지는 prev/ 폴더에 받아 둬요).
+import fs from 'node:fs';
+import path from 'node:path';
+
+const TOP = [
   ['005930.KS', '삼성전자', '005930', 'KR', 'samsung 삼전'],
   ['000660.KS', 'SK하이닉스', '000660', 'KR', 'sk hynix 하이닉스'],
   ['373220.KS', 'LG에너지솔루션', '373220', 'KR', 'lg energy 엘지 엔솔'],
@@ -35,65 +42,138 @@ const SYMS = [
   ['SBUX', '스타벅스', 'SBUX', 'US', 'starbucks'],
 ];
 const RANGES = { d: ['1d', '5m'], w: ['5d', '30m'], m: ['1mo', '1d'], y: ['1y', '1wk'] };
-const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'Accept': 'application/json' };
-const PREV_URL = `https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || 'hooparkhoo-wq/naengtul_drrk'}/stock-data/stocks.json`;
+const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'Accept': '*/*' };
+const OUT = 'out', PREV = 'prev', CH = 20;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const r2 = (n, d = 2) => (n == null || !isFinite(n)) ? null : Math.round(n * 10 ** d) / 10 ** d;
+const now = Math.floor(Date.now() / 1000);
+const rd = f => { try { return JSON.parse(fs.readFileSync(path.join(PREV, f), 'utf8')); } catch (e) { return null; } };
+const wr = (f, o) => { const p = path.join(OUT, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(o)); };
+const log = (...a) => console.error(...a);
+async function get(u, as = 'json', tries = 2) {
+  for (let i = 0; i < tries; i++) {
+    try { const r = await fetch(u, { headers: UA }); if (r.ok) return as === 'json' ? await r.json() : as === 'buf' ? Buffer.from(await r.arrayBuffer()) : await r.text(); log('HTTP', r.status, u.slice(0, 100)); }
+    catch (e) { log('ERR', String(e).slice(0, 80), u.slice(0, 100)); }
+    await sleep(700 * (i + 1));
+  }
+  return null;
+}
+async function pool(items, n, fn) { let k = 0; await Promise.all(Array.from({ length: n }, async () => { while (k < items.length) { const i = k++; await fn(items[i], i); } })); }
 
+/* ── 1. 인기 종목: 기간별 캔들 ── */
 async function chart(sym, range, interval) {
   for (const host of ['query1', 'query2']) {
-    try {
-      const u = `https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&includePrePost=false`;
-      const res = await fetch(u, { headers: UA });
-      if (!res.ok) { console.error(sym, range, host, res.status); await sleep(800); continue; }
-      const j = await res.json();
-      const R = j && j.chart && j.chart.result && j.chart.result[0];
-      if (R) return R;
-    } catch (e) { console.error(sym, range, host, String(e)); }
-    await sleep(800);
+    const j = await get(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&includePrePost=false`, 'json', 1);
+    const R = j && j.chart && j.chart.result && j.chart.result[0]; if (R) return R; await sleep(400);
   }
   return null;
 }
 function pack(R, dp) {
   const ts = R.timestamp || [], q = (R.indicators && R.indicators.quote && R.indicators.quote[0]) || {};
   const out = { t: [], o: [], h: [], l: [], c: [], v: [] };
-  ts.forEach((t, i) => {
-    const c = q.close && q.close[i]; if (c == null) return;
-    out.t.push(t); out.o.push(r2(q.open[i] ?? c, dp)); out.h.push(r2(q.high[i] ?? c, dp)); out.l.push(r2(q.low[i] ?? c, dp)); out.c.push(r2(c, dp)); out.v.push(q.volume && q.volume[i] || 0);
-  });
+  ts.forEach((t, i) => { const c = q.close && q.close[i]; if (c == null) return; out.t.push(t); out.o.push(r2(q.open[i] ?? c, dp)); out.h.push(r2(q.high[i] ?? c, dp)); out.l.push(r2(q.low[i] ?? c, dp)); out.c.push(r2(c, dp)); out.v.push(q.volume && q.volume[i] || 0); });
   return out;
 }
-
-const prev = {};
-try { const p = await (await fetch(PREV_URL + '?t=' + Date.now())).json(); (p.list || []).forEach(x => prev[x.sym] = x); var prevFx = p.fx; } catch (e) { }
-
-let fx = prevFx || 1400;
-const F = await chart('KRW=X', '1d', '1d');
-if (F && F.meta && F.meta.regularMarketPrice) fx = r2(F.meta.regularMarketPrice, 2);
-
-const list = [];
-for (const [sym, name, code, mkt, alias] of SYMS) {
-  const dp = mkt === 'KR' ? 0 : 2;
-  const row = { sym, name, code, mkt, alias: alias || '', cur: mkt === 'KR' ? 'KRW' : 'USD', s: {} };
-  let meta = null, ok = 0;
+const prevTop = {}; const pS = rd('stocks.json'); (pS && pS.list || []).forEach(x => prevTop[x.sym] = x);
+let fx = pS && pS.fx || 1400;
+{ const F = await chart('KRW=X', '1d', '1d'); if (F && F.meta && F.meta.regularMarketPrice) fx = r2(F.meta.regularMarketPrice, 2); }
+const top = [];
+for (const [sym, name, code, mkt, alias] of TOP) {
+  const dp = mkt === 'KR' ? 0 : 2, row = { sym, name, code, mkt, alias: alias || '', cur: mkt === 'KR' ? 'KRW' : 'USD', s: {} };
+  let meta = null;
   for (const [k, [range, interval]] of Object.entries(RANGES)) {
     const R = await chart(sym, range, interval);
-    if (R) { row.s[k] = pack(R, dp); if (k === 'd') meta = R.meta; ok++; }
-    else if (prev[sym] && prev[sym].s && prev[sym].s[k]) row.s[k] = prev[sym].s[k];
-    await sleep(250);
+    if (R) { row.s[k] = pack(R, dp); if (k === 'd') meta = R.meta; } else if (prevTop[sym] && prevTop[sym].s && prevTop[sym].s[k]) row.s[k] = prevTop[sym].s[k];
+    await sleep(200);
   }
-  if (!meta) { if (prev[sym]) { list.push({ ...prev[sym], stale: true }); } continue; }
-  const price = meta.regularMarketPrice, pc = meta.chartPreviousClose ?? meta.previousClose;
-  const d = row.s.d || { h: [], l: [], v: [] };
-  Object.assign(row, {
-    price: r2(price, dp), prev: r2(pc, dp), chg: r2(price - pc, dp), chgPct: r2((price - pc) / pc * 100, 2),
-    vol: meta.regularMarketVolume ?? d.v.reduce((a, b) => a + b, 0),
+  if (!meta) { if (prevTop[sym]) top.push({ ...prevTop[sym], stale: true }); continue; }
+  const price = meta.regularMarketPrice, pc = meta.chartPreviousClose ?? meta.previousClose, d = row.s.d || { h: [], l: [], v: [] };
+  Object.assign(row, { price: r2(price, dp), prev: r2(pc, dp), chg: r2(price - pc, dp), chgPct: r2((price - pc) / pc * 100, 2), vol: meta.regularMarketVolume ?? d.v.reduce((a, b) => a + b, 0),
     high: r2(meta.regularMarketDayHigh ?? Math.max(...d.h), dp), low: r2(meta.regularMarketDayLow ?? Math.min(...d.l), dp),
-    h52: r2(meta.fiftyTwoWeekHigh ?? Math.max(...(row.s.y ? row.s.y.h : [price])), dp), l52: r2(meta.fiftyTwoWeekLow ?? Math.min(...(row.s.y ? row.s.y.l : [price])), dp),
-    mt: meta.regularMarketTime || 0, tz: meta.exchangeTimezoneName || '',
-  });
-  list.push(row);
-  console.error('ok', sym, row.price, ok + '/4');
+    h52: r2(meta.fiftyTwoWeekHigh ?? Math.max(...(row.s.y ? row.s.y.h : [price])), dp), l52: r2(meta.fiftyTwoWeekLow ?? Math.min(...(row.s.y ? row.s.y.l : [price])), dp), mt: meta.regularMarketTime || 0 });
+  top.push(row);
 }
-if (!list.length) { console.error('no data'); process.exit(1); }
-process.stdout.write(JSON.stringify({ v: 1, ts: Math.floor(Date.now() / 1000), fx, list }));
+log('top', top.length);
+if (!top.length) { log('no top data'); process.exit(1); }
+wr('stocks.json', { v: 1, ts: now, fx, list: top });
+
+/* ── 2. 전체 종목 목록 (하루 한 번) ── */
+let dir = rd('dir.json');
+const dirOld = !dir || !Array.isArray(dir.list) || dir.list.length < 1000 || now - (dir.ts || 0) > 20 * 3600 || process.env.FORCE_DIR;
+const cut = s => s.replace(/ - .*$/, '').replace(/,? (Inc\.?|Corp\.?|Corporation|Ltd\.?|Limited|Holdings?|Class [A-Z]|Common Stock|Ordinary Shares|American Depositary Shares).*$/i, '').trim().slice(0, 40);
+if (dirOld) {
+  const list = [];
+  for (const [mt, suf] of [['stockMkt', '.KS'], ['kosdaqMkt', '.KQ']]) {
+    const buf = await get(`https://kind.krx.co.kr/corpgeneral/corpList.do?method=download&searchType=13&marketType=${mt}`, 'buf');
+    if (!buf) continue;
+    const html = new TextDecoder('euc-kr').decode(buf); let n = 0;
+    for (const tr of html.split(/<tr/i).slice(1)) {
+      const td = [...tr.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map(m => m[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim());
+      const code = td.find(x => /^[0-9A-Z]{6}$/.test(x)); const name = td[0];
+      if (code && name) { list.push([code + suf, name, code, 'KR']); n++; }
+    }
+    log('KR', mt, n);
+  }
+  const seen = new Set(list.map(x => x[0]));
+  const bad = /\b(warrants?|units?|rights?|preferred|notes? due|debentures?|subordinated)\b|%/i;
+  const nq = await get('https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt', 'text');
+  if (nq) { let n = 0; for (const ln of nq.split('\n').slice(1)) { const c = ln.split('|'); if (c.length < 8 || c[3] !== 'N' || c[6] !== 'N') continue; const s = c[0].trim(); if (!s || /[$.^]/.test(s) || bad.test(c[1]) || seen.has(s)) continue; seen.add(s); list.push([s, cut(c[1]), s, 'US']); n++; } log('US nasdaq', n); }
+  const ot = await get('https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt', 'text');
+  if (ot) { let n = 0; for (const ln of ot.split('\n').slice(1)) { const c = ln.split('|'); if (c.length < 8 || c[4] !== 'N' || c[6] !== 'N') continue; let s = c[0].trim(); if (!s || /[$^]/.test(s) || bad.test(c[1])) continue; s = s.replace(/\./g, '-'); if (seen.has(s)) continue; seen.add(s); list.push([s, cut(c[1]), s.replace(/-/g, '.'), 'US']); n++; } log('US other', n); }
+  if (list.length > 1000) { list.forEach((x, i) => x[4] = Math.floor(i / CH)); dir = { ts: now, list }; }
+  else log('dir build failed, keep previous');
+}
+if (!dir || !dir.list) dir = { ts: now, list: [] };
+wr('dir.json', dir);
+log('dir', dir.list.length);
+
+/* ── 3. 전체 현재가 + 오늘 선 차트 (15분마다) · 1달/1년 (하루 한 번) ── */
+async function spark(syms, range, interval) {
+  const qs = `symbols=${syms.map(encodeURIComponent).join(',')}&range=${range}&interval=${interval}`;
+  let j = await get(`https://query1.finance.yahoo.com/v8/finance/spark?${qs}`, 'json', 2);
+  if (!j) j = await get(`https://query2.finance.yahoo.com/v7/finance/spark?${qs}`, 'json', 1);
+  const out = {};
+  if (!j) return out;
+  if (j.spark && j.spark.result) { for (const r of j.spark.result) { const R = r.response && r.response[0]; if (!R) continue; const q = R.indicators && R.indicators.quote && R.indicators.quote[0] || {}; out[r.symbol] = { t: R.timestamp || [], c: q.close || [], pc: R.meta && (R.meta.chartPreviousClose ?? R.meta.previousClose), p: R.meta && R.meta.regularMarketPrice }; } }
+  else for (const [s, R] of Object.entries(j)) { if (R && Array.isArray(R.close)) out[s] = { t: R.timestamp || [], c: R.close, pc: R.chartPreviousClose ?? R.previousClose, p: null }; }
+  return out;
+}
+const chunks = []; for (const x of dir.list) { (chunks[x[4]] = chunks[x[4]] || []).push(x); }
+const pQ = rd('q.json'); const q = pQ && pQ.q || {};
+let okI = 0;
+await pool(chunks.map((c, i) => [c, i]), 4, async ([c, i]) => {
+  if (!c) return;
+  const R = await spark(c.map(x => x[0]), '1d', '5m');
+  const prevI = rd(`i/${i}.json`) || {}; const I = {};
+  for (const x of c) {
+    const s = x[0], r = R[s], dp = x[3] === 'KR' ? 0 : 2;
+    if (r && r.c && r.c.length) {
+      const t = [], cc = []; r.c.forEach((v, k) => { if (v != null) { t.push(r.t[k]); cc.push(r2(v, dp)); } });
+      if (cc.length) { const price = r.p ?? cc[cc.length - 1]; I[s] = { t, c: cc }; q[s] = [r2(price, dp), r2(r.pc, dp), r2(Math.max(...cc), dp), r2(Math.min(...cc), dp)]; okI++; continue; }
+    }
+    if (prevI[s]) I[s] = prevI[s];
+  }
+  wr(`i/${i}.json`, I); await sleep(120);
+});
+log('intraday ok', okI, '/', dir.list.length);
+wr('q.json', { ts: now, fx, q });
+
+const meta = rd('meta.json') || {};
+const histOld = !meta.h || now - meta.h > 20 * 3600 || process.env.FORCE_HIST;
+let okH = 0;
+await pool(chunks.map((c, i) => [c, i]), 4, async ([c, i]) => {
+  if (!c) return;
+  if (!histOld) { const p = rd(`h/${i}.json`); if (p) wr(`h/${i}.json`, p); return; }
+  const M = await spark(c.map(x => x[0]), '1mo', '1d'); await sleep(120);
+  const Y = await spark(c.map(x => x[0]), '1y', '1wk');
+  const prevH = rd(`h/${i}.json`) || {}; const H = {};
+  for (const x of c) {
+    const s = x[0], dp = x[3] === 'KR' ? 0 : 2; const o = {};
+    for (const [k, r] of [['m', M[s]], ['y', Y[s]]]) { if (r && r.c && r.c.length) { const t = [], cc = []; r.c.forEach((v, j) => { if (v != null) { t.push(r.t[j]); cc.push(r2(v, dp)); } }); if (cc.length) o[k] = { t, c: cc }; } }
+    if (o.m || o.y) { H[s] = { ...(prevH[s] || {}), ...o }; okH++; } else if (prevH[s]) H[s] = prevH[s];
+  }
+  wr(`h/${i}.json`, H); await sleep(120);
+});
+if (histOld) meta.h = okH > 100 ? now : (meta.h || 0);
+wr('meta.json', { ...meta, run: now, okI, okH, n: dir.list.length });
+log('hist', histOld ? okH : 'kept');
