@@ -482,7 +482,7 @@ document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest
    · 방 문서 bgm 칸(160자)에 「첫 곡 이름 + 줄바꿈 + 나머지 곡의 4글자 표」로 담아요 (규칙 바꾸지 않아도 돼요) ── */
 const PL_K='fridge-chef-roompl',PL_MAX=10;
 function plHash(k){let h=2166136261;for(const c of String(k)){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return (h%1679616).toString(36).padStart(4,'0')}
-function plGet(){try{const L=JSON.parse(localStorage.getItem(PL_K)||'[]');return Array.isArray(L)?[...new Set(L)].filter(k=>BGM_FILES[k]&&bgOwned(k)).slice(0,PL_MAX):[]}catch(e){return []}}
+function plGet(){try{const L=JSON.parse(localStorage.getItem(PL_K)||'[]');return Array.isArray(L)?[...new Set(L)].filter(k=>BGM_FILES[k]).slice(0,PL_MAX):[]}catch(e){return []}}
 let PL_PUBT=0;
 function plSet(L){L=[...new Set(L)].filter(k=>BGM_FILES[k]).slice(0,PL_MAX);try{localStorage.setItem(PL_K,JSON.stringify(L))}catch(e){}
   if(L[0]){try{ls('fridge-chef-roombgm',L[0]);const s=$('#rbSel');if(s)s.value=L[0]}catch(e){}}
@@ -672,3 +672,23 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 #cfMis .cf2-ic .pxi{width:19px!important;height:19px!important}
 #cfMis .cf2-t{font-size:11.5px!important}
 #cfMis .cf2-b{padding:5px 9px!important;font-size:10.5px!important}`;document.head.appendChild(st)})();
+
+/* ── v314 파티 홈피 BGM 같이 쓰기: 파티원 한 명이 홈피 BGM(재생 목록 포함)을 바꾸면
+   파티 문서 rbgm 칸에 올라가고 → 다른 파티원 앱이 받아서 자기 홈피 BGM도 똑같이 바꾸고 방 문서에도 올려요
+   → 어느 파티원 홈피에 놀러 가도 같은 BGM이 나와요 (그 파티원 앱이 한 번 열려서 받아야 방 문서가 바뀌어요)
+   · 처음 받을 때는 파티 쪽 값이 이겨요 · 파티에 값이 없으면 내 값을 올려요 ── */
+let RBS_LAST=null,RBS_SEEN=null,RBS_INIT=false;
+function rbEnc(){const L=plGet();if(L.length>1){const f=L[0];if(f.length>=150)return f;const n=Math.floor((160-f.length-1)/4);return f+'\n'+L.slice(1,1+n).map(plHash).join('')}
+  if(L.length===1)return L[0];const r=ls('fridge-chef-roombgm');return typeof r==='string'&&BGM_FILES[r]?r:''}
+function rbsApply(v,by){const list=rbPlOf(v);if(!list.length)return;try{localStorage.setItem(PL_K,JSON.stringify(list.length>1?list:[]))}catch(e){}
+  const oldHome=ls('fridge-chef-roombgm');ls('fridge-chef-roombgm',list[0]);try{const s=$('#rbSel');if(s)s.value=list[0]}catch(e){}
+  RBS_LAST=rbEnc();try{rbFoot()}catch(e){}try{bgmUI()}catch(e){}try{pubSig='';publishMyRoom()}catch(e){}
+  /* 내 홈피에서 예전 홈피 BGM을 듣던 중이면 새 곡으로 */
+  try{if(!(typeof VISIT!=='undefined'&&VISIT)&&BGM.a&&!BGM.a.paused&&BGM.sel===oldHome&&oldHome!==list[0]){BG_SKIP=true;try{bgmPick(list[0])}finally{BG_SKIP=false}}}catch(e){}
+  if(by&&by!==(typeof BE==='object'&&BE&&BE.uid)){const nm=PARTY&&PARTY.names&&PARTY.names[by];toast(`🎵 ${nm||'파티원'}님이 홈피 BGM을 바꿨어요 · ${bgmTitle(list[0])}`)}}
+async function rbsPush(v){try{const be=await backend();if(!be||!be.setFields||!PARTY.id)return;await be.setFields(PARTY.id,[[['rbgm'],v],[['rbgmBy'],be.uid||'']]);RBS_LAST=v;RBS_SEEN=v}catch(e){}}
+{const _arB=applyRemote0;applyRemote0=function(d){const r=_arB.apply(this,arguments);try{if(!PARTY.id||(typeof VISIT!=='undefined'&&VISIT))return r;const v=d&&typeof d.rbgm==='string'?d.rbgm:'';
+    if(!RBS_INIT){RBS_INIT=true;RBS_SEEN=v;if(v){if(v!==rbEnc())rbsApply(v,null);else RBS_LAST=v}else{const mine=rbEnc();if(mine)rbsPush(mine)}return r}
+    if(v&&v!==RBS_SEEN){RBS_SEEN=v;if(v!==rbEnc())rbsApply(v,d.rbgmBy);else RBS_LAST=v}}catch(e){}return r}}
+/* 내가 바꾼 건 3초마다 살펴서 파티에 올려요 */
+setInterval(()=>{try{if(!PARTY.id||!RBS_INIT||(typeof VISIT!=='undefined'&&VISIT))return;const v=rbEnc();if(v&&v!==RBS_LAST)rbsPush(v)}catch(e){}},3000);
