@@ -726,5 +726,12 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
 #mkPlaza .mk-stall.is-mine.is-closed .mk-st2-img{animation:none;opacity:.75;filter:drop-shadow(0 0 1.5px var(--accent-point)) drop-shadow(0 0 4px color-mix(in srgb,var(--accent-point) 60%,transparent))}
 @keyframes mkNeon{50%{filter:drop-shadow(0 0 1px var(--accent-point)) drop-shadow(0 0 3px var(--accent-point)) drop-shadow(0 0 7px color-mix(in srgb,var(--accent-point) 50%,transparent))}}
 @media (prefers-reduced-motion:reduce){#mkPlaza .mk-stall.is-mine .mk-st2-img{animation:none}}`;document.head.appendChild(s17)}
+{const s18=document.createElement('style');s18.textContent=`
+/* v335 네온 범위 줄임 */
+#mkPlaza .mk-stall.is-mine .mk-st2-img{filter:drop-shadow(0 0 1px var(--accent-point)) drop-shadow(0 0 2.5px var(--accent-point))!important;animation:mkNeon2 2.4s ease-in-out infinite!important}
+#mkPlaza .mk-stall.is-mine.is-closed .mk-st2-img{animation:none!important;filter:drop-shadow(0 0 1px var(--accent-point)) drop-shadow(0 0 2px color-mix(in srgb,var(--accent-point) 60%,transparent))!important}
+#mkPlaza .mk-stall.is-mine .mk-st2-nm{box-shadow:0 0 3px var(--accent-point)!important}
+@keyframes mkNeon2{50%{filter:drop-shadow(0 0 .5px var(--accent-point)) drop-shadow(0 0 1.5px var(--accent-point))}}
+@media (prefers-reduced-motion:reduce){#mkPlaza .mk-stall.is-mine .mk-st2-img{animation:none!important}}`;document.head.appendChild(s18)}
 window.mkPaint=mkPaint;
 })();
