@@ -304,3 +304,24 @@ window.stSvg=stSvg;window.stPaint=stPaint;
 #bgShop.in-bgm{order:8;margin:8px 0 0!important}
 #bgShop.in-bgm .bgs-t{visibility:hidden}`;document.head.appendChild(st);
 })();
+/* ── v341 파밍 패널도 미니홈피처럼: 오른쪽 세로 탭(자유시장 · 주식 투자 · 미션) + 왼쪽 흰 카드 ── */
+(function(){const pg=$('#pgCoin');if(!pg||pg.querySelector('.cf-body'))return;const tabs=pg.querySelector('.shop-tabs');if(!tabs)return;
+  const body=document.createElement('div');body.className='cf-body';const main=document.createElement('div');main.className='cf-main';body.appendChild(main);
+  tabs.after(body);body.appendChild(tabs);tabs.classList.add('cf-rail');tabs.setAttribute('aria-orientation','vertical');
+  const head=pg.querySelector('.shop-head');
+  const pull=()=>{[...pg.children].forEach(c=>{if(c!==body&&c!==head&&c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')main.appendChild(c)})};pull();
+  new MutationObserver(pull).observe(pg,{childList:true});
+  const IC={mkt:['tent','자유시장'],stk:['chartUp','주식 투자'],mis:['trophy','미션'],shop:['tShop','상점']};
+  const paint=()=>{tabs.querySelectorAll('[data-shopt]').forEach(b=>{const x=IC[b.dataset.shopt];if(!x||b.querySelector('.cf-rl'))return;b.innerHTML=`${pxi(x[0])}<span class="cf-rl">${x[1]}</span>`})};paint();
+  new MutationObserver(paint).observe(tabs,{childList:true,subtree:true,characterData:true});
+  const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) #pgCoin .cf-body{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:0;align-items:start;margin-top:4px}
+html:not([data-ui=big]) #pgCoin .cf-main{min-width:0;background:#fff;border-radius:12px 0 12px 12px;box-shadow:0 0 0 1px #E4E4E4;padding:16px 12px}
+html:not([data-ui=big]) #pgCoin .shop-tabs.cf-rail{position:sticky;top:calc(56px + env(safe-area-inset-top));display:flex!important;flex-direction:column;gap:3px!important;margin:0!important;padding:24px 0 0!important;border:0!important;border-radius:0!important;background:none!important;grid-template-columns:none!important}
+html:not([data-ui=big]) #pgCoin .shop-tabs.cf-rail .chip{display:grid!important;justify-items:center;align-content:center;gap:1px!important;width:42px;min-height:40px!important;padding:5px 2px!important;border:0!important;border-radius:0 4px 4px 0!important;background:#E7E7E7!important;color:#585858!important;font-size:9px!important;font-weight:400!important;box-shadow:none!important;white-space:nowrap}
+html:not([data-ui=big]) #pgCoin .shop-tabs.cf-rail .chip[hidden]{display:none!important}
+html:not([data-ui=big]) #pgCoin .shop-tabs.cf-rail .chip .pxi{width:16px!important;height:16px!important}
+html:not([data-ui=big]) #pgCoin .shop-tabs.cf-rail .chip[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700!important}
+html:not([data-ui=big]) #pgCoin .cf-rl{font-size:9px;line-height:1.1;letter-spacing:-.02em}
+html[data-ui=big] #pgCoin .cf-rl{margin-left:3px}
+html:not([data-ui=big]) #pgCoin .cf-main #cfMkt .mk-top{margin-top:0}`;document.head.appendChild(st)})();
