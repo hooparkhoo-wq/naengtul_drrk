@@ -482,7 +482,7 @@ html body #pgInsta .modes{margin-top:8px!important}`;document.head.appendChild(s
       cl:(()=>{const m=document.querySelector('#mhMain');return m?m.getBoundingClientRect().left:12})(),right:window.innerWidth-br.right,stick:(parseFloat(rs.top)||56)+(parseFloat(rs.paddingTop)||0),top0:b0.getBoundingClientRect().top+window.scrollY};
     try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}apply(v)}
   /* 메뉴추천 오른쪽 탭: 홈피 탭처럼 처음엔 카드 옆 자리, 스크롤하면 위에 붙어요 */
-  function place(){const el=$('#rcRail');if(!el)return;const v=RAIL;const card=(typeof TAB!=='undefined'&&TAB==='insta')?$('#pgInsta'):document.querySelector('main.wrap>.res');const cr=card&&card.offsetParent?card.getBoundingClientRect().top+window.scrollY:null;const t0=cr!=null?cr+24:(v?v.top0:180),st=v?v.stick:80;el.style.top=Math.max(st,t0-window.scrollY)+'px';if(v)el.style.right=Math.round(v.right)+'px'}
+  function place(){const el=$('#rcRail');if(!el)return;const v=RAIL;const card=(typeof TAB!=='undefined'&&TAB==='insta')?$('#pgInsta'):(typeof TAB!=='undefined'&&TAB==='fridge')?document.querySelector('main.wrap>.side'):document.querySelector('main.wrap>.res');const cr=card&&card.offsetParent?card.getBoundingClientRect().top+window.scrollY:null;const t0=cr!=null?cr+24:(v?v.top0:180),st=v?v.stick:80;el.style.top=Math.max(st,t0-window.scrollY)+'px';if(v)el.style.right=Math.round(v.right)+'px'}
   window.addEventListener('scroll',place,{passive:true});window.addEventListener('resize',()=>{measure();place()});
   {const _g=go;go=function(t){const r=_g.apply(this,arguments);if(t==='party')setTimeout(measure,350);setTimeout(place,0);return r}}
   if(typeof setSub==='function'){const _ss=setSub;setSub=function(){const r=_ss.apply(this,arguments);setTimeout(measure,200);return r}}
@@ -578,8 +578,8 @@ details.rfold.fx-gone{display:none!important}
   if(!rail.querySelector('[data-rcgo=fav]'))rail.insertAdjacentHTML('beforeend',`<button type="button" role="tab" data-rcgo="fav">${pxi('star')}<span>즐겨찾기</span></button>`);
   const modeBtn=m=>document.querySelector(`#rtools .modes [data-mode="${m}"]`);
   const favOn=()=>{const b=modeBtn('fav');return !!(b&&b.getAttribute('aria-pressed')==='true')};
-  const mark=()=>{const t=typeof TAB!=='undefined'?TAB:'';const cur=t==='insta'?'insta':t==='recipe'?(favOn()?'fav':'recipe'):'';rail.querySelectorAll('[data-rcgo]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rcgo===cur)))};
-  rail.addEventListener('click',e=>{const b=e.target.closest('[data-rcgo]');if(!b)return;const k=b.dataset.rcgo;if(k==='insta')return;/* 소셜은 원래대로 */
+  const mark=()=>{const t=typeof TAB!=='undefined'?TAB:'';const cur=t==='insta'?'insta':t==='fridge'?'fridge':t==='recipe'?(favOn()?'fav':'recipe'):'';rail.querySelectorAll('[data-rcgo]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rcgo===cur)))};
+  rail.addEventListener('click',e=>{const b=e.target.closest('[data-rcgo]');if(!b)return;const k=b.dataset.rcgo;if(k==='insta'||k==='fridge')return;/* 소셜 · 냉장고는 원래대로 */
     e.preventDefault();e.stopImmediatePropagation();try{playSfx('select')}catch(x){}if(TAB!=='recipe')go('recipe');
     const want=k==='fav'?'fav':'all';const mb=modeBtn(want);if(mb&&mb.getAttribute('aria-pressed')!=='true')mb.click();setTimeout(mark,0);window.scrollTo(0,0)},true);
   {const _g=go;go=function(){const x=_g.apply(this,arguments);setTimeout(mark,0);return x}}
@@ -590,3 +590,26 @@ details.rfold.fx-gone{display:none!important}
   tidy();setTimeout(tidy,900);setTimeout(tidy,2600);new MutationObserver(tidy).observe(document.body,{childList:true,subtree:false});
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.rf-tog,.fx-chip'))setTimeout(tidy,0)},true);
   const st=document.createElement('style');st.textContent=`.rc-rail .rl-long{letter-spacing:-.06em;font-size:8px!important}`;document.head.appendChild(st)})();
+/* ── v359 아래 탭: 홈 · 메뉴추천 · 투자 · 부동산(곧 개봉) · 파밍
+   · 냉장고는 메뉴추천 탭 오른쪽 맨 위 패널로 [냉장고 | 레시피 | 소셜레시피 | 즐겨찾기] ── */
+(function(){
+  PXM.tEstate=['............','......KKKKK.','......K...K.','.KKKK.K.K.K.','.K..K.K...K.','.K.KK.K.K.K.','.K..K.K...K.','.K.KK.K.K.K.','.K..K.K...K.','KKKKKKKKKKKK','............','............'];
+  try{if(!TABS.includes('estate'))TABS.push('estate')}catch(e){}
+  const tb=$('#tabbar');const fb=tb&&tb.querySelector('[data-go=fridge]');
+  if(fb){fb.dataset.go='estate';fb.setAttribute('aria-label','부동산 (곧 개봉)');fb.innerHTML=`${pxi('tEstate')}<span class="tl">부동산</span>`;const inv=tb.querySelector('[data-go=invest]');if(inv)inv.after(fb)}
+  /* 부동산 화면 */
+  if(!$('#pgEstate')){const pg=document.createElement('section');pg.id='pgEstate';pg.className='page';pg.innerHTML=`<div class="es-card">${pxi('tEstate')}<b>부동산</b><span class="es-soon">곧 개봉</span></div>`;const ref=$('#pgCoin')||document.querySelector('main.wrap');ref.after(pg)}
+  /* 냉장고 = 메뉴추천 탭 오른쪽 맨 위 */
+  const rail=$('#rcRail');if(rail&&!rail.querySelector('[data-rcgo=fridge]'))rail.insertAdjacentHTML('afterbegin',`<button type="button" role="tab" data-rcgo="fridge">${pxi('tFridge')}<span>냉장고</span></button>`);
+  const cur=()=>{const t=typeof TAB!=='undefined'?TAB:'';if(t==='fridge'||t==='insta'){const r=tb.querySelector('[data-go=recipe]');tb.querySelectorAll('[data-go]').forEach(b=>b.removeAttribute('aria-current'));r&&r.setAttribute('aria-current','page');try{moveInd()}catch(x){}}
+    if(rail)rail.querySelectorAll('[data-rcgo=fridge]').forEach(b=>b.setAttribute('aria-selected',String(t==='fridge')))};
+  {const _g=go;go=function(){const x=_g.apply(this,arguments);setTimeout(cur,0);return x}}cur();setTimeout(()=>{try{moveInd()}catch(e){}},300);
+  const st=document.createElement('style');st.textContent=`
+#pgEstate{display:none}body[data-tab=estate] #pgEstate{display:block}body[data-tab=estate] main.wrap{display:none}
+#pgEstate .es-card{margin:22px var(--rl-right,12px) 0 var(--rl-cl,12px);padding:56px 16px;border-radius:var(--r3,12px);background:var(--paper,#fff);box-shadow:0 0 0 1px var(--paper-line,#E4E4E4);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+#pgEstate .es-card .pxi{width:44px;height:44px;color:#585858}
+#pgEstate .es-card b{font-size:14px}
+#pgEstate .es-soon{display:inline-block;padding:4px 10px;border-radius:8px;background:var(--accent-point);color:var(--on-accent);font-size:11px;font-weight:700}
+html:not([data-ui=big]) body[data-tab=fridge] .rc-rail{position:fixed;z-index:30;right:12px;display:flex;flex-direction:column;gap:var(--rl-rgap,3px)}
+html:not([data-ui=big]) body[data-tab=fridge] main.wrap{padding-top:14px!important;padding-left:var(--rl-cl,12px)!important;padding-right:calc(var(--rl-right,12px) + var(--rl-w,42px))!important}
+html:not([data-ui=big]) body[data-tab=fridge] main.wrap>.side{background:var(--paper,#fff);box-shadow:0 0 0 1px var(--paper-line,#E4E4E4);border-radius:var(--r3,12px) 0 var(--r3,12px) var(--r3,12px);padding:16px 12px!important;min-width:0}`;document.head.appendChild(st)})();
