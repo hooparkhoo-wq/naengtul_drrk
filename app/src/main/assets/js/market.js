@@ -45,7 +45,7 @@ function mkStalls(){const G=typeof GAL!=='undefined'&&Array.isArray(GAL)?GAL:[];
     if(!s.code&&g.code)s.code=g.code;s.items.push({tradeId:tid(g.kind,g.id),type:g.kind==='room'?'room':'char',ref:g.id,name:g.kind==='room'?'미니룸':'캐릭터',img:g.img,price:galPrice(g),ts:+g.ts||0,buys:(g.buys||[]).length})});
   const L=Object.values(by).map(s=>{s.min=Math.min(...s.items.map(i=>i.price));const ks=[...new Set(s.items.map(i=>kindNm[i.type]))];s.title=`${s.nick}네 ${ks.join(' · ')}`;s.ava=(s.items.find(i=>i.type==='char')||{}).img||'';return s});
   return L.sort((a,b)=>b.items.length-a.items.length)}
-function mkMine(){const S=myStall();if(!S.isOpen)return null;const it=mkMyItems().filter(i=>!S.items.length||S.items.some(x=>x.type===i.type&&x.ref===i.ref&&x.on!==false));
+function mkMine(){const S=myStall();if(!S.isOpen)return null;const it=mkMyItems().filter(i=>!S.items.some(x=>x.type===i.type&&x.ref===i.ref&&x.on===false));
   if(!it.length)return null;const ava=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'';return {id:'me',uid:'me',nick:String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10),code:'',items:it,min:Math.min(...it.map(i=>i.price)),title:S.title||`${String(typeof NICK!=='undefined'&&NICK||'나').slice(0,8)}네 가판대`,ava,mine:true}}
 /* 내가 팔 수 있는 것 (공식 BGM · 확정 고양이는 처음부터 빠져요) */
 function mkMyItems(){const out=[];try{const me=typeof GAL_UID!=='undefined'?GAL_UID:'';(typeof GAL!=='undefined'?GAL:[]).filter(g=>g&&g.uid===me&&g.img).forEach(g=>out.push({tradeId:tid(g.kind,g.id),type:g.kind==='room'?'room':'char',ref:g.id,name:g.kind==='room'?'미니룸':'캐릭터',img:g.img,price:galPrice(g)}))}catch(e){}
@@ -66,11 +66,10 @@ function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll(
   const rows=[];for(let i=0;i<show.length;i+=2)rows.push(show.slice(i,i+2));
   const cnt=$('#mkCnt');const ban=$('#mkBan');if(ban)ban.innerHTML=`${pxi('horn')}<span>현재 <b>${n}</b>개의 유저 가판대가 영업 중이에요!</span><img class="mk-bcat" src="img/cats/persian-sit.png" alt="">`;if(cnt){cnt.innerHTML=`${pxi('pMem')}<b>${n}</b>`;cnt.setAttribute('aria-label',`현재 ${n}개의 가판대가 영업 중이에요`)}
   const pl=$('#mkPlaza');if(!pl)return;
-  const scene=`<div class="mk-sky" aria-hidden="true"><i></i><i></i><i></i><span class="mk-town"><b class="d1"></b><b class="d2"></b><b class="d3"></b><b class="tw"></b></span></div>
-    <div class="mk-ter" aria-hidden="true"><i class="mk-bigtree l"></i><i class="mk-bigtree r"></i><i class="mk-ban2 l">${pxi('tRecipe')}</i><i class="mk-ban2 r">${pxi('tFridge')}</i><i class="mk-fence l"></i><i class="mk-fence r"></i><span class="mk-wall l"></span><span class="mk-bigstairs"></span><span class="mk-wall r"></span></div>`;
-  const floor=(inner,ri,last)=>`<div class="mk-row${last?' is-last':''}"><i class="mk-lamp l" aria-hidden="true"></i><i class="mk-lamp r" aria-hidden="true"></i>${inner}</div>`;
+  const scene='<img class="mk-bgtop" src="img/market/top.jpg" alt="" aria-hidden="true">';
+  const floor=(inner,ri,last)=>`<div class="mk-row mk-imgrow">${inner}</div>`;
   pl.innerHTML=scene+(rows.length?rows.map((r,ri)=>floor(`${stallHTML(r[0],ri*2)}<span class="mk-mid" aria-hidden="true"><span class="mk-say">${MK_SAY[ri%MK_SAY.length]}</span>${ri===0?'<img class="mk-walker" src="img/default-char.png" alt="">':''}</span>${r[1]?stallHTML(r[1],ri*2+1):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}`,ri,ri===rows.length-1)).join('')
-    :floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p>`,0,false)+floor('',1,true))+'<i class="mk-bush l" aria-hidden="true"></i><i class="mk-bush r" aria-hidden="true"></i>'+`
+    :floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p>`,0,false))+'<img class="mk-bgbot" src="img/market/bottom.jpg" alt="" aria-hidden="true">'+`
     ${F.length>8?`<button type="button" class="mk-more" data-mkmore>${MK_MORE?'접기':`가판대 더 보기 ${F.length-8}`}</button>`:''}`;
   const fab=$('#mkFab');if(fab){fab.hidden=big();fab.disabled=vis();fab.innerHTML=`${pxi('tent')}<span>${myStall().isOpen?'내 가판대 관리':'내 노점상 열기'}</span>`}
   mkSheetPaint()}
@@ -89,8 +88,8 @@ function mkShopOpen(id,tab){const s=mkFind(id);if(!s)return;MKO_ID=id;if(tab)MKO
   const last=Math.max(0,...s.items.map(i=>i.ts||0)),first=Math.min(...s.items.map(i=>i.ts||Date.now())),sold=s.items.reduce((a,i)=>a+(i.buys||0),0);
   ov.querySelector('.mko-body').innerHTML=`<div class="mko-top">${miniStall(s,mkIdx(s.id),'is-big')}<div class="mko-r"><div class="mko-h"><b>${esc(s.nick)}네 가판대 ${pxi('star')}</b><button type="button" class="mko-x" data-mkclose aria-label="닫기">✕</button></div>
       <p class="mks-who">판매자 : ${esc(s.nick)}${s.mine?' (나)':''}${il?` <span class="mks-sep">|</span> 일촌`:''}</p><p class="mko-say">${esc(s.title)}</p></div></div>
-    <div class="mko-tabs" role="tablist"><button type="button" role="tab" data-mkotab="items" aria-selected="${MKO_TAB==='items'}">판매 상품 (${s.items.length})</button><button type="button" role="tab" data-mkotab="info" aria-selected="${MKO_TAB==='info'}">가게 정보</button></div>
-    ${MKO_TAB==='items'?`<ul class="mko-l">${s.items.map(i=>{const g=i.type==='char'||i.type==='room'?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
+    <p class="mko-sec">판매 상품 (${s.items.length})</p>
+    ${true?`<ul class="mko-l">${s.items.map(i=>{const g=i.type==='char'||i.type==='room'?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
       return `<li><span class="mko-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span><span class="mko-n"><b>${esc(i.name)}</b><span class="mko-p">${coImg()}${i.price}</span></span>
       ${s.sample?'<button type="button" class="mko-b" disabled>예시</button>':s.mine?'<button type="button" class="mko-b" disabled>내 것</button>':`<button type="button" class="mko-b is-buy" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매하기'}</button>`}</li>`}).join('')}</ul>`
     :`<dl class="mko-info"><div><dt>판매자</dt><dd>${esc(s.nick)}${il?' (일촌)':''}</dd></div><div><dt>파는 물건</dt><dd>${s.items.length}개</dd></div>${s.sample?'':`<div><dt>팔린 횟수</dt><dd>${sold}번</dd></div><div><dt>처음 올린 날</dt><dd>${first&&isFinite(first)?new Date(first).toLocaleDateString('ko-KR'):'-'}</dd></div>`}</dl>`}
@@ -98,7 +97,7 @@ function mkShopOpen(id,tab){const s=mkFind(id);if(!s)return;MKO_ID=id;if(tab)MKO
   ov.classList.add('on');try{playSfx('select')}catch(e){}}
 /* 내 노점상 */
 function mkMyOpen(){if(vis()){toast('내 홈피로 돌아와서 가판대를 열어 주세요');return}if(big())return;const ov=$('#mkMyOv');const S=myStall();const items=mkMyItems();
-  const on=i=>!S.items.length||S.items.some(x=>x.type===i.type&&x.ref===i.ref&&x.on!==false);
+  const on=i=>!S.items.some(x=>x.type===i.type&&x.ref===i.ref&&x.on===false);
   ov.querySelector('.mko-body').innerHTML=`<p class="mh-sh mko-head"><b>${pxi('tent')} 내 노점상</b><button type="button" class="btn--text" data-mkclose>닫기</button></p>
     <div class="mkm-open"><button type="button" class="mkm-tg${S.isOpen?' on':''}" data-mkopen aria-pressed="${S.isOpen}">${S.isOpen?'영업 중':'문 닫음'}</button><input id="mkTitle" maxlength="20" placeholder="가판대 간판" value="${esc(S.title)}" aria-label="가판대 간판"></div>
     <ul class="mko-l">${items.length?items.map(i=>`<li><span class="mko-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type])}</span><span class="mko-n">${esc(i.name)}<em>${kindNm[i.type]}</em></span>
@@ -142,8 +141,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
     const G=$('#galGrid');if(!G){toast('잠시 후 다시 눌러 주세요');return}const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.gsbuy=D.mkbuy;G.appendChild(b);$('#mkShopOv').classList.remove('on');try{b.click()}finally{setTimeout(()=>b.remove(),8000)}return}
   if(t.id==='mkFab'||D.mkmy!==undefined){mkMyOpen();return}
   if(D.mkopen!==undefined){const S=myStall();S.isOpen=!S.isOpen;myStallSave();try{playSfx(S.isOpen?'success':'tap')}catch(x){}toast(S.isOpen?'가판대를 열었어요':'가판대를 닫았어요');mkMyOpen();mkPaint();return}
-  if(D.mkput){const [type,ref]=D.mkput.split('|');const S=myStall();if(!S.items.length)S.items=mkMyItems().map(i=>({type:i.type,ref:i.ref,on:true}));
-    let x=S.items.find(i=>i.type===type&&i.ref===ref);if(!x){x={type,ref,on:true};S.items.push(x)}else x.on=x.on===false;myStallSave();try{playSfx('tap')}catch(y){}mkMyOpen();mkPaint();return}
+  if(D.mkput){const [type,ref]=D.mkput.split('|');const S=myStall();
+    let x=S.items.find(i=>i.type===type&&i.ref===ref);if(!x){x={type,ref,on:false};S.items.push(x)}else x.on=x.on===false;myStallSave();try{playSfx('tap')}catch(y){}mkMyOpen();mkPaint();return}
   if(D.mkaddrc!==undefined){$('#mkMyOv').classList.remove('on');try{go('party');setSub('draw')}catch(x){}return}
   if(D.mkaddgal!==undefined){$('#mkMyOv').classList.remove('on');try{shopTab('shop');const b=$('#galUp1');b&&b.click()}catch(x){}return}},true);
 const st=document.createElement('style');st.textContent=`
@@ -273,6 +272,7 @@ const st=document.createElement('style');st.textContent=`
 #mkShopOv .mko-b.is-buy{padding:7px 12px!important}
 .mko-info{margin:10px 0 0;display:grid;gap:0}.mko-info div{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid #F0F0F0;font-size:12px}.mko-info dt{color:#888}.mko-info dd{margin:0;font-weight:700}
 .mko-foot{display:flex;align-items:center;justify-content:center;gap:5px;margin:10px 0 0;padding:7px 0;border-radius:999px;background:#f5f5f5;font-size:10.5px;color:#666}.mko-foot .pxi{width:12px;height:12px}
+.mko-sec{margin:12px 2px 0;font-size:12px;font-weight:700}
 .mkm-up{display:flex;flex-wrap:wrap;gap:6px;align-items:center}`;document.head.appendChild(st2)}
 {const st3=document.createElement('style');st3.textContent=`
 /* v318 광장 디테일: 계단 · 나무 · 고양이 · 안내 배너 */
@@ -337,5 +337,16 @@ const st=document.createElement('style');st.textContent=`
 .mk-bush.l{left:-14px}.mk-bush.r{right:-14px}
 .mk-plaza{position:relative;overflow:hidden}
 .mk-more{margin:8px auto 10px!important}`;document.head.appendChild(st4)}
+{const st5=document.createElement('style');st5.textContent=`
+/* v320 광장 배경 = 보내 주신 그림 (자르기만: 위 · 바닥 줄 · 바닥 타일 · 아래) */
+.mk-plaza{background:#efe6e2!important}
+.mk-bgtop,.mk-bgbot{display:block;width:100%;height:auto}
+.mk-bgtop{margin-bottom:-2px}
+.mk-imgrow{margin:0!important;padding:10px 10px 40px!important;background:url(img/market/row.jpg) center bottom/100% auto no-repeat,url(img/market/tile.jpg) center top/auto 32px repeat!important;box-shadow:none!important;border:0!important;min-height:120px}
+.mk-imgrow::after{display:none!important}
+.mk-imgrow .mk-lamp{display:none!important}
+.mk-imgrow .mk-empty{margin:26px 0 6px!important;background:#fffbea!important;border:2px solid #efe3bf;color:#3d3a33!important;font-size:12.5px!important}
+.mk-imgrow .mk-empty::after{border-top-color:#efe3bf!important}
+.mk-bgbot{margin-top:-1px}`;document.head.appendChild(st5)}
 window.mkPaint=mkPaint;
 })();

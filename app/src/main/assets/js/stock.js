@@ -25,6 +25,7 @@
    = { v:1, hold:{ [sym]:{qty, avg} }, hist:[{id, t, sym, side:'buy'|'sell', qty, px, won, coins}], day:{d, n}, fav:[sym] } */
 (function(){
 const ST_URL='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/stocks.json';
+const ST_BASE='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/';let DIR=null,QQ=null,QQ_AT=0,DIR_BUSY=null,QQ_BUSY=null;const EXT={},CHK={};
 const SD_K='fridge-chef-stockdata',SP_K='fridge-chef-stock',ST_WON=1000,ST_DAY_MAX=20;
 let SD=null,SP=null,SP_T=0,ST_SEL='',ST_PER='d',ST_TYPE='candle',ST_QTY=1,ST_Q='',ST_TAB='hold',ST_BUSY=false,ST_POLL=0;
 const vis=()=>typeof VISIT!=='undefined'&&!!VISIT;
@@ -38,12 +39,21 @@ async function sdLoad(force){try{const r=await fetch(ST_URL+'?t='+Math.floor(Dat
 function sp(){if(SP)return SP;try{const o=JSON.parse(localStorage.getItem(SP_K)||'null');SP=o&&typeof o==='object'?o:null}catch(e){}if(!SP)SP={v:1,hold:{},hist:[],day:{d:'',n:0},fav:[]};SP.hold=SP.hold||{};SP.hist=SP.hist||[];SP.day=SP.day||{d:'',n:0};SP.fav=SP.fav||[];return SP}
 function spSave(){clearTimeout(SP_T);SP_T=setTimeout(()=>{try{localStorage.setItem(SP_K,JSON.stringify(SP))}catch(e){}},500)}
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const find=s=>SD&&SD.list.find(x=>x.sym===s);
+const DIR_IDX={};
+async function dirLoad(){if(DIR)return DIR;if(DIR_BUSY)return DIR_BUSY;DIR_BUSY=(async()=>{try{const r=await fetch(ST_BASE+'dir.json?t='+Math.floor(Date.now()/36e5));if(r.ok){const j=await r.json();if(j&&Array.isArray(j.list)){DIR=j.list;DIR.forEach(e=>DIR_IDX[e[0]]=e)}}}catch(e){}DIR_BUSY=null;return DIR})();return DIR_BUSY}
+async function qLoad(force){if(QQ&&!force&&Date.now()-QQ_AT<3e5)return QQ;if(QQ_BUSY)return QQ_BUSY;QQ_BUSY=(async()=>{try{const r=await fetch(ST_BASE+'q.json?t='+Math.floor(Date.now()/3e5));if(r.ok){const j=await r.json();if(j&&j.q){QQ=j;QQ_AT=Date.now();for(const k in EXT)delete EXT[k]}}}catch(e){}QQ_BUSY=null;return QQ})();return QQ_BUSY}
+function mkX(e){const qq=QQ&&QQ.q[e[0]];if(!qq||qq[0]==null)return null;const [p,pc,hi,lo]=qq;const x={sym:e[0],name:e[1],code:e[2],mkt:e[3],alias:'',ch:e[4],price:p,prev:pc,chg:pc?p-pc:0,chgPct:pc?(p-pc)/pc*100:0,vol:null,high:hi,low:lo,h52:null,l52:null,mt:QQ.ts,s:{},lite:true};
+  const c=CHK[e[4]];if(c){const I=c.i&&c.i[e[0]],H=c.h&&c.h[e[0]];const ln=o=>o&&o.c&&o.c.length?{t:o.t,o:o.c,h:o.c,l:o.c,c:o.c,v:o.c.map(()=>0)}:null;
+    x.s.d=ln(I);if(H){x.s.m=ln(H.m);x.s.y=ln(H.y);if(H.m)x.s.w=ln({t:H.m.t.slice(-6),c:H.m.c.slice(-6)});if(H.y&&H.y.c.length){x.h52=Math.max(...H.y.c);x.l52=Math.min(...H.y.c)}}}
+  return x}
+const find=s=>{const t=SD&&SD.list.find(x=>x.sym===s);if(t)return t;if(EXT[s])return EXT[s];const e=DIR_IDX[s];if(!e||!QQ)return null;const x=mkX(e);if(x)EXT[s]=x;return x};
+async function chkLoad(n){if(CHK[n]&&Date.now()-CHK[n].at<3e5)return;const g=async f=>{try{const r=await fetch(ST_BASE+f+'?t='+Math.floor(Date.now()/3e5));return r.ok?await r.json():null}catch(e){return null}};
+  const [i,h]=await Promise.all([g(`i/${n}.json`),g(`h/${n}.json`)]);CHK[n]={i:i||{},h:h||{},at:Date.now()};for(const k in EXT)if(EXT[k].ch===n)delete EXT[k]}
 const fx=()=>SD&&+SD.fx||1400;
 const coinPx=x=>x?Math.round((x.mkt==='US'?x.price*fx():x.price)/ST_WON*100)/100:0;
 const wonOf=x=>x?(x.mkt==='US'?x.price*fx():x.price):0;
 const fmtP=x=>x.mkt==='US'?`${(+x.price).toFixed(2)}$`:`${Math.round(x.price).toLocaleString('ko-KR')}원`;
-const fmtV=n=>Math.round(+n||0).toLocaleString('ko-KR');
+const fmtV=n=>n==null?'-':Math.round(+n||0).toLocaleString('ko-KR');
 const fmtC=n=>{const v=Math.round(n*100)/100;return Math.abs(v)>=100?Math.round(v).toLocaleString('ko-KR'):v.toLocaleString('ko-KR',{maximumFractionDigits:2})};
 const upCls=v=>v>0?'up':v<0?'dn':'';
 const arrow=v=>v>0?'▲':v<0?'▼':'';
@@ -71,7 +81,11 @@ function stSvg(S,type,x){const W=340,H=210,PR=44,PB=18,VH=30,PT=6;if(!S||!S.c||S
 function stSum(){const P=sp();let ev=0,cost=0;for(const [s,h] of Object.entries(P.hold)){const x=find(s);if(!x||!h.qty)continue;ev+=coinPx(x)*h.qty;cost+=h.avg*h.qty}const cash=(typeof CO==='object'&&CO.b)||0;return {ev,cost,pl:ev-cost,pct:cost?(ev-cost)/cost*100:0,cash,total:cash+ev}}
 function updTxt(){if(!SD||!SD.ts)return '';const d=new Date(SD.ts*1000);const h=d.getHours();return `${d.getMonth()+1}/${d.getDate()} ${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`}
 function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.innerHTML='<p class="st-nochart">시세를 불러오는 중이에요</p>';sdLoad(true);return}
-  const S=stSum(),q=ST_Q.trim().toLowerCase(),L=SD.list.filter(x=>!q||(x.name+' '+x.code+' '+x.sym+' '+(x.alias||'')).toLowerCase().replace(/\s+/g,'').includes(q.replace(/\s+/g,'')));const P=sp();
+  const S=stSum(),q=ST_Q.trim().toLowerCase(),L0=SD.list.filter(x=>!q||(x.name+' '+x.code+' '+x.sym+' '+(x.alias||'')).toLowerCase().replace(/\s+/g,'').includes(q.replace(/\s+/g,'')));const P=sp();
+  let L=L0,loading=false;if(q){if(!DIR||!QQ){loading=true;Promise.all([dirLoad(),qLoad()]).then(()=>{if(DIR&&QQ)stPaint()})}else{const qq=q.replace(/\s+/g,''),top=new Set(SD.list.map(x=>x.sym));const more=[];
+      for(const e of DIR){if(top.has(e[0]))continue;const hay=(e[1]+' '+e[2]+' '+e[0]).toLowerCase().replace(/\s+/g,'');if(hay.includes(qq)){const x=find(e[0]);if(x)more.push(x);if(more.length>=40)break}}
+      more.sort((a,b)=>{const A=(a.name+a.code).toLowerCase().startsWith(qq)?0:1,B=(b.name+b.code).toLowerCase().startsWith(qq)?0:1;return A-B});L=[...L0,...more]}}
+  const heldX=Object.keys(P.hold).filter(k=>P.hold[k].qty>0&&!(SD.list.some(x=>x.sym===k)));if(heldX.length&&(!DIR||!QQ))Promise.all([dirLoad(),qLoad()]).then(()=>{if(DIR&&QQ)stPaint()});
   const favs=new Set(P.fav);L.sort((a,b)=>(favs.has(b.sym)?1:0)-(favs.has(a.sym)?1:0));
   P0.innerHTML=`<section class="st-sum"><span class="st-sum-ic">${pxi('chartUp')}</span><div class="st-sum-g">
       <div><span>보유 자산</span><b>${coImg()}${fmtC(S.total)}</b></div>
@@ -79,24 +93,24 @@ function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.inne
       <div><span>예수금</span><b>${coImg()}${fmtC(S.cash)}</b></div></div></section>
     <label class="st-q">${pxi('search')}<input id="stQ" type="search" value="${esc(ST_Q)}" placeholder="종목명 또는 코드 검색..." aria-label="종목 검색"></label>
     <ul class="st-list">${L.map(x=>`<li><button type="button" class="st-row" data-stsym="${esc(x.sym)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}${favs.has(x.sym)?' <i class="st-fav">★</i>':''}</b><em>${esc(x.code)}</em></span>
-      <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%</em></span>${spark(x)}<span class="st-go">보기 ›</span></button></li>`).join('')||`<li class="st-none">찾는 종목이 없어요<br><span>지금은 인기 종목 ${SD.list.length}개만 있어요 · 상장 안 된 회사는 시세가 없어요</span><br><button type="button" class="st-all" data-stall>전체 종목 보기</button></li>`}</ul>
+      <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%</em></span>${spark(x)}<span class="st-go">보기 ›</span></button></li>`).join('')||(loading?'<li class="st-none">전체 종목에서 찾는 중이에요…</li>':`<li class="st-none">찾는 종목이 없어요<br><span>한국 · 미국 상장 주식만 있어요 · 상장 안 된 회사는 시세가 없어요</span><br><button type="button" class="st-all" data-stall>전체 종목 보기</button></li>`)}</ul>
     <div class="st-tabs" role="tablist"><button type="button" role="tab" data-sttab="hold" aria-selected="${ST_TAB==='hold'}">보유 종목</button><button type="button" role="tab" data-sttab="hist" aria-selected="${ST_TAB==='hist'}">거래 내역</button></div>
     <ul class="st-mine">${ST_TAB==='hold'?(Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>{const x=find(s);if(!x)return '';const now=coinPx(x),pct=h.avg?(now-h.avg)/h.avg*100:0;
         return `<li><button type="button" class="st-row" data-stsym="${esc(s)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}</b><em>${fmtC(h.qty)}주 · 평단 ${coImg()}${fmtC(h.avg)}</em></span><span class="st-pr"><b>${coImg()}${fmtC(now)}</b><em class="${upCls(pct)}">${arrow(pct)}${pct>0?'+':''}${pct.toFixed(1)}%</em></span></button></li>`}).join('')||'<li class="st-none">아직 가진 주식이 없어요</li>')
       :(P.hist.slice(0,30).map(h=>{const x=find(h.sym);const d=new Date(h.t);return `<li class="st-hi"><span class="st-side ${h.side}">${h.side==='buy'?'매수':'매도'}</span><span class="st-nm"><b>${esc(x?x.name:h.sym)}</b><em>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${fmtC(h.qty)}주 · ${coImg()}${fmtC(h.px)}</em></span><b class="st-hc ${h.side==='buy'?'dn':'up'}">${h.side==='buy'?'-':'+'}${h.coins}</b></li>`}).join('')||'<li class="st-none">거래 내역이 없어요</li>')}</ul>
     <p class="st-note">${pxi('chartUp')} 실제 현금이 아닌 냉털셰프 코인으로 하는 모의투자예요 · 1코인 = 1,000원<br><span>시세 ${updTxt()} 기준 · 15~20분 늦을 수 있어요</span></p>`}
 /* 상세 */
-function stOpen(sym){if(!find(sym))return;ST_SEL=sym;ST_QTY=1;$('#stOv').classList.add('on');try{playSfx('select')}catch(e){}stDetailPaint()}
+function stOpen(sym){const x=find(sym);if(!x)return;ST_SEL=sym;ST_QTY=1;$('#stOv').classList.add('on');try{playSfx('select')}catch(e){}stDetailPaint();if(x.lite)chkLoad(x.ch).then(()=>{delete EXT[sym];if(ST_SEL===sym)stDetailPaint()})}
 function stMaxQty(x){const p=coinPx(x);if(!p)return 0;return Math.floor(((typeof CO==='object'&&CO.b)||0)/p*100)/100}
 function stDetailPaint(){const x=find(ST_SEL),B=$('#stOv .st-body');if(!x||!B)return;const P=sp(),h=P.hold[x.sym]||{qty:0,avg:0},fav=P.fav.includes(x.sym);
   const S=x.s&&x.s[ST_PER];const px=coinPx(x),cost=Math.ceil(px*ST_QTY),gain=Math.floor(px*ST_QTY);const left=ST_DAY_MAX-(P.day.d===today()?P.day.n:0);
   const stale=SD&&SD.ts&&Date.now()/1000-(x.mt||SD.ts)>1800;
   B.innerHTML=`<div class="st-dh"><button type="button" class="st-back" data-stclose aria-label="닫기">‹</button><div class="st-dt"><b>${esc(x.name)}</b><em>${esc(x.code)}${stale?' · 장 마감 · 마지막 가격':''}</em></div><button type="button" class="st-star${fav?' on':''}" data-stfav aria-pressed="${fav}" aria-label="관심 종목">${pxi('star')}</button></div>
     <section class="st-pc">${tile(x)}<div class="st-pm"><b>${fmtP(x)}</b><em class="${upCls(x.chg)}">${arrow(x.chg)} ${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}% (${x.chg>0?'+':''}${x.mkt==='US'?(+x.chg).toFixed(2):fmtV(x.chg)})</em><span class="st-coin">${coImg()}${fmtC(px)} / 1주</span></div>
-      <dl class="st-hl"><div><dt>거래량</dt><dd>${fmtV(x.vol)}</dd></div><div><dt>고가</dt><dd>${x.mkt==='US'?(+x.high).toFixed(2):fmtV(x.high)}</dd></div><div><dt>저가</dt><dd>${x.mkt==='US'?(+x.low).toFixed(2):fmtV(x.low)}</dd></div></dl></section>
-    <div class="st-per"><div class="st-seg" role="tablist">${[['d','1일'],['w','1주'],['m','1달'],['y','1년']].map(([k,l])=>`<button type="button" role="tab" data-stper="${k}" aria-selected="${ST_PER===k}">${l}</button>`).join('')}</div><button type="button" class="st-type" data-sttype>${ST_TYPE==='candle'?'캔들':'선'} ▾</button></div>
-    <div class="st-cbox">${stSvg(S,ST_TYPE,x)}</div>
-    <section class="st-info"><b>시세 정보</b><dl><div><dt>전일대비</dt><dd class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%</dd></div><div><dt>거래량</dt><dd>${fmtV(x.vol)}</dd></div><div><dt>52주 최고</dt><dd>${x.mkt==='US'?(+x.h52).toFixed(2):fmtV(x.h52)}</dd></div><div><dt>52주 최저</dt><dd>${x.mkt==='US'?(+x.l52).toFixed(2):fmtV(x.l52)}</dd></div></dl></section>
+      <dl class="st-hl"><div><dt>거래량</dt><dd>${fmtV(x.vol)}</dd></div><div><dt>고가</dt><dd>${x.high==null?'-':x.mkt==='US'?(+x.high).toFixed(2):fmtV(x.high)}</dd></div><div><dt>저가</dt><dd>${x.low==null?'-':x.mkt==='US'?(+x.low).toFixed(2):fmtV(x.low)}</dd></div></dl></section>
+    <div class="st-per"><div class="st-seg" role="tablist">${[['d','1일'],['w','1주'],['m','1달'],['y','1년']].map(([k,l])=>`<button type="button" role="tab" data-stper="${k}" aria-selected="${ST_PER===k}">${l}</button>`).join('')}</div>${x.lite?'':`<button type="button" class="st-type" data-sttype>${ST_TYPE==='candle'?'캔들':'선'} ▾</button>`}</div>
+    <div class="st-cbox">${stSvg(S,x.lite?'line':ST_TYPE,x)}</div>
+    <section class="st-info"><b>시세 정보</b><dl><div><dt>전일대비</dt><dd class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%</dd></div><div><dt>거래량</dt><dd>${fmtV(x.vol)}</dd></div><div><dt>52주 최고</dt><dd>${x.h52==null?'-':x.mkt==='US'?(+x.h52).toFixed(2):fmtV(x.h52)}</dd></div><div><dt>52주 최저</dt><dd>${x.l52==null?'-':x.mkt==='US'?(+x.l52).toFixed(2):fmtV(x.l52)}</dd></div></dl></section>
     <section class="st-trade"><b class="st-th">${pxi('bag')} 거래하기</b>
       <div class="st-tr"><div class="st-qs">${[1,5,10].map(n=>`<button type="button" data-stqty="${n}" aria-pressed="${ST_QTY===n}">${n}주</button>`).join('')}<button type="button" data-stqty="max">최대</button>
         <label class="st-qi"><input id="stQty" type="number" inputmode="decimal" min="0.01" step="0.01" value="${ST_QTY}" aria-label="수량">주</label></div>
