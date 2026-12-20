@@ -62,7 +62,7 @@ function mkPet(s){const h=[...String(s.id)].reduce((a,c)=>a*31+c.charCodeAt(0)>>
 const MK_FLAG=['fcat','ffork','fchef','fpaw'];
 function miniStall(s,i,cls){const nm=String(s.mine&&myStall().title?myStall().title:`${s.nick||''}네`);return `<span class="mk-st2 ${cls||''}"><span class="mk-st2-own">${ava(s)}</span><img class="mk-st2-img" src="img/market/stall.png" alt="" draggable="false"><span class="mk-st2-nm${nm.length>6?' is-long':''}">${esc(nm)}</span></span>`}
 function miniStallOld(s,i,cls){const k=(i<0?0:i);const c=MK_AWN[k%MK_AWN.length];return `<span class="mk-tent ${cls||''}${k%2?' is-r':''}" style="--awn:${c}"><i class="mk-flag">${pxi(MK_FLAG[k%MK_FLAG.length])}</i><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-crate"></i></span>`}
-function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' is-mine':''}${s.sample?' is-sample':''}${MK_SEL===s.id?' on':''}" data-mkst="${esc(s.id)}" data-i="${i}" aria-label="${esc(s.title)} 가판대">
+function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' is-mine':''}${s.closed?' is-closed':''}${s.sample?' is-sample':''}${MK_SEL===s.id?' on':''}" data-mkst="${esc(s.id)}" data-i="${i}" aria-label="${esc(s.title)} 가판대">
   ${miniStall(s,i)}</button>`}
 function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll();const F=mkFilter(L);const show=MK_MORE?F:F.slice(0,8);
   const rows=[];for(let i=0;i<show.length;i+=2)rows.push(show.slice(i,i+2));
@@ -713,5 +713,18 @@ setInterval(mkHereSync,3000);document.addEventListener('visibilitychange',mkHere
 #mkMyOv .mkm-row.is-edit{border-color:color-mix(in srgb,var(--accent-point) 70%,#fff);background:color-mix(in srgb,var(--accent-point) 8%,#fff)}
 #mkMyOv .mkm-pe{flex-wrap:nowrap}#mkMyOv .mkm-pe .mkm-err{display:none}#mkMyOv .mkm-pe .mkm-err:not([hidden]){display:block}
 #mkMyOv .mkm-pe{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}#mkMyOv .mkm-pe .mkm-err{grid-column:1/-1}`;document.head.appendChild(s16)}
+
+/* ── v334 「내 가판대 관리」 버튼 없음 · 광장의 내 가판대를 누르면 관리 창 · 내 가판대는 포인트색 네온 ── */
+{const _maM=mkAll;mkAll=function(){const r=_maM.apply(this,arguments);try{if(!vis()&&!big()&&!r.L.some(s=>s.mine)){const S=myStall(),nick=String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10);
+  r.L.unshift({id:'me',uid:'me',nick,code:'',items:[],min:0,title:S.title||`${nick}네 가판대`,ava:(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'',mine:true,closed:true})}}catch(e){}return r}}
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mkPlaza [data-mkst="me"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();MK_SEL='';try{mkSheetPaint()}catch(x){}mkMyOpen()},true);
+{const s17=document.createElement('style');s17.textContent=`
+/* v334 내 가판대 네온 */
+#mkFab{display:none!important}
+#mkPlaza .mk-stall.is-mine .mk-st2-img{filter:drop-shadow(0 0 1.5px var(--accent-point)) drop-shadow(0 0 5px var(--accent-point)) drop-shadow(0 0 11px color-mix(in srgb,var(--accent-point) 70%,transparent));animation:mkNeon 2.4s ease-in-out infinite}
+#mkPlaza .mk-stall.is-mine .mk-st2-nm{box-shadow:0 0 6px var(--accent-point)}
+#mkPlaza .mk-stall.is-mine.is-closed .mk-st2-img{animation:none;opacity:.75;filter:drop-shadow(0 0 1.5px var(--accent-point)) drop-shadow(0 0 4px color-mix(in srgb,var(--accent-point) 60%,transparent))}
+@keyframes mkNeon{50%{filter:drop-shadow(0 0 1px var(--accent-point)) drop-shadow(0 0 3px var(--accent-point)) drop-shadow(0 0 7px color-mix(in srgb,var(--accent-point) 50%,transparent))}}
+@media (prefers-reduced-motion:reduce){#mkPlaza .mk-stall.is-mine .mk-st2-img{animation:none}}`;document.head.appendChild(s17)}
 window.mkPaint=mkPaint;
 })();
