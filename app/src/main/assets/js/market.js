@@ -168,13 +168,14 @@ function ShopManageModal(){const S=myStall(),rows=mkRows(),shown=rows.filter(i=>
     ${warn==='pub'?`<p class="mkm-warn">레시피는 내 홈피를 공개해야 시장에 보여요<button type="button" class="mkm-btn" data-mkpub>공개하기</button></p>`:warn?`<p class="mkm-warn">${warn}</p>`:''}</div>
   <div class="mkm-scroll"><p class="mko-sec">진열 상품 ${rows.length}${rows.length-shown?` <em>· 숨김 ${rows.length-shown}</em>`:''}</p>
     <ul class="mkm-list" aria-busy="${loading||MKM.upBusy}">${MKM.upBusy?SkelRow():''}${loading&&!rows.length?SkelRow()+SkelRow()+SkelRow():rows.length?rows.map(ListingRow).join(''):MKM.upBusy?'':`<li class="mkm-empty">${pxi('tent')}<b>아직 진열한 물건이 없어요</b><span>아래에서 종류를 고르고 올려 보세요</span></li>`}</ul></div>
-  ${UploadActionBar()}`}
+  ${MKM.edit?'':UploadActionBar()}`}
 
 function mkmOn(){const ov=$('#mkMyOv');return !!(ov&&ov.classList.contains('on'))}
 function mkmPaint(){const ov=$('#mkMyOv');if(!ov)return;const body=ov.querySelector('.mko-body');const sc=body.querySelector('.mkm-scroll'),top=sc?sc.scrollTop:0;
   const ae=document.activeElement,fid=ae&&ae.id&&body.contains(ae)?ae.id:'';let ss=null;try{ss=ae&&ae.selectionStart}catch(e){}
   body.innerHTML=ShopManageModal();const sc2=body.querySelector('.mkm-scroll');if(sc2)sc2.scrollTop=top;
-  if(MKM.edit){const i=body.querySelector('.mkm-pe input');if(i){i.focus({preventScroll:true});try{i.select()}catch(e){}}}
+  ov.classList.toggle('mkm-editing',!!MKM.edit);
+  if(MKM.edit){const i=body.querySelector('.mkm-pe input');if(i){const row=i.closest('.mkm-row');const sc3=body.querySelector('.mkm-scroll');if(row&&sc3){const rt=row.offsetTop-sc3.offsetTop;if(rt<sc3.scrollTop||rt+row.offsetHeight>sc3.scrollTop+sc3.clientHeight)sc3.scrollTop=Math.max(0,rt-8)}i.focus({preventScroll:true});try{i.select()}catch(e){}}}
   else if(fid){const f=document.getElementById(fid);if(f){f.focus({preventScroll:true});try{ss!=null&&f.setSelectionRange(ss,ss)}catch(e){}}}}
 function mkMyOpen(){if(vis()){toast('내 홈피로 돌아와서 가판대를 열어 주세요');return}if(big())return;const ov=$('#mkMyOv');const was=ov.classList.contains('on');
   if(!was){Object.assign(MKM,{openAt:Date.now(),edit:'',menu:'',arm:'',draft:null,ttMsg:'',ttErr:false,upPr:null});try{typeof galStart==='function'&&galStart()}catch(e){}setTimeout(()=>{if(mkmOn()&&!mkmTyping())mkmPaint()},6100)}
@@ -569,7 +570,7 @@ document.addEventListener('keydown',e=>{if(!mkmOn())return;if(e.key==='Escape'&&
 /* 영업 중을 바꾸면 홈피(레시피 판매 목록)도 새로 */
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mkMyOv [data-mkopen]'))setTimeout(mkPub,0)});
 /* 키보드가 올라와도 창이 가려지지 않게 */
-if(window.visualViewport){const vv=window.visualViewport,f=()=>{const ov=$('#mkMyOv');ov&&ov.style.setProperty('--mk-vh',Math.round(vv.height)+'px')};vv.addEventListener('resize',f);setTimeout(f,0)}
+
 document.addEventListener('focusin',e=>{const i=e.target;if(!i||!i.closest||!i.closest('#mkMyOv')||!/INPUT|SELECT/.test(i.tagName))return;setTimeout(()=>{try{i.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}},320)});
 /* 갤러리가 새로 오면 (입력 중이 아닐 때만) 창도 새로 */
 {const _grK=galRender;galRender=function(){const r=_grK.apply(this,arguments);try{if(mkmOn()&&!mkmTyping()&&!MKM.edit)mkmPaint()}catch(e){}return r}}
@@ -704,5 +705,13 @@ setInterval(mkHereSync,3000);document.addEventListener('visibilitychange',mkHere
 .mk-who{display:flex;flex-direction:column;align-items:center;min-width:0}
 .mk-who .mk-say{max-width:64px;overflow:hidden;text-overflow:ellipsis;font-size:9px!important;padding:2px 6px!important}
 .mk-mid-empty{display:flex;justify-content:center;gap:4px;margin-top:6px}`;document.head.appendChild(s15)}
+{const s16=document.createElement('style');s16.textContent=`
+/* v333 가격 고칠 때: 올리기 줄 숨김 · 목록 칸 넉넉히 · 키보드가 올라와도 창 높이를 줄이지 않아요 */
+#mkMyOv .mko{max-height:calc(100dvh - env(safe-area-inset-top) - 80px)!important}
+#mkMyOv.mkm-editing .mkm-hint,#mkMyOv.mkm-editing .mkm-warn{display:none}
+#mkMyOv .mkm-scroll{min-height:140px}
+#mkMyOv .mkm-row.is-edit{border-color:color-mix(in srgb,var(--accent-point) 70%,#fff);background:color-mix(in srgb,var(--accent-point) 8%,#fff)}
+#mkMyOv .mkm-pe{flex-wrap:nowrap}#mkMyOv .mkm-pe .mkm-err{display:none}#mkMyOv .mkm-pe .mkm-err:not([hidden]){display:block}
+#mkMyOv .mkm-pe{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}#mkMyOv .mkm-pe .mkm-err{grid-column:1/-1}`;document.head.appendChild(s16)}
 window.mkPaint=mkPaint;
 })();
