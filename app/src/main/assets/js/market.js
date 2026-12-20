@@ -884,5 +884,30 @@ setTimeout(()=>{mksPush();mksWatch()},3000);setInterval(mksPush,60000);
 #mkSheet .mks-it .mks-ip{font-size:10px!important}
 #mkSheet .mks-it .mks-buy{min-width:40px;padding:0 8px!important;font-size:10.5px!important}
 #mkShopOv .mko-card .mko-n,#mkShopOv .mko-card .mko-n b{display:block!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:unset!important;font-size:9.5px!important;line-height:1.25!important;word-break:keep-all;overflow-wrap:anywhere;text-align:center}`;document.head.appendChild(s22)}
+{const s23=document.createElement('style');s23.textContent=`
+/* v364 내 노점상 창: 간격 · 글자 더 작게 */
+#mkMyOv .mkm-hd{padding:12px 14px 4px}
+#mkMyOv .mkm-scroll{padding:2px 14px 8px}
+#mkMyOv .mko-sec{margin:4px 2px 6px;font-size:11px}
+#mkMyOv .mkm-list{gap:4px}
+#mkMyOv .mkm-row{grid-template-columns:34px minmax(0,1fr) auto 32px;gap:6px;padding:4px 2px 4px 5px;border-radius:12px}
+#mkMyOv .mkm-row .mko-im{width:34px!important;height:34px!important;border-radius:8px}
+#mkMyOv .mkm-row .mko-im .pxi{width:18px;height:18px}
+#mkMyOv .mkm-info{gap:2px}#mkMyOv .mkm-info b{font-size:11px}#mkMyOv .mkm-info em{font-size:9px}
+#mkMyOv .mkm-badge{font-size:8.5px;padding:0 5px}
+#mkMyOv .mkm-prb{min-height:32px!important;padding:0 7px!important;font-size:11px!important;border-radius:8px!important}
+#mkMyOv .mkm-kebab{width:32px;height:32px}#mkMyOv .mkm-kebab i{width:3px;height:3px;box-shadow:0 -5px 0 #888,0 5px 0 #888}
+#mkMyOv .mkm-bar{padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+#mkMyOv .mkm-cats{gap:2px;padding:2px;border-radius:10px}
+#mkMyOv .mkm-cat{min-height:34px!important;font-size:9.5px!important;gap:1px;border-radius:8px!important}#mkMyOv .mkm-cat .pxi{width:12px;height:12px}
+#mkMyOv .mkm-what{margin:5px 2px;font-size:9.5px}
+#mkMyOv .mkm-src{margin:4px 0;gap:3px}
+#mkMyOv .mkm-srcb{width:44px;padding:2px!important;border-radius:8px!important}#mkMyOv .mkm-srcb img,#mkMyOv .mkm-srcb .pxi{width:24px;height:24px}#mkMyOv .mkm-srcb span{font-size:8px!important}
+#mkMyOv .mkm-go{gap:6px}
+#mkMyOv .mkm-pr-up{min-height:36px;padding:0 8px;border-radius:9px}#mkMyOv .mkm-pr-up span{font-size:10px}#mkMyOv .mkm-pr input{height:32px!important}
+#mkMyOv .mkm-upb{min-height:36px!important;padding:0 16px!important;border-radius:10px!important;font-size:12px!important}
+#mkMyOv .mkm-top{margin:0 0 6px}#mkMyOv .mkm-top b{font-size:13px}
+#mkMyOv .mkm-sw,#mkMyOv .mkm-tt{min-height:38px!important}#mkMyOv .mkm-sw{font-size:11px!important}
+#mkMyOv .mkm-hint{font-size:9.5px;margin-top:3px}`;document.head.appendChild(s23)}
 window.mkPaint=mkPaint;
 })();
