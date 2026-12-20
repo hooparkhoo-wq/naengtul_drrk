@@ -109,9 +109,9 @@ function mkShopOpen(id,tab){const s=mkFind(id);if(!s)return;MKO_ID=id;if(tab)MKO
    - 가격: 누르면 그 자리에서 고쳐요 (저장/취소) · 먼저 화면에 바꾸고, 실패하면 원래 가격으로 되돌려요
    - ⋯ 메뉴: 가격 수정 · 진열 숨기기/다시 진열 · 내리기(회수, 한 번 더 눌러 확정)
    - 간판: 1~12자 · 저장 버튼/입력 끝내면 저장 · 빈 값은 원래 이름으로 되돌려요 */
-const PR_MIN=0,PR_MAX=999,TT_MAX=12,RC_MAX=12;
+const PR_MIN=0,PR_MAX=999999999,TT_MAX=12,RC_MAX=12;
 const MKM={edit:'',menu:'',arm:'',busy:{},cat:'char',upBusy:false,upPr:null,openAt:0,draft:null,ttMsg:'',ttErr:false};
-const prOk=v=>/^\d{1,3}$/.test(String(v).trim())&&+v>=PR_MIN&&+v<=PR_MAX;
+const prOk=v=>/^\d{1,9}$/.test(String(v).trim())&&+v>=PR_MIN&&+v<=PR_MAX;
 const rowKey=i=>i.type+'|'+i.ref;
 const splitK=k=>{const p=k.indexOf('|');return [k.slice(0,p),k.slice(p+1)]};
 const mkSfx=n=>{try{playSfx(n)}catch(e){}};
@@ -156,7 +156,7 @@ function UploadActionBar(){const c=MKM.cat,busy=MKM.upBusy,soon=c==='skin'||c===
     ${c==='rc'&&cand.length&&!full?`<select id="mkUpRc" class="mkm-sel" aria-label="올릴 레시피">${cand.map(x=>`<option value="${esc(x.k)}">${esc(x.name)}</option>`).join('')}</select>`:`<p class="mkm-what">${esc(what)}</p>`}
     <div class="mkm-go"><label class="mkm-pr mkm-pr-up"><span>가격</span>${coImg()}<input id="mkUpPr" type="number" inputmode="numeric" pattern="[0-9]*" min="${PR_MIN}" max="${PR_MAX}" step="1" value="${esc(pv)}" enterkeyhint="done" aria-label="올릴 가격" aria-describedby="mkUpErr"${soon?' disabled':''}></label>
       <button type="button" class="mkm-upb" data-mkupgo${dis?' disabled':''}>${busy?'<i class="mkm-spin" aria-hidden="true"></i> 올리는 중':`올리기`}</button></div>
-    <p class="mkm-err" id="mkUpErr" role="alert"${prOk(pv)?' hidden':''}>가격은 ${PR_MIN}~${PR_MAX} 사이 정수로 적어 주세요</p></div>`}
+    <p class="mkm-err" id="mkUpErr" role="alert"${prOk(pv)?' hidden':''}>가격은 0 이상 숫자로 적어 주세요</p></div>`}
 
 function ShopManageModal(){const S=myStall(),rows=mkRows(),shown=rows.filter(i=>i.on).length,loading=mkGalLoading();
   const tt=MKM.draft!=null?MKM.draft:S.title,dirty=MKM.draft!=null&&MKM.draft.trim()!==S.title,empty=!tt.trim();
@@ -185,7 +185,7 @@ function mkDropItem(type,ref){const S=myStall();S.items=S.items.filter(i=>!(i.ty
 const mkPub=()=>{try{typeof publishMyRoom==='function'&&publishMyRoom()}catch(e){}};
 
 async function mkPriceSave(f){const k=f.dataset.mkpef;if(MKM.busy[k])return;const inp=f.querySelector('input'),err=f.querySelector('.mkm-err'),raw=String(inp.value).trim();
-  if(!prOk(raw)){err.hidden=false;err.textContent=`${PR_MIN}~${PR_MAX} 사이 정수로 적어 주세요`;mkSfx('error');try{fxShake(inp)}catch(e){}return}
+  if(!prOk(raw)){err.hidden=false;err.textContent=`0 이상 숫자로 적어 주세요`;mkSfx('error');try{fxShake(inp)}catch(e){}return}
   const v=+raw,[type,ref]=splitK(k);
   if(type==='rc'){const S=rcsGet();MKM.edit='';if(+S[ref]!==v){S[ref]=v;rcsSet(S);mkSfx('success');toast(`가격을 ${v}코인으로 바꿨어요`)}mkmPaint();mkPaint();return}
   const g=(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===ref);MKM.edit='';if(!g||galPrice(g)===v){mkmPaint();return}
@@ -223,7 +223,7 @@ function mkTtSave(byBlur){const i=$('#mkTitle');if(!i)return;const S=myStall(),v
   if(h){h.textContent=MKM.ttMsg;h.classList.remove('is-err')}f.querySelector('[type=submit]').disabled=true;mkSfx('success');toast('간판 이름을 바꿨어요');mkPaint();
   setTimeout(()=>{if(MKM.ttMsg==='✓ 간판 이름을 저장했어요'){MKM.ttMsg='';const h2=$('#mkTtHint');h2&&(h2.textContent='간판에 보이는 이름이에요')}},2600)}
 
-function mkUp(kind){if(vis()||big())return;let v=parseInt(($('#mkUpPr')||{}).value,10);if(!Number.isFinite(v))v=kind==='room'?CO_PRICE.room:CO_PRICE.char;try{GAL_UP_PRICE=Math.max(0,Math.min(999,v))}catch(e){}
+function mkUp(kind){if(vis()||big())return;let v=parseInt(($('#mkUpPr')||{}).value,10);if(!Number.isFinite(v))v=kind==='room'?CO_PRICE.room:CO_PRICE.char;try{GAL_UP_PRICE=Math.max(0,Math.min(999999999,v))}catch(e){}
   const t=$(kind==='room'?'#galUpRoom':'#galUpChar');if(!t||typeof galUp!=='function'){toast('잠시 후 다시 눌러 주세요');return}t.dataset.arm='1';t.dataset.t=t.textContent;try{galUp(kind,t)}catch(e){}$('#mkMyOv').classList.remove('on');toast(kind==='room'?'내 미니룸을 올리는 중이에요':'내 캐릭터를 올리는 중이에요')}
 /* 붙이기 */
 function mkMount(){const pg=$('#pgCoin');if(!pg||$('#cfMkt'))return;
@@ -241,7 +241,7 @@ mkMount();
 /* 갤러리 목록이 새로 오면 광장도 새로 */
 {const _grM=galRender;galRender=function(){const r=_grM.apply(this,arguments);try{if(typeof SHOP_T!=='undefined'&&SHOP_T==='mkt')mkPaint()}catch(e){}return r}}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mkQ'){MK_Q=e.target.value;MK_SEL='';mkPaint()}});
-document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('[data-mkrcpr]');if(!i)return;const S=rcsGet();const k=i.dataset.mkrcpr;if(!(k in S))return;let v=Math.round(+i.value);if(!Number.isFinite(v))v=CO_PRICE.rc;v=Math.max(0,Math.min(999,v));i.value=v;S[k]=v;rcsSet(S);try{playSfx('tap')}catch(x){}toast(`가격을 ${v}코인으로 바꿨어요`);mkPaint()});
+document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('[data-mkrcpr]');if(!i)return;const S=rcsGet();const k=i.dataset.mkrcpr;if(!(k in S))return;let v=Math.round(+i.value);if(!Number.isFinite(v))v=CO_PRICE.rc;v=Math.max(0,Math.min(999999999,v));i.value=v;S[k]=v;rcsSet(S);try{playSfx('tap')}catch(x){}toast(`가격을 ${v}코인으로 바꿨어요`);mkPaint()});
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-mkotab],[data-mkup],[data-mkst],[data-mkx],[data-mkmore],[data-mkshop],[data-mkchat],[data-mkvisit],[data-mkclose],[data-mkbuy],#mkFab,[data-mkmy],[data-mkopen],[data-mkput],[data-mkaddrc],[data-mkaddgal]');
   if(!t){const ov=e.target.closest&&e.target.closest('#mkShopOv,#mkMyOv');if(ov&&e.target===ov)ov.classList.remove('on');return}
   e.preventDefault();const D=t.dataset;
@@ -563,7 +563,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closes
 document.addEventListener('input',e=>{const i=e.target;if(!i||!i.closest||!i.closest('#mkMyOv'))return;
   if(i.id==='mkTitle'){mkTtInput(i);return}
   if(i.id==='mkUpPr'){MKM.upPr=i.value;const ok=prOk(i.value),er=$('#mkUpErr'),b=$('#mkMyOv [data-mkupgo]');if(er)er.hidden=ok;if(b){const c=MKM.cat;b.disabled=!ok||MKM.upBusy||c==='skin'||c==='pet'||(c==='rc'&&!$('#mkUpRc'))}return}
-  const pf=i.closest('.mkm-pe');if(pf){const er=pf.querySelector('.mkm-err'),ok=prOk(i.value);er.hidden=ok;if(!ok)er.textContent=`${PR_MIN}~${PR_MAX} 사이 정수로 적어 주세요`;pf.querySelector('[type=submit]').disabled=!ok}},true);
+  const pf=i.closest('.mkm-pe');if(pf){const er=pf.querySelector('.mkm-err'),ok=prOk(i.value);er.hidden=ok;if(!ok)er.textContent=`0 이상 숫자로 적어 주세요`;pf.querySelector('[type=submit]').disabled=!ok}},true);
 document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='mkTitle'&&mkmOn())mkTtSave(true)},true);
 document.addEventListener('keydown',e=>{if(!mkmOn())return;if(e.key==='Escape'&&(MKM.edit||MKM.menu)){e.stopPropagation();MKM.edit='';MKM.menu='';mkmPaint()}},true);
 /* 영업 중을 바꾸면 홈피(레시피 판매 목록)도 새로 */

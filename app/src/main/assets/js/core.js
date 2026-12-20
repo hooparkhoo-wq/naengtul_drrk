@@ -644,14 +644,14 @@ async function fbBackend(){
     delPost:(pid,id)=>F.deleteDoc(F.doc(db,'parties',pid,'posts',id)),
     // 모두의 갤러리: 사람들이 만든 캐릭터·미니룸 배경 (모든 사용자가 볼 수 있어요)
     galWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'gallery'),F.orderBy('ts','desc'),F.limit(150)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],buys:Array.isArray(v.buys)?v.buys:[],price:Number.isInteger(v.price)?v.price:null,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
-    galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],...(Number.isInteger(d.price)?{price:Math.max(0,Math.min(999,d.price))}:{}),ts:F.serverTimestamp()}),
+    galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],...(Number.isInteger(d.price)?{price:Math.max(0,Math.min(999999999,d.price))}:{}),ts:F.serverTimestamp()}),
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
     /* v331 자유시장 접속자: 시장을 보고 있는 동안만 mkhere/{uid} 에 있어요 (나가면 지워요) */
     mkHere:d=>F.setDoc(F.doc(db,'mkhere',uid),{uid,nick:String(d.nick||'').slice(0,10),ava:typeof d.ava==='string'&&d.ava.length<=80000?d.ava:'',ts:F.serverTimestamp()}),
     mkHereBeat:()=>F.setDoc(F.doc(db,'mkhere',uid),{ts:F.serverTimestamp()},{merge:true}),
     mkHereDel:()=>F.deleteDoc(F.doc(db,'mkhere',uid)),
     mkHereWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'mkhere'),F.where('ts','>',new Date(Date.now()-120000)),F.limit(40)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {uid:String(v.uid||d.id),nick:String(v.nick||'').slice(0,10),ava:typeof v.ava==='string'?v.ava:'',ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
-    galSetPrice:(id,p)=>F.updateDoc(F.doc(db,'gallery',id),{price:Math.max(0,Math.min(999,Math.round(+p)||0))}),
+    galSetPrice:(id,p)=>F.updateDoc(F.doc(db,'gallery',id),{price:Math.max(0,Math.min(999999999,Math.round(+p)||0))}),
     /* v175 모든 사용자 공용: 링크별 정리된 레시피(links) · 정리 부탁(asks) */
     linkGet:async lid=>{const d=await F.getDoc(F.doc(db,'links',lid));return d.exists()?d.data():null},
     /* v180: 출처 · 신뢰도 등급(q)을 함께 기록하고, 불완전한(partial) 결과는 공용 보관함에 올리지 않아요 */
@@ -666,7 +666,7 @@ async function fbBackend(){
     galBuy:id=>F.updateDoc(F.doc(db,'gallery',id),{buys:F.arrayUnion(uid)}),
     galMine:()=>F.getDocs(F.query(F.collection(db,'gallery'),F.where('uid','==',uid))).then(qs=>qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,kind:v.kind,buys:Array.isArray(v.buys)?v.buys:[],price:Number.isInteger(v.price)?v.price:null}})),
     /* v275 쪽지함: 선물 · 일촌 신청 (받는 사람만 읽고 지워요) */
-    inboxSend:(to,d)=>F.addDoc(F.collection(db,'inbox',to,'msgs'),{from:uid,nick:String(d.nick||'').slice(0,10),code:String(d.code||'').slice(0,16),kind:['gift','ilchon','ilchon_ok','sale','msg'].includes(d.kind)?d.kind:'ilchon',gid:String(d.gid||'').slice(0,40),gk:['room','char','rc'].includes(d.gk)?d.gk:'',...(d.text?{text:String(d.text).slice(0,200)}:{}),...(Number.isInteger(d.amt)?{amt:Math.max(0,Math.min(999,d.amt))}:{}),ts:F.serverTimestamp()}),
+    inboxSend:(to,d)=>F.addDoc(F.collection(db,'inbox',to,'msgs'),{from:uid,nick:String(d.nick||'').slice(0,10),code:String(d.code||'').slice(0,16),kind:['gift','ilchon','ilchon_ok','sale','msg'].includes(d.kind)?d.kind:'ilchon',gid:String(d.gid||'').slice(0,40),gk:['room','char','rc'].includes(d.gk)?d.gk:'',...(d.text?{text:String(d.text).slice(0,200)}:{}),...(Number.isInteger(d.amt)?{amt:Math.max(0,Math.min(999999999,d.amt))}:{}),ts:F.serverTimestamp()}),
     inboxWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'inbox',uid,'msgs'),F.orderBy('ts','desc'),F.limit(50)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,from:String(v.from||''),nick:String(v.nick||''),code:String(v.code||''),kind:String(v.kind||''),gid:String(v.gid||''),gk:String(v.gk||''),text:String(v.text||''),amt:Number.isInteger(v.amt)?v.amt:0,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     inboxDel:id=>F.deleteDoc(F.doc(db,'inbox',uid,'msgs',id)),
     watchPosts:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'posts'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,name:v.name,kind:v.kind,day:v.day,text:v.text,img:v.img,...(typeof v.rc==='string'&&v.rc?{rc:v.rc}:{}),ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
