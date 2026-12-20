@@ -375,5 +375,13 @@ const st=document.createElement('style');st.textContent=`
 .mk-pet{right:8px!important;bottom:13px!important;width:20px!important;height:20px!important}
 .mk-tent.is-r .mk-pet{right:auto!important;left:8px!important}
 .mk-tent.is-big .mk-flag{display:none}`;document.head.appendChild(st6)}
+{const st7=document.createElement('style');st7.textContent=`
+/* v322 가판대가 땅에 서게: 위 단 = 그림의 위쪽 잔디 선(위에서 53%) · 아래 단 = 바닥(아래에서 4%) · 바닥 줄 = 돌담 바로 위 */
+.mk-slot.s0,.mk-slot.s1{top:auto!important;bottom:47%!important}
+.mk-slot.s2,.mk-slot.s3{top:auto!important;bottom:3.5%!important}
+.mk-slot .mk-stall,.mk-imgrow .mk-stall{justify-content:flex-end}
+.mk-slot .mk-tent .mk-cnt,.mk-imgrow .mk-tent .mk-cnt{bottom:0!important}
+.mk-imgrow{padding-bottom:36px!important;align-items:end}
+.mk-imgrow .mk-mid{align-self:end}`;document.head.appendChild(st7)}
 window.mkPaint=mkPaint;
 })();

@@ -87,10 +87,10 @@ function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.inne
       more.sort((a,b)=>{const A=(a.name+a.code).toLowerCase().startsWith(qq)?0:1,B=(b.name+b.code).toLowerCase().startsWith(qq)?0:1;return A-B});L=[...L0,...more]}}
   const heldX=Object.keys(P.hold).filter(k=>P.hold[k].qty>0&&!(SD.list.some(x=>x.sym===k)));if(heldX.length&&(!DIR||!QQ))Promise.all([dirLoad(),qLoad()]).then(()=>{if(DIR&&QQ)stPaint()});
   const favs=new Set(P.fav);L.sort((a,b)=>(favs.has(b.sym)?1:0)-(favs.has(a.sym)?1:0));
-  P0.innerHTML=`<section class="st-sum"><span class="st-sum-ic">${pxi('chartUp')}</span><div class="st-sum-g">
+  P0.innerHTML=`<section class="st-sum" data-stmine role="button" tabindex="0" aria-label="내 투자 보기"><span class="st-sum-ic">${pxi('chartUp')}</span><div class="st-sum-g">
       <div><span>보유 자산</span><b>${coImg()}${fmtC(S.total)}</b></div>
       <div><span>평가 손익</span><b class="${upCls(S.pl)}">${arrow(S.pl)}${fmtC(Math.abs(S.pl))}</b><em class="${upCls(S.pl)}">${S.cost?`${S.pct>=0?'+':''}${S.pct.toFixed(1)}%`:'-'}</em></div>
-      <div><span>예수금</span><b>${coImg()}${fmtC(S.cash)}</b></div></div></section>
+      <div><span>예수금</span><b>${coImg()}${fmtC(S.cash)}</b></div></div><span class="st-sum-go">›</span></section>
     <label class="st-q">${pxi('search')}<input id="stQ" type="search" value="${esc(ST_Q)}" placeholder="종목명 또는 코드 검색..." aria-label="종목 검색"></label>
     <ul class="st-list">${L.map(x=>`<li><button type="button" class="st-row" data-stsym="${esc(x.sym)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}${favs.has(x.sym)?' <i class="st-fav">★</i>':''}</b><em>${esc(x.code)}</em></span>
       <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%</em></span>${spark(x)}<span class="st-go">보기 ›</span></button></li>`).join('')||(loading?'<li class="st-none">전체 종목에서 찾는 중이에요…</li>':`<li class="st-none">찾는 종목이 없어요<br><span>한국 · 미국 상장 주식만 있어요 · 상장 안 된 회사는 시세가 없어요</span><br><button type="button" class="st-all" data-stall>전체 종목 보기</button></li>`)}</ul>
@@ -128,6 +128,16 @@ function stTrade(side){if(ST_BUSY)return;if(vis()){toast('내 홈피로 돌아�
   else{const h=P.hold[x.sym];if(!h||h.qty<qty-1e-9){toast('가진 주식보다 많이 팔 수 없어요');return}const gain=Math.floor(px*qty);if(gain>0)coEarn(null,gain,`주식 매도 · ${x.name} ${qty}주`);
     h.qty=Math.round((h.qty-qty)*100)/100;if(h.qty<=0)delete P.hold[x.sym];P.hist.unshift({id,t:Date.now(),sym:x.sym,side,qty,px,won:Math.round(wonOf(x)),coins:gain});toast(`${x.name} ${qty}주를 팔았어요 · ${gain}코인`)}
   P.hist=P.hist.slice(0,100);P.day.n++;spSave();try{playSfx('success')}catch(e){}stDetailPaint();stPaint()}finally{ST_BUSY=false}}
+/* 내 투자 (투자 현황 카드를 누르면) */
+function stMineOpen(){const B=$('#stOv .st-body');if(!B)return;const S=stSum(),P=sp();ST_SEL='';
+  const H=Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>{const x=find(s);const now=x?coinPx(x):h.avg;return {s,x,h,now,val:now*h.qty,pl:(now-h.avg)*h.qty,pct:h.avg?(now-h.avg)/h.avg*100:0}}).sort((a,b)=>b.val-a.val);
+  B.innerHTML=`<div class="st-dh"><button type="button" class="st-back" data-stclose aria-label="닫기">‹</button><div class="st-dt"><b>내 투자</b><em>시세 ${updTxt()} 기준</em></div></div>
+    <section class="st-tot"><span>총 자산</span><b>${coImg()}${fmtC(S.total)}</b><em>${(S.total*ST_WON).toLocaleString('ko-KR',{maximumFractionDigits:0})}원</em></section>
+    <dl class="st-totg"><div><dt>예수금</dt><dd>${coImg()}${fmtC(S.cash)}</dd></div><div><dt>평가 금액</dt><dd>${coImg()}${fmtC(S.ev)}</dd></div><div><dt>평가 손익</dt><dd class="${upCls(S.pl)}">${arrow(S.pl)}${fmtC(Math.abs(S.pl))}${S.cost?` (${S.pct>=0?'+':''}${S.pct.toFixed(1)}%)`:''}</dd></div></dl>
+    <p class="st-msec">보유 종목 ${H.length}개</p>
+    <ul class="st-mine st-mine2">${H.map(o=>`<li><button type="button" class="st-row" data-stsym="${esc(o.s)}">${o.x?tile(o.x):''}<span class="st-nm"><b>${esc(o.x?o.x.name:o.s)}</b><em>${fmtC(o.h.qty)}주 · 평단 ${coImg()}${fmtC(o.h.avg)} · 지금 ${coImg()}${fmtC(o.now)}</em></span><span class="st-pr"><b>${coImg()}${fmtC(o.val)}</b><em class="${upCls(o.pl)}">${arrow(o.pl)}${fmtC(Math.abs(o.pl))} (${o.pct>0?'+':''}${o.pct.toFixed(1)}%)</em></span></button></li>`).join('')||'<li class="st-none">아직 가진 주식이 없어요</li>'}</ul>`;
+  $('#stOv').classList.add('on');try{playSfx('select')}catch(e){}
+  const need=H.some(o=>!o.x);if(need)Promise.all([dirLoad(),qLoad()]).then(()=>{if($('#stOv').classList.contains('on')&&!ST_SEL)stMineOpen()})}
 /* 붙이기 */
 function stTabShow(){const b=document.querySelector('#pgCoin .shop-tabs [data-shopt=stk]');if(b)b.hidden=!SD||big()}
 function stMount(){const pg=$('#pgCoin');if(!pg||$('#cfStk'))return;const tabs=pg.querySelector('.shop-tabs');
@@ -143,8 +153,9 @@ document.addEventListener('search',e=>{if(e.target.id==='stQ'){ST_Q=e.target.val
 document.addEventListener('input',e=>{if(e.target.id==='stQ'){ST_Q=e.target.value;const pos=e.target.selectionStart;stPaint();const n=$('#stQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}
   if(e.target.id==='stQty'){const v=Math.round(parseFloat(e.target.value)*100)/100;if(v>0){ST_QTY=v;const x=find(ST_SEL);const est=$('#stOv .st-est');if(x&&est){const px=coinPx(x);est.querySelector('b').innerHTML=`${coImg()}${fmtV(Math.ceil(px*v))}`;est.querySelector('em').innerHTML=`매도하면 ${coImg()}${fmtV(Math.floor(px*v))}`}
     document.querySelectorAll('#stOv [data-stqty]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.stqty===v)))}}});
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-stall],[data-stsym],[data-sttab],[data-stclose],[data-stfav],[data-stper],[data-sttype],[data-stqty],[data-stbuy],[data-stsell]');
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-stmine],[data-stall],[data-stsym],[data-sttab],[data-stclose],[data-stfav],[data-stper],[data-sttype],[data-stqty],[data-stbuy],[data-stsell]');
   if(!t){if(e.target.id==='stOv')$('#stOv').classList.remove('on');return}e.preventDefault();const D=t.dataset;
+  if(D.stmine!==undefined){stMineOpen();return}
   if(D.stall!==undefined){ST_Q='';stPaint();return}
   if(D.stsym){stOpen(D.stsym);return}
   if(D.sttab){ST_TAB=D.sttab;try{playSfx('tap')}catch(x){}stPaint();return}
@@ -221,6 +232,26 @@ const st=document.createElement('style');st.textContent=`
 .st-buy:disabled,.st-sell:disabled{opacity:.45}
 .st-lim{margin:6px 0 0;font-size:9.5px;color:#999;text-align:center}
 .st-hold{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:10px;border:1px solid #EDEDED;border-radius:14px}`;document.head.appendChild(st);
+{const st2=document.createElement('style');st2.textContent=`
+/* v322 투자 현황 카드 → 내 투자 · 종목 줄 작게 */
+.st-sum{cursor:pointer;position:relative}.st-sum-go{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:14px;color:#999}
+.st-sum-g{padding-right:10px}
+.st-tot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px;border-radius:16px;background:color-mix(in srgb,var(--accent-point) 16%,#fff)}
+.st-tot span{font-size:11px;color:#666}.st-tot b{display:inline-flex;align-items:center;gap:3px;font-size:22px}.st-tot b img{width:16px;height:19px}.st-tot em{font-style:normal;font-size:10.5px;color:#888}
+.st-totg{margin:8px 0 0;display:grid;grid-template-columns:repeat(3,1fr);padding:8px 0;border:1px solid #EDEDED;border-radius:14px}
+.st-totg div{display:flex;flex-direction:column;align-items:center;gap:2px;border-left:1px solid #F0F0F0}.st-totg div:first-child{border-left:0}
+.st-totg dt{font-size:9.5px;color:#999}.st-totg dd{margin:0;display:inline-flex;align-items:center;gap:2px;font-size:11.5px;font-weight:700}.st-totg dd img{width:10px;height:12px}
+.st-msec{margin:12px 2px 6px;font-size:11.5px;font-weight:700}
+#cfStk .st-list,#cfStk .st-mine,.st-mine2{gap:4px!important}
+#cfStk .st-row,.st-mine2 .st-row{gap:7px!important;padding:6px 8px!important;border-radius:12px!important}
+#cfStk .st-tile,.st-mine2 .st-tile{width:28px!important;height:28px!important;border-radius:8px!important;font-size:12px!important}
+#cfStk .st-tile.is-us{font-size:8px!important}
+#cfStk .st-nm b,.st-mine2 .st-nm b{font-size:11px!important}
+#cfStk .st-nm em,.st-mine2 .st-nm em{font-size:9.5px!important}
+#cfStk .st-pr b,.st-mine2 .st-pr b{font-size:11px!important}
+#cfStk .st-pr em,.st-mine2 .st-pr em{font-size:9.5px!important}
+#cfStk .st-spark{width:46px;height:16px}
+#cfStk .st-go{padding:3px 7px!important;font-size:9px!important}`;document.head.appendChild(st2)}
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();
