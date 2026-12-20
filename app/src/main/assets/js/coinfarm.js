@@ -775,3 +775,5 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 .inv-it img{width:100%;height:56px;object-fit:contain}
 .inv-it.on{border-color:var(--accent-point)!important;background:color-mix(in srgb,var(--accent-point) 14%,#fff)!important}
 .inv-none{grid-column:1/-1;text-align:center;font-size:11px;color:#999;margin:10px 0}`;document.head.appendChild(st)})();
+/* v329 파밍 화면: 제목(아이콘·글자) 없애고 코인 칩만 오른쪽, 위쪽 간격 넓게 */
+{const st=document.createElement('style');st.textContent=`#pgCoin .shop-t{display:none!important}#pgCoin .shop-head{justify-content:flex-end!important;margin-top:18px!important;margin-bottom:10px!important}`;document.head.appendChild(st)}
