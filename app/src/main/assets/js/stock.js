@@ -338,6 +338,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #cfStk .sh-r2 dl{margin:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:4px;align-items:center}
 #cfStk .sh-r2 dt{font-size:10.5px;color:#999}#cfStk .sh-r2 dd{margin:0;font-size:11px}
 #cfStk.v-hold .st-tabs{margin:0 0 4px!important}`;document.head.appendChild(st)}
+window.stTotal=()=>{try{return stSum().total}catch(e){return (typeof CO==='object'&&CO.b)||0}};
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();
@@ -396,3 +397,45 @@ html:not([data-ui=big]) #pgCoin#pgCoin .cf-main{background:var(--paper,#fff)!imp
 {const st=document.createElement('style');st.textContent=`html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza{margin-left:-12px!important;margin-right:-12px!important;border-radius:0!important}
 html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza .mk-row{grid-template-columns:minmax(0,1fr) 0 minmax(0,1fr)!important}
 html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza .mk-mid{overflow:visible;z-index:2}`;document.head.appendChild(st)}
+/* ── v347 아래 탭 5개: 홈 · 냉장고 · 메뉴추천 · 투자 · 파밍
+   · 메뉴추천 탭 = 오른쪽 세로 탭 [메뉴추천 | 소셜] (미니홈피처럼)
+   · 투자 탭 = 오른쪽 세로 탭 [주식주문 | 보유 종목] · 파밍 탭 = [자유시장 | 미션] ── */
+(function(){
+  try{if(!TABS.includes('invest'))TABS.push('invest')}catch(e){}
+  const tb=$('#tabbar');const ib=tb&&tb.querySelector('[data-go=insta]');const NB=$('#igTabNew');
+  if(ib){ib.dataset.go='invest';ib.setAttribute('aria-label','투자 (주식 모의투자)');ib.innerHTML=`${pxi('chartUp')}<span class="tl">투자</span>`}
+  /* 메뉴추천 · 소셜 오른쪽 탭 */
+  const rail=document.createElement('div');rail.id='rcRail';rail.className='rc-rail';rail.setAttribute('role','tablist');rail.setAttribute('aria-orientation','vertical');
+  rail.innerHTML=`<button type="button" role="tab" data-rcgo="recipe">${pxi('tRecipe')}<span>메뉴추천</span></button><button type="button" role="tab" data-rcgo="insta">${pxi('tSocial')}<span>소셜</span></button>`;document.body.appendChild(rail);if(NB)rail.querySelector('[data-rcgo=insta]').appendChild(NB);
+  rail.addEventListener('click',e=>{const b=e.target.closest('[data-rcgo]');if(!b)return;try{playSfx('select')}catch(x){}go(b.dataset.rcgo)});
+  /* 투자 · 파밍: 같은 화면(#pgCoin)을 쓰고, 오른쪽 탭만 나눠요 */
+  const sync=()=>{const t=typeof TAB!=='undefined'?TAB:'';
+    rail.querySelectorAll('[data-rcgo]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rcgo===t)));
+    if(t==='insta'){const r=tb.querySelector('[data-go=recipe]');tb.querySelectorAll('[data-go]').forEach(b=>b.removeAttribute('aria-current'));r&&r.setAttribute('aria-current','page');try{moveInd()}catch(x){}}
+    const inv=t==='invest';document.querySelectorAll('#pgCoin .cf-rail [data-shopt]').forEach(b=>{const stk=b.dataset.shopt==='stk'||b.dataset.shopt==='stkh';b.classList.toggle('rail-off',inv?!stk:stk)})};
+  {const _go=go;go=function(t){if(t==='invest'){const r=_go.apply(this,arguments);document.body.dataset.tab='invest';const want=()=>{try{if(TAB==='invest'&&SHOP_T!=='stk'){shopTab('stk');if(SHOP_T!=='stk'){['#cfMkt','#cfMis','#cfShop'].forEach(q=>{const e=$(q);if(e)e.hidden=true});const k=$('#cfStk');if(k){k.hidden=false;try{window.stPaint()}catch(z){}}}}}catch(x){}};want();let n=0;const iv=setInterval(()=>{n++;if(TAB!=='invest'||SHOP_T==='stk'||n>20){clearInterval(iv);return}want()},300);sync();return r}
+    const r=_go.apply(this,arguments);if(t==='coin'){try{if(SHOP_T==='stk')shopTab('mkt')}catch(x){}}sync();return r}}
+  {const _st=shopTab;shopTab=function(){const r=_st.apply(this,arguments);try{sync()}catch(x){}return r}}
+  sync();
+  const st=document.createElement('style');st.textContent=`
+body[data-tab=invest] #pgCoin{display:block}body[data-tab=invest] main.wrap{display:none}
+html #pgCoin#pgCoin#pgCoin .shop-tabs.cf-rail .chip.rail-off{display:none!important}
+.rc-rail{display:none}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .rc-rail{position:fixed;z-index:30;right:max(12px,calc((100vw - 760px)/2 + 12px));top:calc(80px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:3px}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) main.wrap,html:not([data-ui=big]) body[data-tab=insta] #pgInsta{padding-right:calc(var(--s4,16px) + 46px)!important}
+.rc-rail button{position:relative;display:grid!important;justify-items:center;gap:1px;width:42px;height:40px;min-height:40px!important;padding:5px 2px!important;border:0!important;border-radius:0 var(--r1,4px) var(--r1,4px) 0!important;background:color-mix(in srgb,var(--surface-sub) 10%,var(--bg-main))!important;box-shadow:none!important;color:#585858!important;font-family:Galmuri11,Pretendard,"NEXON Lv1 Gothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif!important;font-size:9px!important;font-weight:400;line-height:12.6px}
+.rc-rail button .pxi{width:14px!important;height:14px!important}
+.rc-rail button span{font-size:9px;line-height:10.35px;white-space:nowrap}
+.rc-rail button[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
+.rc-rail .newb{position:absolute!important;top:1px!important;right:1px!important;left:auto!important;bottom:auto!important;transform:none!important;min-width:0!important;width:auto!important;height:auto!important;padding:0 3px!important;border-radius:6px!important;font-size:7px!important;line-height:1.4!important;box-shadow:none!important}`;document.head.appendChild(st);
+})();
+/* ── v347 파밍 위 잔액 칩 없애고, 맨 위 쪽지 아이콘 옆에 「보유자산 ○원」 작은 글자 ── */
+(function(){const el=document.createElement('span');el.id='topBal';el.setAttribute('aria-live','polite');document.body.appendChild(el);
+  const place=()=>{const b=$('#msgBtn');if(!b||getComputedStyle(b).display==='none'){el.hidden=true;return}const r=b.getBoundingClientRect();if(!r.width){el.hidden=true;return}
+    el.hidden=false;el.style.right=Math.round(window.innerWidth-r.left+6)+'px';el.style.top=Math.round(r.top+r.height/2)+'px';
+    const v=typeof stTotal==='function'?stTotal():((typeof CO==='object'&&CO.b)||0);el.textContent=`보유자산 ${Math.round(v).toLocaleString('ko-KR')}원`};
+  place();window.addEventListener('resize',place);window.addEventListener('scroll',place,{passive:true});setInterval(place,2000);
+  if(typeof coPaint==='function'){const _cp=coPaint;coPaint=function(){const r=_cp.apply(this,arguments);try{place()}catch(e){}return r}}
+  const st=document.createElement('style');st.textContent=`#topBal{position:fixed;z-index:41;transform:translateY(-50%);font-size:10px;color:#777;white-space:nowrap;pointer-events:none}
+#topBal[hidden],html[data-ui=big] #topBal{display:none!important}
+#pgCoin .shop-head{display:none!important}`;document.head.appendChild(st)})();
