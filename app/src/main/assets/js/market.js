@@ -764,5 +764,78 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
 /* v340 지금 쓰는 것은 못 팔아요 */
 #mkMyOv .mkm-srcb{position:relative}#mkMyOv .mkm-srcb.is-used{opacity:.45}
 #mkMyOv .mkm-used{position:absolute;left:2px;top:2px;padding:0 3px;border-radius:4px;background:#666;color:#fff;font-size:7.5px;font-style:normal;line-height:1.5}`;document.head.appendChild(s20)}
+/* ── v354 자유시장 = 옆으로 넓어지는 맵 · 지금 시장에 있는 사람 캐릭터가 돌아다녀요 · 내 캐릭터는 ◀ ▶ · 점프로 움직여요
+   맵: 한 화면에 가판대 4개(위 · 아래 층 2개씩) · 가판대가 더 생기면 오른쪽으로 한 화면씩 늘어나요 (옆으로 밀어서 봐요)
+   다른 사람 캐릭터는 각자 기기에서 알아서 돌아다녀요 (실시간 위치는 주고받지 않아요) ── */
+const MKX={me:null,others:{},raf:0,last:0,V:0,W:0,F:[],keys:{l:false,r:false},follow:true,built:false};
+function mkxMeInfo(){return {nick:String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10),ava:(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'img/default-char.png'}}
+function mkxBuild(){const pl=$('#mkPlaza');if(!pl||big()||!pl.offsetParent)return;
+  const stalls=[...pl.querySelectorAll('.mk-stall:not(.is-empty)')];const empty=pl.querySelector('.mk-empty');const more=pl.querySelector('.mk-more');
+  const V=pl.clientWidth||324;const r0=pl.querySelector('.mk-imgrow');const s0=stalls[0];
+  const sW=s0?s0.getBoundingClientRect().width||124:Math.round(V*0.383);const rowH=Math.max(120,Math.round(V*138/324));const topH=Math.round(V*439/692),botH=Math.round(V*102/692);
+  const n=stalls.length,screens=Math.max(1,Math.ceil(n/4)),W=V*screens;MKX.V=V;MKX.W=W;
+  const sc0=pl.querySelector('.mkx-scroll');const keep=sc0?sc0.scrollLeft:0;
+  const wrap=document.createElement('div');wrap.className='mkx-scroll';
+  const map=document.createElement('div');map.className='mkx-map';map.style.width=W+'px';map.style.setProperty('--V',V+'px');
+  map.innerHTML=`<div class="mkx-top" style="height:${topH}px"></div><div class="mkx-floor" data-f="0" style="height:${rowH}px"></div><div class="mkx-floor" data-f="1" style="height:${rowH}px"></div><div class="mkx-bot" style="height:${botH}px"></div><div class="mkx-chars"></div>`;
+  const floors=[...map.querySelectorAll('.mkx-floor')];
+  stalls.forEach((st,i)=>{const f=Math.floor(i/2)%2,c=Math.floor(i/4)*2+i%2;const x=c*(V/2)+(c%2===0?V*0.08:8);st.style.left=Math.round(x)+'px';st.style.width=Math.round(sW)+'px';st.classList.add('mkx-st');floors[f].appendChild(st)});
+  if(empty&&!n){floors[0].appendChild(empty)}
+  wrap.appendChild(map);pl.innerHTML='';pl.appendChild(wrap);if(more)pl.appendChild(more);
+  pl.insertAdjacentHTML('beforeend',`<div class="mkx-ctl" aria-label="내 캐릭터 움직이기"><button type="button" data-mkx="l" aria-label="왼쪽으로">◀</button><button type="button" data-mkx="j" aria-label="점프">점프</button><button type="button" data-mkx="r" aria-label="오른쪽으로">▶</button></div>`);
+  MKX.F=[topH+rowH-26,topH+rowH*2-26];/* 층마다 발 높이 */
+  MKX.prog=true;wrap.scrollLeft=keep;wrap.addEventListener('scroll',()=>{if(MKX.prog){MKX.prog=false;return}MKX.follow=false;clearTimeout(MKX.ft);MKX.ft=setTimeout(()=>MKX.follow=true,2500)},{passive:true});
+  map.addEventListener('click',e=>{if(e.target.closest('.mk-stall,.mkx-c'))return;const r=map.getBoundingClientRect();const y=e.clientY-r.top,x=e.clientX-r.left;const f=y<topH+rowH?0:1;const me=mkxMe();if(f!==me.f){me.f=f;me.vy=-170;me.y=0}me.tx=Math.max(8,Math.min(W-38,x-15));MKX.follow=true});
+  MKX.built=true;mkxSync();mkxDraw();mkxLoop()}
+function mkxMe(){if(!MKX.me){MKX.me={id:'me',x:MKX.V*0.5-15,f:1,y:0,vy:0,tx:null,face:1,me:true}}return MKX.me}
+function mkxSync(){const me=mkxMe();me.x=Math.max(8,Math.min(MKX.W-38,me.x));const L=mkHereList();const myId=typeof GAL_UID!=='undefined'?GAL_UID:'';const seen=new Set();
+  L.forEach(p=>{if(!p.uid||p.uid===myId)return;seen.add(p.uid);let o=MKX.others[p.uid];if(!o){o=MKX.others[p.uid]={id:p.uid,x:Math.random()*(MKX.W-40)+8,f:Math.random()<.5?0:1,y:0,vy:0,tx:null,wait:Math.random()*2,face:1}}o.nick=p.nick||'익명';o.ava=p.ava||'img/default-char.png'});
+  Object.keys(MKX.others).forEach(k=>{if(!seen.has(k))delete MKX.others[k]})}
+function mkxDraw(){const layer=document.querySelector('#mkPlaza .mkx-chars');if(!layer)return;const me=mkxMe(),mi=mkxMeInfo();const all=[{...me,nick:mi.nick,ava:mi.ava},...Object.values(MKX.others)];
+  const have=new Set();all.forEach(c=>{have.add(c.id);let el=layer.querySelector(`[data-cid="${CSS.escape(c.id)}"]`);if(!el){el=document.createElement('span');el.className='mkx-c'+(c.me?' is-me':'');el.dataset.cid=c.id;el.innerHTML=`<span class="mkx-nm"></span><img alt="" draggable="false">`;layer.appendChild(el)}
+    const nm=el.querySelector('.mkx-nm');if(nm.textContent!==c.nick)nm.textContent=c.nick;const im=el.querySelector('img');if(im.getAttribute('src')!==c.ava)im.setAttribute('src',c.ava)});
+  [...layer.children].forEach(el=>{if(!have.has(el.dataset.cid))el.remove()});mkxPos()}
+function mkxPos(){const layer=document.querySelector('#mkPlaza .mkx-chars');if(!layer)return;const list=[mkxMe(),...Object.values(MKX.others)];
+  list.forEach(c=>{const el=layer.querySelector(`[data-cid="${CSS.escape(c.id)}"]`);if(!el)return;const fy=MKX.F[c.f]||0;el.style.transform=`translate(${Math.round(c.x)}px,${Math.round(fy-34+c.y)}px)`;el.style.zIndex=String(10+c.f*10+(c.me?5:0));el.classList.toggle('flip',c.face<0)})}
+function mkxStep(c,dt,ai){const sp=c.me?110:45;let dir=0;
+  if(c.me){if(MKX.keys.l)dir=-1;else if(MKX.keys.r)dir=1;else if(c.tx!=null){const d=c.tx-c.x;if(Math.abs(d)<3)c.tx=null;else dir=Math.sign(d)}}
+  else{if(c.tx==null){c.wait-=dt;if(c.wait<=0){c.tx=Math.random()*(MKX.W-46)+8;if(Math.random()<.25){c.f=c.f?0:1;c.vy=-170}}}else{const d=c.tx-c.x;if(Math.abs(d)<3){c.tx=null;c.wait=1+Math.random()*3;if(Math.random()<.3&&c.y===0)c.vy=-180}else dir=Math.sign(d)}}
+  if(dir){c.x+=dir*sp*dt;c.face=dir}c.x=Math.max(8,Math.min(MKX.W-38,c.x));
+  if(c.vy||c.y<0){c.vy+=620*dt;c.y+=c.vy*dt;if(c.y>=0){c.y=0;c.vy=0}}}
+function mkxLoop(){if(MKX.raf)return;MKX.last=performance.now();const tick=t=>{MKX.raf=0;const pl=$('#mkPlaza');if(!pl||!pl.offsetParent||document.hidden||!pl.querySelector('.mkx-chars'))return;
+    const dt=Math.min(.05,(t-MKX.last)/1000);MKX.last=t;mkxStep(mkxMe(),dt);Object.values(MKX.others).forEach(o=>mkxStep(o,dt,true));mkxPos();
+    const me=mkxMe(),sc=pl.querySelector('.mkx-scroll');if(sc&&MKX.follow&&(MKX.keys.l||MKX.keys.r||me.tx!=null)){const vx=me.x-sc.scrollLeft;const want=vx<MKX.V*.25?me.x-MKX.V*.25:vx>MKX.V*.75-30?me.x-MKX.V*.75+30:null;if(want!=null){const nv=Math.max(0,Math.min(MKX.W-MKX.V,want));if(Math.abs(nv-sc.scrollLeft)>=1){MKX.prog=true;sc.scrollLeft=nv}}}
+    MKX.raf=requestAnimationFrame(tick)};MKX.raf=requestAnimationFrame(tick)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mkxLoop()});
+/* 조작: ◀ ▶ 누르고 있는 동안 걷기 · 점프 · 키보드 ← → 스페이스 */
+const mkxHold=(k,on)=>{MKX.keys[k]=on;if(on){mkxMe().tx=null;MKX.follow=true;mkxLoop()}};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#mkPlaza [data-mkx]');if(!b)return;e.preventDefault();const k=b.dataset.mkx;
+  if(k==='j'){const me=mkxMe();if(me.y===0){me.vy=-210;try{playSfx('tap')}catch(x){}}mkxLoop();return}mkxHold(k,true);try{b.setPointerCapture(e.pointerId)}catch(x){}});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>document.addEventListener(ev,e=>{const b=e.target.closest&&e.target.closest('#mkPlaza [data-mkx]');if(b&&b.dataset.mkx!=='j')mkxHold(b.dataset.mkx,false)}));
+document.addEventListener('keydown',e=>{if(!$('#mkPlaza')||!$('#mkPlaza').offsetParent||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;if(e.key==='ArrowLeft')mkxHold('l',true);else if(e.key==='ArrowRight')mkxHold('r',true);else if(e.key===' '||e.key==='ArrowUp'){const me=mkxMe();if(me.y===0)me.vy=-210;mkxLoop();e.preventDefault()}});
+document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')mkxHold('l',false);else if(e.key==='ArrowRight')mkxHold('r',false)});
+{const _mpX=mkPaint;mkPaint=function(){const r=_mpX.apply(this,arguments);try{mkxBuild()}catch(e){console.warn(e)}return r}}
+{const _hs=mkHereSoft;mkHereSoft=function(){const r=_hs.apply(this,arguments);try{mkxSync();mkxDraw()}catch(e){}return r}}
+{const st=document.createElement('style');st.textContent=`
+#mkPlaza{position:relative}
+#mkPlaza .mkx-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+#mkPlaza .mkx-scroll::-webkit-scrollbar{display:none}
+#mkPlaza .mkx-map{position:relative}
+#mkPlaza .mkx-top{background:url(img/market/top.jpg) left top/var(--V) auto repeat-x}
+#mkPlaza .mkx-floor{position:relative;background:url(img/market/row.jpg) left bottom/var(--V) auto repeat-x,url(img/market/tile.jpg) left top/auto 32px repeat}
+#mkPlaza .mkx-bot{background:url(img/market/bottom.jpg) left top/var(--V) auto repeat-x;margin-top:-1px}
+#mkPlaza .mkx-floor>.mk-stall{position:absolute!important;bottom:34px;margin:0!important;z-index:2}
+#mkPlaza .mkx-floor>.mk-empty{position:absolute;left:0;right:0;top:40%;text-align:center}
+#mkPlaza .mkx-chars{position:absolute;inset:0;pointer-events:none}
+#mkPlaza .mkx-c{position:absolute;left:0;top:0;width:30px;display:flex;flex-direction:column;align-items:center;will-change:transform}
+#mkPlaza .mkx-c img{width:30px;height:34px;object-fit:contain;image-rendering:pixelated}
+#mkPlaza .mkx-c.flip img{transform:scaleX(-1)}
+#mkPlaza .mkx-nm{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.92);font-size:8.5px;line-height:1.4;color:#333}
+#mkPlaza .mkx-c.is-me .mkx-nm{background:var(--accent-point);color:var(--on-accent);font-weight:700}
+#mkPlaza .mkx-ctl{position:absolute;right:8px;bottom:8px;z-index:30;display:flex;gap:4px}
+#mkPlaza .mkx-ctl button{min-width:40px;min-height:36px!important;padding:0 8px!important;border:0!important;border-radius:10px!important;background:rgba(255,255,255,.88)!important;box-shadow:0 1px 0 rgba(0,0,0,.08)!important;font-size:11px!important;color:#333!important;touch-action:none;-webkit-user-select:none;user-select:none}
+#mkPlaza .mkx-ctl button:active{background:var(--accent-point)!important}
+html[data-ui=big] #mkPlaza .mkx-ctl{display:none}`;document.head.appendChild(st)}
+
 window.mkPaint=mkPaint;
 })();
