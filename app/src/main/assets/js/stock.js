@@ -395,7 +395,7 @@ html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail{gap:3px!important;padd
 html:not([data-ui=big]) #pgCoin#pgCoin .cf-main{background:var(--paper,#fff)!important;box-shadow:0 0 0 1px var(--paper-line,#E4E4E4)!important;border-radius:var(--r3,12px) 0 var(--r3,12px) var(--r3,12px)!important}`;document.head.appendChild(st)}
 /* v342 시장 광장은 카드 양옆 끝까지 → 가판대가 원래 크기 그대로 */
 {const st=document.createElement('style');st.textContent=`html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza{margin-left:-12px!important;margin-right:-12px!important;border-radius:0!important}
-html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza .mk-row{grid-template-columns:minmax(0,1fr) 0 minmax(0,1fr)!important}
+html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza .mk-row{grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)!important}
 html:not([data-ui=big]) #pgCoin .cf-main #mkPlaza .mk-mid{overflow:visible;z-index:2}`;document.head.appendChild(st)}
 /* ── v347 아래 탭 5개: 홈 · 냉장고 · 메뉴추천 · 투자 · 파밍
    · 메뉴추천 탭 = 오른쪽 세로 탭 [메뉴추천 | 소셜] (미니홈피처럼)
@@ -474,12 +474,12 @@ html body #pgInsta .modes{margin-top:-6px!important}`;document.head.appendChild(
 (function(){const K='fridge-chef-railcss';
   function apply(v){if(!v)return;const R=document.documentElement.style;const px=n=>Math.round(n*10)/10+'px';
     R.setProperty('--rl-w',px(v.w));R.setProperty('--rl-h',px(v.h));R.setProperty('--rl-pad',v.pad);R.setProperty('--rl-fs',v.fs);R.setProperty('--rl-lh',v.lh);R.setProperty('--rl-gap',v.gap);R.setProperty('--rl-rad',v.rad);
-    R.setProperty('--rl-bg',v.bg);R.setProperty('--rl-col',v.col);R.setProperty('--rl-iw',v.iw);R.setProperty('--rl-ih',v.ih);R.setProperty('--rl-sfs',v.sfs);R.setProperty('--rl-slh',v.slh);R.setProperty('--rl-rgap',v.rgap);R.setProperty('--rl-ff',v.ff);R.setProperty('--rl-right',px(v.right));R.setProperty('--rl-jc',v.ac||'normal');RAIL=v;place()}
+    R.setProperty('--rl-bg',v.bg);R.setProperty('--rl-col',v.col);R.setProperty('--rl-iw',v.iw);R.setProperty('--rl-ih',v.ih);R.setProperty('--rl-sfs',v.sfs);R.setProperty('--rl-slh',v.slh);R.setProperty('--rl-rgap',v.rgap);R.setProperty('--rl-ff',v.ff);R.setProperty('--rl-right',px(v.right));R.setProperty('--rl-cl',px(v.cl==null?12:v.cl));R.setProperty('--rl-jc',v.ac||'normal');RAIL=v;place()}
   let RAIL=null;try{RAIL=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
   function measure(){const r=$('#pSub');if(!r||!r.offsetParent)return;const b=[...r.querySelectorAll('button[data-sub]')].find(x=>x.offsetParent&&x.getAttribute('aria-selected')!=='true');if(!b)return;const br=b.getBoundingClientRect();const b0=[...r.querySelectorAll('button[data-sub]')].find(x=>x.offsetParent)||b;if(!br.width)return;
     const bs=getComputedStyle(b),rs=getComputedStyle(r),ic=b.querySelector('.pxi'),is=ic&&getComputedStyle(ic),sp=b.querySelector('span:not(.pxi)'),ss=sp&&getComputedStyle(sp);
     const v={w:br.width,h:br.height,pad:bs.padding,fs:bs.fontSize,lh:bs.lineHeight,gap:bs.rowGap,rad:bs.borderRadius,bg:bs.backgroundColor,col:bs.color,iw:is?is.width:'14px',ih:is?is.height:'14px',sfs:ss?ss.fontSize:bs.fontSize,slh:ss?ss.lineHeight:'normal',rgap:rs.rowGap,ff:bs.fontFamily,ac:bs.alignContent,
-      right:window.innerWidth-br.right,stick:(parseFloat(rs.top)||56)+(parseFloat(rs.paddingTop)||0),top0:b0.getBoundingClientRect().top+window.scrollY};
+      cl:(()=>{const m=document.querySelector('#mhMain');return m?m.getBoundingClientRect().left:12})(),right:window.innerWidth-br.right,stick:(parseFloat(rs.top)||56)+(parseFloat(rs.paddingTop)||0),top0:b0.getBoundingClientRect().top+window.scrollY};
     try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}apply(v)}
   /* 메뉴추천 오른쪽 탭: 홈피 탭처럼 처음엔 카드 옆 자리, 스크롤하면 위에 붙어요 */
   function place(){const el=$('#rcRail');if(!el)return;const v=RAIL;const t0=v?v.top0:180,st=v?v.stick:80;el.style.top=Math.max(st,t0-window.scrollY)+'px';if(v)el.style.right=Math.round(v.right)+'px'}
@@ -496,3 +496,10 @@ html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail,html:not([data-ui=big]
 html:not([data-ui=big]) #pgCoin#pgCoin .cf-body{grid-template-columns:minmax(0,1fr) var(--rl-w,42px)!important}
 html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip[aria-selected=true],html:not([data-ui=big]) body .rc-rail button[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important}
 html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) main.wrap,html:not([data-ui=big]) body[data-tab=insta] #pgInsta{padding-right:calc(var(--rl-right,12px) + var(--rl-w,42px) + 4px)!important}`;document.head.appendChild(st)})();
+/* v350 오른쪽 탭 통일: 아이콘 색(진하던 것) · 파밍/투자 화면 양옆 여백을 홈피와 같게 · 새 글 숫자 표시 */
+{const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) body .rc-rail button:not([aria-selected=true]) .pxi,html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip:not([aria-selected=true]) .pxi{color:var(--rl-col,#585858)!important}
+html:not([data-ui=big]) body .rc-rail button[aria-selected=true] .pxi,html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip[aria-selected=true] .pxi{color:var(--on-accent)!important}
+html:not([data-ui=big]) body .rc-rail .pxi rect,html:not([data-ui=big]) #pgCoin .cf-rail .pxi rect{fill:currentColor!important}
+html:not([data-ui=big]) body:is([data-tab=coin],[data-tab=invest]) #pgCoin{padding-left:var(--rl-cl,12px)!important;padding-right:var(--rl-right,12px)!important}
+html:not([data-ui=big]) body .rc-rail .newb{background:var(--accent-point)!important;color:var(--on-accent)!important}`;document.head.appendChild(st)}
