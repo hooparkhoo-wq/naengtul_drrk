@@ -150,10 +150,12 @@ function UploadActionBar(){const c=MKM.cat,busy=MKM.upBusy,soon=c==='skin'||c===
   const full=c==='rc'&&Object.keys(rcsGet()).length>=RC_MAX,cand=c==='rc'?mkRcCand():[];
   const def=c==='room'?CO_PRICE.room:c==='rc'?CO_PRICE.rc:CO_PRICE.char,pv=MKM.upPr!=null?MKM.upPr:def;
   const dis=busy||soon||(c==='rc'&&(full||!cand.length))||!prOk(pv);
-  const what=c==='rc'?(full?'레시피는 12개까지 올릴 수 있어요':!cand.length?'올릴 소셜 레시피가 없어요 · 인스타·유튜브에서 가져온 레시피만 팔 수 있어요':''):soon?'스킨 · 펫 판매는 곧 열려요':c==='room'?'지금 내 미니룸 배경을 올려요 · 모두에게 공개돼요':'지금 내 캐릭터를 올려요 · 모두에게 공개돼요';
+  const inv=(c==='char'||c==='room')?mkInv(c):[];const src=MKM.src&&inv.some(g=>g.id===MKM.src)?MKM.src:'';
+  const what=(c==='char'||c==='room')&&src?`보관함에서 고른 ${c==='room'?'미니룸을':'캐릭터를'} 팔아요 · 올리면 보관함에서 빠져요`:c==='rc'?(full?'레시피는 12개까지 올릴 수 있어요':!cand.length?'올릴 소셜 레시피가 없어요 · 인스타·유튜브에서 가져온 레시피만 팔 수 있어요':''):soon?'스킨 · 펫 판매는 곧 열려요':c==='room'?'지금 내 미니룸 배경을 올려요 · 모두에게 공개돼요':'지금 내 캐릭터를 올려요 · 모두에게 공개돼요';
   return `<div class="mkm-bar">
     <div class="mkm-cats" role="radiogroup" aria-label="올릴 종류">${UP_CATS.map(([k,n,ic])=>{const s=k==='skin'||k==='pet';return `<button type="button" role="radio" aria-checked="${c===k}" class="mkm-cat${c===k?' on':''}${s?' is-soon':''}" data-mkcat="${k}"${s?' aria-disabled="true"':''}>${pxi(ic)}<span>${n}</span></button>`}).join('')}</div>
     ${c==='rc'&&cand.length&&!full?`<select id="mkUpRc" class="mkm-sel" aria-label="올릴 레시피">${cand.map(x=>`<option value="${esc(x.k)}">${esc(x.name)}</option>`).join('')}</select>`:`<p class="mkm-what">${esc(what)}</p>`}
+    ${inv.length?`<div class="mkm-src" role="radiogroup" aria-label="무엇을 올릴까요"><button type="button" role="radio" class="mkm-srcb${src?'':' on'}" aria-checked="${!src}" data-mksrc="">${(c==='room'?(ls('fridge-chef-room')||''):((typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||''))?`<img src="${esc(c==='room'?ls('fridge-chef-room'):MYAVA.img)}" alt="">`:pxi(c==='room'?'house':'tChar')}<span>지금 내 것</span></button>${inv.map(g=>`<button type="button" role="radio" class="mkm-srcb${src===g.id?' on':''}" aria-checked="${src===g.id}" data-mksrc="${esc(g.id)}"><img src="${esc(g.img)}" alt="" loading="lazy"><span>${esc(String(g.nick||'익명').slice(0,6))}</span></button>`).join('')}</div>`:''}
     <div class="mkm-go"><label class="mkm-pr mkm-pr-up"><span>가격</span>${coImg()}<input id="mkUpPr" type="number" inputmode="numeric" pattern="[0-9]*" min="${PR_MIN}" max="${PR_MAX}" step="1" value="${esc(pv)}" enterkeyhint="done" aria-label="올릴 가격" aria-describedby="mkUpErr"${soon?' disabled':''}></label>
       <button type="button" class="mkm-upb" data-mkupgo${dis?' disabled':''}>${busy?'<i class="mkm-spin" aria-hidden="true"></i> 올리는 중':`올리기`}</button></div>
     <p class="mkm-err" id="mkUpErr" role="alert"${prOk(pv)?' hidden':''}>가격은 0 이상 숫자로 적어 주세요</p></div>`}
@@ -203,7 +205,7 @@ async function mkRecall(k){if(MKM.busy[k])return;
   const me=typeof GAL_UID!=='undefined'?GAL_UID:'';
   if((g.buys||[]).some(u=>u&&u!==me)){mkStallItem(type,ref).on=false;myStallSave();toast('산 사람이 있어서 지우지 않고 숨겼어요');mkmPaint();mkPaint();return}
   MKM.busy[k]=1;const idx=GAL.indexOf(g);GAL=GAL.filter(x=>x!==g);mkmPaint();mkPaint();
-  try{const be=await backend();await be.galDel(g.id);mkDropItem(type,ref);mkSfx('reject');toast('가판대에서 내렸어요')}
+  try{const be=await backend();await be.galDel(g.id);mkDropItem(type,ref);mkSfx('reject');const R=mkRs();if(R[g.id]){try{CO.own.gal[R[g.id]]=1;coSave()}catch(x){}delete R[g.id];mkRsSave(R);toast('가판대에서 내렸어요 · 보관함으로 돌아왔어요')}else toast('가판대에서 내렸어요')}
   catch(e){GAL.splice(Math.max(0,Math.min(idx,GAL.length)),0,g);mkSfx('error');toast('내리지 못했어요 · 인터넷 연결을 확인해 주세요')}
   delete MKM.busy[k];mkmPaint();mkPaint()}
 
@@ -211,7 +213,15 @@ async function mkUpGo(){if(MKM.upBusy||vis()||big())return;const c=MKM.cat,pi=$(
   if(!prOk(raw)){const e=$('#mkUpErr');if(e)e.hidden=false;mkSfx('error');try{fxShake(pi)}catch(x){}return}const v=+raw;
   if(c==='rc'){const sel=$('#mkUpRc'),k=sel&&sel.value;if(!k)return;const S=rcsGet();if(Object.keys(S).length>=RC_MAX&&!(k in S)){toast('레시피는 12개까지 올릴 수 있어요');return}
     S[k]=v;rcsSet(S);mkStallItem('rc',k).on=true;myStallSave();MKM.upPr=null;mkSfx('success');toast(`레시피를 ${v}코인에 올렸어요`);mkmPaint();mkPaint();return}
-  if(c!=='char'&&c!=='room')return;const t=$(c==='room'?'#galUpRoom':'#galUpChar');if(!t||typeof galUp!=='function'){toast('잠시 후 다시 눌러 주세요');return}
+  if(c!=='char'&&c!=='room')return;
+  if(MKM.src){const g=mkInv(c).find(x=>x.id===MKM.src);if(!g){MKM.src='';mkmPaint();return}const me=typeof GAL_UID!=='undefined'?GAL_UID:'';
+    if(GAL.some(x=>x.uid===me&&x.img===g.img)){toast('이미 가판대에 올린 그림이에요');return}
+    MKM.upBusy=true;mkmPaint();
+    try{const be=await backend();if(typeof be.galAdd!=='function')throw new Error('no');const ref=await be.galAdd({nick:String(typeof NICK!=='undefined'&&NICK||'익명').slice(0,10),kind:c,img:g.img,code:'',price:v});
+      try{delete CO.own.gal[g.id];coSave()}catch(x){}const R=mkRs();if(ref&&ref.id)R[ref.id]=g.id;mkRsSave(R);MKM.src='';mkSfx('success');toast(`보관함의 ${c==='room'?'미니룸을':'캐릭터를'} ${v}코인에 올렸어요 · 보관함에서 빠졌어요`);try{galStart();galRender()}catch(x){}}
+    catch(e){mkSfx('error');toast('올리지 못했어요 · 인터넷 연결이나 Firebase 규칙을 확인해 주세요')}
+    MKM.upBusy=false;MKM.upPr=null;if(mkmOn())mkmPaint();mkPaint();return}
+  const t=$(c==='room'?'#galUpRoom':'#galUpChar');if(!t||typeof galUp!=='function'){toast('잠시 후 다시 눌러 주세요');return}
   MKM.upBusy=true;mkmPaint();try{GAL_UP_PRICE=v}catch(e){}t.dataset.arm='1';t.dataset.t=t.textContent;
   try{await galUp(c,t)}catch(e){}MKM.upBusy=false;MKM.upPr=null;if(mkmOn())mkmPaint();mkPaint()}
 
@@ -556,7 +566,7 @@ window.addEventListener('click',e=>{const ov=$('#mkMyOv');if(!ov||!ov.classList.
   if(D.mkpecancel!==undefined){MKM.edit='';mkmPaint();return}
   if(D.mkput!==undefined){const [type,ref]=splitK(D.mkput);const x=mkStallItem(type,ref);x.on=x.on===false;myStallSave();MKM.menu='';mkSfx('tap');toast(x.on?'다시 진열했어요':'숨겼어요 · 광장에 안 보여요');if(type==='rc')mkPub();mkmPaint();mkPaint();return}
   if(D.mkrecall!==undefined){mkRecall(D.mkrecall);return}
-  if(D.mkcat!==undefined){if(t.getAttribute('aria-disabled')==='true'){mkSfx('error');toast('스킨 · 펫 판매는 곧 열려요');return}if(MKM.cat!==D.mkcat){MKM.cat=D.mkcat;MKM.upPr=null;mkSfx('tap');mkmPaint()}return}
+  if(D.mkcat!==undefined){if(t.getAttribute('aria-disabled')==='true'){mkSfx('error');toast('스킨 · 펫 판매는 곧 열려요');return}if(MKM.cat!==D.mkcat){MKM.cat=D.mkcat;MKM.upPr=null;MKM.src='';mkSfx('tap');mkmPaint()}return}
   if(D.mkupgo!==undefined){mkUpGo();return}
   if(D.mkpub!==undefined){try{ls('fridge-chef-roompub','1')}catch(x){}mkPub();mkSfx('success');toast('내 홈피를 공개했어요 · 이제 레시피가 시장에 보여요');mkmPaint();return}},true);
 document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('#mkMyOv form');if(!f)return;e.preventDefault();e.stopImmediatePropagation();
@@ -733,5 +743,20 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
 #mkPlaza .mk-stall.is-mine .mk-st2-nm{box-shadow:0 0 3px var(--accent-point)!important}
 @keyframes mkNeon2{50%{filter:drop-shadow(0 0 .5px var(--accent-point)) drop-shadow(0 0 1.5px var(--accent-point))}}
 @media (prefers-reduced-motion:reduce){#mkPlaza .mk-stall.is-mine .mk-st2-img{animation:none!important}}`;document.head.appendChild(s18)}
+
+/* ── v337 보관함(산 캐릭터 · 미니룸)을 내 가판대에서 다시 팔기 · 올리면 보관함에서 빠지고, 내리면 돌아와요 ── */
+const MK_RS_K='fridge-chef-resell';
+function mkRs(){try{const o=JSON.parse(localStorage.getItem(MK_RS_K)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function mkRsSave(o){try{localStorage.setItem(MK_RS_K,JSON.stringify(o))}catch(e){}}
+function mkInv(kind){try{return (typeof invItems==='function'?invItems()[kind]:[])||[]}catch(e){return []}}
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mkMyOv [data-mksrc]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();MKM.src=b.dataset.mksrc;mkSfx('tap');mkmPaint()},true);
+{const s19=document.createElement('style');s19.textContent=`
+/* v337 올릴 것 고르기 (지금 내 것 / 보관함) */
+#mkMyOv .mkm-src{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:7px 0 6px;padding:1px}
+#mkMyOv .mkm-src::-webkit-scrollbar{display:none}
+#mkMyOv .mkm-srcb{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:0!important;padding:3px 2px!important;border:1px solid #ECECEC!important;border-radius:9px!important;background:#F6F6F6!important;box-shadow:none!important}
+#mkMyOv .mkm-srcb img,#mkMyOv .mkm-srcb .pxi{width:30px;height:30px;object-fit:contain;image-rendering:pixelated}
+#mkMyOv .mkm-srcb span{max-width:100%;font-size:8.5px!important;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mkMyOv .mkm-srcb.on{border-color:var(--accent-point)!important;background:color-mix(in srgb,var(--accent-point) 18%,#fff)!important}`;document.head.appendChild(s19)}
 window.mkPaint=mkPaint;
 })();
