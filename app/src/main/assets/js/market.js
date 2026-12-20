@@ -878,5 +878,11 @@ if(typeof rcsSet==='function'){const _rsv=rcsSet;window.rcsSet=rcsSet=function()
 {const _mpS=mkPaint;mkPaint=function(){const r=_mpS.apply(this,arguments);mksWatch();return r}}
 setTimeout(()=>{mksPush();mksWatch()},3000);setInterval(mksPush,60000);
 
+{const s22=document.createElement('style');s22.textContent=`
+/* v361 물건 이름이 다 보이게: 글자 작게 · 줄 수 제한 없이 줄바꿈 (가판대 카드 · 상점 창) */
+#mkSheet .mks-it .mks-in{font-size:10px!important;line-height:1.3!important;display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}
+#mkSheet .mks-it .mks-ip{font-size:10px!important}
+#mkSheet .mks-it .mks-buy{min-width:40px;padding:0 8px!important;font-size:10.5px!important}
+#mkShopOv .mko-card .mko-n,#mkShopOv .mko-card .mko-n b{display:block!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:unset!important;font-size:9.5px!important;line-height:1.25!important;word-break:keep-all;overflow-wrap:anywhere;text-align:center}`;document.head.appendChild(s22)}
 window.mkPaint=mkPaint;
 })();
