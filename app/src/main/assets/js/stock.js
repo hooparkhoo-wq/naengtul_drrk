@@ -71,7 +71,7 @@ function stSvg(S,type,x){const W=340,H=210,PR=44,PB=18,VH=30,PT=6;if(!S||!S.c||S
 function stSum(){const P=sp();let ev=0,cost=0;for(const [s,h] of Object.entries(P.hold)){const x=find(s);if(!x||!h.qty)continue;ev+=coinPx(x)*h.qty;cost+=h.avg*h.qty}const cash=(typeof CO==='object'&&CO.b)||0;return {ev,cost,pl:ev-cost,pct:cost?(ev-cost)/cost*100:0,cash,total:cash+ev}}
 function updTxt(){if(!SD||!SD.ts)return '';const d=new Date(SD.ts*1000);const h=d.getHours();return `${d.getMonth()+1}/${d.getDate()} ${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`}
 function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.innerHTML='<p class="st-nochart">시세를 불러오는 중이에요</p>';sdLoad(true);return}
-  const S=stSum(),q=ST_Q.trim().toLowerCase(),L=SD.list.filter(x=>!q||(x.name+' '+x.code+' '+x.sym).toLowerCase().includes(q));const P=sp();
+  const S=stSum(),q=ST_Q.trim().toLowerCase(),L=SD.list.filter(x=>!q||(x.name+' '+x.code+' '+x.sym+' '+(x.alias||'')).toLowerCase().replace(/\s+/g,'').includes(q.replace(/\s+/g,'')));const P=sp();
   const favs=new Set(P.fav);L.sort((a,b)=>(favs.has(b.sym)?1:0)-(favs.has(a.sym)?1:0));
   P0.innerHTML=`<section class="st-sum"><span class="st-sum-ic">${pxi('chartUp')}</span><div class="st-sum-g">
       <div><span>보유 자산</span><b>${coImg()}${fmtC(S.total)}</b></div>
@@ -79,7 +79,7 @@ function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.inne
       <div><span>예수금</span><b>${coImg()}${fmtC(S.cash)}</b></div></div></section>
     <label class="st-q">${pxi('search')}<input id="stQ" type="search" value="${esc(ST_Q)}" placeholder="종목명 또는 코드 검색..." aria-label="종목 검색"></label>
     <ul class="st-list">${L.map(x=>`<li><button type="button" class="st-row" data-stsym="${esc(x.sym)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}${favs.has(x.sym)?' <i class="st-fav">★</i>':''}</b><em>${esc(x.code)}</em></span>
-      <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%</em></span>${spark(x)}<span class="st-go">보기 ›</span></button></li>`).join('')||'<li class="st-none">찾는 종목이 없어요</li>'}</ul>
+      <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%</em></span>${spark(x)}<span class="st-go">보기 ›</span></button></li>`).join('')||`<li class="st-none">찾는 종목이 없어요<br><span>지금은 인기 종목 ${SD.list.length}개만 있어요 · 상장 안 된 회사는 시세가 없어요</span><br><button type="button" class="st-all" data-stall>전체 종목 보기</button></li>`}</ul>
     <div class="st-tabs" role="tablist"><button type="button" role="tab" data-sttab="hold" aria-selected="${ST_TAB==='hold'}">보유 종목</button><button type="button" role="tab" data-sttab="hist" aria-selected="${ST_TAB==='hist'}">거래 내역</button></div>
     <ul class="st-mine">${ST_TAB==='hold'?(Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>{const x=find(s);if(!x)return '';const now=coinPx(x),pct=h.avg?(now-h.avg)/h.avg*100:0;
         return `<li><button type="button" class="st-row" data-stsym="${esc(s)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}</b><em>${fmtC(h.qty)}주 · 평단 ${coImg()}${fmtC(h.avg)}</em></span><span class="st-pr"><b>${coImg()}${fmtC(now)}</b><em class="${upCls(pct)}">${arrow(pct)}${pct>0?'+':''}${pct.toFixed(1)}%</em></span></button></li>`}).join('')||'<li class="st-none">아직 가진 주식이 없어요</li>')
@@ -122,14 +122,16 @@ function stMount(){const pg=$('#pgCoin');if(!pg||$('#cfStk'))return;const tabs=p
   document.body.insertAdjacentHTML('beforeend','<div class="ov" id="stOv"><div class="modal st-modal" role="dialog" aria-modal="true" aria-label="종목 상세"><div class="st-body"></div></div></div>');stTabShow()}
 stMount();
 {const _stS=shopTab;shopTab=function(t){if((t==='stk'||SHOP_T==='stk')&&(big()||!SD)){if(t==='stk')t='shop';SHOP_T='shop'}const r=_stS.call(this,t);try{const s=$('#cfStk');if(s){s.hidden=SHOP_T!=='stk';
-  if(SHOP_T==='stk'){['#cfShop','#cfMis','#cfMkt'].forEach(q=>{const e=$(q);if(e)e.hidden=true});stPaint();sdLoad();clearInterval(ST_POLL);ST_POLL=setInterval(()=>{if(typeof TAB!=='undefined'&&TAB==='coin'&&SHOP_T==='stk')sdLoad()},300000)}else clearInterval(ST_POLL)}}catch(e){}return r}}
+  if(SHOP_T==='stk'){['#cfShop','#cfMis','#cfMkt'].forEach(q=>{const e=$(q);if(e)e.hidden=true});if(t==='stk')ST_Q='';stPaint();sdLoad();clearInterval(ST_POLL);ST_POLL=setInterval(()=>{if(typeof TAB!=='undefined'&&TAB==='coin'&&SHOP_T==='stk')sdLoad()},300000)}else clearInterval(ST_POLL)}}catch(e){}return r}}
 {const _cpS=coPaint;coPaint=function(){const r=_cpS.apply(this,arguments);try{if(typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!$('#cfStk').hidden&&!document.activeElement?.closest?.('#cfStk'))stPaint()}catch(e){}return r}}
 new MutationObserver(()=>stTabShow()).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui']});
+document.addEventListener('search',e=>{if(e.target.id==='stQ'){ST_Q=e.target.value;stPaint()}},true);
 document.addEventListener('input',e=>{if(e.target.id==='stQ'){ST_Q=e.target.value;const pos=e.target.selectionStart;stPaint();const n=$('#stQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}
   if(e.target.id==='stQty'){const v=Math.round(parseFloat(e.target.value)*100)/100;if(v>0){ST_QTY=v;const x=find(ST_SEL);const est=$('#stOv .st-est');if(x&&est){const px=coinPx(x);est.querySelector('b').innerHTML=`${coImg()}${fmtV(Math.ceil(px*v))}`;est.querySelector('em').innerHTML=`매도하면 ${coImg()}${fmtV(Math.floor(px*v))}`}
     document.querySelectorAll('#stOv [data-stqty]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.stqty===v)))}}});
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-stsym],[data-sttab],[data-stclose],[data-stfav],[data-stper],[data-sttype],[data-stqty],[data-stbuy],[data-stsell]');
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-stall],[data-stsym],[data-sttab],[data-stclose],[data-stfav],[data-stper],[data-sttype],[data-stqty],[data-stbuy],[data-stsell]');
   if(!t){if(e.target.id==='stOv')$('#stOv').classList.remove('on');return}e.preventDefault();const D=t.dataset;
+  if(D.stall!==undefined){ST_Q='';stPaint();return}
   if(D.stsym){stOpen(D.stsym);return}
   if(D.sttab){ST_TAB=D.sttab;try{playSfx('tap')}catch(x){}stPaint();return}
   if(D.stclose!==undefined){$('#stOv').classList.remove('on');return}
@@ -158,7 +160,7 @@ const st=document.createElement('style');st.textContent=`
 .st-pr{flex:none;display:flex;flex-direction:column;align-items:flex-end}.st-pr b{display:inline-flex;align-items:center;gap:2px;font-size:12px}.st-pr b img{width:10px;height:12px}.st-pr em{font-style:normal;font-size:10.5px;font-weight:700}
 .st-spark{flex:none}
 .st-go{flex:none;padding:4px 8px;border-radius:999px;background:var(--accent-point);color:var(--on-accent);font-size:10px;font-weight:700}
-.st-none{text-align:center;font-size:11px;color:#999;padding:14px 0}
+.st-none{text-align:center;font-size:11px;color:#999;padding:14px 0;line-height:1.6}.st-none span{font-size:10px;color:#aaa}.st-all{margin-top:8px;min-height:0!important;padding:6px 14px!important;border:0!important;border-radius:999px!important;background:var(--accent-point)!important;color:var(--on-accent)!important;box-shadow:none!important;font-size:11px!important;font-weight:700}
 .st-tabs{display:flex;gap:2px;padding:3px;margin:14px 0 8px;border:1px solid #EAEAEA;border-radius:999px;background:#fff}
 .st-tabs button{flex:1;min-height:0!important;padding:5px 0!important;border:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;font-size:11px!important;color:#666!important}
 .st-tabs button[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}

@@ -56,15 +56,17 @@ function mkSamples(){return MK_SAMPLE.map((s,i)=>({id:'s'+i,uid:'',nick:s.nick,c
 function mkAll(){const real=mkStalls();const m=mkMine();const L=[...(m?[m]:[]),...real];const n=real.length+(m?1:0);return {L:n<3?[...L,...mkSamples()]:L,n}}
 function mkFilter(L){const q=MK_Q.trim().toLowerCase();if(!q)return L;return L.filter(s=>(s.nick+' '+s.title+' '+s.items.map(i=>i.name+' '+kindNm[i.type]).join(' ')).toLowerCase().includes(q))}
 /* 화면 */
-function ava(s){return s.ava?`<img src="${esc(s.ava)}" alt="" loading="lazy">`:pxi('tChar')}
-function miniStall(s,i,cls){const c=MK_AWN[(i<0?0:i)%MK_AWN.length];return `<span class="mk-tent ${cls||''}" style="--awn:${c}"><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span><i class="mk-cnt"></i><i class="mk-pot"></i></span>`}
+function ava(s){return `<img src="${esc(s.ava||'img/default-char.png')}" alt="" loading="lazy">`}
+const MK_CATS=typeof CAT_BREEDS!=='undefined'?CAT_BREEDS.map(x=>x[0]):['persian'];
+function mkPet(s){const h=[...String(s.id)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);return `<img class="mk-pet" src="img/cats/${MK_CATS[h%MK_CATS.length]}-sit.png" alt="" loading="lazy">`}
+function miniStall(s,i,cls){const c=MK_AWN[(i<0?0:i)%MK_AWN.length];return `<span class="mk-tent ${cls||''}" style="--awn:${c}"><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-pot"></i></span>`}
 function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' is-mine':''}${s.sample?' is-sample':''}${MK_SEL===s.id?' on':''}" data-mkst="${esc(s.id)}" data-i="${i}" aria-label="${esc(s.title)} 가판대">
   <span class="mk-sign"><b>${esc(s.title)}</b><span>${coImg()}${s.min}~</span>${s.sample?'<i class="mk-ex">예시</i>':''}</span>${miniStall(s,i)}</button>`}
 function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll();const F=mkFilter(L);const show=MK_MORE?F:F.slice(0,8);
   const rows=[];for(let i=0;i<show.length;i+=2)rows.push(show.slice(i,i+2));
-  const cnt=$('#mkCnt');if(cnt){cnt.innerHTML=`${pxi('pMem')}<b>${n}</b>`;cnt.setAttribute('aria-label',`현재 ${n}개의 가판대가 영업 중이에요`)}
+  const cnt=$('#mkCnt');const ban=$('#mkBan');if(ban)ban.innerHTML=`${pxi('horn')}<span>현재 <b>${n}</b>개의 유저 가판대가 영업 중이에요!</span><img class="mk-bcat" src="img/cats/persian-sit.png" alt="">`;if(cnt){cnt.innerHTML=`${pxi('pMem')}<b>${n}</b>`;cnt.setAttribute('aria-label',`현재 ${n}개의 가판대가 영업 중이에요`)}
   const pl=$('#mkPlaza');if(!pl)return;
-  pl.innerHTML=`<div class="mk-sky" aria-hidden="true"><i></i><i></i><i></i><span class="mk-town"></span></div>${rows.length?rows.map((r,ri)=>`<div class="mk-row"><i class="mk-lamp l" aria-hidden="true"></i><i class="mk-lamp r" aria-hidden="true"></i>${r.map((s,j)=>stallHTML(s,ri*2+j)).join('')}${r.length<2?'<span class="mk-stall is-empty" aria-hidden="true"></span>':''}<span class="mk-say" aria-hidden="true">${MK_SAY[ri%MK_SAY.length]}</span></div>`).join(''):'<p class="mk-none">찾는 가판대가 없어요</p>'}
+  pl.innerHTML=`<div class="mk-sky" aria-hidden="true"><i></i><i></i><i></i><span class="mk-town"></span></div>${rows.length?rows.map((r,ri)=>`<div class="mk-row"><i class="mk-tree l" aria-hidden="true"></i><i class="mk-tree r" aria-hidden="true"></i><i class="mk-lamp l" aria-hidden="true"></i><i class="mk-lamp r" aria-hidden="true"></i>${stallHTML(r[0],ri*2)}<span class="mk-mid" aria-hidden="true"><span class="mk-say">${MK_SAY[ri%MK_SAY.length]}</span>${ri===0?'<img class="mk-walker" src="img/default-char.png" alt="">':''}<i class="mk-stairs"></i></span>${r[1]?stallHTML(r[1],ri*2+1):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}</div>`).join(''):'<p class="mk-none">찾는 가판대가 없어요</p>'}
     ${F.length>8?`<button type="button" class="mk-more" data-mkmore>${MK_MORE?'접기':`가판대 더 보기 ${F.length-8}`}</button>`:''}`;
   const fab=$('#mkFab');if(fab){fab.hidden=big();fab.disabled=vis();fab.innerHTML=`${pxi('tent')}<span>${myStall().isOpen?'내 가판대 관리':'내 노점상 열기'}</span>`}
   mkSheetPaint()}
@@ -104,11 +106,11 @@ function mkUp(kind){if(vis()||big())return;let v=parseInt(($('#mkUpPr')||{}).val
   const t=$(kind==='room'?'#galUpRoom':'#galUpChar');if(!t||typeof galUp!=='function'){toast('잠시 후 다시 눌러 주세요');return}t.dataset.arm='1';t.dataset.t=t.textContent;try{galUp(kind,t)}catch(e){}$('#mkMyOv').classList.remove('on');toast(kind==='room'?'내 미니룸을 올리는 중이에요':'내 캐릭터를 올리는 중이에요')}
 /* 붙이기 */
 function mkMount(){const pg=$('#pgCoin');if(!pg||$('#cfMkt'))return;
-  try{Object.assign(PXM,{clock:['....KKKK....','..KK....KK..','.K....K...K.','.K....K...K.','K.....K....K','K.....KKK..K','K..........K','K..........K','.K........K.','.K........K.','..KK....KK..','....KKKK....'],search:['............','...KKKK.....','..K....K....','.K......K...','.K......K...','.K......K...','.K......K...','..K....K....','...KKKKKK...','.......KKK..','........KKK.','.........KK.'],tent:['.....KK.....','....KKKK....','...KKKKKK...','..KKKKKKKK..','.KKKKKKKKKK.','K.K.K..K.K.K','.K........K.','.K..KKKK..K.','.K..K..K..K.','.K..K..K..K.','.KKKKKKKKKK.','............']})}catch(e){}
+  try{Object.assign(PXM,{horn:['............','.........KK.','.......KK.K.','.....KK...K.','.KKKK.....K.','.K........K.','.K........K.','.KKKK.....K.','..K..KK...K.','..K....KK.K.','..KK.....KK.','............'],clock:['....KKKK....','..KK....KK..','.K....K...K.','.K....K...K.','K.....K....K','K.....KKK..K','K..........K','K..........K','.K........K.','.K........K.','..KK....KK..','....KKKK....'],search:['............','...KKKK.....','..K....K....','.K......K...','.K......K...','.K......K...','.K......K...','..K....K....','...KKKKKK...','.......KKK..','........KKK.','.........KK.'],tent:['.....KK.....','....KKKK....','...KKKKKK...','..KKKKKKKK..','.KKKKKKKKKK.','K.K.K..K.K.K','.K........K.','.K..KKKK..K.','.K..K..K..K.','.K..K..K..K.','.KKKKKKKKKK.','............']})}catch(e){}
   const tabs=pg.querySelector('.shop-tabs');if(tabs&&!tabs.querySelector('[data-shopt=mkt]')){const s=tabs.querySelector('[data-shopt=shop]');if(s)s.textContent='공식 상점';
     const m=tabs.querySelector('[data-shopt=mis]');(m||tabs.lastChild).insertAdjacentHTML('beforebegin',`<button type="button" class="chip" role="tab" data-shopt="mkt">자유시장 ${pxi('tent')}</button>`)}
   const sec=document.createElement('section');sec.id='cfMkt';sec.className='shop-pane';sec.hidden=true;
-  sec.innerHTML=`<div class="mk-top"><label class="mk-q">${pxi('search')}<input id="mkQ" type="search" placeholder="상점 이름, 품목 검색..." aria-label="상점 이름, 품목 검색"></label><span id="mkCnt" class="mk-count" title="영업 중인 가판대"></span></div>
+  sec.innerHTML=`<div class="mk-top"><label class="mk-q">${pxi('search')}<input id="mkQ" type="search" placeholder="상점 이름, 품목 검색..." aria-label="상점 이름, 품목 검색"></label><span id="mkCnt" class="mk-count" title="영업 중인 가판대"></span></div><p id="mkBan" class="mk-ban"></p>
     <div id="mkPlaza" class="mk-plaza"></div><div id="mkSheet" class="mk-sheet" hidden></div>
     <button type="button" id="mkFab" class="mk-fab"></button>`;
   const mis=$('#cfMis');(mis||pg.lastChild).insertAdjacentElement(mis?'beforebegin':'afterend',sec);
@@ -268,5 +270,29 @@ const st=document.createElement('style');st.textContent=`
 .mko-info{margin:10px 0 0;display:grid;gap:0}.mko-info div{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid #F0F0F0;font-size:12px}.mko-info dt{color:#888}.mko-info dd{margin:0;font-weight:700}
 .mko-foot{display:flex;align-items:center;justify-content:center;gap:5px;margin:10px 0 0;padding:7px 0;border-radius:999px;background:#f5f5f5;font-size:10.5px;color:#666}.mko-foot .pxi{width:12px;height:12px}
 .mkm-up{display:flex;flex-wrap:wrap;gap:6px;align-items:center}`;document.head.appendChild(st2)}
+{const st3=document.createElement('style');st3.textContent=`
+/* v318 광장 디테일: 계단 · 나무 · 고양이 · 안내 배너 */
+#cfMkt .mk-ban{display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--accent-point) 16%,#fff);font-size:11px;color:#444}
+#cfMkt .mk-ban .pxi{width:14px;height:14px;flex:none}#cfMkt .mk-ban span{flex:1}
+#cfMkt .mk-bcat{flex:none;width:26px;height:26px;object-fit:contain;image-rendering:pixelated;margin:-6px 0}
+.mk-row{grid-template-columns:1fr 46px 1fr!important;gap:4px!important}
+.mk-mid{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:100%}
+.mk-stairs{display:block;width:40px;height:44px;background:repeating-linear-gradient(180deg,#e8e2d6 0 7px,#c8c0b2 7px 9px);border-radius:3px 3px 0 0}
+.mk-walker{width:30px;height:34px;object-fit:contain;image-rendering:pixelated;margin-bottom:-4px;position:relative;z-index:1}
+.mk-mid .mk-say{position:static!important;transform:none!important;margin:0 0 4px;white-space:nowrap}
+.mk-tree{position:absolute;bottom:6px;width:30px;height:34px;border-radius:50% 50% 45% 45%;background:#8dc277;box-shadow:inset -4px -4px 0 #74ad62;z-index:0}
+.mk-tree.l{left:-8px}.mk-tree.r{right:-8px}
+.mk-tree::after{content:"";position:absolute;left:13px;bottom:-6px;width:5px;height:8px;background:#9b7653}
+.mk-lamp{z-index:1}
+.mk-stall{position:relative;z-index:1}
+.mk-own img{image-rendering:auto}
+.mk-pet{position:absolute;right:10px;bottom:14px;width:22px;height:22px;object-fit:contain;image-rendering:pixelated;z-index:2}
+.mk-tent.is-big .mk-pet{right:6px;width:24px;height:24px}
+.mk-town{height:44px!important;background:
+  linear-gradient(#c9b8de,#c9b8de) 50% 100%/12% 44px no-repeat,linear-gradient(#f2e8d6,#f2e8d6) 50% 100%/24% 28px no-repeat,
+  linear-gradient(#e8a97c,#e8a97c) 12% 100%/16% 22px no-repeat,linear-gradient(#f2e8d6,#f2e8d6) 13% 100%/14% 15px no-repeat,
+  linear-gradient(#e8a97c,#e8a97c) 88% 100%/16% 24px no-repeat,linear-gradient(#f2e8d6,#f2e8d6) 87% 100%/14% 16px no-repeat,
+  linear-gradient(#93c47d,#93c47d) 0 100%/100% 8px no-repeat!important}
+.mk-town::before{content:"";position:absolute;left:50%;bottom:30px;margin-left:-6px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #a996c4}`;document.head.appendChild(st3)}
 window.mkPaint=mkPaint;
 })();
