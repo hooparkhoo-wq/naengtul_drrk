@@ -847,3 +847,26 @@ document.querySelectorAll('#catSet .cat-grid>button').forEach(b=>{const t=b.text
 #pDeco #charPr .t-title{font-size:11px!important;line-height:16px!important}#pDeco #charPr .char-feat input{height:30px!important;margin:0!important}`;document.head.appendChild(st)}
 /* v338 고양이 칸: 스티커 안내 · 파티 고양이 안내 · 「내 고양이 이미지 올리기」 글자 없애기 (올리기는 프롬프트 칸의 [이미지 올리기]) */
 {const st=document.createElement('style');st.textContent=`#catSet #catNow,#catSet .co-catnote,#catSet .cat-rule,#catSet #catUp{display:none!important}`;document.head.appendChild(st)}
+/* ── v339 내가 만든 캐릭터 · 미니룸도 보관함에 (기기 안에 최근 6개씩) · 누르면 쓰고, 가판대에서 팔 수 있어요 ── */
+const MADE_K='fridge-chef-made',MADE_MAX=6;
+function madeGet(){try{const o=JSON.parse(localStorage.getItem(MADE_K)||'{}');return {char:Array.isArray(o.char)?o.char:[],room:Array.isArray(o.room)?o.room:[]}}catch(e){return {char:[],room:[]}}}
+function madeSet(o){for(let i=0;i<6;i++){try{localStorage.setItem(MADE_K,JSON.stringify(o));return true}catch(e){const k=o.room.length>=o.char.length?'room':'char';if(!o[k].length)return false;o[k].pop()}}return false}
+function madeBought(img){try{const own=CO.own.gal||{};return (typeof GAL!=='undefined'?GAL:[]).some(g=>g&&own[g.id]&&g.img===img)}catch(e){return false}}
+function madeAdd(kind,img){if(typeof img!=='string'||!/^data:image\//.test(img)||madeBought(img))return;const o=madeGet();const L=o[kind]||(o[kind]=[]);
+  const i=L.findIndex(x=>x.img===img);if(i>=0)L.splice(i,1);L.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),img,ts:Date.now()});o[kind]=L.slice(0,MADE_MAX);madeSet(o)}
+function madeDel(kind,id){const o=madeGet();o[kind]=(o[kind]||[]).filter(x=>x.id!==id);madeSet(o)}
+window.madeGet=madeGet;window.madeAdd=madeAdd;window.madeDel=madeDel;
+/* 새로 만들면 기록: 캐릭터 「내 캐릭터로 저장」 · 미니룸 「방 이미지 올리기」 */
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#charSave'))setTimeout(()=>{try{madeAdd('char',MYAVA&&MYAVA.img);invBoxAll()}catch(x){}},0)});
+if(typeof roomShrink==='function'){const _rsM=roomShrink;roomShrink=function(){return Promise.resolve(_rsM.apply(this,arguments)).then(d=>{try{madeAdd('room',d);setTimeout(invBoxAll,300)}catch(x){}return d})}}
+/* 처음 한 번: 지금 쓰는 캐릭터 · 방이 직접 만든 거면 넣어 둬요 */
+let MADE_SEED=false;function madeSeed(){if(MADE_SEED)return;MADE_SEED=true;try{if(localStorage.getItem(MADE_K))return;madeAdd('char',MYAVA&&MYAVA.img);madeAdd('room',ls('fridge-chef-room'))}catch(e){}}
+function invBoxPaint(kind){const sec=$(kind==='room'?'#dcRoom':'#dcChar');const body=sec&&sec.querySelector('.dc-body');if(!body)return;madeSeed();
+  let box=body.querySelector(':scope>.inv-box');if(!box){box=document.createElement('div');box.className='inv-box';body.prepend(box)}
+  const M=madeGet()[kind]||[],L=invItems()[kind]||[];const cur=kind==='room'?(PARTY&&PARTY.id?PARTY.room:ls('fridge-chef-room')):(typeof MYAVA==='object'&&MYAVA&&MYAVA.img);const n=M.length+L.length;
+  box.innerHTML=`<p class="inv-h">내 ${kind==='room'?'미니룸':'캐릭터'} 보관함 <em>${n}</em></p><div class="inv-slots">${M.map(x=>`<button type="button" class="inv-slot is-made${x.img===cur?' on':''}" data-invmade="${kind}|${esc(x.id)}" aria-label="내가 만든 ${kind==='room'?'미니룸':'캐릭터'} 쓰기"><img src="${esc(x.img)}" alt=""><i class="inv-tag">제작</i></button>`).join('')}${L.map(x=>`<button type="button" class="inv-slot${x.img===cur?' on':''}" data-invgal="${esc(x.id)}" aria-label="${esc(String(x.nick||'익명').slice(0,8))}님의 ${kind==='room'?'미니룸':'캐릭터'} 쓰기"><img src="${esc(x.img)}" alt="" loading="lazy"></button>`).join('')}${Array.from({length:Math.max(0,6-n)},()=>'<span class="inv-slot is-blank" aria-hidden="true"></span>').join('')}</div>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-invmade]');if(!t)return;e.preventDefault();if(typeof VISIT!=='undefined'&&VISIT){toast('내 홈피로 돌아와서 써 주세요');return}
+  const [kind,id]=t.dataset.invmade.split('|');const x=(madeGet()[kind]||[]).find(m=>m.id===id);if(!x)return;
+  if(kind==='room'){try{coUseRoom({img:x.img})}catch(z){}}else{const c=AVATAR.clean({img:x.img});if(!c||!c.img){toast('이 그림은 캐릭터로 쓸 수 없어요');return}try{localStorage.setItem('fridge-chef-avatar-prev',JSON.stringify(MYAVA))}catch(z){}MYAVA=c;saveAva();try{renderChar();renderParty()}catch(z){}toast('내 캐릭터로 바꿨어요')}
+  try{playSfx('success')}catch(z){}setTimeout(invBoxAll,150)},true);
+{const st=document.createElement('style');st.textContent=`.inv-slot{position:relative}.inv-slot .inv-tag{position:absolute;left:2px;top:2px;padding:0 3px;border-radius:4px;background:var(--accent-point);color:var(--on-accent);font-size:7.5px;font-style:normal;line-height:1.5}`;document.head.appendChild(st)}
