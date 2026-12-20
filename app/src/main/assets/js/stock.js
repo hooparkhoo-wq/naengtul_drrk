@@ -661,3 +661,11 @@ html:not([data-ui=big]) body[data-tab=fridge] main.wrap>.side{background:var(--p
 body[data-tab=recipe] main.wrap .res .sec>#shuf,body[data-tab=recipe] main.wrap .res .sec>.shuf{margin-top:0!important}`;document.head.appendChild(st)}
 /* v362 즐겨찾기 화면: 「+ 내 레시피」 · 「다른 메뉴 추천」 없애기 */
 {const st=document.createElement('style');st.textContent=`body.rc-fav[data-tab=recipe] #addBtn,body.rc-fav[data-tab=recipe] main.wrap .res .shuf,body.rc-fav[data-tab=recipe] #shuf{display:none!important}`;document.head.appendChild(st)}
+/* v363 「+ 내 레시피」 · 「필터」 · 「계정·설정」 버튼 더 작게 · 위아래 여백 줄이기 */
+{const st=document.createElement('style');st.textContent=`
+html body #rtools>.modes,html body #pgInsta .modes{margin:4px 0 2px!important;gap:4px!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) :is(#rtools>.modes,#pgInsta .modes) :is(#addBtn,#igCfgBtn,.rf-tog){min-height:0!important;height:auto!important;padding:3px 8px!important;border-radius:6px!important;font-size:10px!important;line-height:1.3!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .rsearch input{height:34px!important}
+html body #rtools{margin-bottom:-36px!important}
+.rf-tog.fx-has::after{top:2px!important;right:2px!important;width:5px!important;height:5px!important}
+html:not([data-ui=big]) body[data-tab=recipe] main.wrap .res .shuf{padding:3px 8px!important;border-radius:6px!important;font-size:10px!important;min-height:0!important;line-height:1.3!important}`;document.head.appendChild(st)}
