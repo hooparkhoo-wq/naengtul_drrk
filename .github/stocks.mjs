@@ -52,8 +52,8 @@ const wr = (f, o) => { const p = path.join(OUT, f); fs.mkdirSync(path.dirname(p)
 const log = (...a) => console.error(...a);
 async function get(u, as = 'json', tries = 2) {
   for (let i = 0; i < tries; i++) {
-    try { const r = await fetch(u, { headers: UA }); if (r.ok) return as === 'json' ? await r.json() : as === 'buf' ? Buffer.from(await r.arrayBuffer()) : await r.text(); log('HTTP', r.status, u.slice(0, 100)); }
-    catch (e) { log('ERR', String(e).slice(0, 80), u.slice(0, 100)); }
+    try { const r = await fetch(u, { headers: UA }); if (r.ok) return as === 'json' ? await r.json() : as === 'buf' ? Buffer.from(await r.arrayBuffer()) : await r.text(); log('HTTP', r.status, u.replace(/serviceKey=[^&]*/, 'serviceKey=*').slice(0, 110)); }
+    catch (e) { log('ERR', String(e).slice(0, 80), u.replace(/serviceKey=[^&]*/, 'serviceKey=*').slice(0, 110)); }
     await sleep(700 * (i + 1));
   }
   return null;
@@ -109,9 +109,9 @@ if (dirOld) {
     const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
     for (let back = 0; back < 10 && !list.length; back++) {
       const basDt = ymd(new Date(Date.now() + 9 * 3600e3 - back * 864e5));
-      for (const ep of ['GetKrxListedInfoService_V2/getItemInfo_V2', 'GetKrxListedInfoService/getItemInfo']) {
-        const j = await get(`https://apis.data.go.kr/1160100/service/${ep}?serviceKey=${encodeURIComponent(KEY)}&resultType=json&numOfRows=5000&pageNo=1&basDt=${basDt}`, 'json', 1)
-          || await get(`https://apis.data.go.kr/1160100/${ep}?serviceKey=${encodeURIComponent(KEY)}&resultType=json&numOfRows=5000&pageNo=1&basDt=${basDt}`, 'json', 1);
+      for (const ep of ['GetKrxListedInfoService_V2/getItemInfo_V2']) {
+        const j = await get(`https://apis.data.go.kr/1160100/${ep}?serviceKey=${encodeURIComponent(KEY)}&resultType=json&numOfRows=5000&pageNo=1&basDt=${basDt}`, 'json', 1);
+        if (!j && back === 0) { log('KR data.go.kr: key not accepted yet'); back = 99; break; }
         let it = j && j.response && j.response.body && j.response.body.items && j.response.body.items.item;
         if (it && !Array.isArray(it)) it = [it];
         if (it && it.length > 500) {
