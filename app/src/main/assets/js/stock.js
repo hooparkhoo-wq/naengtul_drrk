@@ -503,3 +503,9 @@ html:not([data-ui=big]) body .rc-rail button[aria-selected=true] .pxi,html:not([
 html:not([data-ui=big]) body .rc-rail .pxi rect,html:not([data-ui=big]) #pgCoin .cf-rail .pxi rect{fill:currentColor!important}
 html:not([data-ui=big]) body:is([data-tab=coin],[data-tab=invest]) #pgCoin{padding-left:var(--rl-cl,12px)!important;padding-right:var(--rl-right,12px)!important}
 html:not([data-ui=big]) body .rc-rail .newb{background:var(--accent-point)!important;color:var(--on-accent)!important}`;document.head.appendChild(st)}
+/* v352 메뉴추천 · 소셜도 홈피처럼 흰 카드(바깥선) 안에 · 카드 오른쪽 끝에 오른쪽 탭이 붙어요 */
+{const st=document.createElement('style');st.textContent=`
+html:not([data-ui=big]) body[data-tab=recipe] main.wrap{padding-left:var(--rl-cl,12px)!important;padding-right:calc(var(--rl-right,12px) + var(--rl-w,42px))!important}
+html:not([data-ui=big]) body[data-tab=recipe] main.wrap>.res{background:var(--paper,#fff);box-shadow:0 0 0 1px var(--paper-line,#E4E4E4);border-radius:var(--r3,12px) 0 var(--r3,12px) var(--r3,12px);padding:16px 12px!important;min-width:0}
+html:not([data-ui=big]) body[data-tab=insta] #pgInsta{margin-top:22px!important;margin-left:var(--rl-cl,12px)!important;margin-right:calc(var(--rl-right,12px) + var(--rl-w,42px))!important;padding:16px 12px!important;background:var(--paper,#fff);box-shadow:0 0 0 1px var(--paper-line,#E4E4E4);border-radius:var(--r3,12px) 0 var(--r3,12px) var(--r3,12px);max-width:none!important;box-sizing:border-box}
+html:not([data-ui=big]) body[data-tab=insta] #pgInsta>#igSec{margin-top:0!important}`;document.head.appendChild(st)}
