@@ -459,4 +459,40 @@ html body .modes button.fx-moved.fx-moved,html body #rtools .modes button.fx-mov
 .fx-chip[aria-pressed=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
 .rf-tog.fx-has{position:relative}.rf-tog.fx-has::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:2px;background:var(--accent-point)}
 /* 소셜 카드 제목이 별 아이콘 밖으로 넘치지 않게 */
-#pgInsta .ig-card h3{font-size:14px!important;line-height:1.3!important;padding-right:30px!important;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}`;document.head.appendChild(st)})();
+#pgInsta .ig-card h3,main.wrap .res .grid .card h3{font-size:14px!important;line-height:1.3!important;padding-right:30px!important;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}`;document.head.appendChild(st)})();
+/* v349 필터 버튼: 오른쪽 정렬 · 간격 정리 · 누르면 확실히 열리고 닫혀요 (다른 처리와 겹쳐도 한 번만) */
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.modes .rf-tog');if(!b)return;const m=b.closest('.modes');const d=m&&m.nextElementSibling&&m.nextElementSibling.matches('details.rfold')?m.nextElementSibling:null;if(!d)return;
+  e.preventDefault();e.stopImmediatePropagation();d.open=!d.open;b.setAttribute('aria-expanded',String(d.open));b.setAttribute('aria-pressed',String(d.open));b.textContent=d.open?'필터 ▴':'필터';try{playSfx('tap')}catch(x){}
+  if(d.open)setTimeout(()=>{try{const r=d.getBoundingClientRect();if(r.top>window.innerHeight-120)d.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}},50)},true);
+{const st=document.createElement('style');st.textContent=`html body #rtools>.modes,html body #pgInsta .modes{display:flex!important;justify-content:flex-end!important;flex-wrap:nowrap!important;overflow:visible!important;margin:8px 0 6px!important;padding:0!important;gap:0!important;min-height:0!important}
+html body #rtools>.modes .rf-tog,html body #pgInsta .modes .rf-tog{margin:0 0 0 auto!important}
+html body .rfold[open]{margin:4px 0 10px!important}
+html body #rtools{padding-top:0!important;padding-bottom:0!important}
+html body #rtools{margin-top:-2px!important;margin-bottom:-28px!important}
+html body #pgInsta .modes{margin-top:-6px!important}`;document.head.appendChild(st)}
+/* ── v349 오른쪽 탭(메뉴추천 · 투자 · 파밍)을 홈피 탭과 똑같이: 이 기기에서 홈피 탭을 실제로 재서 같은 크기 · 글자 · 위치로 맞춰요 ── */
+(function(){const K='fridge-chef-railcss';
+  function apply(v){if(!v)return;const R=document.documentElement.style;const px=n=>Math.round(n*10)/10+'px';
+    R.setProperty('--rl-w',px(v.w));R.setProperty('--rl-h',px(v.h));R.setProperty('--rl-pad',v.pad);R.setProperty('--rl-fs',v.fs);R.setProperty('--rl-lh',v.lh);R.setProperty('--rl-gap',v.gap);R.setProperty('--rl-rad',v.rad);
+    R.setProperty('--rl-bg',v.bg);R.setProperty('--rl-col',v.col);R.setProperty('--rl-iw',v.iw);R.setProperty('--rl-ih',v.ih);R.setProperty('--rl-sfs',v.sfs);R.setProperty('--rl-slh',v.slh);R.setProperty('--rl-rgap',v.rgap);R.setProperty('--rl-ff',v.ff);R.setProperty('--rl-right',px(v.right));R.setProperty('--rl-jc',v.ac||'normal');RAIL=v;place()}
+  let RAIL=null;try{RAIL=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+  function measure(){const r=$('#pSub');if(!r||!r.offsetParent)return;const b=[...r.querySelectorAll('button[data-sub]')].find(x=>x.offsetParent&&x.getAttribute('aria-selected')!=='true');if(!b)return;const br=b.getBoundingClientRect();const b0=[...r.querySelectorAll('button[data-sub]')].find(x=>x.offsetParent)||b;if(!br.width)return;
+    const bs=getComputedStyle(b),rs=getComputedStyle(r),ic=b.querySelector('.pxi'),is=ic&&getComputedStyle(ic),sp=b.querySelector('span:not(.pxi)'),ss=sp&&getComputedStyle(sp);
+    const v={w:br.width,h:br.height,pad:bs.padding,fs:bs.fontSize,lh:bs.lineHeight,gap:bs.rowGap,rad:bs.borderRadius,bg:bs.backgroundColor,col:bs.color,iw:is?is.width:'14px',ih:is?is.height:'14px',sfs:ss?ss.fontSize:bs.fontSize,slh:ss?ss.lineHeight:'normal',rgap:rs.rowGap,ff:bs.fontFamily,ac:bs.alignContent,
+      right:window.innerWidth-br.right,stick:(parseFloat(rs.top)||56)+(parseFloat(rs.paddingTop)||0),top0:b0.getBoundingClientRect().top+window.scrollY};
+    try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}apply(v)}
+  /* 메뉴추천 오른쪽 탭: 홈피 탭처럼 처음엔 카드 옆 자리, 스크롤하면 위에 붙어요 */
+  function place(){const el=$('#rcRail');if(!el)return;const v=RAIL;const t0=v?v.top0:180,st=v?v.stick:80;el.style.top=Math.max(st,t0-window.scrollY)+'px';if(v)el.style.right=Math.round(v.right)+'px'}
+  window.addEventListener('scroll',place,{passive:true});window.addEventListener('resize',()=>{measure();place()});
+  {const _g=go;go=function(t){const r=_g.apply(this,arguments);if(t==='party')setTimeout(measure,350);setTimeout(place,0);return r}}
+  if(typeof setSub==='function'){const _ss=setSub;setSub=function(){const r=_ss.apply(this,arguments);setTimeout(measure,200);return r}}
+  setTimeout(measure,1200);apply(RAIL);
+  const sel=`html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip,html:not([data-ui=big]) body .rc-rail button`;
+  const st=document.createElement('style');st.textContent=`
+${sel}{width:var(--rl-w,42px)!important;height:var(--rl-h,40px)!important;min-height:var(--rl-h,40px)!important;padding:var(--rl-pad,5px 2px)!important;font-size:var(--rl-fs,9px)!important;line-height:var(--rl-lh,12.6px)!important;gap:var(--rl-gap,1px)!important;border-radius:var(--rl-rad,0 4px 4px 0)!important;background:var(--rl-bg,#E7E7E7)!important;color:var(--rl-col,#585858)!important;font-family:var(--rl-ff,Galmuri11,sans-serif)!important;align-content:var(--rl-jc,normal)!important;display:grid!important;justify-items:center}
+html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip .pxi,html:not([data-ui=big]) body .rc-rail button .pxi{width:var(--rl-iw,14px)!important;height:var(--rl-ih,14px)!important}
+html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip .cf-rl,html:not([data-ui=big]) body .rc-rail button>span:not(.pxi){font-size:var(--rl-sfs,9px)!important;line-height:var(--rl-slh,10.35px)!important}
+html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail,html:not([data-ui=big]) body .rc-rail{gap:var(--rl-rgap,3px)!important}
+html:not([data-ui=big]) #pgCoin#pgCoin .cf-body{grid-template-columns:minmax(0,1fr) var(--rl-w,42px)!important}
+html:not([data-ui=big]) #pgCoin#pgCoin .shop-tabs.cf-rail .chip[aria-selected=true],html:not([data-ui=big]) body .rc-rail button[aria-selected=true]{background:var(--accent-point)!important;color:var(--on-accent)!important}
+html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) main.wrap,html:not([data-ui=big]) body[data-tab=insta] #pgInsta{padding-right:calc(var(--rl-right,12px) + var(--rl-w,42px) + 4px)!important}`;document.head.appendChild(st)})();
