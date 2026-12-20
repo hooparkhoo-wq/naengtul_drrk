@@ -145,3 +145,11 @@ document.addEventListener('click',e=>{const sl=e.target.closest&&e.target.closes
 .co-rcl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px}
 .co-rci{appearance:none;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;border-bottom:1px dashed color-mix(in srgb,currentColor 14%,transparent);padding:10px 2px;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .co-rcp{flex:none;font-size:.85em;opacity:.85}`;document.head.appendChild(st)})();
+
+/* ── v325 홈피 꾸미기: 고양이 사기 없애기 — 아직 없는 품종은 목록에서 숨기고, 변경권 사기 안내도 빼요 (파티 고양이 1회 확정 잠금은 그대로) ── */
+{const _ccpX=coCatPaint;coCatPaint=function(){const r=_ccpX.apply(this,arguments);try{const box=$('#catSet');if(!box)return r;
+  box.querySelectorAll('[data-cat]').forEach(b=>{const buy=coCatState(b.dataset.cat)==='buy';b.hidden=buy;b.querySelectorAll('.co-badge').forEach(x=>x.remove())});
+  const n=box.querySelector('.co-catnote');if(n)n.textContent=n.textContent.replace(/ · 바꾸려면 변경권\([^)]*\)( · 보유 \d+)?/,'')}catch(e){}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#catSet [data-cat]');if(b&&typeof coCatState==='function'&&coCatState(b.dataset.cat)==='buy'){e.preventDefault();e.stopImmediatePropagation()}},true);
+(function(){const st=document.createElement('style');st.textContent='#catSet [data-cat][hidden]{display:none!important}';document.head.appendChild(st)})();
+try{coCatPaint()}catch(e){}

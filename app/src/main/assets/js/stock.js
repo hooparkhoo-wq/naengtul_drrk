@@ -17,7 +17,7 @@
    · 앱은 raw.githubusercontent.com 주소를 5분마다 읽고, 마지막 값을 localStorage에 남겨 둬요 (장이 끝나면 마지막 종가 그대로)
    · 시세를 한 번도 못 받았으면 탭이 보이지 않아요
 
-   환산: 1코인 = 1,000원 · 미국 주식은 원/달러 환율로 원화로 바꾼 뒤 환산 · 0.01주 단위까지
+   환산: 1코인 = 1원 (주가 그대로) · 미국 주식은 원/달러 환율로 원화로 바꾼 뒤 환산 · 0.01주 단위까지
    매수 = 금액을 올림해서 코인 차감 · 매도 = 금액을 내림해서 코인 받기 · 수수료 0
    하루 거래 20번까지 · 남의 홈피 구경 중엔 거래 막기 · 부모님 모드에서는 탭 숨김
 
@@ -26,7 +26,7 @@
 (function(){
 const ST_URL='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/stocks.json';
 const ST_BASE='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/';let DIR=null,QQ=null,QQ_AT=0,DIR_BUSY=null,QQ_BUSY=null;const EXT={},CHK={};
-const SD_K='fridge-chef-stockdata',SP_K='fridge-chef-stock',ST_WON=1000,ST_DAY_MAX=20;
+const SD_K='fridge-chef-stockdata',SP_K='fridge-chef-stock',ST_WON=1,ST_DAY_MAX=20;/* v324: 1코인 = 1원 (주가 그대로) */
 let SD=null,SP=null,SP_T=0,ST_SEL='',ST_PER='D',ST_TYPE='candle',ST_QTY=1,ST_Q='',ST_TAB='hold',ST_BUSY=false,ST_POLL=0;
 const vis=()=>typeof VISIT!=='undefined'&&!!VISIT;
 const big=()=>typeof coBig==='function'&&coBig();
@@ -36,7 +36,10 @@ try{Object.assign(PXM,{chartUp:['............','.........KKK','..........KK','..
 try{SD=JSON.parse(localStorage.getItem(SD_K)||'null')}catch(e){}
 async function sdLoad(force){try{const r=await fetch(ST_URL+'?t='+Math.floor(Date.now()/(force?1000:300000)),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
     if(j&&Array.isArray(j.list)&&j.list.length){SD=j;try{localStorage.setItem(SD_K,JSON.stringify(j))}catch(e){}stTabShow();if(typeof SHOP_T!=='undefined'&&SHOP_T==='stk')stPaint();if($('#stOv')&&$('#stOv').classList.contains('on'))stDetailPaint()}}catch(e){}}
-function sp(){if(SP)return SP;try{const o=JSON.parse(localStorage.getItem(SP_K)||'null');SP=o&&typeof o==='object'?o:null}catch(e){}if(!SP)SP={v:1,hold:{},hist:[],day:{d:'',n:0},fav:[]};SP.hold=SP.hold||{};SP.hist=SP.hist||[];SP.day=SP.day||{d:'',n:0};SP.fav=SP.fav||[];return SP}
+function sp(){if(SP)return SP;try{const o=JSON.parse(localStorage.getItem(SP_K)||'null');SP=o&&typeof o==='object'?o:null}catch(e){}if(!SP)SP={v:2,hold:{},hist:[],day:{d:'',n:0},fav:[]};SP.hold=SP.hold||{};SP.hist=SP.hist||[];SP.day=SP.day||{d:'',n:0};SP.fav=SP.fav||[];return SP}
+/* v324 단위 변경 정산: 예전(1코인=1,000원)에 산 주식은 그때 기준 가치로 코인을 돌려주고 비워요 */
+function spMigrate(){const P=sp();if(P.v>=2)return;if(!SD){return}let back=0;for(const [k,h] of Object.entries(P.hold)){if(!h||!h.qty)continue;const x=SD.list.find(y=>y.sym===k);const won=x?(x.mkt==='US'?x.price*fx():x.price):h.avg*1000;back+=won/1000*h.qty}
+  back=Math.floor(back);P.hold={};P.v=2;P.hist.unshift({id:'mig',t:Date.now(),sym:'-',side:'sell',qty:0,px:0,won:0,coins:back});if(back>0){try{coEarn(null,back,'모의투자 단위 변경 정산')}catch(e){}}spSave()}
 function spSave(){clearTimeout(SP_T);SP_T=setTimeout(()=>{try{localStorage.setItem(SP_K,JSON.stringify(SP))}catch(e){}},500)}
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const DIR_IDX={},TL={};
@@ -51,7 +54,7 @@ const find=s=>{const t=SD&&SD.list.find(x=>x.sym===s);if(t)return t;if(EXT[s])re
 async function chkLoad(n){if(CHK[n]&&Date.now()-CHK[n].at<3e5)return;const g=async f=>{try{const r=await fetch(ST_BASE+f+'?t='+Math.floor(Date.now()/3e5));return r.ok?await r.json():null}catch(e){return null}};
   const [i,h]=await Promise.all([g(`i/${n}.json`),g(`h/${n}.json`)]);CHK[n]={i:i||{},h:h||{},at:Date.now()};for(const k in EXT)if(EXT[k].ch===n)delete EXT[k]}
 const fx=()=>SD&&+SD.fx||1400;
-const coinPx=x=>x?Math.round((x.mkt==='US'?x.price*fx():x.price)/ST_WON*100)/100:0;
+const coinPx=x=>x?Math.round((x.mkt==='US'?x.price*fx():x.price)/ST_WON):0;
 const wonOf=x=>x?(x.mkt==='US'?x.price*fx():x.price):0;
 const fmtP=x=>x.mkt==='US'?`${(+x.price).toFixed(2)}$`:`${Math.round(x.price).toLocaleString('ko-KR')}원`;
 const fmtV=n=>n==null?'-':Math.round(+n||0).toLocaleString('ko-KR');
@@ -98,7 +101,7 @@ function stSvg(S,type,x){if(!S||!S.c||S.c.length<2)return '<p class="st-nochart"
 /* 투자 현황 */
 function stSum(){const P=sp();let ev=0,cost=0;for(const [s,h] of Object.entries(P.hold)){const x=find(s);if(!x||!h.qty)continue;ev+=coinPx(x)*h.qty;cost+=h.avg*h.qty}const cash=(typeof CO==='object'&&CO.b)||0;return {ev,cost,pl:ev-cost,pct:cost?(ev-cost)/cost*100:0,cash,total:cash+ev}}
 function updTxt(){if(!SD||!SD.ts)return '';const d=new Date(SD.ts*1000);const h=d.getHours();return `${d.getMonth()+1}/${d.getDate()} ${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`}
-function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.innerHTML='<p class="st-nochart">시세를 불러오는 중이에요</p>';sdLoad(true);return}
+function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.innerHTML='<p class="st-nochart">시세를 불러오는 중이에요</p>';sdLoad(true);return}try{spMigrate()}catch(e){}
   const S=stSum(),q=ST_Q.trim().toLowerCase(),L0=SD.list.filter(x=>!q||(x.name+' '+x.code+' '+x.sym+' '+(x.alias||'')).toLowerCase().replace(/\s+/g,'').includes(q.replace(/\s+/g,'')));const P=sp();
   let L=L0,loading=false;if(q){if(!DIR||!QQ){loading=true;Promise.all([dirLoad(),qLoad()]).then(()=>{if(DIR&&QQ)stPaint()})}else{const qq=q.replace(/\s+/g,''),top=new Set(SD.list.map(x=>x.sym));const more=[];
       for(const e of DIR){if(top.has(e[0]))continue;const hay=(e[1]+' '+e[2]+' '+e[0]).toLowerCase().replace(/\s+/g,'');if(hay.includes(qq)){const x=find(e[0]);if(x)more.push(x);if(more.length>=40)break}}
@@ -115,8 +118,8 @@ function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.inne
     <div class="st-tabs" role="tablist"><button type="button" role="tab" data-sttab="hold" aria-selected="${ST_TAB==='hold'}">보유 종목</button><button type="button" role="tab" data-sttab="hist" aria-selected="${ST_TAB==='hist'}">거래 내역</button></div>
     <ul class="st-mine">${ST_TAB==='hold'?(Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>{const x=find(s);if(!x)return '';const now=coinPx(x),pct=h.avg?(now-h.avg)/h.avg*100:0;
         return `<li><button type="button" class="st-row" data-stsym="${esc(s)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}</b><em>${fmtC(h.qty)}주 · 평단 ${coImg()}${fmtC(h.avg)}</em></span><span class="st-pr"><b>${coImg()}${fmtC(now)}</b><em class="${upCls(pct)}">${arrow(pct)}${pct>0?'+':''}${pct.toFixed(1)}%</em></span></button></li>`}).join('')||'<li class="st-none">아직 가진 주식이 없어요</li>')
-      :(P.hist.slice(0,30).map(h=>{const x=find(h.sym);const d=new Date(h.t);return `<li class="st-hi"><span class="st-side ${h.side}">${h.side==='buy'?'매수':'매도'}</span><span class="st-nm"><b>${esc(x?x.name:h.sym)}</b><em>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${fmtC(h.qty)}주 · ${coImg()}${fmtC(h.px)}</em></span><b class="st-hc ${h.side==='buy'?'dn':'up'}">${h.side==='buy'?'-':'+'}${h.coins}</b></li>`}).join('')||'<li class="st-none">거래 내역이 없어요</li>')}</ul>
-    <p class="st-note">${pxi('chartUp')} 실제 현금이 아닌 냉털셰프 코인으로 하는 모의투자예요 · 1코인 = 1,000원<br><span>시세 ${updTxt()} 기준 · 15~20분 늦을 수 있어요</span></p>`}
+      :(P.hist.slice(0,30).filter(h=>h.id!=='mig').map(h=>{const x=find(h.sym);const d=new Date(h.t);return `<li class="st-hi"><span class="st-side ${h.side}">${h.side==='buy'?'매수':'매도'}</span><span class="st-nm"><b>${esc(x?x.name:h.sym)}</b><em>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${fmtC(h.qty)}주 · ${coImg()}${fmtC(h.px)}</em></span><b class="st-hc ${h.side==='buy'?'dn':'up'}">${h.side==='buy'?'-':'+'}${h.coins}</b></li>`}).join('')||'<li class="st-none">거래 내역이 없어요</li>')}</ul>
+    <p class="st-note">${pxi('chartUp')} 실제 현금이 아닌 냉털셰프 코인으로 하는 모의투자예요 · 1코인 = 1원 (주가 그대로)<br><span>시세 ${updTxt()} 기준 · 15~20분 늦을 수 있어요</span></p>`}
 /* 상세 */
 function stOpen(sym){const x=find(sym);if(!x)return;ST_SEL=sym;ST_QTY=1;$('#stOv').classList.add('on');try{playSfx('select')}catch(e){}stDetailPaint();if(x.lite)chkLoad(x.ch).then(()=>{delete EXT[sym];if(ST_SEL===sym)stDetailPaint()});else tLoad(sym).then(()=>{if(ST_SEL===sym)stDetailPaint()})}
 function stMaxQty(x){const p=coinPx(x);if(!p)return 0;return Math.floor(((typeof CO==='object'&&CO.b)||0)/p*100)/100}
@@ -150,7 +153,7 @@ function stTrade(side){if(ST_BUSY)return;if(vis()){toast('내 홈피로 돌아�
 function stMineOpen(){const B=$('#stOv .st-body');if(!B)return;const S=stSum(),P=sp();ST_SEL='';
   const H=Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>{const x=find(s);const now=x?coinPx(x):h.avg;return {s,x,h,now,val:now*h.qty,pl:(now-h.avg)*h.qty,pct:h.avg?(now-h.avg)/h.avg*100:0}}).sort((a,b)=>b.val-a.val);
   B.innerHTML=`<div class="st-dh"><button type="button" class="st-back" data-stclose aria-label="닫기">‹</button><div class="st-dt"><b>내 투자</b><em>시세 ${updTxt()} 기준</em></div></div>
-    <section class="st-tot"><span>총 자산</span><b>${coImg()}${fmtC(S.total)}</b><em>${(S.total*ST_WON).toLocaleString('ko-KR',{maximumFractionDigits:0})}원</em></section>
+    <section class="st-tot"><span>총 자산</span><b>${coImg()}${fmtC(S.total)}</b>${ST_WON!==1?`<em>${(S.total*ST_WON).toLocaleString('ko-KR',{maximumFractionDigits:0})}원</em>`:''}</section>
     <dl class="st-totg"><div><dt>예수금</dt><dd>${coImg()}${fmtC(S.cash)}</dd></div><div><dt>평가 금액</dt><dd>${coImg()}${fmtC(S.ev)}</dd></div><div><dt>평가 손익</dt><dd class="${upCls(S.pl)}">${arrow(S.pl)}${fmtC(Math.abs(S.pl))}${S.cost?` (${S.pct>=0?'+':''}${S.pct.toFixed(1)}%)`:''}</dd></div></dl>
     <p class="st-msec">보유 종목 ${H.length}개</p>
     <ul class="st-mine st-mine2">${H.map(o=>`<li><button type="button" class="st-row" data-stsym="${esc(o.s)}">${o.x?tile(o.x):''}<span class="st-nm"><b>${esc(o.x?o.x.name:o.s)}</b><em>${fmtC(o.h.qty)}주 · 평단 ${coImg()}${fmtC(o.h.avg)} · 지금 ${coImg()}${fmtC(o.now)}</em></span><span class="st-pr"><b>${coImg()}${fmtC(o.val)}</b><em class="${upCls(o.pl)}">${arrow(o.pl)}${fmtC(Math.abs(o.pl))} (${o.pct>0?'+':''}${o.pct.toFixed(1)}%)</em></span></button></li>`).join('')||'<li class="st-none">아직 가진 주식이 없어요</li>'}</ul>`;

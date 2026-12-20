@@ -32,7 +32,7 @@ const cfGot=(m,week)=>!!(typeof CO==='object'&&CO.got&&CO.got[cfKey(m,week)]);
 function cfClaim(id){const w=CF_WEEK.find(x=>x.id===id),m=w||CF_DAILY.find(x=>x.id===id);if(!m)return;const [a,b]=m.prog();if(a<b)return;
   if(typeof VISIT!=='undefined'&&VISIT){toast('내 미니홈피로 돌아와서 받아 주세요');return}
   if(coEarn(cfKey(m,!!w),m.amt,m.t)){try{playSfx('success')}catch(e){}}cfBonus();cfPaint()}
-function cfBonus(){const n=CF_DAILY.filter(m=>cfGot(m)).length,d=cfDay();[[2,10],[4,20],[5,50]].forEach(([k,a])=>{if(n>=k)coEarn(`cf:${d}:b${k}`,a,k===5?'🎁 오늘의 미션 모두 완료':`미션 ${k}개 달성`)})}
+function cfBonus(){const n=CF_DAILY.filter(m=>cfGot(m)).length,d=cfDay();[[2,10000],[4,20000],[5,50000]].forEach(([k,a])=>{if(n>=k)coEarn(`cf:${d}:b${k}`,a,k===5?'🎁 오늘의 미션 모두 완료':`미션 ${k}개 달성`)})}
 /* 화면 */
 (function(){if($('#pgCoin'))return;const pg=document.createElement('section');pg.className='page';pg.id='pgCoin';pg.setAttribute('aria-labelledby','cfT');
   const tabs=$('#tabbar');(document.getElementById('pgInsta')||tabs).insertAdjacentElement(document.getElementById('pgInsta')?'afterend':'beforebegin',pg);
@@ -361,7 +361,7 @@ shopTab('shop');
    · 처음 3곡(과 지금 쓰던 곡)은 무료, 나머지는 곡마다 🪙20 — 플레이어 목록에서 누르면 사요
    · 파티에서는 한 명이 사면 파티원 모두 그 곡을 써요 (파티 칸 bgmown)
    · 내 미니홈피에 놀러 온 사람은 내가 고른 곡을 그대로 들어요 (구경 중에는 막지 않아요) */
-const BG_PRICE=10,/* v317: 브금 전부 10코인(=1만원) */ BG_K='fridge-chef-bgmown';
+const BG_PRICE=10000,/* v325: 브금 전부 10,000 */ BG_K='fridge-chef-bgmown';
 const bgLocal=()=>{try{return JSON.parse(localStorage.getItem(BG_K)||'{}')||{}}catch(e){return {}}};
 let BG_PARTY=[];
 function bgFree(k){const i=BGM_LIST.findIndex(x=>x[0]===k);return i>=0&&i<3}
@@ -569,7 +569,7 @@ bgShopPaint=function(){const sec=$('#bgShop');if(!sec)return;const L=BGM_LIST.ma
   sec.innerHTML=`<div class="bgs-h"><h3 class="bgs-t">${pxi('noteOn')} BGM</h3>${L.length>5?`<button type="button" class="bgs-more" data-bgmore>${BGS_MORE?'접기':'더보기'} <span aria-hidden="true">${BGS_MORE?'‹':'›'}</span></button>`:''}</div>
   <ul class="bgs-l">${show.map(([[k,t],i])=>{const on=BPV.k===k;return `<li class="${on?'on':''}"><span class="bgs-th" style="background:${BGS_TILE[i%BGS_TILE.length]}">${pxi(on?'noteOn':'noteOn')}</span>
     <div class="bgs-i"><span class="bgs-n">${esc(t)}</span><button type="button" class="bgs-pv${on?' on':''}" data-bgpv="${i}">${on?'■ 멈춤':'▶ 미리듣기'}</button></div>
-    <span class="bgs-pr">${coImg()}<b>${BG_PRICE}</b></span><button type="button" class="bgs-buy" data-bgbuy="${i}">구매하기</button></li>`}).join('')}</ul>`};
+    <span class="bgs-pr">${coImg()}<b>${BG_PRICE.toLocaleString("ko-KR")}</b></span><button type="button" class="bgs-buy" data-bgbuy="${i}">구매하기</button></li>`}).join('')}</ul>`};
 function shopCatPaint(){const sh=$('#cfShop');if(!sh)return;let row=$('#shopCat');
   if(!row){sh.insertAdjacentHTML('afterbegin',`<div id="shopCat" class="shop-cat" role="tablist" aria-label="상점 종류">${[['bgm','noteOn','BGM'],['char','tChar','캐릭터'],['room','house','미니룸'],['mine','bag','내 것']].map(([k,ic,l])=>`<button type="button" role="tab" data-shopcat="${k}">${pxi(ic)}<span>${l}</span></button>`).join('')}</div>`);row=$('#shopCat')}
   row.querySelectorAll('[data-shopcat]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.shopcat===SHOP_CAT)));
@@ -587,12 +587,12 @@ cfRow=function(m,week){const [a,b]=m.prog(),got=cfGot(m,week),done=a>=b,p=Math.m
   const btn=got?'<button type="button" class="cf2-b is-got" disabled>완료</button>':done?`<button type="button" class="cf2-b is-ok" data-cfget="${m.id}">보상 받기</button>`:`<button type="button" class="cf2-b"${m.go?` data-cfgo="${m.id}"`:''}>진행 중</button>`;
   return `<li class="cf2${got?' is-got':done?' is-done':''}"><span class="cf2-ic" style="background:${CF_TILE[m.id]||'#f3f3f3'}">${pxi(CF_IC[m.id]||'spark')}</span>
     <div class="cf2-c"><b class="cf2-t">${esc(m.t)}</b><span class="cf2-s">${esc(m.tag)}</span>
-      <div class="cf2-pr"><span class="cf2-amt">${coImg()}+${m.amt}</span><span class="cf2-bar"><i style="width:${p}%"></i></span><span class="cf2-n">${a} / ${b}</span></div></div>${btn}</li>`};
+      <div class="cf2-pr"><span class="cf2-amt">${coImg()}+${Number(m.amt).toLocaleString('ko-KR')}</span><span class="cf2-bar"><i style="width:${p}%"></i></span><span class="cf2-n">${a} / ${b}</span></div></div>${btn}</li>`};
 function cfMd(s){const d=new Date(s+'T12:00:00');return `${d.getMonth()+1}.${d.getDate()} (${'일월화수목금토'[d.getDay()]})`}
 cfPaint=function(){const pg=$('#cfMis');if(!pg||(typeof TAB!=='undefined'&&TAB!=='coin'&&pg.dataset.ok))return;pg.dataset.ok='1';
   const n=CF_DAILY.filter(m=>cfGot(m)).length,pct=Math.round(n/5*100);const w0=cfWeek(),we=new Date(w0+'T12:00:00');we.setDate(we.getDate()+6);
   pg.innerHTML=`<div class="cf2-tabs" role="tablist"><button type="button" role="tab" data-mist="day" aria-selected="${MIS_T==='day'}">오늘의 미션</button><button type="button" role="tab" data-mist="week" aria-selected="${MIS_T==='week'}">주간 미션</button></div>
-  ${MIS_T==='day'?`<div class="cf2-bonus"><div class="cf2-bh"><b>오늘 ${n} / 5</b><span>모두 완료 ${coImg()}+50</span></div><span class="cf2-bar big"><i style="width:${pct}%"></i></span></div>
+  ${MIS_T==='day'?`<div class="cf2-bonus"><div class="cf2-bh"><b>오늘 ${n} / 5</b><span>모두 완료 ${coImg()}+50,000</span></div><span class="cf2-bar big"><i style="width:${pct}%"></i></span></div>
     <ul class="cf2-l">${CF_DAILY.map(m=>cfRow(m)).join('')}</ul>`
   :`<div class="cf2-sh"><b>${pxi('spark')} 주간 미션</b><span>${cfMd(w0)} ~ ${cfMd(ymd(we))}</span></div><ul class="cf2-l">${CF_WEEK.map(m=>cfRow(m,true)).join('')}</ul>`}
   <details class="cf-logd"><summary>내 코인 내역</summary><ul class="cf-log">${(CO&&CO.log||[]).slice(0,30).map(([t,a,l])=>`<li><span>${esc(String(l||'').slice(0,24))}</span><b class="${a<0?'neg':''}">${a>0?'+':''}${a}</b></li>`).join('')||'<li class="t-caption">아직 내역이 없어요</li>'}</ul></details>`};
@@ -692,3 +692,8 @@ async function rbsPush(v){try{const be=await backend();if(!be||!be.setFields||!P
     if(v&&v!==RBS_SEEN){RBS_SEEN=v;if(v!==rbEnc())rbsApply(v,d.rbgmBy);else RBS_LAST=v}}catch(e){}return r}}
 /* 내가 바꾼 건 3초마다 살펴서 파티에 올려요 */
 setInterval(()=>{try{if(!PARTY.id||!RBS_INIT||(typeof VISIT!=='undefined'&&VISIT))return;const v=rbEnc();if(v&&v!==RBS_LAST)rbsPush(v)}catch(e){}},3000);
+
+/* ── v324 미션 보상 천 원 단위 (예: +10 → +10,000) · 다른 가격과 가진 코인은 그대로 ── */
+[...CF_DAILY,...CF_WEEK].forEach(m=>{if(m.amt<1000)m.amt*=1000});
+{const _cpN=coPaint;coPaint=function(){const r=_cpN.apply(this,arguments);try{document.querySelectorAll('.co-chip b').forEach(b=>b.textContent=Number(CO.b||0).toLocaleString('ko-KR'))}catch(e){}return r}}
+try{coPaint()}catch(e){}
