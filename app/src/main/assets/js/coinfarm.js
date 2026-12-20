@@ -783,3 +783,65 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 #dcInv .inv-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 #dcInv .inv-it{gap:1px;padding:4px 2px!important;border-radius:10px!important}#dcInv .inv-it img{height:34px}
 #dcInv .inv-it span{font-size:9px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;document.head.appendChild(st)}
+/* ── v336 「내 보관함」 메뉴 없애고, 산 것들은 각 칸(캐릭터 · 미니룸 · 고양이) 맨 위에 인벤토리 칸으로 작게 ── */
+(function(){const d=$('#dcInv');d&&d.remove()})();
+function invBoxPaint(kind){const sec=$(kind==='room'?'#dcRoom':'#dcChar');const body=sec&&sec.querySelector('.dc-body');if(!body)return;
+  let box=body.querySelector(':scope>.inv-box');if(!box){box=document.createElement('div');box.className='inv-box';body.prepend(box)}
+  const L=invItems()[kind]||[];const cur=kind==='room'?ls('fridge-chef-room'):(typeof MYAVA==='object'&&MYAVA&&MYAVA.img);
+  box.innerHTML=`<p class="inv-h">산 ${kind==='room'?'미니룸':'캐릭터'} <em>${L.length}</em></p><div class="inv-slots">${L.map(x=>`<button type="button" class="inv-slot${x.img===cur?' on':''}" data-invgal="${esc(x.id)}" aria-label="${esc(String(x.nick||'익명').slice(0,8))}님의 ${kind==='room'?'미니룸':'캐릭터'} 쓰기"><img src="${esc(x.img)}" alt="" loading="lazy"></button>`).join('')}${Array.from({length:Math.max(0,6-L.length)},()=>'<span class="inv-slot is-blank" aria-hidden="true"></span>').join('')}</div>`}
+function invBoxAll(){['char','room'].forEach(k=>{const sec=$(k==='room'?'#dcRoom':'#dcChar');if(sec&&sec.open)invBoxPaint(k)})}
+$('#pDeco')&&$('#pDeco').addEventListener('toggle',e=>{if((e.target.id==='dcChar'||e.target.id==='dcRoom')&&e.target.open){try{typeof galStart==='function'&&galStart()}catch(x){}invBoxPaint(e.target.id==='dcRoom'?'room':'char')}},true);
+{const _grB=galRender;galRender=function(){const r=_grB.apply(this,arguments);try{invBoxAll()}catch(e){}return r}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.inv-slot[data-invgal]'))setTimeout(invBoxAll,150)});
+{const st=document.createElement('style');st.textContent=`
+.inv-box{margin:0 0 12px}
+.inv-h{margin:0 0 6px;font-size:11px;font-weight:700}.inv-h em{font-style:normal;font-weight:400;color:#aaa;margin-left:2px}
+.inv-slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.inv-slot{aspect-ratio:1;min-height:0!important;padding:3px!important;border:1px solid #ECECEC!important;border-radius:8px!important;background:#F6F6F6!important;box-shadow:inset 0 -2px 0 rgba(0,0,0,.04)!important;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.inv-slot img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.inv-slot.is-blank{background:#FAFAFA!important;border-style:dashed!important;border-color:#EEE!important;box-shadow:none!important}
+.inv-slot.on{border-color:var(--accent-point)!important;background:color-mix(in srgb,var(--accent-point) 16%,#fff)!important}
+/* 고양이: 가진 고양이 칸도 같은 인벤토리 칸으로 */
+#catSet .cat-grid{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important}
+#catSet .cat-grid>button{aspect-ratio:1;min-height:0!important;padding:3px!important;border:1px solid #ECECEC!important;border-radius:8px!important;background:#F6F6F6!important;box-shadow:inset 0 -2px 0 rgba(0,0,0,.04)!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0!important;overflow:hidden}
+#catSet .cat-grid>button img{width:100%!important;height:100%!important;object-fit:contain}
+#catSet .cat-grid>button>span:not(.cat-up){display:none!important}
+#catSet .cat-grid>button .cat-up{width:100%!important;height:100%!important;font-size:14px!important;display:flex;align-items:center;justify-content:center;border:0!important;background:none!important}
+#catSet .cat-grid>button .cat-up img{width:100%!important;height:100%!important}
+#catSet .cat-grid>button[aria-checked=true]{border-color:var(--accent-point)!important;background:color-mix(in srgb,var(--accent-point) 16%,#fff)!important}`;document.head.appendChild(st)}
+document.querySelectorAll('#catSet .cat-grid>button').forEach(b=>{const t=b.textContent.replace('＋','').trim();t&&b.setAttribute('aria-label',t)});
+/* ── v336 캐릭터 · 미니룸 만들기도 고양이처럼: 「프롬프트로 … 만들기」 한 줄을 누르면 작은 단계가 펼쳐져요 ── */
+(function(){
+  const pc=$('#pgChar'),ol=pc&&pc.querySelector('ol.steps3');
+  if(ol&&!$('#charPr')){const d=document.createElement('details');d.className='dc-mini dc-proc';d.id='charPr';d.innerHTML=`<summary>${pxi('spark')} 프롬프트로 내 캐릭터 만들기</summary>`;ol.before(d);d.appendChild(ol)}
+  const dc=document.querySelector('#dcRoom .mh-deco'),feat=dc&&dc.querySelector('.mh-feat');
+  if(feat&&!$('#roomPr')){const d=document.createElement('details');d.className='dc-mini dc-proc';d.id='roomPr';d.innerHTML=`<summary>${pxi('spark')} 프롬프트로 내 미니룸 만들기</summary>`;feat.before(d);
+    const rf=$('#roomFile'),pick=$('#roomPick');const stop=pick?pick.closest('.row'):null;let n=feat;const move=[];while(n){move.push(n);if(n===stop)break;n=n.nextElementSibling}move.forEach(x=>d.appendChild(x))}
+  const st=document.createElement('style');st.textContent=`
+#pgChar .phead,#decoNote{display:none!important}
+.dc-proc{margin:10px 0!important}
+.dc-proc[open] summary{margin-bottom:8px}
+/* 캐릭터: 단계 3칸을 작은 줄로 */
+#charPr ol.steps3{list-style:none;margin:0!important;padding:0!important;display:flex!important;flex-direction:column;gap:8px!important}
+#charPr ol.steps3>li{display:flex!important;align-items:flex-start;gap:8px!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+#charPr .stepno{flex:none;width:16px!important;height:16px!important;min-width:0!important;border-radius:5px!important;background:#F1F1F1!important;color:#777!important;font-size:9.5px!important;display:flex!important;align-items:center;justify-content:center;margin:1px 0 0!important}
+#charPr ol.steps3>li>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#charPr .t-title{flex-basis:100%;font-size:11px!important;margin:0!important}
+#charPr .t-caption,#charPr pre.prompt,#charPr .char-feat>span{display:none!important}
+#charPr .char-feat{flex-basis:100%;margin:0!important}
+#charPr .char-feat input{width:100%;min-height:0!important;height:30px!important;padding:0 8px!important;border:1px solid #E6E6E6!important;border-radius:8px!important;background:#fff!important;font-size:16px!important}
+#charPr .row{display:flex;flex-wrap:wrap;gap:5px;margin:0!important}
+#charPr .btn,#roomPr .btn{min-height:0!important;padding:5px 10px!important;border:0!important;border-radius:999px!important;background:#F1F1F1!important;box-shadow:none!important;font-size:10.5px!important;color:#444!important;white-space:nowrap}
+#charPr .btn--primary,#roomPr .btn--primary{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
+#charPr .btn--text,#roomPr .btn--text{padding:3px 2px!important;background:none!important;font-size:10px!important;color:#999!important;text-decoration:underline}
+#charPr .char-prev{flex-basis:100%}
+/* 미니룸: 특징 4칸은 2×2 작은 칸 · 미리보기 프롬프트/구도 설명 숨김 */
+#roomPr .mh-feat{display:grid!important;grid-template-columns:1fr 1fr;gap:5px!important;margin:0 0 6px!important}
+#roomPr .mh-feat label{display:block;margin:0!important;overflow:hidden}
+#roomPr .mh-feat .t-caption{display:block;font-size:9.5px!important;color:#999;margin:0 0 2px!important}
+#roomPr .mh-feat input{width:100%!important;min-height:0!important;height:30px!important;padding:0 8px!important;border:1px solid #E6E6E6!important;border-radius:8px!important;background:#fff!important;font-size:16px!important}
+#roomPr .row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 6px!important}
+#roomPr .row>.t-caption,#roomPr .mh-prompt{display:none!important}`;document.head.appendChild(st)})();
+{const st=document.createElement('style');st.textContent=`#pDeco #charPr ol.steps3>li.card{padding:0!important;margin:0!important;min-height:0!important;border:0!important;background:none!important}
+#pDeco #charPr ol.steps3{gap:10px!important}#pDeco #charPr ol.steps3>li.card{display:grid!important;grid-template-columns:16px minmax(0,1fr)!important;column-gap:8px!important;align-items:start!important}#pDeco #charPr .stepno{grid-column:1;grid-row:1;position:static!important}#pDeco #charPr ol.steps3>li>div{grid-column:2;grid-row:1}#pDeco #charPr ol.steps3>li>div>*{margin:0!important}#pDeco #charPr ol.steps3>li>div{gap:5px!important}
+#pDeco #charPr .t-title{font-size:11px!important;line-height:16px!important}#pDeco #charPr .char-feat input{height:30px!important;margin:0!important}`;document.head.appendChild(st)}
