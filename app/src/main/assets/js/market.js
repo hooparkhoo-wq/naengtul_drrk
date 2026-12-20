@@ -60,7 +60,7 @@ function ava(s){return `<img src="${esc(s.ava||'img/default-char.png')}" alt="" 
 const MK_CATS=typeof CAT_BREEDS!=='undefined'?CAT_BREEDS.map(x=>x[0]):['persian'];
 function mkPet(s){const h=[...String(s.id)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);return `<img class="mk-pet" src="img/cats/${MK_CATS[h%MK_CATS.length]}-sit.png" alt="" loading="lazy">`}
 const MK_FLAG=['fcat','ffork','fchef','fpaw'];
-function miniStall(s,i,cls){const nm=String(s.mine&&myStall().title?myStall().title:`${s.nick||''}네`);return `<span class="mk-st2 ${cls||''}"><span class="mk-st2-own">${ava(s)}</span><img class="mk-st2-img" src="img/market/stall.png" alt="" draggable="false"><span class="mk-st2-nm${nm.length>6?' is-long':''}">${esc(nm)}</span></span>`}
+function miniStall(s,i,cls){const nm=String(s.mine&&myStall().title?myStall().title:(s.sign||`${s.nick||''}네`));return `<span class="mk-st2 ${cls||''}"><span class="mk-st2-own">${ava(s)}</span><img class="mk-st2-img" src="img/market/stall.png" alt="" draggable="false"><span class="mk-st2-nm${nm.length>6?' is-long':''}">${esc(nm)}</span></span>`}
 function miniStallOld(s,i,cls){const k=(i<0?0:i);const c=MK_AWN[k%MK_AWN.length];return `<span class="mk-tent ${cls||''}${k%2?' is-r':''}" style="--awn:${c}"><i class="mk-flag">${pxi(MK_FLAG[k%MK_FLAG.length])}</i><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-crate"></i></span>`}
 function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' is-mine':''}${s.closed?' is-closed':''}${s.sample?' is-sample':''}${MK_SEL===s.id?' on':''}" data-mkst="${esc(s.id)}" data-i="${i}" aria-label="${esc(s.title)} 가판대">
   ${miniStall(s,i)}</button>`}
@@ -863,5 +863,20 @@ html[data-ui=big] #mkPlaza .mkx-ctl{display:none}`;document.head.appendChild(st)
 #mkSheet .mks-it .mks-in{grid-column:2;grid-row:1;max-width:100%;white-space:normal!important;overflow:hidden;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere;font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #mkSheet .mks-it .mks-ip{grid-column:2;grid-row:2;font-size:10.5px}
 #mkSheet .mks-it .mks-buy{grid-column:3;grid-row:1/3;width:auto!important;min-width:44px;min-height:32px!important;margin:0!important;padding:0 10px!important}`;document.head.appendChild(s21)}
+
+/* ── v358 누가 가판대를 열면 앱 쓰는 모두에게 보여요: 내 가판대 정보(간판 · 영업 중 · 판매 레시피)를 mkstall/{내 uid}에 올리고, 모두의 것을 받아요
+   (예전처럼 홈피를 「공개」로 할 필요가 없어요 · 문을 닫으면 내 물건은 다른 사람 광장에서 빠져요) ── */
+let MKS={},MKS_UN=null,MKS_SIG='',MKS_T=0;
+function mksMine(){const S=myStall();let d={};try{d=myRoomData()||{}}catch(e){}return {nick:String(typeof NICK!=='undefined'&&NICK||'익명').slice(0,10),title:S.title||'',isOpen:!!S.isOpen,soc:Array.isArray(d.soc)?d.soc:[],rcp:d.rcp&&typeof d.rcp==='object'?d.rcp:{}}}
+function mksPush(){clearTimeout(MKS_T);MKS_T=setTimeout(async()=>{try{if(typeof VISIT!=='undefined'&&VISIT)return;const d=mksMine();const sig=JSON.stringify(d);if(sig===MKS_SIG)return;const be=await backend();if(!be||typeof be.mkStallPut!=='function')return;await be.mkStallPut(d);MKS_SIG=sig}catch(e){}},1500)}
+async function mksWatch(){if(MKS_UN)return;try{const be=await backend();if(!be||typeof be.mkStallWatch!=='function')return;MKS_UN=be.mkStallWatch(L=>{const o={};(L||[]).forEach(x=>{if(x&&x.uid)o[x.uid]=x});MKS=o;
+  MK_ROOMS=[...Object.values(o).filter(x=>x.isOpen&&x.rcp&&Object.keys(x.rcp).length&&Array.isArray(x.soc)&&x.soc.length).map(x=>({owner:x.uid,nick:x.nick,code:'',rcp:x.rcp,soc:x.soc})),
+    ...(MK_ROOMS||[]).filter(r=>r&&r.owner&&!o[r.owner])];MK_ROOMS_AT=Date.now();try{mkPaint()}catch(e){}},()=>{MKS_UN=null})}catch(e){MKS_UN=null}}
+{const _msS=mkStalls;mkStalls=function(){let L=_msS();try{L=L.filter(s=>{const d=s.uid&&MKS[s.uid];return !(d&&d.isOpen===false&&!s.mine)});L.forEach(s=>{const d=s.uid&&MKS[s.uid];if(d&&d.title&&!s.mine)s.sign=String(d.title).slice(0,12)})}catch(e){}return L}}
+{const _mssv=myStallSave;myStallSave=function(){const r=_mssv.apply(this,arguments);mksPush();return r}}
+if(typeof rcsSet==='function'){const _rsv=rcsSet;window.rcsSet=rcsSet=function(){const r=_rsv.apply(this,arguments);mksPush();return r}}
+{const _mpS=mkPaint;mkPaint=function(){const r=_mpS.apply(this,arguments);mksWatch();return r}}
+setTimeout(()=>{mksPush();mksWatch()},3000);setInterval(mksPush,60000);
+
 window.mkPaint=mkPaint;
 })();

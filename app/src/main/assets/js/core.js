@@ -647,6 +647,9 @@ async function fbBackend(){
     galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],...(Number.isInteger(d.price)?{price:Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,d.price))}:{}),ts:F.serverTimestamp()}),
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
     /* v331 자유시장 접속자: 시장을 보고 있는 동안만 mkhere/{uid} 에 있어요 (나가면 지워요) */
+    /* v358 자유시장 가판대: mkstall/{uid} = {uid,nick,title,isOpen,soc,rcp,ts} (내 것만 써요 · 모두 볼 수 있어요) */
+    mkStallPut:d=>F.setDoc(F.doc(db,'mkstall',uid),{uid,nick:String(d.nick||'').slice(0,10),title:String(d.title||'').slice(0,12),isOpen:!!d.isOpen,soc:Array.isArray(d.soc)?d.soc.slice(0,12):[],rcp:d.rcp&&typeof d.rcp==='object'?d.rcp:{},ts:F.serverTimestamp()}),
+    mkStallWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'mkstall'),F.limit(200)),qs=>cb(qs.docs.map(d=>({id:d.id,...d.data()}))),err),
     mkHere:d=>F.setDoc(F.doc(db,'mkhere',uid),{uid,nick:String(d.nick||'').slice(0,10),ava:typeof d.ava==='string'&&d.ava.length<=80000?d.ava:'',ts:F.serverTimestamp()}),
     mkHereBeat:()=>F.setDoc(F.doc(db,'mkhere',uid),{ts:F.serverTimestamp()},{merge:true}),
     mkHereDel:()=>F.deleteDoc(F.doc(db,'mkhere',uid)),

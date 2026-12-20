@@ -18,7 +18,7 @@ function pshApply(k,v,by){if(k==='cat'){let o=null;try{o=JSON.parse(v)}catch(e){
     by&&toast(f?`🎵 ${String(by).slice(0,8)}님이 홈피 BGM을 「${bgmTitle(f)}」로 바꿨어요`:`🎵 ${String(by).slice(0,8)}님이 홈피 BGM을 껐어요`)}}
 async function pshSync(){if(!PSH.pid||!BE||PSH.busy)return;PSH.busy=true;
   try{const M=pshMeta(),W=[],me=BE.uid,nick=String((typeof NICK!=='undefined'&&NICK)||'멤버').slice(0,12);
-    for(const k of ['cat','bgm']){const r=PSH.R[k],lv=pshLocal(k),was=M[k];
+    for(const k of ['cat']){/* v358 홈피 BGM은 재생 목록까지 함께 맞추는 rbgm(coinfarm v314) 하나로만 맞춰요 — 둘이 서로 덮어쓰던 문제 */const r=PSH.R[k],lv=pshLocal(k),was=M[k];
       if(r&&typeof r.v==='string'){
         if(r.v===lv){M[k]=lv;continue}
         if(was===undefined||was===lv){/* 내 쪽은 그대로 → 파티 것을 따라가요 */pshApply(k,r.v,was===undefined||r.uid===me?'':r.by);M[k]=pshLocal(k);continue}
@@ -30,7 +30,7 @@ async function pshSync(){if(!PSH.pid||!BE||PSH.busy)return;PSH.busy=true;
 async function pshStart(){const pid=PARTY.id||'';if(pid===PSH.pid)return;try{PSH.un&&PSH.un()}catch(e){}PSH={pid,un:null,R:{},D:null,busy:false};if(!pid)return;
   let be=null;try{be=await backend()}catch(e){}if(!be||!be.watch||PSH.pid!==pid){PSH.pid='';return}
   PSH.un=(be.watchSoc||be.watch)(pid,(d,fromCache)=>{if(PSH.pid!==pid||!d||fromCache)return;PSH.R=d.share&&typeof d.share==='object'?d.share:{};PSH.D=d;pshSync();pgbSync();cmtFromDoc(d)},()=>{})}
-setInterval(()=>{if((PARTY.id||'')!==PSH.pid){pshStart();return}if(!PSH.pid||document.hidden)return;const M=pshMeta();if(M.cat!==pshLocal('cat')||M.bgm!==pshLocal('bgm'))pshSync()},3000);
+setInterval(()=>{if((PARTY.id||'')!==PSH.pid){pshStart();return}if(!PSH.pid||document.hidden)return;const M=pshMeta();if(M.cat!==pshLocal('cat'))pshSync()},3000);
 setTimeout(pshStart,2200);
 /* 파티 미니룸(내 방)에서도 파티 홈피 BGM이 나와요 */
 {const _rrs=rbRoomSong;rbRoomSong=function(){const v=_rrs.apply(this,arguments);if(v||VISIT)return v;return PARTY.id&&typeof TAB!=='undefined'&&TAB==='party'?rbMine():''}}

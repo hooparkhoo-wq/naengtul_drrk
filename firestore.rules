@@ -300,6 +300,16 @@ service cloud.firestore {
 
     // 모두의 갤러리: 사람들이 만든 캐릭터·미니룸 배경을 서로 구경 (로그인한 사용자 누구나 보기, 올린 사람만 지우기, 좋아요만 고칠 수 있음)
     // v331: 자유시장을 지금 보고 있는 사람 (본인 것만 쓰고 지워요 · 시장을 나가면 지워져요)
+    // v358: 자유시장 가판대 (간판 · 영업 중 · 판매 레시피) — 본인 것만 쓰고, 로그인한 사람은 모두 볼 수 있어요
+    match /mkstall/{u} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && u == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'title', 'isOpen', 'soc', 'rcp', 'ts'])
+        && request.resource.data.soc is list && request.resource.data.soc.size() <= 12
+        && request.resource.data.rcp is map && request.resource.data.rcp.size() <= 12;
+      allow delete: if request.auth != null && u == request.auth.uid;
+    }
     match /mkhere/{u} {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null && u == request.auth.uid
