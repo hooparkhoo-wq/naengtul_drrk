@@ -60,10 +60,10 @@ function ava(s){return `<img src="${esc(s.ava||'img/default-char.png')}" alt="" 
 const MK_CATS=typeof CAT_BREEDS!=='undefined'?CAT_BREEDS.map(x=>x[0]):['persian'];
 function mkPet(s){const h=[...String(s.id)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);return `<img class="mk-pet" src="img/cats/${MK_CATS[h%MK_CATS.length]}-sit.png" alt="" loading="lazy">`}
 const MK_FLAG=['fcat','ffork','fchef','fpaw'];
-function miniStall(s,i,cls){return `<span class="mk-st2 ${cls||''}"><span class="mk-st2-own">${ava(s)}</span><img class="mk-st2-img" src="img/market/stall.png" alt="" draggable="false"></span>`}
+function miniStall(s,i,cls){const nm=String(s.mine&&myStall().title?myStall().title:`${s.nick||''}네`);return `<span class="mk-st2 ${cls||''}"><span class="mk-st2-own">${ava(s)}</span><img class="mk-st2-img" src="img/market/stall.png" alt="" draggable="false"><span class="mk-st2-nm${nm.length>6?' is-long':''}">${esc(nm)}</span></span>`}
 function miniStallOld(s,i,cls){const k=(i<0?0:i);const c=MK_AWN[k%MK_AWN.length];return `<span class="mk-tent ${cls||''}${k%2?' is-r':''}" style="--awn:${c}"><i class="mk-flag">${pxi(MK_FLAG[k%MK_FLAG.length])}</i><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-crate"></i></span>`}
 function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' is-mine':''}${s.sample?' is-sample':''}${MK_SEL===s.id?' on':''}" data-mkst="${esc(s.id)}" data-i="${i}" aria-label="${esc(s.title)} 가판대">
-  <span class="mk-sign"><b>${esc(s.title)}</b><span>${coImg()}${s.min}~</span>${s.sample?'<i class="mk-ex">예시</i>':''}</span>${miniStall(s,i)}</button>`}
+  ${miniStall(s,i)}</button>`}
 function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll();const F=mkFilter(L);const show=MK_MORE?F:F.slice(0,8);
   const rows=[];for(let i=0;i<show.length;i+=2)rows.push(show.slice(i,i+2));
   const cnt=$('#mkCnt');const ban=$('#mkBan');if(ban)ban.innerHTML=`${pxi('horn')}<span>현재 <b>${n}</b>개의 유저 가판대가 영업 중이에요!</span><img class="mk-bcat" src="img/cats/persian-sit.png" alt="">`;if(cnt){cnt.innerHTML=`${pxi('pMem')}<b>${n}</b>`;cnt.setAttribute('aria-label',`현재 ${n}개의 가판대가 영업 중이에요`)}
@@ -396,5 +396,12 @@ const st=document.createElement('style');st.textContent=`
 .mk-imgrow .mk-sign{margin-bottom:-4px;position:relative;z-index:3}
 .mk-mid .mk-say{font-size:9px!important;padding:2px 6px!important}
 .mk-stall.on .mk-st2-img{filter:drop-shadow(0 0 3px var(--accent-point))}`;document.head.appendChild(st8)}
+{const st9=document.createElement('style');st9.textContent=`
+/* v325 가판대 이름은 가판대 간판 안에 · 위 말풍선(이름 · 최저가) 없애기 */
+.mk-st2-nm{position:absolute;left:41%;width:29.5%;top:9.6%;height:8.2%;z-index:3;display:block;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 2px;box-sizing:border-box;font-size:8px;font-weight:700;color:#5b3d22;line-height:1.45;letter-spacing:-.03em;pointer-events:none}
+.mk-st2-nm.is-long{font-size:6.5px}
+.mk-st2.is-big .mk-st2-nm{font-size:7px}.mk-st2.is-big .mk-st2-nm.is-long{font-size:5.5px}
+.mk-imgrow{padding-top:6px!important;min-height:120px!important}
+.mk-stall.on .mk-st2-nm{color:#2c5d00}`;document.head.appendChild(st9)}
 window.mkPaint=mkPaint;
 })();
