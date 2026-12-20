@@ -118,7 +118,7 @@ function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.inne
     <div class="st-tabs" role="tablist"><button type="button" role="tab" data-sttab="hold" aria-selected="${ST_TAB==='hold'}">보유 종목</button><button type="button" role="tab" data-sttab="hist" aria-selected="${ST_TAB==='hist'}">거래 내역</button></div>
     <ul class="st-mine">${ST_TAB==='hold'?(Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>{const x=find(s);if(!x)return '';const now=coinPx(x),pct=h.avg?(now-h.avg)/h.avg*100:0;
         return `<li><button type="button" class="st-row" data-stsym="${esc(s)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}</b><em>${fmtC(h.qty)}주 · 평단 ${coImg()}${fmtC(h.avg)}</em></span><span class="st-pr"><b>${coImg()}${fmtC(now)}</b><em class="${upCls(pct)}">${arrow(pct)}${pct>0?'+':''}${pct.toFixed(1)}%</em></span></button></li>`}).join('')||'<li class="st-none">아직 가진 주식이 없어요</li>')
-      :(P.hist.slice(0,30).filter(h=>h.id!=='mig').map(h=>{const x=find(h.sym);const d=new Date(h.t);return `<li class="st-hi"><span class="st-side ${h.side}">${h.side==='buy'?'매수':'매도'}</span><span class="st-nm"><b>${esc(x?x.name:h.sym)}</b><em>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${fmtC(h.qty)}주 · ${coImg()}${fmtC(h.px)}</em></span><b class="st-hc ${h.side==='buy'?'dn':'up'}">${h.side==='buy'?'-':'+'}${h.coins}</b></li>`}).join('')||'<li class="st-none">거래 내역이 없어요</li>')}</ul>
+      :(P.hist.slice(0,30).filter(h=>h.id!=='mig').map(h=>{const x=find(h.sym);const d=new Date(h.t);return `<li class="st-hi"><span class="st-side ${h.side}">${h.side==='buy'?'매수':'매도'}</span><span class="st-nm"><b>${esc(x?x.name:h.sym)}</b><em>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${fmtC(h.qty)}주 · ${fmtC(h.px)}원</em></span><b class="st-hc ${h.side==='buy'?'dn':'up'}">${h.side==='buy'?'-':'+'}${fmtC(h.coins)}원</b></li>`}).join('')||'<li class="st-none">거래 내역이 없어요</li>')}</ul>
     <p class="st-note">${pxi('chartUp')} 실제 현금이 아닌 냉털셰프 코인으로 하는 모의투자예요 · 1코인 = 1원 (주가 그대로)<br><span>시세 ${updTxt()} 기준 · 15~20분 늦을 수 있어요</span></p>`}
 /* 상세 */
 function stOpen(sym){const x=find(sym);if(!x)return;ST_SEL=sym;ST_QTY=1;$('#stOv').classList.add('on');try{playSfx('select')}catch(e){}stDetailPaint();if(x.lite)chkLoad(x.ch).then(()=>{delete EXT[sym];if(ST_SEL===sym)stDetailPaint()});else tLoad(sym).then(()=>{if(ST_SEL===sym)stDetailPaint()})}
@@ -304,7 +304,7 @@ function shPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='hold'||!SD)return;con
   const has={KR:H.some(o=>o.x.mkt!=='US'),US:H.some(o=>o.x.mkt==='US')};if(!ST_MKT)ST_MKT=has.KR||!has.US?'KR':'US';
   const L=H.filter(o=>(o.x.mkt==='US')===(ST_MKT==='US'));let cost=0,ev=0;L.forEach(o=>{cost+=o.h.avg*o.h.qty;ev+=coinPx(o.x)*o.h.qty});const pl=ev-cost,pct=cost?pl/cost*100:0;const S=stSum();
   const sum=P0.querySelector('.st-sum');if(sum){const d=document.createElement('div');d.className='sh-head';
-    d.innerHTML=`<div class="sh-top"><span class="sh-cash">예수금 ${coImg()}${fmtC(S.cash)} · 총 자산 ${coImg()}${fmtC(S.total)}</span><div class="sh-seg" role="tablist">${[['KR','국내'],['US','해외']].map(([k,l])=>`<button type="button" role="tab" data-stmkt="${k}" aria-selected="${ST_MKT===k}">${l}</button>`).join('')}</div></div>
+    d.innerHTML=`<div class="sh-top"><span class="sh-cash">예수금 ${fmtC(S.cash)}원 · 총 자산 ${fmtC(S.total)}원</span><div class="sh-seg" role="tablist">${[['KR','국내'],['US','해외']].map(([k,l])=>`<button type="button" role="tab" data-stmkt="${k}" aria-selected="${ST_MKT===k}">${l}</button>`).join('')}</div></div>
       <div class="sh-sum"><dl><div><dt>매입금액</dt><dd>${fmtC(cost)}원</dd></div><div><dt>평가금액</dt><dd>${fmtC(ev)}원</dd></div></dl><i aria-hidden="true"></i><dl><div><dt>평가손익</dt><dd class="${upCls(pl)}">${shSign(pl)}${fmtC(Math.abs(pl))}원</dd></div><div><dt>수익률</dt><dd class="${upCls(pl)}">${shSign(pct)}${Math.abs(pct).toFixed(2)}%</dd></div></dl></div>`;sum.replaceWith(d)}
   const ul=P0.querySelector('.st-mine');if(!ul||ST_TAB!=='hold')return;ul.className='sh-list';
   ul.innerHTML=L.map(({s,h,x})=>{const now=coinPx(x),e=now*h.qty,p=(now-h.avg)*h.qty,pp=h.avg?(now-h.avg)/h.avg*100:0,c=upCls(x.chgPct);
@@ -370,7 +370,7 @@ window.stSvg=stSvg;window.stPaint=stPaint;
   const head=pg.querySelector('.shop-head');
   const pull=()=>{[...pg.children].forEach(c=>{if(c!==body&&c!==head&&c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')main.appendChild(c)})};pull();
   new MutationObserver(pull).observe(pg,{childList:true});
-  const IC={mkt:['tent','자유시장'],stk:['chartUp','주문'],stkh:['coin','보유 종목'],mis:['trophy','미션'],shop:['tShop','상점']};
+  const IC={mkt:['tent','자유시장'],stk:['chartUp','주식주문'],stkh:['coin','보유 종목'],mis:['trophy','미션'],shop:['tShop','상점']};
   const paint=()=>{tabs.querySelectorAll('[data-shopt]').forEach(b=>{const x=IC[b.dataset.shopt];if(!x||b.querySelector('.cf-rl'))return;b.innerHTML=`${pxi(x[0])}<span class="cf-rl">${x[1]}</span>`})};paint();
   new MutationObserver(paint).observe(tabs,{childList:true,subtree:true,characterData:true});
   const st=document.createElement('style');st.textContent=`
