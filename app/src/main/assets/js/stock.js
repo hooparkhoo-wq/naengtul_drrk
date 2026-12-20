@@ -444,7 +444,7 @@ html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) main.wrap,ht
   function setup(modes){if(!modes||modes.dataset.fx)return;const tog=modes.querySelector('.rf-tog');const fold=modes.nextElementSibling&&modes.nextElementSibling.matches('details.rfold')?modes.nextElementSibling:null;const box=fold&&fold.querySelector('.filters');if(!tog||!box)return;modes.dataset.fx='1';
     let orig=[];const grab=()=>{orig=[...modes.querySelectorAll('button')].filter(b=>b!==tog&&b.id!=='addBtn'&&!b.dataset.keep&&b.id!=='igCfgBtn');orig.forEach(b=>{if(!b.classList.contains('fx-moved'))b.classList.add('fx-moved')})};grab();
     const g=document.createElement('div');g.className='fx-view';g.innerHTML='<div class="fx-h">보기</div><div class="row fx-chips"></div>';box.prepend(g);const row=g.querySelector('.fx-chips');
-    const paint=()=>{grab();row.innerHTML='';orig.forEach((b,i)=>{if(b.hidden)return;const c=document.createElement('button');c.type='button';c.className='chip fx-chip';c.dataset.fx=i;c.textContent=b.textContent.trim();const on=b.getAttribute('aria-pressed')==='true'||b.classList.contains('on');c.setAttribute('aria-pressed',String(on));row.appendChild(c)});
+    const paint=()=>{grab();row.innerHTML='';orig.forEach((b,i)=>{if(b.hidden||b.dataset.mode==='fav')return;const c=document.createElement('button');c.type='button';c.className='chip fx-chip';c.dataset.fx=i;c.textContent=b.textContent.trim();const on=b.getAttribute('aria-pressed')==='true'||b.classList.contains('on');c.setAttribute('aria-pressed',String(on));row.appendChild(c)});
       const act=orig.some((b,i)=>i>0&&(b.getAttribute('aria-pressed')==='true'||b.classList.contains('on')));tog.classList.toggle('fx-has',act)};
     row.addEventListener('click',e=>{const c=e.target.closest('[data-fx]');if(!c)return;e.preventDefault();const b=orig[+c.dataset.fx];b&&b.click();setTimeout(paint,0)});
     paint();new MutationObserver(paint).observe(modes,{attributes:true,subtree:true,childList:true,characterData:true,attributeFilter:['aria-pressed','class','hidden']});
@@ -570,3 +570,23 @@ details.rfold.fx-gone{display:none!important}
 .fx-panel .tool,.fx-panel .fx-chip,.fx-panel .fx-acrow .chip,.fx-panel .fx-acrow select{min-height:0!important;padding:4px 8px!important;border-radius:7px!important;font-size:10.5px!important;line-height:1.3!important}
 .fx-panel .tool input{width:11px;height:11px;margin:0 3px 0 0!important}
 .fx-panel .fx-view,.fx-panel .fx-acct{margin:0!important}`;document.head.appendChild(st)})();
+/* ── v356 메뉴추천 탭 오른쪽: [레시피 | 소셜레시피 | 즐겨찾기] · 두 화면 필터 칸 순서 · 이름 통일 ── */
+(function(){const rail=$('#rcRail');if(!rail)return;
+  const r=rail.querySelector('[data-rcgo=recipe]'),i=rail.querySelector('[data-rcgo=insta]');
+  if(r){const sp=r.querySelector('span:not(.pxi)');if(sp)sp.textContent='레시피'}
+  if(i){const sp=i.querySelector('span:not(.pxi)');if(sp){sp.textContent='소셜레시피';sp.classList.add('rl-long')}}
+  if(!rail.querySelector('[data-rcgo=fav]'))rail.insertAdjacentHTML('beforeend',`<button type="button" role="tab" data-rcgo="fav">${pxi('star')}<span>즐겨찾기</span></button>`);
+  const modeBtn=m=>document.querySelector(`#rtools .modes [data-mode="${m}"]`);
+  const favOn=()=>{const b=modeBtn('fav');return !!(b&&b.getAttribute('aria-pressed')==='true')};
+  const mark=()=>{const t=typeof TAB!=='undefined'?TAB:'';const cur=t==='insta'?'insta':t==='recipe'?(favOn()?'fav':'recipe'):'';rail.querySelectorAll('[data-rcgo]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rcgo===cur)))};
+  rail.addEventListener('click',e=>{const b=e.target.closest('[data-rcgo]');if(!b)return;const k=b.dataset.rcgo;if(k==='insta')return;/* 소셜은 원래대로 */
+    e.preventDefault();e.stopImmediatePropagation();try{playSfx('select')}catch(x){}if(TAB!=='recipe')go('recipe');
+    const want=k==='fav'?'fav':'all';const mb=modeBtn(want);if(mb&&mb.getAttribute('aria-pressed')!=='true')mb.click();setTimeout(mark,0);window.scrollTo(0,0)},true);
+  {const _g=go;go=function(){const x=_g.apply(this,arguments);setTimeout(mark,0);return x}}
+  const mm=document.querySelector('#rtools .modes');if(mm)new MutationObserver(mark).observe(mm,{attributes:true,subtree:true,attributeFilter:['aria-pressed']});mark();
+  /* 필터 칸 순서 통일: 보기 → 최대 조리시간 → (조리도구) → 난이도 → 종류 → 계정 · 「전체 메뉴」 → 「전체」 */
+  const tidy=()=>{const p=document.querySelector('#pgInsta .fx-panel .filters');if(p){const a=p.querySelector('.fx-acct');if(a&&a!==p.lastElementChild)p.appendChild(a)}
+    document.querySelectorAll('#rtools .fx-chip').forEach(c=>{if(c.textContent.trim()==='전체 메뉴')c.textContent='전체'})};
+  tidy();setTimeout(tidy,900);setTimeout(tidy,2600);new MutationObserver(tidy).observe(document.body,{childList:true,subtree:false});
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.rf-tog,.fx-chip'))setTimeout(tidy,0)},true);
+  const st=document.createElement('style');st.textContent=`.rc-rail .rl-long{letter-spacing:-.06em;font-size:8px!important}`;document.head.appendChild(st)})();
