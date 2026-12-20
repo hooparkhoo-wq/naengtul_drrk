@@ -3,15 +3,36 @@
 // 앱은 raw.githubusercontent.com/…/stock-data/stocks.json 을 읽어요 (브라우저에서 바로 읽을 수 있는 주소).
 // 한 종목이 실패하면 지난번 값을 그대로 둬요.
 const SYMS = [
-  ['005930.KS', '삼성전자', '005930', 'KR'],
-  ['000660.KS', 'SK하이닉스', '000660', 'KR'],
-  ['035420.KS', '네이버', '035420', 'KR'],
-  ['035720.KS', '카카오', '035720', 'KR'],
-  ['005380.KS', '현대차', '005380', 'KR'],
-  ['AAPL', '애플', 'AAPL', 'US'],
-  ['TSLA', '테슬라', 'TSLA', 'US'],
-  ['NVDA', '엔비디아', 'NVDA', 'US'],
-  ['MSFT', '마이크로소프트', 'MSFT', 'US'],
+  ['005930.KS', '삼성전자', '005930', 'KR', 'samsung 삼전'],
+  ['000660.KS', 'SK하이닉스', '000660', 'KR', 'sk hynix 하이닉스'],
+  ['373220.KS', 'LG에너지솔루션', '373220', 'KR', 'lg energy 엘지 엔솔'],
+  ['207940.KS', '삼성바이오로직스', '207940', 'KR', 'samsung biologics 삼바'],
+  ['005380.KS', '현대차', '005380', 'KR', 'hyundai 현대자동차'],
+  ['000270.KS', '기아', '000270', 'KR', 'kia'],
+  ['068270.KS', '셀트리온', '068270', 'KR', 'celltrion'],
+  ['035420.KS', '네이버', '035420', 'KR', 'naver'],
+  ['035720.KS', '카카오', '035720', 'KR', 'kakao'],
+  ['005490.KS', 'POSCO홀딩스', '005490', 'KR', 'posco 포스코'],
+  ['051910.KS', 'LG화학', '051910', 'KR', 'lg chem 엘지화학'],
+  ['006400.KS', '삼성SDI', '006400', 'KR', 'samsung sdi'],
+  ['105560.KS', 'KB금융', '105560', 'KR', 'kb 국민은행'],
+  ['352820.KS', '하이브', '352820', 'KR', 'hybe bts'],
+  ['259960.KS', '크래프톤', '259960', 'KR', 'krafton 배그'],
+  ['AAPL', '애플', 'AAPL', 'US', 'apple 아이폰'],
+  ['MSFT', '마이크로소프트', 'MSFT', 'US', 'microsoft 마소'],
+  ['NVDA', '엔비디아', 'NVDA', 'US', 'nvidia'],
+  ['TSLA', '테슬라', 'TSLA', 'US', 'tesla'],
+  ['AMZN', '아마존', 'AMZN', 'US', 'amazon'],
+  ['GOOGL', '구글(알파벳)', 'GOOGL', 'US', 'google alphabet 알파벳'],
+  ['META', '메타', 'META', 'US', 'meta facebook 페이스북 인스타그램'],
+  ['NFLX', '넷플릭스', 'NFLX', 'US', 'netflix'],
+  ['AMD', 'AMD', 'AMD', 'US', '에이엠디'],
+  ['AVGO', '브로드컴', 'AVGO', 'US', 'broadcom'],
+  ['PLTR', '팔란티어', 'PLTR', 'US', 'palantir'],
+  ['TSM', 'TSMC', 'TSM', 'US', '대만 반도체 taiwan'],
+  ['KO', '코카콜라', 'KO', 'US', 'coca cola coke'],
+  ['DIS', '디즈니', 'DIS', 'US', 'disney'],
+  ['SBUX', '스타벅스', 'SBUX', 'US', 'starbucks'],
 ];
 const RANGES = { d: ['1d', '5m'], w: ['5d', '30m'], m: ['1mo', '1d'], y: ['1y', '1wk'] };
 const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'Accept': 'application/json' };
@@ -51,15 +72,15 @@ const F = await chart('KRW=X', '1d', '1d');
 if (F && F.meta && F.meta.regularMarketPrice) fx = r2(F.meta.regularMarketPrice, 2);
 
 const list = [];
-for (const [sym, name, code, mkt] of SYMS) {
+for (const [sym, name, code, mkt, alias] of SYMS) {
   const dp = mkt === 'KR' ? 0 : 2;
-  const row = { sym, name, code, mkt, cur: mkt === 'KR' ? 'KRW' : 'USD', s: {} };
+  const row = { sym, name, code, mkt, alias: alias || '', cur: mkt === 'KR' ? 'KRW' : 'USD', s: {} };
   let meta = null, ok = 0;
   for (const [k, [range, interval]] of Object.entries(RANGES)) {
     const R = await chart(sym, range, interval);
     if (R) { row.s[k] = pack(R, dp); if (k === 'd') meta = R.meta; ok++; }
     else if (prev[sym] && prev[sym].s && prev[sym].s[k]) row.s[k] = prev[sym].s[k];
-    await sleep(350);
+    await sleep(250);
   }
   if (!meta) { if (prev[sym]) { list.push({ ...prev[sym], stale: true }); } continue; }
   const price = meta.regularMarketPrice, pc = meta.chartPreviousClose ?? meta.previousClose;

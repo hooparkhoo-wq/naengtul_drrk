@@ -10,7 +10,7 @@ concurrency: { group: stocks, cancel-in-progress: false }
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: .github, sparse-checkout-cone-mode: false }
