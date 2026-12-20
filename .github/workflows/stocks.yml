@@ -19,6 +19,8 @@ jobs:
       - name: 지난 시세 받아 두기
         run: git clone -q --depth 1 -b stock-data "https://github.com/${{ github.repository }}.git" prev || mkdir -p prev
       - name: 시세 받기 (전체 종목)
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: mkdir -p out && node .github/stocks.mjs
       - name: stock-data 가지에 올리기 (기록 없이 한 커밋만)
         run: |

@@ -103,8 +103,27 @@ const dirOld = !dir || !Array.isArray(dir.list) || dir.list.length < 1000 || now
 const cut = s => s.replace(/ - .*$/, '').replace(/,? (Inc\.?|Corp\.?|Corporation|Ltd\.?|Limited|Holdings?|Class [A-Z]|Common Stock|Ordinary Shares|American Depositary Shares).*$/i, '').trim().slice(0, 40);
 if (dirOld) {
   const list = [];
-  for (const [mt, suf] of [['stockMkt', '.KS'], ['kosdaqMkt', '.KQ']]) {
-    const buf = await get(`https://kind.krx.co.kr/corpgeneral/corpList.do?method=download&searchType=13&marketType=${mt}`, 'buf');
+  /* 한국: 공공데이터포털 「금융위원회_KRX상장종목정보」 (저장소 비밀값 DATA_GO_KR_KEY 가 있을 때) · 최근 영업일 기준 */
+  const KEY = process.env.DATA_GO_KR_KEY;
+  if (KEY) {
+    const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+    for (let back = 0; back < 10 && !list.length; back++) {
+      const basDt = ymd(new Date(Date.now() + 9 * 3600e3 - back * 864e5));
+      for (const ep of ['GetKrxListedInfoService_V2/getItemInfo_V2', 'GetKrxListedInfoService/getItemInfo']) {
+        const j = await get(`https://apis.data.go.kr/1160100/service/${ep}?serviceKey=${encodeURIComponent(KEY)}&resultType=json&numOfRows=5000&pageNo=1&basDt=${basDt}`, 'json', 1)
+          || await get(`https://apis.data.go.kr/1160100/${ep}?serviceKey=${encodeURIComponent(KEY)}&resultType=json&numOfRows=5000&pageNo=1&basDt=${basDt}`, 'json', 1);
+        let it = j && j.response && j.response.body && j.response.body.items && j.response.body.items.item;
+        if (it && !Array.isArray(it)) it = [it];
+        if (it && it.length > 500) {
+          for (const x of it) { const c = String(x.srtnCd || '').replace(/^A/, ''); const m = String(x.mrktCtg || ''); if (!/^[0-9A-Z]{6}$/.test(c) || !/KOSPI|KOSDAQ/.test(m)) continue; list.push([c + (/KOSDAQ/.test(m) ? '.KQ' : '.KS'), String(x.itmsNm || c).trim(), c, 'KR']); }
+          log('KR data.go.kr', basDt, ep, list.length); break;
+        }
+      }
+    }
+    if (!list.length) log('KR data.go.kr: no data (key or service not ready)');
+  } else log('KR: DATA_GO_KR_KEY not set, top only');
+  for (const [mt, suf] of []) {
+    const buf = null;
     if (!buf) continue;
     const html = new TextDecoder('euc-kr').decode(buf); let n = 0;
     for (const tr of html.split(/<tr/i).slice(1)) {
