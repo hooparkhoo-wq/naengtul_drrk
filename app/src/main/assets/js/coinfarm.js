@@ -361,7 +361,7 @@ shopTab('shop');
    · 처음 3곡(과 지금 쓰던 곡)은 무료, 나머지는 곡마다 🪙20 — 플레이어 목록에서 누르면 사요
    · 파티에서는 한 명이 사면 파티원 모두 그 곡을 써요 (파티 칸 bgmown)
    · 내 미니홈피에 놀러 온 사람은 내가 고른 곡을 그대로 들어요 (구경 중에는 막지 않아요) */
-const BG_PRICE=20,BG_K='fridge-chef-bgmown';
+const BG_PRICE=10,/* v317: 브금 전부 10코인(=1만원) */ BG_K='fridge-chef-bgmown';
 const bgLocal=()=>{try{return JSON.parse(localStorage.getItem(BG_K)||'{}')||{}}catch(e){return {}}};
 let BG_PARTY=[];
 function bgFree(k){const i=BGM_LIST.findIndex(x=>x[0]===k);return i>=0&&i<3}

@@ -208,3 +208,25 @@ const st=document.createElement('style');st.textContent=`
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();
+
+/* ── v317 상점 정리: 「공식 상점」 탭 없애기 → [자유시장 | 주식 투자 | 미션] (처음엔 자유시장)
+   · 브금은 미니홈피 설정의 BGM 칸 아래 「BGM 상점」에서 사요 (접혀 있다가 누르면 펼쳐져요) · 전부 10코인 ── */
+(function(){
+  const sb=document.querySelector('#pgCoin .shop-tabs [data-shopt=shop]');if(sb){sb.hidden=true;sb.remove()}
+  {const _stO=shopTab;shopTab=function(t){if(t==='shop'||(!t&&SHOP_T==='shop')){t='mkt'}return _stO.call(this,t)}}
+  if(SHOP_T==='shop'){SHOP_T='mkt'}
+  /* BGM 상점을 미니홈피 BGM 칸으로 */
+  function bgStoreMount(){const pl=$('#bgmPlayer'),bs=$('#bgShop');if(!pl||!bs)return;
+    if(!$('#bgStoreTg')){pl.insertAdjacentHTML('beforeend',`<button type="button" id="bgStoreTg" class="bg-store-tg" aria-expanded="false">${pxi('noteOn')} BGM 상점 <span>▾</span></button>`)}
+    if(bs.parentElement!==pl){pl.appendChild(bs)}bs.classList.add('in-bgm');const tg=$('#bgStoreTg');const open=tg&&tg.getAttribute('aria-expanded')==='true';
+    const vis=typeof VISIT!=='undefined'&&!!VISIT;if(tg)tg.hidden=vis;bs.hidden=vis||!open}
+  {const _bsp=bgShopPaint;bgShopPaint=function(){const r=_bsp.apply(this,arguments);try{bgStoreMount()}catch(e){}return r}}
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#bgStoreTg');if(!t)return;e.preventDefault();const on=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',String(on));t.querySelector('span').textContent=on?'▴':'▾';try{playSfx('tap')}catch(x){}try{SHOP_CAT='bgm'}catch(x){}bgShopPaint();bgStoreMount()},true);
+  {const _buS2=bgmUI;bgmUI=function(){const r=_buS2.apply(this,arguments);try{bgStoreMount()}catch(e){}return r}}
+  try{SHOP_CAT='bgm';bgShopPaint();bgStoreMount()}catch(e){}
+  const st=document.createElement('style');st.textContent=`
+#bgStoreTg{order:7;display:flex;align-items:center;justify-content:center;gap:5px;margin:10px auto 2px;min-height:0!important;padding:5px 14px!important;border:1px solid #E3E3E3!important;border-radius:999px!important;background:#fff!important;box-shadow:none!important;font-size:11px!important;color:#333!important}
+#bgStoreTg .pxi{width:12px;height:12px}#bgStoreTg span{font-size:9px;color:#999}
+#bgShop.in-bgm{order:8;margin:8px 0 0!important}
+#bgShop.in-bgm .bgs-t{visibility:hidden}`;document.head.appendChild(st);
+})();
