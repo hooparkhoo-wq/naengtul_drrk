@@ -1,5 +1,8 @@
 name: Web App (iPhone)
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
   pages: write

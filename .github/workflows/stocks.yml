@@ -1,0 +1,26 @@
+name: Stock prices (모의투자 시세)
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * 1-5'
+    - cron: '7 */6 * * 0,6'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: stocks, cancel-in-progress: false }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github, sparse-checkout-cone-mode: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 시세 받기
+        run: node .github/stocks.mjs > /tmp/stocks.json
+      - name: stock-data 가지에 올리기 (기록 없이 한 커밋만)
+        run: |
+          mkdir out && cp /tmp/stocks.json out/stocks.json && cd out
+          git init -q && git checkout -q -b stock-data && git add stocks.json
+          git -c user.name=stock-bot -c user.email=stock-bot@users.noreply.github.com commit -qm "stocks $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" stock-data
