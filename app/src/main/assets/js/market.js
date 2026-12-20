@@ -414,5 +414,9 @@ const st=document.createElement('style');st.textContent=`
 #mkShopOv .mko-card .mko-p{justify-content:center;font-size:12px!important}
 #mkShopOv .mko-card .mko-p img{width:12px;height:14px}
 #mkShopOv .mko-card .mko-b{margin-top:2px;padding:5px 10px!important;font-size:10.5px!important}`;document.head.appendChild(s10)}
+{const s11=document.createElement('style');s11.textContent=`
+/* v327 판매자 줄 · 상점 안 이름 말풍선 없애기 */
+#mkSheet .mks-who,#mkShopOv .mks-who,#mkShopOv .mko-say{display:none!important}
+#mkSheet .mks-h{margin-bottom:6px}`;document.head.appendChild(s11)}
 window.mkPaint=mkPaint;
 })();
