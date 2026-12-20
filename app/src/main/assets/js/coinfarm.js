@@ -870,3 +870,14 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(kind==='room'){try{coUseRoom({img:x.img})}catch(z){}}else{const c=AVATAR.clean({img:x.img});if(!c||!c.img){toast('이 그림은 캐릭터로 쓸 수 없어요');return}try{localStorage.setItem('fridge-chef-avatar-prev',JSON.stringify(MYAVA))}catch(z){}MYAVA=c;saveAva();try{renderChar();renderParty()}catch(z){}toast('내 캐릭터로 바꿨어요')}
   try{playSfx('success')}catch(z){}setTimeout(invBoxAll,150)},true);
 {const st=document.createElement('style');st.textContent=`.inv-slot{position:relative}.inv-slot .inv-tag{position:absolute;left:2px;top:2px;padding:0 3px;border-radius:4px;background:var(--accent-point);color:var(--on-accent);font-size:7.5px;font-style:normal;line-height:1.5}`;document.head.appendChild(st)}
+/* ── v346 코인 그림을 모두 없애고 숫자 뒤에 「원」 (1코인 = 1원) ──
+   coImg() 그림 바로 뒤가 숫자면 그 숫자에 「원」을 붙이고 그림은 지워요 · 숫자가 아니면 그림만 지워요 */
+(function(){const NUM=/^(\s*[+\-−]?\d[\d,.]*)/;
+  function fix(im){let n=im.nextSibling;while(n&&n.nodeType===3&&!n.textContent.trim())n=n.nextSibling;
+    if(n){if(n.nodeType===3){const m=n.textContent.match(NUM);if(m&&!/^\s*[+\-−]?\d[\d,.]*\s*원/.test(n.textContent)){const rest=n.textContent.slice(m[1].length);n.textContent=m[1];const w=document.createElement('span');w.className='co-wonx';w.textContent='원';n.after(w);if(rest)w.after(document.createTextNode(rest))}}
+      else if(n.nodeType===1&&n.tagName!=='IMG'&&/^[+\-−]?\d[\d,.]*$/.test(n.textContent.trim()))n.classList.add('co-won')}
+    im.remove()}
+  function scan(root){if(!root||!root.querySelectorAll)return;if(root.matches&&root.matches('img.co-ic')){fix(root);return}root.querySelectorAll('img.co-ic').forEach(fix)}
+  scan(document.body);
+  new MutationObserver(ms=>{for(const m of ms)for(const a of m.addedNodes)if(a.nodeType===1)scan(a)}).observe(document.body,{childList:true,subtree:true});
+  const st=document.createElement('style');st.textContent=`.co-won::after{content:"원"}img.co-ic{display:none!important}`;document.head.appendChild(st)})();
