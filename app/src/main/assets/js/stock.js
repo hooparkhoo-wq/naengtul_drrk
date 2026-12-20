@@ -621,7 +621,7 @@ details.rfold.fx-gone{display:none!important}
   if(!rail.querySelector('[data-rcgo=fav]'))rail.insertAdjacentHTML('beforeend',`<button type="button" role="tab" data-rcgo="fav">${pxi('star')}<span>즐겨찾기</span></button>`);
   const modeBtn=m=>document.querySelector(`#rtools .modes [data-mode="${m}"]`);
   const favOn=()=>{const b=modeBtn('fav');return !!(b&&b.getAttribute('aria-pressed')==='true')};
-  const mark=()=>{const t=typeof TAB!=='undefined'?TAB:'';const cur=t==='insta'?'insta':t==='fridge'?'fridge':t==='recipe'?(favOn()?'fav':'recipe'):'';rail.querySelectorAll('[data-rcgo]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rcgo===cur)))};
+  const mark=()=>{const t=typeof TAB!=='undefined'?TAB:'';const cur=t==='insta'?'insta':t==='fridge'?'fridge':t==='recipe'?(favOn()?'fav':'recipe'):'';rail.querySelectorAll('[data-rcgo]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rcgo===cur)));document.body.classList.toggle('rc-fav',cur==='fav')};
   rail.addEventListener('click',e=>{const b=e.target.closest('[data-rcgo]');if(!b)return;const k=b.dataset.rcgo;if(k==='insta'||k==='fridge')return;/* 소셜 · 냉장고는 원래대로 */
     e.preventDefault();e.stopImmediatePropagation();try{playSfx('select')}catch(x){}if(TAB!=='recipe')go('recipe');
     const want=k==='fav'?'fav':'all';const mb=modeBtn(want);if(mb&&mb.getAttribute('aria-pressed')!=='true')mb.click();setTimeout(mark,0);window.scrollTo(0,0)},true);
@@ -659,3 +659,5 @@ html:not([data-ui=big]) body[data-tab=fridge] main.wrap>.side{background:var(--p
 /* v360 레시피 화면: 섹션 제목 · 설명 글자 없애기 (「다른 메뉴 추천」 버튼은 그대로) */
 {const st=document.createElement('style');st.textContent=`body[data-tab=recipe] main.wrap .res .sec>h2,body[data-tab=recipe] main.wrap .res .sec>h3,body[data-tab=recipe] #h2s{display:none!important}
 body[data-tab=recipe] main.wrap .res .sec>#shuf,body[data-tab=recipe] main.wrap .res .sec>.shuf{margin-top:0!important}`;document.head.appendChild(st)}
+/* v362 즐겨찾기 화면: 「+ 내 레시피」 · 「다른 메뉴 추천」 없애기 */
+{const st=document.createElement('style');st.textContent=`body.rc-fav[data-tab=recipe] #addBtn,body.rc-fav[data-tab=recipe] main.wrap .res .shuf,body.rc-fav[data-tab=recipe] #shuf{display:none!important}`;document.head.appendChild(st)}
