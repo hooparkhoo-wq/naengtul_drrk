@@ -54,8 +54,16 @@ const log = (...a) => console.error(...a);
 async function get(u, as = 'json', tries = 2) {
   for (let i = 0; i < tries; i++) {
     try { const r = await fetch(u, { headers: UA }); if (r.ok) return as === 'json' ? await r.json() : as === 'buf' ? Buffer.from(await r.arrayBuffer()) : await r.text(); log('HTTP', r.status, u.replace(/serviceKey=[^&]*/, 'serviceKey=*').slice(0, 110)); }
-    catch (e) { log('ERR', String(e).slice(0, 80), u.replace(/serviceKey=[^&]*/, 'serviceKey=*').slice(0, 110)); }
+    catch (e) { log('ERR', String(e).slice(0, 80), e && e.cause ? String(e.cause.code || e.cause.message || e.cause).slice(0, 60) : '', u.replace(/serviceKey=[^&]*/, 'serviceKey=*').slice(0, 110)); }
     await sleep(700 * (i + 1));
+  }
+  return null;
+}
+async function getRaw(u) {
+  for (let i = 0; i < 2; i++) {
+    try { const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(40000) }); const t = await r.text(); if (r.ok) return t; log('HTTP', r.status, u.replace(/serviceKey=[^&]*/, 'serviceKey=*').slice(0, 90), t.replace(/\s+/g, ' ').slice(0, 120)); return null; }
+    catch (e) { log('ERR', String(e).slice(0, 60), e && e.cause ? String(e.cause.code || e.cause.message || e.cause).slice(0, 60) : '', u.slice(0, 40)); }
+    await sleep(1500);
   }
   return null;
 }
@@ -110,18 +118,27 @@ if (dirOld) {
   const KEY = process.env.DATA_GO_KR_KEY;
   if (KEY) {
     const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+    /* 키 종류(일반 인증키 Encoding/Decoding) · https/http 둘 다 시도 · 연결 실패 이유를 기록 */
+    const keys = /%[0-9A-Fa-f]{2}/.test(KEY) ? [KEY, encodeURIComponent(decodeURIComponent(KEY))] : [encodeURIComponent(KEY)];
+    const bases = ['https://apis.data.go.kr', 'http://apis.data.go.kr'];
+    let way = null;
     for (let back = 0; back < 10 && !list.length; back++) {
       const basDt = ymd(new Date(Date.now() + 9 * 3600e3 - back * 864e5));
-      for (const ep of ['GetKrxListedInfoService_V2/getItemInfo_V2']) {
-        const j = await get(`https://apis.data.go.kr/1160100/${ep}?serviceKey=${encodeURIComponent(KEY)}&resultType=json&numOfRows=5000&pageNo=1&basDt=${basDt}`, 'json', 1);
-        if (!j && back === 0) { log('KR data.go.kr: key not accepted yet'); back = 99; break; }
+      const tryWays = way ? [way] : bases.flatMap(b => keys.map(k => [b, k]));
+      for (const [b, k] of tryWays) {
+        const r = await getRaw(`${b}/1160100/GetKrxListedInfoService_V2/getItemInfo_V2?serviceKey=${k}&resultType=json&numOfRows=5000&pageNo=1&basDt=${basDt}`);
+        if (!r) continue;
+        let j = null; try { j = JSON.parse(r); } catch (e) { log('KR data.go.kr reply', b.slice(0, 5), r.replace(/\s+/g, ' ').slice(0, 160)); continue; }
+        way = [b, k];
         let it = j && j.response && j.response.body && j.response.body.items && j.response.body.items.item;
         if (it && !Array.isArray(it)) it = [it];
+        log('KR data.go.kr', basDt, b.slice(0, 5), 'rows', it ? it.length : 0, j && j.response && j.response.header ? JSON.stringify(j.response.header).slice(0, 80) : '');
         if (it && it.length > 500) {
           for (const x of it) { const c = String(x.srtnCd || '').replace(/^A/, ''); const m = String(x.mrktCtg || ''); if (!/^[0-9A-Z]{6}$/.test(c) || !/KOSPI|KOSDAQ/.test(m)) continue; list.push([c + (/KOSDAQ/.test(m) ? '.KQ' : '.KS'), String(x.itmsNm || c).trim(), c, 'KR']); }
-          log('KR data.go.kr', basDt, ep, list.length); break;
         }
+        break;
       }
+      if (!way && back >= 1) { log('KR data.go.kr: no connection'); break; }
     }
     if (!list.length) log('KR data.go.kr: no data (key or service not ready)');
   } else log('KR: DATA_GO_KR_KEY not set, top only');
