@@ -291,6 +291,7 @@ function stViewSync(){const s=$('#cfStk');if(s){s.classList.toggle('v-hold',ST_V
 stViewSync();
 {const st=document.createElement('style');st.textContent=`#pgCoin#pgCoin #cfStk.v-order .st-tabs,#pgCoin#pgCoin #cfStk.v-order .st-tabs~*{display:none!important}
 #pgCoin#pgCoin #cfStk.v-hold .st-q,#pgCoin#pgCoin #cfStk.v-hold .st-list{display:none!important}
+#pgCoin#pgCoin #cfStk.v-order .st-sum{display:none!important}
 #cfStk.v-hold .st-tabs{margin-top:10px}`;document.head.appendChild(st)}
 /* ── v343 보유 종목 화면: 증권 앱처럼 (국내/해외 · 매입/평가금액 · 평가손익/수익률 · 종목마다 잔고/매입가/손익) ── */
 let ST_MKT='';
