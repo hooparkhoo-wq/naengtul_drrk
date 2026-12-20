@@ -782,7 +782,6 @@ function mkxBuild(){const pl=$('#mkPlaza');if(!pl||big()||!pl.offsetParent)retur
   stalls.forEach((st,i)=>{const f=Math.floor(i/2)%2,c=Math.floor(i/4)*2+i%2;const x=c*(V/2)+(c%2===0?V*0.08:8);st.style.left=Math.round(x)+'px';st.style.width=Math.round(sW)+'px';st.classList.add('mkx-st');floors[f].appendChild(st)});
   if(empty&&!n){floors[0].appendChild(empty)}
   wrap.appendChild(map);pl.innerHTML='';pl.appendChild(wrap);if(more)pl.appendChild(more);
-  pl.insertAdjacentHTML('beforeend',`<div class="mkx-ctl" aria-label="내 캐릭터 움직이기"><button type="button" data-mkx="l" aria-label="왼쪽으로">◀</button><button type="button" data-mkx="j" aria-label="점프">점프</button><button type="button" data-mkx="r" aria-label="오른쪽으로">▶</button></div>`);
   MKX.F=[topH+rowH-26,topH+rowH*2-26];/* 층마다 발 높이 */
   MKX.prog=true;wrap.scrollLeft=keep;wrap.addEventListener('scroll',()=>{if(MKX.prog){MKX.prog=false;return}MKX.follow=false;clearTimeout(MKX.ft);MKX.ft=setTimeout(()=>MKX.follow=true,2500)},{passive:true});
   map.addEventListener('click',e=>{if(e.target.closest('.mk-stall,.mkx-c'))return;const r=map.getBoundingClientRect();const y=e.clientY-r.top,x=e.clientX-r.left;const f=y<topH+rowH?0:1;const me=mkxMe();if(f!==me.f){me.f=f;me.vy=-170;me.y=0}me.tx=Math.max(8,Math.min(W-38,x-15));MKX.follow=true});
@@ -814,6 +813,24 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.c
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>document.addEventListener(ev,e=>{const b=e.target.closest&&e.target.closest('#mkPlaza [data-mkx]');if(b&&b.dataset.mkx!=='j')mkxHold(b.dataset.mkx,false)}));
 document.addEventListener('keydown',e=>{if(!$('#mkPlaza')||!$('#mkPlaza').offsetParent||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;if(e.key==='ArrowLeft')mkxHold('l',true);else if(e.key==='ArrowRight')mkxHold('r',true);else if(e.key===' '||e.key==='ArrowUp'){const me=mkxMe();if(me.y===0)me.vy=-210;mkxLoop();e.preventDefault()}});
 document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')mkxHold('l',false);else if(e.key==='ArrowRight')mkxHold('r',false)});
+
+/* v355 미니룸과 같은 방식: 아무 캐릭터나 톡 → 폴짝 점프 · 내 캐릭터는 끌어서 옮기기 · 바닥을 톡 → 그쪽으로 걸어가요 (◀ ▶ 점프 버튼 없음) */
+function mkxJump(c,el){if(c.y!==0||c.vy)return;c.vy=-210;try{playSfx('jump')}catch(x){}if(el){el.classList.remove('jmp');void el.offsetWidth;el.classList.add('jmp');setTimeout(()=>{el.classList.remove('jmp');try{playSfx('land')}catch(x){}},620)}mkxLoop()}
+let MKX_DRAG=null;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('#mkPlaza .mkx-c');if(!el||e.button>0)return;e.preventDefault();e.stopPropagation();const id=el.dataset.cid;const c=id==='me'?mkxMe():MKX.others[id];if(!c)return;
+  MKX_DRAG={id,el,x0:e.clientX,y0:e.clientY,moved:false,pid:e.pointerId};try{el.setPointerCapture(e.pointerId)}catch(x){}},true);
+document.addEventListener('pointermove',e=>{const D=MKX_DRAG;if(!D||e.pointerId!==D.pid||D.id!=='me')return;const dx=e.clientX-D.x0,dy=e.clientY-D.y0;if(!D.moved&&Math.hypot(dx,dy)<6)return;D.moved=true;D.el.classList.add('drag');
+  const map=document.querySelector('#mkPlaza .mkx-map');if(!map)return;const r=map.getBoundingClientRect();const me=mkxMe();me.tx=null;me.x=Math.max(8,Math.min(MKX.W-38,e.clientX-r.left-15));const y=e.clientY-r.top;const f=y<(MKX.F[0]+20)?0:1;if(f!==me.f){me.f=f}me.face=dx<0?-1:1;MKX.follow=true;mkxPos()},true);
+document.addEventListener('pointerup',e=>{const D=MKX_DRAG;if(!D||e.pointerId!==D.pid)return;MKX_DRAG=null;D.el.classList.remove('drag');const c=D.id==='me'?mkxMe():MKX.others[D.id];if(c&&!D.moved)mkxJump(c,D.el);else{try{playSfx('land')}catch(x){}}},true);
+document.addEventListener('pointercancel',()=>{if(MKX_DRAG){MKX_DRAG.el.classList.remove('drag');MKX_DRAG=null}},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mkPlaza .mkx-c')){e.preventDefault();e.stopPropagation()}},true);
+{const st=document.createElement('style');st.textContent=`#mkPlaza .mkx-ctl{display:none!important}
+#mkPlaza .mkx-c{pointer-events:auto;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+#mkPlaza .mkx-c.is-me{cursor:grab}#mkPlaza .mkx-c.drag{cursor:grabbing}#mkPlaza .mkx-c.drag img{filter:drop-shadow(0 4px 2px rgba(0,0,0,.18))}
+#mkPlaza .mkx-c.jmp img{animation:mkxSq .6s ease-out}
+@keyframes mkxSq{0%{transform:scale(1.15,.8)}18%{transform:scale(.88,1.14)}55%{transform:scale(1,1)}82%{transform:scale(1.14,.86)}100%{transform:scale(1,1)}}
+#mkPlaza .mkx-c.flip.jmp img{animation-name:mkxSqF}
+@keyframes mkxSqF{0%{transform:scale(-1.15,.8)}18%{transform:scale(-.88,1.14)}55%{transform:scale(-1,1)}82%{transform:scale(-1.14,.86)}100%{transform:scale(-1,1)}}`;document.head.appendChild(st)}
 {const _mpX=mkPaint;mkPaint=function(){const r=_mpX.apply(this,arguments);try{mkxBuild()}catch(e){console.warn(e)}return r}}
 {const _hs=mkHereSoft;mkHereSoft=function(){const r=_hs.apply(this,arguments);try{mkxSync();mkxDraw()}catch(e){}return r}}
 {const st=document.createElement('style');st.textContent=`

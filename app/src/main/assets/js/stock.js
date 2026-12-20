@@ -461,7 +461,7 @@ html body .modes button.fx-moved.fx-moved:not(#addBtn):not(#igCfgBtn),html body 
 /* 소셜 카드 제목이 별 아이콘 밖으로 넘치지 않게 */
 #pgInsta .ig-card h3,main.wrap .res .grid .card h3{font-size:14px!important;line-height:1.3!important;padding-right:30px!important;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}`;document.head.appendChild(st)})();
 /* v349 필터 버튼: 오른쪽 정렬 · 간격 정리 · 누르면 확실히 열리고 닫혀요 (다른 처리와 겹쳐도 한 번만) */
-window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.modes .rf-tog');if(!b)return;const m=b.closest('.modes');const d=m&&m.nextElementSibling&&m.nextElementSibling.matches('details.rfold')?m.nextElementSibling:null;if(!d)return;
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.modes .rf-tog');if(!b)return;const m=b.closest('.modes');if(m&&m.dataset.fxp)return;const d=m&&m.nextElementSibling&&m.nextElementSibling.matches('details.rfold')?m.nextElementSibling:null;if(!d)return;
   e.preventDefault();e.stopImmediatePropagation();d.open=!d.open;b.setAttribute('aria-expanded',String(d.open));b.setAttribute('aria-pressed',String(d.open));b.textContent=d.open?'필터 ▴':'필터';try{playSfx('tap')}catch(x){}
   if(d.open)setTimeout(()=>{try{const r=d.getBoundingClientRect();if(r.top>window.innerHeight-120)d.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}},50)},true);
 {const st=document.createElement('style');st.textContent=`html body #rtools>.modes,html body #pgInsta .modes{display:flex!important;justify-content:flex-end!important;flex-wrap:nowrap!important;overflow:visible!important;margin:8px 0 6px!important;padding:0!important;gap:0!important;min-height:0!important}
@@ -550,3 +550,23 @@ html:not([data-ui=big]) body[data-tab=recipe] #rtools>.modes #addBtn{background:
 .fx-acrow .wv-l{margin:0!important}.fx-acrow select{max-width:100%!important;padding-right:22px!important}
 html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) main.wrap>.res,html:not([data-ui=big]) body[data-tab=insta] #pgInsta{padding-top:14px!important}
 html:not([data-ui=big]) body[data-tab=insta] #pgInsta{margin-top:14px!important}`;document.head.appendChild(st)})();
+/* v355 필터 칸: <details> 대신 보통 칸으로 (아이폰에서 안 열리던 문제) · 더 작고 촘촘하게 */
+(function(){
+  function conv(modes){if(!modes||modes.dataset.fxp)return;const d=modes.nextElementSibling;if(!d||!d.matches('details.rfold'))return;const f=d.querySelector('.filters');if(!f)return;modes.dataset.fxp='1';
+    const p=document.createElement('div');p.className='fx-panel';p.hidden=true;p.appendChild(f);d.after(p);d.classList.add('fx-gone')}
+  const run=()=>document.querySelectorAll('#rtools>.modes, #pgInsta .modes').forEach(conv);run();setTimeout(run,800);setTimeout(run,2500);
+  window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.modes .rf-tog');if(!b)return;const m=b.closest('.modes');run();let p=m.nextElementSibling;while(p&&!p.classList.contains('fx-panel'))p=p.nextElementSibling;if(!p)return;
+    e.preventDefault();e.stopImmediatePropagation();p.hidden=!p.hidden;const on=!p.hidden;b.setAttribute('aria-expanded',String(on));b.setAttribute('aria-pressed',String(on));b.textContent=on?'필터 ▴':'필터';try{playSfx('tap')}catch(x){}},true);
+  const st=document.createElement('style');st.textContent=`
+details.rfold.fx-gone{display:none!important}
+.fx-panel{margin:6px 0 4px;padding:10px;border-radius:12px;background:#FAFAFA}
+.fx-panel[hidden]{display:none!important}
+.fx-panel .filters{display:flex!important;flex-direction:column;gap:8px!important;margin:0!important;padding:0!important;font-size:10.5px!important;border:0!important;background:none!important;box-shadow:none!important}
+.fx-panel .filters>*{margin:0!important}
+.fx-panel .fx-h,.fx-panel .filters>div>div:first-child,.fx-panel .filters label.f{font-size:11px!important;font-weight:700!important;margin:0 0 4px!important}
+.fx-panel .filters label.f .small{font-size:10px!important;font-weight:400;color:#999;margin-left:4px}
+.fx-panel .filters input[type=range]{width:100%;height:16px!important;margin:2px 0 0!important}
+.fx-panel .row,.fx-panel .fx-chips,.fx-panel .fx-acrow{display:flex!important;flex-wrap:wrap;gap:4px!important;margin:0!important}
+.fx-panel .tool,.fx-panel .fx-chip,.fx-panel .fx-acrow .chip,.fx-panel .fx-acrow select{min-height:0!important;padding:4px 8px!important;border-radius:7px!important;font-size:10.5px!important;line-height:1.3!important}
+.fx-panel .tool input{width:11px;height:11px;margin:0 3px 0 0!important}
+.fx-panel .fx-view,.fx-panel .fx-acct{margin:0!important}`;document.head.appendChild(st)})();
