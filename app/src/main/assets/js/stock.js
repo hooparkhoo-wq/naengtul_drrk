@@ -432,11 +432,11 @@ html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) main.wrap,ht
 /* ── v347 파밍 위 잔액 칩 없애고, 맨 위 쪽지 아이콘 옆에 「보유자산 ○원」 작은 글자 ── */
 (function(){const el=document.createElement('span');el.id='topBal';el.setAttribute('aria-live','polite');document.body.appendChild(el);
   const place=()=>{const b=$('#msgBtn');if(!b||getComputedStyle(b).display==='none'){el.hidden=true;return}const r=b.getBoundingClientRect();if(!r.width){el.hidden=true;return}
-    el.hidden=false;el.style.right=Math.round(window.innerWidth-r.left+6)+'px';el.style.top=Math.round(r.top+r.height/2)+'px';
+    el.hidden=false;el.style.right=Math.round(window.innerWidth-r.left+6)+'px';el.style.top=Math.round(r.bottom)+'px';
     const v=typeof stTotal==='function'?stTotal():((typeof CO==='object'&&CO.b)||0);el.textContent=`보유자산 ${Math.round(v).toLocaleString('ko-KR')}원`};
   place();window.addEventListener('resize',place);window.addEventListener('scroll',place,{passive:true});setInterval(place,2000);
   if(typeof coPaint==='function'){const _cp=coPaint;coPaint=function(){const r=_cp.apply(this,arguments);try{place()}catch(e){}return r}}
-  const st=document.createElement('style');st.textContent=`#topBal{position:fixed;z-index:41;transform:translateY(-50%);font-size:10px;color:#777;white-space:nowrap;pointer-events:none}
+  const st=document.createElement('style');st.textContent=`#topBal{position:fixed;z-index:41;transform:translateY(-100%);font-size:10px;line-height:1;color:#777;white-space:nowrap;pointer-events:none}
 #topBal[hidden],html[data-ui=big] #topBal{display:none!important}
 #pgCoin .shop-head{display:none!important}`;document.head.appendChild(st)})();
 /* ── v348 메뉴추천 · 소셜: 위 칩 줄에는 「필터」만 · 나머지(전체 · 반찬 · 밀프랩 · 술안주 · 즐겨찾기 · 재료 100%만 · 내가 가져온 글)는 필터 안 「보기」 칸으로 ── */
