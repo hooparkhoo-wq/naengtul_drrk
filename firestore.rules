@@ -289,7 +289,7 @@ service cloud.firestore {
         && request.resource.data.from == request.auth.uid
         && request.resource.data.kind in ['gift', 'ilchon', 'ilchon_ok', 'sale', 'msg']
         && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 200))
-        && (!('amt' in request.resource.data) || (request.resource.data.amt is int && request.resource.data.amt >= 0 && request.resource.data.amt <= 999999999))
+        && (!('amt' in request.resource.data) || (request.resource.data.amt is int && request.resource.data.amt >= 0))
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
         && request.resource.data.code is string && request.resource.data.code.size() <= 16
         && request.resource.data.gid is string && request.resource.data.gid.size() <= 40
@@ -314,7 +314,7 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['uid', 'nick', 'kind', 'img', 'code', 'likes', 'price', 'ts'])
-        && (!('price' in request.resource.data) || (request.resource.data.price is int && request.resource.data.price >= 0 && request.resource.data.price <= 999999999))
+        && (!('price' in request.resource.data) || (request.resource.data.price is int && request.resource.data.price >= 0))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.kind in ['char', 'room']
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
@@ -336,7 +336,7 @@ service cloud.firestore {
       allow update: if request.auth != null
         && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price'])
-        && request.resource.data.price is int && request.resource.data.price >= 0 && request.resource.data.price <= 999999999;
+        && request.resource.data.price is int && request.resource.data.price >= 0;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
   }

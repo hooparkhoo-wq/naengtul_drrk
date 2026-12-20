@@ -53,11 +53,11 @@ try{renderParty()}catch(e){}
 let GAL_UP_PRICE;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#galUp1');if(!b)return;e.preventDefault();e.stopPropagation();
   const kind=GAL_K==='room'?'room':'char';let f=$('#galUpF');if(f){f.remove();return}
-  b.closest('.gal-tabs').insertAdjacentHTML('afterend',`<form id="galUpF" class="gal-upf"><span>${kind==='room'?'미니룸':'캐릭터'} 가격</span><label class="gal-upp">${coImg()}<input type="number" inputmode="numeric" min="0" max="999999999" step="1" value="${kind==='room'?CO_PRICE.room:CO_PRICE.char}" aria-label="판매 가격 코인"></label><button type="submit" class="chip gal-upgo">올리기</button><button type="button" class="btn--text" id="galUpX">취소</button></form>`);
+  b.closest('.gal-tabs').insertAdjacentHTML('afterend',`<form id="galUpF" class="gal-upf"><span>${kind==='room'?'미니룸':'캐릭터'} 가격</span><label class="gal-upp">${coImg()}<input type="number" inputmode="numeric" min="0" step="1" value="${kind==='room'?CO_PRICE.room:CO_PRICE.char}" aria-label="판매 가격 코인"></label><button type="submit" class="chip gal-upgo">올리기</button><button type="button" class="btn--text" id="galUpX">취소</button></form>`);
   try{playSfx('tap')}catch(x){}const i=$('#galUpF input');i&&i.select()},true);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#galUpX')){e.preventDefault();$('#galUpF')&&$('#galUpF').remove()}},true);
 document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('#galUpF');if(!f)return;e.preventDefault();const kind=GAL_K==='room'?'room':'char';
-  let v=parseInt(f.querySelector('input').value,10);if(!Number.isFinite(v))v=kind==='room'?CO_PRICE.room:CO_PRICE.char;GAL_UP_PRICE=Math.max(0,Math.min(999999999,v));f.remove();
+  let v=parseInt(f.querySelector('input').value,10);if(!Number.isFinite(v))v=kind==='room'?CO_PRICE.room:CO_PRICE.char;GAL_UP_PRICE=Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,v));f.remove();
   const t=$(kind==='room'?'#galUpRoom':'#galUpChar');if(!t)return;t.dataset.arm='1';t.dataset.t=t.textContent;galUp(kind,t)},true);
 {const _grI=galRender;galRender=function(){const r=_grI.apply(this,arguments);try{const G=$('#galGrid');if(!G)return r;G.querySelectorAll('.gal-del').forEach(x=>x.remove());
     G.querySelectorAll('.gal-inv-empty').forEach(x=>x.remove());if(G.classList.contains('k-char')){const n=G.querySelectorAll('.gal-t').length;const cs=getComputedStyle(G).gridTemplateColumns;const cols=Math.max(1,cs&&cs!=='none'?cs.split(' ').filter(Boolean).length:5);
