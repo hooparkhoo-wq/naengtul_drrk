@@ -56,7 +56,7 @@ async function chkLoad(n){if(CHK[n]&&Date.now()-CHK[n].at<3e5)return;const g=asy
 const fx=()=>SD&&+SD.fx||1400;
 const coinPx=x=>x?Math.round((x.mkt==='US'?x.price*fx():x.price)/ST_WON):0;
 const wonOf=x=>x?(x.mkt==='US'?x.price*fx():x.price):0;
-const fmtP=x=>x.mkt==='US'?`${(+x.price).toFixed(2)}$`:`${Math.round(x.price).toLocaleString('ko-KR')}원`;
+const fmtP=x=>x.mkt==='US'?`${(+x.price).toFixed(+x.price<10?4:2)}$`:`${Math.round(x.price).toLocaleString('ko-KR')}원`;
 const fmtV=n=>n==null?'-':Math.round(+n||0).toLocaleString('ko-KR');
 const fmtC=n=>{const v=Math.round(n*100)/100;return Math.abs(v)>=100?Math.round(v).toLocaleString('ko-KR'):v.toLocaleString('ko-KR',{maximumFractionDigits:2})};
 const upCls=v=>v>0?'up':v<0?'dn':'';
@@ -442,14 +442,14 @@ const mktOpen=(m,now=new Date())=>{try{const tz=m==='KR'?'Asia/Seoul':'America/N
   const g=t=>(f.find(p=>p.type===t)||{}).value;const wd=g('weekday'),hm=(+g('hour')%24)*60+(+g('minute'));if(wd==='Sat'||wd==='Sun')return false;return m==='KR'?hm>=540&&hm<930:hm>=570&&hm<960}catch(e){return false}};
 const krTick=p=>p<2000?1:p<5000?5:p<20000?10:p<50000?50:p<200000?100:p<500000?500:1000;
 function vNoise(k,x){const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return (sNoise(k,i)*(1-u)+sNoise(k,i+1)*u)-.5}
-function simPct(sym,t,t0){const k=sHash(sym)*1000,T=t/1000;/* v397 박진감: 여러 빠르기의 부드러운 흐름을 겹쳐 오르내리는 추세를 만들어요(±1.5% 안) */
-  const A=.011+sHash(sym+'a')*.008;const d=A*2*(.45*vNoise(k,T/1500)+.3*vNoise(k+7,T/420)+.17*vNoise(k+13,T/110)+.08*vNoise(k+19,T/26));
-  const ramp=Math.max(0,Math.min(1,(t-t0)/120000));return Math.max(-.015,Math.min(.015,d*ramp))}
+function simD(k,T){return .4*vNoise(k,T/1500)+.27*vNoise(k+7,T/420)+.17*vNoise(k+13,T/110)+.1*vNoise(k+19,T/26)+.06*vNoise(k+23,T/8)}
+function simPct(sym,t,t0){const k=sHash(sym)*1000;/* v403 실제 값을 받은 순간(t0)에 정확히 그 값이 되도록 차이만 써요 → 지난 1분봉도 자연스러운 흐름 */
+  const A=.011+sHash(sym+'a')*.008;const d=A*2*(simD(k,t/1000)-simD(k,t0/1000));return Math.max(-.015,Math.min(.015,d))}
 /* 한 시점의 모의 가격 (2초 단위로 같은 값) */
-function simAt(x,t){let p=x._a*(1+simPct(x.sym,t,x._t0));const nz=sNoise(sHash(x.sym)*977,Math.floor(t/2000))-.5;
+function simAt(x,t){let p=x._a*(1+simPct(x.sym,t,x._t0));const nz=vNoise(sHash(x.sym)*977,t/6000)-vNoise(sHash(x.sym)*977,x._t0/6000);
   /* 2초마다 눈에 보이게: 국내는 호가 1~2칸, 미국은 ±0.06% 안에서 한 번 더 흔들어요 */
-  if(x.mkt==='US')p=p*(1+nz*.004);else p=p+Math.round(nz*5)*krTick(p);/* v401 2초마다 더 크게 */
-  p=Math.max(x._a*.982,Math.min(x._a*1.018,p));return x.mkt==='US'?Math.round(p*100)/100:Math.max(1,Math.round(p/krTick(p))*krTick(p))}
+  if(x.mkt==='US')p=p*(1+nz*.002);else p=p+Math.round(nz*1.4)*krTick(p);
+  p=Math.max(x._a*.982,Math.min(x._a*1.018,p));return x.mkt==='US'?Math.round(p*10000)/10000:Math.max(1,Math.round(p/krTick(p))*krTick(p))}
 /* v397 1분봉: 최근 60분을 모의 가격으로 만든 캔들 · 마지막 봉은 2초마다 자라요 (실제와 다를 수 있어요) */
 function simCandles(x){if(!x||!isFinite(+x.price))return null;if(x._a==null){x._a=+x.price;x._c=+x.chg||0;x._cp=+x.chgPct||0;x._h=+x.high||x._a;x._l=+x.low||x._a;x._t0=((x.mt||(QQ&&QQ.ts)||0)*1000)||Date.now()}const now=Date.now(),m0=Math.floor(now/60000)*60000,N=60,o={t:[],o:[],h:[],l:[],c:[],v:[]};const k=sHash(x.sym)*1000;
   for(let i=N-1;i>=0;i--){const ms=m0-i*60000,end=i===0?now:ms+59999;let op=null,hi=-Infinity,lo=Infinity,cl=null;
