@@ -652,8 +652,9 @@ async function fbBackend(){
     mkStallWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'mkstall'),F.limit(200)),qs=>cb(qs.docs.map(d=>({id:d.id,...d.data()}))),err),
     mkHere:d=>F.setDoc(F.doc(db,'mkhere',uid),{uid,nick:String(d.nick||'').slice(0,10),ava:typeof d.ava==='string'&&d.ava.length<=80000?d.ava:'',ts:F.serverTimestamp()}),
     mkHereBeat:()=>F.setDoc(F.doc(db,'mkhere',uid),{ts:F.serverTimestamp()},{merge:true}),
+    mkHereMove:d=>F.setDoc(F.doc(db,'mkhere',uid),{...(Number.isFinite(d.px)?{px:Math.max(0,Math.min(1,Math.round(d.px*1000)/1000))}:{}),...(d.pf===0||d.pf===1?{pf:d.pf}:{}),...(typeof d.say==='string'?{say:d.say.slice(0,40),st:Date.now()}:{}),ts:F.serverTimestamp()},{merge:true}),
     mkHereDel:()=>F.deleteDoc(F.doc(db,'mkhere',uid)),
-    mkHereWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'mkhere'),F.where('ts','>',new Date(Date.now()-120000)),F.limit(40)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {uid:String(v.uid||d.id),nick:String(v.nick||'').slice(0,10),ava:typeof v.ava==='string'?v.ava:'',ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
+    mkHereWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'mkhere'),F.where('ts','>',new Date(Date.now()-120000)),F.limit(40)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {uid:String(v.uid||d.id),nick:String(v.nick||'').slice(0,10),ava:typeof v.ava==='string'?v.ava:'',px:typeof v.px==='number'?v.px:null,pf:v.pf===0||v.pf===1?v.pf:null,say:typeof v.say==='string'?v.say.slice(0,40):'',st:typeof v.st==='number'?v.st:0,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
     galSetPrice:(id,p)=>F.updateDoc(F.doc(db,'gallery',id),{price:Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.round(+p)||0))}),
     /* v175 모든 사용자 공용: 링크별 정리된 레시피(links) · 정리 부탁(asks) */
     linkGet:async lid=>{const d=await F.getDoc(F.doc(db,'links',lid));return d.exists()?d.data():null},

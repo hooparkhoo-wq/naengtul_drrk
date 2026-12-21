@@ -797,8 +797,9 @@ function mkxDraw(){const layer=document.querySelector('#mkPlaza .mkx-chars');if(
   [...layer.children].forEach(el=>{if(!have.has(el.dataset.cid))el.remove()});mkxPos()}
 function mkxPos(){const layer=document.querySelector('#mkPlaza .mkx-chars');if(!layer)return;const list=[mkxMe(),...Object.values(MKX.others)];
   list.forEach(c=>{const el=layer.querySelector(`[data-cid="${CSS.escape(c.id)}"]`);if(!el)return;const fy=MKX.F[c.f]||0;el.style.transform=`translate(${Math.round(c.x)}px,${Math.round(fy-34+c.y)}px)`;el.style.zIndex=String(10+c.f*10+(c.me?5:0));el.classList.toggle('flip',c.face<0)})}
-function mkxStep(c,dt,ai){const sp=c.me?110:45;let dir=0;
+function mkxStep(c,dt,ai){const sp=c.me||c.remote?110:45;let dir=0;
   if(c.me){if(MKX.keys.l)dir=-1;else if(MKX.keys.r)dir=1;else if(c.tx!=null){const d=c.tx-c.x;if(Math.abs(d)<3)c.tx=null;else dir=Math.sign(d)}}
+  else if(c.remote){if(c.tx!=null){const d=c.tx-c.x;if(Math.abs(d)<3)c.tx=null;else dir=Math.sign(d)}}
   else{if(c.tx==null){c.wait-=dt;if(c.wait<=0){c.tx=Math.random()*(MKX.W-46)+8;if(Math.random()<.25){c.f=c.f?0:1;c.vy=-170}}}else{const d=c.tx-c.x;if(Math.abs(d)<3){c.tx=null;c.wait=1+Math.random()*3;if(Math.random()<.3&&c.y===0)c.vy=-180}else dir=Math.sign(d)}}
   if(dir){c.x+=dir*sp*dt;c.face=dir}c.x=Math.max(8,Math.min(MKX.W-38,c.x));
   if(c.vy||c.y<0){c.vy+=620*dt;c.y+=c.vy*dt;if(c.y>=0){c.y=0;c.vy=0}}}
@@ -920,5 +921,42 @@ let MK_AVA_AT=0;async function mkAvaLoad(){if(Date.now()-MK_AVA_AT<60000)return;
 {const _msA=mkStalls;mkStalls=function(){const L=_msA();try{const here={};mkHereList().forEach(p=>{if(p.uid&&p.ava){here[p.uid]=p.ava;mkAvaPut(p.uid,p.ava)}});
   L.forEach(s=>{if(s.mine||s.sample||!s.uid)return;const pa=((typeof PARTY!=='undefined'&&PARTY.avatars)||{})[s.uid];const md=(typeof MKS!=='undefined'&&MKS[s.uid])||null;const a=(md&&typeof md.ava==='string'&&md.ava)||(pa&&typeof pa.img==='string'&&pa.img)||MK_AVA[s.uid]||here[s.uid]||'';if(a&&a!==MK_AVA[s.uid])mkAvaPut(s.uid,a);s.ava=a})}catch(e){}return L}}
 {const _mpA=mkPaint;mkPaint=function(){const r=_mpA.apply(this,arguments);mkAvaLoad();return r}}
+/* ── v398 자유시장 실시간: 다른 사람 캐릭터가 움직이면 같이 보여요 · 채팅을 치면 캐릭터 위에 말풍선 5초 ──
+   · 내 자리(가로 비율 px · 층 pf)는 움직일 때만 0.8초에 한 번 mkhere/{내 uid}에 올려요
+   · 채팅: 40자까지 · 말풍선은 5초 · 아래 「채팅」 창에 이번에 본 말들이 쌓여요(이 폰에만, 최근 40개) */
+const MKC={last:{px:null,pf:null},t:0,log:[],seen:{},open:false};
+function mkcSend(d){try{const be=MKH.be;if(!be||typeof be.mkHereMove!=='function')return Promise.resolve();return be.mkHereMove(d).catch(()=>{})}catch(e){return Promise.resolve()}}
+setInterval(()=>{if(!MKH.on||!MKX.built||!MKX.W)return;const me=mkxMe();const dest=me.tx!=null?me.tx:me.x;const px=Math.round(dest/MKX.W*1000)/1000;
+  if(MKC.last.px!=null&&Math.abs(px-MKC.last.px)<.008&&MKC.last.pf===me.f)return;MKC.last={px,pf:me.f};mkcSend({px,pf:me.f})},800);
+function mkcBubble(id,text){const el=document.querySelector(`#mkPlaza .mkx-c[data-cid="${CSS.escape(id)}"]`);if(!el)return;let b=el.querySelector('.mkx-bub');if(!b){b=document.createElement('span');b.className='mkx-bub';el.prepend(b)}
+  b.textContent=text;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),5000)}
+function mkcLog(nick,text,me){MKC.log.push({nick,text,me,t:Date.now()});MKC.log=MKC.log.slice(-40);mkcPaint()}
+function mkcApply(){const myId=typeof GAL_UID!=='undefined'?GAL_UID:'';mkHereList().forEach(p=>{if(!p.uid||p.uid===myId)return;const o=MKX.others[p.uid];
+    if(o&&p.px!=null&&MKX.W){o.remote=true;const tx=Math.max(8,Math.min(MKX.W-38,p.px*MKX.W));if(p.pf!=null&&p.pf!==o.f){o.f=p.pf;o.vy=-170;o.y=0}if(Math.abs(tx-o.x)>2)o.tx=tx}
+    if(p.st&&MKC.seen[p.uid]!==p.st){const first=MKC.seen[p.uid]===undefined;MKC.seen[p.uid]=p.st;if(p.say&&Date.now()-p.st<20000){mkcBubble(p.uid,p.say);mkcLog(p.nick||'익명',p.say,false)}else if(!first&&p.say){mkcLog(p.nick||'익명',p.say,false)}}});mkxLoop()}
+{const _mhs=mkHereSoft;mkHereSoft=function(){const r=_mhs.apply(this,arguments);try{if(MKX.built){mkxSync();mkxDraw();mkcApply()}}catch(e){}return r}}
+{const _mxb=mkxBuild;mkxBuild=function(){const r=_mxb.apply(this,arguments);try{mkcMount();mkcApply()}catch(e){}return r}}
+function mkcPaint(){const L=document.querySelector('#mkChat .mkc-log');if(!L)return;L.innerHTML=MKC.log.map(m=>`<p class="${m.me?'me':''}"><b>${esc(m.nick)}</b>${esc(m.text)}</p>`).join('')||'<p class="mkc-empty">아직 조용해요</p>';L.scrollTop=L.scrollHeight;
+  const n=document.querySelector('#mkChat .mkc-n');if(n)n.textContent=MKC.log.length?String(MKC.log.length):''}
+function mkcMount(){const pl=$('#mkPlaza');if(!pl||big()||document.getElementById('mkChat'))return;
+  pl.insertAdjacentHTML('afterend',`<div id="mkChat" class="mkc${MKC.open?' open':''}"><div class="mkc-log" aria-live="polite"></div><form class="mkc-f" autocomplete="off"><button type="button" class="mkc-tg" aria-label="채팅 기록 열기·닫기">${pxi('chat')}<i class="mkc-n"></i></button><input type="text" id="mkcIn" maxlength="40" placeholder="채팅" enterkeyhint="send" aria-label="채팅"><button type="submit" class="mkc-go">보내기</button></form></div>`);const i=document.getElementById('mkcIn');if(i){i.value=MKC.draft||'';i.oninput=()=>{MKC.draft=i.value};if(MKC.focus){i.focus();MKC.focus=false}}mkcPaint()}
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='mkcIn'&&!document.contains(e.target))MKC.focus=true},true);
+document.addEventListener('submit',e=>{if(!(e.target.closest&&e.target.closest('#mkChat .mkc-f')))return;e.preventDefault();const i=document.getElementById('mkcIn');const t=(i&&i.value||'').replace(/\s+/g,' ').trim().slice(0,40);if(!t)return;
+  if(vis()){toast('내 홈피로 돌아와서 말해 주세요');return}i.value='';MKC.draft='';mkcBubble('me',t);mkcLog(String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10),t,true);try{playSfx('tap')}catch(x){}mkcSend({say:t})},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mkChat .mkc-tg');if(!b)return;e.preventDefault();MKC.open=!MKC.open;document.getElementById('mkChat').classList.toggle('open',MKC.open);mkcPaint()},true);
+{const st=document.createElement('style');st.textContent=`
+#mkPlaza .mkx-c{overflow:visible}
+#mkPlaza .mkx-bub{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-2px) scale(.6);max-width:120px;width:max-content;padding:3px 7px;border-radius:9px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);font-size:10px;line-height:1.3;color:#222;white-space:normal;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:3}
+#mkPlaza .mkx-bub::after{content:"";position:absolute;left:50%;top:100%;margin-left:-4px;border:4px solid transparent;border-top-color:#fff}
+#mkPlaza .mkx-bub.on{opacity:1;transform:translate(-50%,-4px) scale(1)}
+.mkc{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.mkc-log{display:none;max-height:140px;overflow-y:auto;padding:8px 10px;border-radius:12px;background:#FAFAFA;font-size:12px;line-height:1.5}
+.mkc.open .mkc-log{display:block}.mkc-log p{margin:0}.mkc-log b{margin-right:6px;color:#555}.mkc-log p.me b{color:#7A9A00}.mkc-empty{color:#AAA}
+.mkc-f{display:flex;gap:6px;align-items:center}
+.mkc-tg{position:relative;flex:0 0 auto;width:34px;height:34px;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid #EEE!important;background:#fff!important;box-shadow:none!important;display:grid;place-items:center}
+.mkc-n{position:absolute;right:-3px;top:-3px;min-width:14px;padding:0 3px;border-radius:7px;background:var(--accent-point);font-size:9px;font-style:normal;line-height:14px;text-align:center}.mkc-n:empty{display:none}
+.mkc-f input{flex:1;min-width:0;font-size:13px;padding:8px 12px;border-radius:999px;border:1px solid #E6E6E6;background:#fff}
+.mkc-go{flex:0 0 auto;min-height:0!important;padding:8px 12px!important;border-radius:999px!important;border:0!important;background:var(--accent-point)!important;color:var(--on-accent)!important;font-size:12px!important;font-weight:700;box-shadow:none!important}
+html[data-ui=big] #mkChat{display:none!important}`;document.head.appendChild(st)}
 window.mkPaint=mkPaint;
 })();
