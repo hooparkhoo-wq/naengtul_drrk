@@ -868,12 +868,14 @@ html[data-ui=big] #mkPlaza .mkx-ctl{display:none}`;document.head.appendChild(st)
 /* ── v358 누가 가판대를 열면 앱 쓰는 모두에게 보여요: 내 가판대 정보(간판 · 영업 중 · 판매 레시피)를 mkstall/{내 uid}에 올리고, 모두의 것을 받아요
    (예전처럼 홈피를 「공개」로 할 필요가 없어요 · 문을 닫으면 내 물건은 다른 사람 광장에서 빠져요) ── */
 let MKS={},MKS_UN=null,MKS_SIG='',MKS_T=0;
-function mksMine(){const S=myStall();let d={};try{d=myRoomData()||{}}catch(e){}return {nick:String(typeof NICK!=='undefined'&&NICK||'익명').slice(0,10),title:S.title||'',isOpen:!!S.isOpen,soc:Array.isArray(d.soc)?d.soc:[],rcp:d.rcp&&typeof d.rcp==='object'?d.rcp:{}}}
-function mksPush(){clearTimeout(MKS_T);MKS_T=setTimeout(async()=>{try{if(typeof VISIT!=='undefined'&&VISIT)return;const d=mksMine();const sig=JSON.stringify(d);if(sig===MKS_SIG)return;const be=await backend();if(!be||typeof be.mkStallPut!=='function')return;await be.mkStallPut(d);MKS_SIG=sig}catch(e){}},1500)}
+function mksMine(){const S=myStall();let d={};try{d=myRoomData()||{}}catch(e){}const av=(typeof MYAVA==='object'&&MYAVA&&typeof MYAVA.img==='string'&&MYAVA.img.length<=90000)?MYAVA.img:'';return {...(MKS_AVA_OK&&av?{ava:av}:{}),nick:String(typeof NICK!=='undefined'&&NICK||'익명').slice(0,10),title:S.title||'',isOpen:!!S.isOpen,soc:Array.isArray(d.soc)?d.soc:[],rcp:d.rcp&&typeof d.rcp==='object'?d.rcp:{}}}
+let MKS_AVA_OK=true;
+function mksPush(){clearTimeout(MKS_T);MKS_T=setTimeout(async()=>{try{if(typeof VISIT!=='undefined'&&VISIT)return;const d=mksMine();const sig=JSON.stringify(d);if(sig===MKS_SIG)return;const be=await backend();if(!be||typeof be.mkStallPut!=='function')return;try{await be.mkStallPut(d)}catch(x){/* 규칙을 아직 안 바꿨으면 캐릭터 없이 다시 */if(d.ava){MKS_AVA_OK=false;delete d.ava;await be.mkStallPut(d)}else throw x}MKS_SIG=sig}catch(e){}},1500)}
 async function mksWatch(){if(MKS_UN)return;try{const be=await backend();if(!be||typeof be.mkStallWatch!=='function')return;MKS_UN=be.mkStallWatch(L=>{const o={};(L||[]).forEach(x=>{if(x&&x.uid)o[x.uid]=x});MKS=o;
   MK_ROOMS=[...Object.values(o).filter(x=>x.isOpen&&x.rcp&&Object.keys(x.rcp).length&&Array.isArray(x.soc)&&x.soc.length).map(x=>({owner:x.uid,nick:x.nick,code:'',rcp:x.rcp,soc:x.soc})),
     ...(MK_ROOMS||[]).filter(r=>r&&r.owner&&!o[r.owner])];MK_ROOMS_AT=Date.now();try{mkPaint()}catch(e){}},()=>{MKS_UN=null})}catch(e){MKS_UN=null}}
 {const _msS=mkStalls;mkStalls=function(){let L=_msS();try{L=L.filter(s=>{const d=s.uid&&MKS[s.uid];return !(d&&d.isOpen===false&&!s.mine)});L.forEach(s=>{const d=s.uid&&MKS[s.uid];if(d&&d.title&&!s.mine)s.sign=String(d.title).slice(0,12)})}catch(e){}return L}}
+setTimeout(()=>{try{mksPush()}catch(e){}},5000);setInterval(()=>{try{if(!document.hidden)mksPush()}catch(e){}},60000);/* v396 내 캐릭터가 바뀌면 가판대에도 */
 {const _mssv=myStallSave;myStallSave=function(){const r=_mssv.apply(this,arguments);mksPush();return r}}
 if(typeof rcsSet==='function'){const _rsv=rcsSet;window.rcsSet=rcsSet=function(){const r=_rsv.apply(this,arguments);mksPush();return r}}
 {const _mpS=mkPaint;mkPaint=function(){const r=_mpS.apply(this,arguments);mksWatch();return r}}
@@ -916,7 +918,7 @@ const MK_AVA_K='fridge-chef-mkava';let MK_AVA={};try{MK_AVA=JSON.parse(localStor
 let MK_AVA_T=0;function mkAvaPut(uid,a){if(!uid||!a||typeof a!=='string'||MK_AVA[uid]===a)return;MK_AVA[uid]=a;clearTimeout(MK_AVA_T);MK_AVA_T=setTimeout(()=>{try{const ks=Object.keys(MK_AVA);if(ks.length>150)ks.slice(0,ks.length-150).forEach(k=>delete MK_AVA[k]);localStorage.setItem(MK_AVA_K,JSON.stringify(MK_AVA))}catch(e){}},800)}
 let MK_AVA_AT=0;async function mkAvaLoad(){if(Date.now()-MK_AVA_AT<60000)return;MK_AVA_AT=Date.now();try{const be=await backend();if(!be||typeof be.roomList!=='function')return;const L=await be.roomList();let ch=false;(L||[]).forEach(r=>{if(r&&r.owner&&r.ava&&MK_AVA[r.owner]!==r.ava){mkAvaPut(r.owner,r.ava);ch=true}});if(ch&&typeof SHOP_T!=='undefined'&&SHOP_T==='mkt')mkPaint()}catch(e){}}
 {const _msA=mkStalls;mkStalls=function(){const L=_msA();try{const here={};mkHereList().forEach(p=>{if(p.uid&&p.ava){here[p.uid]=p.ava;mkAvaPut(p.uid,p.ava)}});
-  L.forEach(s=>{if(s.mine||s.sample||!s.uid)return;s.ava=MK_AVA[s.uid]||here[s.uid]||''})}catch(e){}return L}}
+  L.forEach(s=>{if(s.mine||s.sample||!s.uid)return;const pa=((typeof PARTY!=='undefined'&&PARTY.avatars)||{})[s.uid];const md=(typeof MKS!=='undefined'&&MKS[s.uid])||null;const a=(md&&typeof md.ava==='string'&&md.ava)||(pa&&typeof pa.img==='string'&&pa.img)||MK_AVA[s.uid]||here[s.uid]||'';if(a&&a!==MK_AVA[s.uid])mkAvaPut(s.uid,a);s.ava=a})}catch(e){}return L}}
 {const _mpA=mkPaint;mkPaint=function(){const r=_mpA.apply(this,arguments);mkAvaLoad();return r}}
 window.mkPaint=mkPaint;
 })();

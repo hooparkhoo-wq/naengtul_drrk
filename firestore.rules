@@ -305,9 +305,10 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null && u == request.auth.uid
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'nick', 'title', 'isOpen', 'soc', 'rcp', 'ts'])
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'title', 'isOpen', 'soc', 'rcp', 'ava', 'ts'])
         && request.resource.data.soc is list && request.resource.data.soc.size() <= 12
-        && request.resource.data.rcp is map && request.resource.data.rcp.size() <= 12;
+        && request.resource.data.rcp is map && request.resource.data.rcp.size() <= 12
+        && (!('ava' in request.resource.data) || (request.resource.data.ava is string && request.resource.data.ava.size() <= 90000 && request.resource.data.ava.matches('data:image/(png|jpeg|webp);base64,.*')));
       allow delete: if request.auth != null && u == request.auth.uid;
     }
     match /mkhere/{u} {
