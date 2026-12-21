@@ -382,6 +382,18 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #cfStk .sx-th{flex:none;min-height:0!important;padding:5px 10px!important;border:0!important;border-radius:8px!important;background:#F1F1F1!important;box-shadow:none!important;font-size:11px!important;color:#555!important;white-space:nowrap}
 #cfStk .sx-th[aria-pressed=true]{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}
 #cfStk .sx-avg{margin:0 2px 6px;font-size:11px;color:#777}`;document.head.appendChild(st)}
+
+/* ── v370 주식주문: [국내 | 해외] 나눠 보기 (검색할 때는 모두 보여요) ── */
+let ST_OMK=(()=>{try{return localStorage.getItem('fridge-chef-stomk')||'KR'}catch(e){return 'KR'}})();
+function omPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='order')return;const q=P0.querySelector('.st-q');if(!q)return;let seg=P0.querySelector('.om-seg');
+  if(!seg){seg=document.createElement('div');seg.className='sh-seg om-seg';seg.setAttribute('role','tablist');q.after(seg)}
+  const h=[['KR','국내'],['US','해외']].map(([k,l])=>`<button type="button" role="tab" data-stomk="${k}" aria-selected="${ST_OMK===k}">${l}</button>`).join('');if(seg.dataset.h!==h){seg.dataset.h=h;seg.innerHTML=h}
+  const searching=!!(typeof ST_Q==='string'&&ST_Q.trim());seg.hidden=searching;
+  P0.querySelectorAll('.st-list>li').forEach(li=>{const b=li.querySelector('[data-stsym]');if(!b){li.hidden=false;return}const x=find(b.dataset.stsym);li.hidden=!searching&&!!x&&((x.mkt==='US')!==(ST_OMK==='US'))})}
+{const _sp6=stPaint;stPaint=function(){const r=_sp6.apply(this,arguments);try{omPaint()}catch(e){}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cfStk [data-stomk]');if(!b)return;e.preventDefault();ST_OMK=b.dataset.stomk;try{localStorage.setItem('fridge-chef-stomk',ST_OMK)}catch(x){}try{playSfx('tap')}catch(x){}omPaint()},true);
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='stQ')setTimeout(()=>{try{omPaint()}catch(x){}},0)});
+{const st=document.createElement('style');st.textContent=`#cfStk .om-seg{display:inline-flex;margin:0 0 8px}#cfStk .om-seg[hidden]{display:none!important}#cfStk .om-seg button{padding:5px 12px!important}#cfStk .st-list>li[hidden]{display:none!important}`;document.head.appendChild(st)}
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();
