@@ -252,7 +252,7 @@ document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest
    · 보내 준 배경 그림은 그대로 두고, 그 그림의 같은 부분을 겹쳐 살짝 움직여요(식물 흔들림 · 고양이 숨쉬기)
    · 모니터 화면이 몇 초마다 바뀌고 · 스탠드가 가끔 꺼졌다 켜져요(눌러도 켜고 꺼요) · 커피 김이 올라가요
    · 아침(6~11시) · 낮(11~17시) · 저녁(17~20시) · 밤(20~6시)에 따라 창밖과 방 빛이 달라져요 */
-const todOf=(h=new Date().getHours())=>h>=6&&h<11?'am':h>=11&&h<17?'day':h>=17&&h<20?'eve':'night';
+const todOf=(h=new Date().getHours())=>h>=5&&h<11?'am':h>=11&&h<17?'day':'eve';
 const FX_P=[[55,27,21,21,52,10.5,0],[0,67,17,20,30,8.7,-2.3],[85,67,15,21,65,9.6,-4.7],[28,59.5,5.5,4,50,7.4,-1.8],[2,35.5,9.5,7.5,50,8.1,-3],[69,44,9,8.5,50,7.9,-5.4]];
 const fxCut=(x,y,w,h)=>`left:${x}%;top:${y}%;width:${w}%;height:${h}%;background-size:${(100/w*100).toFixed(3)}% ${(100/h*100).toFixed(3)}%;background-position:${(x/(100-w)*100).toFixed(3)}% ${(y/(100-h)*100).toFixed(3)}%`;
 const WK_SCR=['<i class="t"></i><i class="r w7"></i><i class="r w9"></i><i class="r w5"></i><i class="r w8"></i>','<i class="t"></i><i class="bar b1"></i><i class="bar b2"></i><i class="bar b3"></i><i class="bar b4"></i>','<i class="t"></i><i class="bub l"></i><i class="bub r"></i><i class="bub l s"></i>'];
@@ -262,7 +262,7 @@ function fxHTML(){return `<div class="wk-fx" aria-hidden="true">
     <i class="fx-scr"><span class="fx-scrc"><b class="s0">${WK_SCR[0]}</b><b class="s1">${WK_SCR[1]}</b><b class="s2">${WK_SCR[2]}</b></span></i>
   <i class="fx-steam"><svg viewBox="0 0 40 60"><path class="w1" d="M12 58c-6-8 6-14 0-22s6-14 0-22"/><path class="w2" d="M22 58c-6-8 6-14 0-22s6-14 0-22"/><path class="w3" d="M31 58c-6-8 6-14 0-22s6-14 0-22"/></svg></i>
   <i class="fx-win"></i><i class="fx-stars"><s></s><s></s><s></s><s></s><s></s><s></s></i></div>
-  <div class="wk-tint" aria-hidden="true"><i class="fx-room"></i><i class="fx-glow g-lamp"></i><i class="fx-glow g-pend"></i><i class="fx-glow g-mon"></i></div>
+  <div class="wk-tint" aria-hidden="true"><i class="fx-room"></i><i class="fx-beam"></i><i class="fx-glow g-lamp"></i><i class="fx-glow g-pend"></i><i class="fx-glow g-mon"></i></div>
   `}
 {const _oh=officeHTML;officeHTML=function(){return _oh.apply(this,arguments).replace('<div class="wk-office"',`<div class="wk-office" data-tod="${todOf()}"`).replace(/<\/div>\s*$/,fxHTML()+'</div>')}}
 /* 스탠드: 저절로 가끔 꺼졌다 켜져요 · 누르면 내가 고른 대로 */
@@ -367,5 +367,26 @@ document.addEventListener('load',e=>{if(e.target&&e.target.classList&&e.target.c
 .fx-scrc>b{inset:7% 5%!important}
 .wk-tint>.g-lamp{opacity:0}
 .wk-office[data-tod=eve] .wk-tint>.g-lamp{opacity:.7}.wk-office[data-tod=night] .wk-tint>.g-lamp{opacity:1}`;document.head.appendChild(st4)}
+
+/* v382 아침 · 점심 · 저녁 (보내 준 그림처럼)
+   · 아침 5~11시: 분홍빛 새벽 구름 · 창으로 들어오는 햇살 줄기 · 「좋은 아침! 출근 완료 ☀️」
+   · 점심 11~17시: 맑은 파란 하늘 · 「열심히 일하는 중... 💻」
+   · 저녁 17~5시: 보라 → 주황 노을 · 따뜻하고 살짝 어두운 방 · 천장 등 · 스탠드 켜짐 · 「오늘 업무 끝! 퇴근~ 🌙」
+   (출근 체크 전에는 「출근 체크를 눌러 주세요」 그대로) */
+{const _oh3=officeHTML;officeHTML=function(){let h=_oh3.apply(this,arguments);try{const s=ws();if(s.lastCheck===dKey()){const t=todOf();const say=t==='am'?'좋은 아침! 출근 완료 ☀️':t==='day'?'열심히 일하는 중... 💻':'오늘 업무 끝! 퇴근~ 🌙';
+  h=h.replace(/<div class="wk-say">[\s\S]*?<\/div>/,`<div class="wk-say">${esc(say)}</div>`)}}catch(e){}return h}}
+{const st5=document.createElement('style');st5.textContent=`
+.wk-tint>.fx-beam{inset:0;opacity:0;mix-blend-mode:screen;pointer-events:none;transition:opacity 1s;
+  background:linear-gradient(118deg,transparent 0 30%,rgba(255,236,200,.55) 34%,transparent 41%,transparent 47%,rgba(255,236,200,.45) 51%,transparent 58%,transparent 63%,rgba(255,236,200,.35) 67%,transparent 74%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 30%,#000 55%,#000 100%);mask-image:linear-gradient(180deg,transparent 30%,#000 55%,#000 100%)}
+.wk-office[data-tod=am] .wk-tint>.fx-beam{opacity:.55}.wk-office[data-tod=day] .wk-tint>.fx-beam{opacity:.18}
+.wk-office[data-tod=am] .fx-room{opacity:1;background:rgba(255,232,214,.45)}
+.wk-office[data-tod=am] .fx-win{opacity:1;mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(214,232,255,.3) 3%,rgba(255,226,226,.55) 24%,rgba(255,196,186,.9) 46%)}
+.wk-office[data-tod=day] .fx-room{opacity:0}
+.wk-office[data-tod=day] .fx-win{opacity:1;mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(160,204,255,.5) 3%,rgba(230,242,255,.1) 40%)}
+.wk-office[data-tod=eve] .fx-room{opacity:1;background:rgba(236,170,150,.6)}
+.wk-office[data-tod=eve] .fx-win{opacity:1;mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(100,82,156,.92) 3%,rgba(176,112,164,.88) 17%,rgba(242,140,118,.9) 31%,rgba(252,178,98,.9) 46%)}
+.wk-office[data-tod=eve] .wk-tint>.g-lamp{opacity:.9}.wk-office[data-tod=eve] .wk-tint>.g-pend{opacity:.85}.wk-office[data-tod=eve] .wk-tint>.g-mon{opacity:.6}
+.wk-office[data-tod=eve] .fx-stars{opacity:0}`;document.head.appendChild(st5)}
 window.wkPaint=wkPaint;
 })();
