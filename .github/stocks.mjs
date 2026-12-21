@@ -144,6 +144,22 @@ if (dirOld) {
     }
     if (!list.length) log('KR data.go.kr: no data (key or service not ready)');
   } else log('KR: DATA_GO_KR_KEY not set, top only');
+  /* 공공데이터포털이 안 될 때: Yahoo 한국 종목 목록(거래 활발 · 상승 · 하락 등) + 자주 찾는 종목 몇 개는 직접 넣어 둬요 */
+  if (!list.some(x => x[3] === 'KR')) {
+    const topSet = new Set(TOP.map(x => x[0])), seenK = new Set();
+    const KR_EXTRA = [['099320.KQ','쎄트렉아이'],['012450.KS','한화에어로스페이스'],['086520.KQ','에코프로'],['247540.KQ','에코프로비엠'],['196170.KQ','알테오젠'],['329180.KS','HD현대중공업'],['034020.KS','두산에너빌리티'],['042700.KS','한미반도체'],['277810.KQ','레인보우로보틱스'],['259960.KS','크래프톤'],['207940.KS','삼성바이오로직스'],['035720.KS','카카오'],['035420.KS','NAVER'],['068270.KS','셀트리온'],['000270.KS','기아'],['005380.KS','현대차'],['373220.KS','LG에너지솔루션'],['000660.KS','SK하이닉스'],['005490.KS','POSCO홀딩스'],['006400.KS','삼성SDI'],['105560.KS','KB금융'],['055550.KS','신한지주'],['079550.KS','LIG넥스원'],['064350.KS','현대로템'],['047810.KS','한국항공우주'],['028300.KQ','HLB'],['141080.KQ','리가켐바이오'],['263750.KQ','펄어비스'],['293490.KQ','카카오게임즈'],['036570.KS','엔씨소프트'],['352820.KS','하이브'],['035900.KQ','JYP Ent.'],['041510.KQ','에스엠'],['122870.KQ','와이지엔터테인먼트'],['009150.KS','삼성전기'],['051910.KS','LG화학'],['003490.KS','대한항공']];
+    for (const [s, n] of KR_EXTRA) { if (topSet.has(s) || seenK.has(s)) continue; seenK.add(s); list.push([s, n, s.slice(0, 6), 'KR']); }
+    for (const id of ['most_actives', 'day_gainers', 'day_losers', 'growth_technology_stocks', 'undervalued_growth_stocks', 'undervalued_large_caps', 'aggressive_small_caps', 'small_cap_gainers']) {
+      for (const h of ['query1', 'query2']) {
+        const j = await get(`https://${h}.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=${id}&count=250&region=KR&lang=ko-KR&formatted=false`, 'json', 1);
+        if (!j) continue;
+        const qs = (j.finance && j.finance.result && j.finance.result[0] && j.finance.result[0].quotes) || []; let n = 0;
+        for (const x of qs) { const sy = String(x.symbol || ''); const m = /^([0-9]{6})\.(KS|KQ)$/.exec(sy); if (!m || topSet.has(sy) || seenK.has(sy)) continue; seenK.add(sy); list.push([sy, String(x.shortName || x.longName || m[1]).trim(), m[1], 'KR']); n++; }
+        log('KR yahoo', id, qs.length, 'kr+', n); break;
+      }
+    }
+    log('KR fallback', seenK.size);
+  }
   for (const [mt, suf] of []) {
     const buf = null;
     if (!buf) continue;
