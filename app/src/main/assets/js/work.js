@@ -295,7 +295,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 .fx-steam s{position:absolute;bottom:0;width:30%;height:70%;border-left:2px solid rgba(255,255,255,.85);border-radius:50%;opacity:0;animation:wkSteam 3s ease-out infinite}
 .fx-steam s:nth-child(1){left:10%}.fx-steam s:nth-child(2){left:40%;animation-delay:-1s}.fx-steam s:nth-child(3){left:70%;animation-delay:-2s}
 @keyframes wkSteam{0%{transform:translateY(20%) scaleY(.6);opacity:0}30%{opacity:.8}100%{transform:translateY(-45%) scaleY(1);opacity:0}}
-.fx-win,.fx-stars{inset:0;clip-path:polygon(0 3.4%,54% 11.6%,54% 47.6%,15% 47.6%,15% 44%,0 44%);opacity:0;transition:opacity 1s}.wk-office[data-tod=night] .fx-stars{opacity:1;z-index:4!important}
+.fx-win,.fx-stars{inset:0;clip-path:polygon(0 3.4%,54% 11.6%,53.6% 48.3%,47.3% 48.4%,47.3% 47.7%,27.5% 48.7%,27.5% 50.2%,15.4% 50.2%,15.4% 44.6%,0 44.6%);opacity:0;transition:opacity 1s}.wk-office[data-tod=night] .fx-stars{opacity:1;z-index:4!important}
 .fx-stars s{position:absolute;width:3px;height:3px;border-radius:50%;background:#FFF8D6;opacity:0;animation:wkStar 3.6s ease-in-out infinite}
 .fx-stars s:nth-child(1){left:6%;top:10%}.fx-stars s:nth-child(2){left:23%;top:14%;animation-delay:-1.2s}.fx-stars s:nth-child(3){left:44%;top:16%;animation-delay:-2.1s}.fx-stars s:nth-child(4){left:30%;top:22%;animation-delay:-.6s}.fx-stars s:nth-child(5){left:11%;top:21%;animation-delay:-2.8s}.fx-stars s:nth-child(6){left:49%;top:24%;animation-delay:-1.7s}
 @keyframes wkStar{0%,100%{opacity:.2}50%{opacity:1}}
