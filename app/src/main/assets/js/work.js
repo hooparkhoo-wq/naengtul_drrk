@@ -150,5 +150,11 @@ html[data-ui=big] .wk-b2{display:none!important}`;document.head.appendChild(st)}
 .wk-office>.wk-me>img{image-rendering:pixelated;filter:drop-shadow(0 2px 1px rgba(0,0,0,.12))}
 .wk-office>.wk-plate{left:5%!important;top:31%!important}
 .wk-office>.wk-say{left:51.5%!important;top:auto!important;bottom:41%!important;transform:translateX(-30%)}`;document.head.appendChild(st)}
+/* v367 새 사무실 그림: 캐릭터가 책상 뒤 의자에 앉아 있어요 (책상 위로 상반신만 보이게 잘라요) */
+{const st=document.createElement('style');st.textContent=`
+.wk-office>.wk-me{left:61%!important;top:40.6%!important;bottom:auto!important;width:19%!important;height:11.6%!important;overflow:hidden;transform:translateX(-50%)}
+.wk-office>.wk-me>img{position:absolute!important;left:0;top:0;width:100%!important;height:auto!important}
+.wk-office>.wk-plate{left:22%!important;top:33%!important}
+.wk-office>.wk-say{left:61%!important;top:34%!important;bottom:auto!important;transform:translateX(-50%)}`;document.head.appendChild(st)}
 window.wkPaint=wkPaint;
 })();
