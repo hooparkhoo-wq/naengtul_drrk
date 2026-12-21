@@ -56,10 +56,10 @@ function officeHTML(){const s=ws(),pg=prog(),nick=String(typeof NICK!=='undefine
     <div class="wk-chair"></div>
     <div class="wk-me"><img src="${esc(myAva())}" alt="" draggable="false"></div>
     <div class="wk-desk"><i class="wk-front"></i><i class="wk-top"></i><i class="wk-leg l"></i><i class="wk-leg r"></i><i class="wk-drawer"></i><i class="wk-mon"></i><i class="wk-lap"></i><i class="wk-mug"></i><i class="wk-dlamp"></i></div>
-    <div class="wk-plate"><b>${esc(nick)} ${rankOf(s.level)}</b><span>${s.years}년차 · Lv.${s.level}</span></div>
+    <div class="wk-plate"><b>${esc(nick)} ${rankOf(s.level)}</b><span>${s.years}년차</span></div>
     <div class="wk-say">${esc(say)}</div></div>`}
 function cardHTML(){const s=ws(),w=wKey(),d=Math.min(WK_DAYS,s.weeks[w]|0),pg=prog(),done=s.lastCheck===dKey();
-  return `<div class="wk-card"><div class="wk-row"><span class="wk-thumb"><img src="${esc(myAva())}" alt=""></span><div class="wk-info"><b>${esc(WK_JOBS[s.job][0])} · ${rankOf(s.level)} <em>(${s.years}년차 · Lv.${s.level})</em></b>
+  return `<div class="wk-card"><div class="wk-row"><span class="wk-thumb"><img src="${esc(myAva())}" alt=""></span><div class="wk-info"><b>${esc(WK_JOBS[s.job][0])} · ${rankOf(s.level)} <em>${s.years}년차</em></b>
       <span class="wk-pay">이번 주 예상 주급 <b>${pay(s,d).toLocaleString('ko-KR')}원</b> <em>(${d}/${WK_DAYS}일)</em></span>
       <span class="wk-prog"><span>오늘 근무 진척도 ${pg.t||pg.p+'%'}</span><i><s style="width:${pg.p}%"></s></i></span></div></div>
     <div class="wk-btns"><button type="button" class="wk-b1" data-wk="check"${done?' disabled':''}>${pxi('tBag')} ${done?'오늘 출근 완료':'일일 출근 체크'}</button>${isBig()?'':`<button type="button" class="wk-b2" data-wk="more">연차 / 재뽑기</button>`}</div></div>`}
@@ -67,7 +67,7 @@ function wkPaint(){const sec=$('#cfWork');if(!sec||sec.hidden)return;wsSettle();
 /* 바텀시트: 연차 승급 · 재뽑기 (직업 도감은 v369에서 뺐어요) */
 function sheetHTML(){const s=ws(),cur=wKey(),canUp=s.total>=need(s)&&s.level<LV_MAX,rr=s.lastRerollWeekKey!==cur;
   return `<div class="wk-sh"><p class="wk-sh-t">${pxi('tBag')} 연차 · 재뽑기<button type="button" class="btn--text" data-wk="close">닫기</button></p>
-    <section><h4>연차 승급</h4><p>${rankOf(s.level)} · ${s.years}년차 · Lv.${s.level} → <b>${rankOf(Math.min(LV_MAX,s.level+1))} · ${s.years+1}년차 · Lv.${Math.min(LV_MAX,s.level+1)}</b></p>
+    <section><h4>연차 승급</h4><p>${rankOf(s.level)} · ${s.years}년차 → <b>${rankOf(Math.min(LV_MAX,s.level+1))} · ${s.years+1}년차</b></p>
       <span class="wk-prog"><span>누적 출근 ${s.total}/${need(s)}일</span><i><s style="width:${Math.min(100,Math.round(s.total/need(s)*100))}%"></s></i></span>
       <button type="button" class="wk-b1" data-wk="up"${canUp?'':' disabled'}>${s.level>=LV_MAX?'최고 레벨이에요':canUp?'승급하기':`${need(s)-s.total}일 더 출근하면 승급`}</button></section>
     <section><h4>직업 재뽑기 <em>주 1회</em></h4><p>지금 직업: <b>${esc(WK_JOBS[s.job][0])}</b> · 처음 뽑는 직업은 사원 1년차부터, 예전에 했던 직업이 나오면 그때 연차 · 레벨 그대로예요</p>
@@ -80,9 +80,9 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(k==='check'){wkCheck(b);return}
   if(k==='more'){WK_ARM=false;sheetOpen();return}
   if(k==='close'){$('#wkOv').classList.remove('on');return}
-  if(k==='up'){if(!(s.total>=need(s)&&s.level<LV_MAX))return;s.years++;s.level=Math.min(LV_MAX,s.level+1);wsSaveNow();try{playSfx('success')}catch(x){}toast(`🎉 ${rankOf(s.level)} · ${s.years}년차 · Lv.${s.level}로 승급했어요`);sheetOpen();wkPaint();return}
+  if(k==='up'){if(!(s.total>=need(s)&&s.level<LV_MAX))return;s.years++;s.level=Math.min(LV_MAX,s.level+1);wsSaveNow();try{playSfx('success')}catch(x){}toast(`🎉 ${rankOf(s.level)} · ${s.years}년차로 승급했어요`);sheetOpen();wkPaint();return}
   if(k==='reroll'){const cur=wKey();if(s.lastRerollWeekKey===cur)return;if(!WK_ARM){WK_ARM=true;clearTimeout(WK_ARMT);WK_ARMT=setTimeout(()=>{WK_ARM=false;$('#wkOv.on')&&sheetOpen()},4000);sheetOpen();return}
-    WK_ARM=false;let n=s.job;for(let i=0;i<20&&n===s.job;i++)n=Math.floor(Math.random()*WK_JOBS.length);const c=(s.car&&s.car[n])||null;s.job=n;s.years=c?c.years||1:1;s.level=c?c.level||1:1;s.total=c?c.total||0:0;s.lastRerollWeekKey=cur;wsSaveNow();try{playSfx('success')}catch(x){}toast(c?`다시 ${WK_JOBS[n][0]}! 예전 그대로 ${rankOf(s.level)} · ${s.years}년차 · Lv.${s.level}`:`새 직업: ${WK_JOBS[n][0]} · 사원 1년차부터 시작해요`);sheetOpen();wkPaint();return}},true);
+    WK_ARM=false;let n=s.job;for(let i=0;i<20&&n===s.job;i++)n=Math.floor(Math.random()*WK_JOBS.length);const c=(s.car&&s.car[n])||null;s.job=n;s.years=c?c.years||1:1;s.level=c?c.level||1:1;s.total=c?c.total||0:0;s.lastRerollWeekKey=cur;wsSaveNow();try{playSfx('success')}catch(x){}toast(c?`다시 ${WK_JOBS[n][0]}! 예전 그대로 ${rankOf(s.level)} · ${s.years}년차`:`새 직업: ${WK_JOBS[n][0]} · 사원 1년차부터 시작해요`);sheetOpen();wkPaint();return}},true);
 /* 파밍 오른쪽 탭에 「출근」 + 화면 */
 (function(){const pg=$('#pgCoin'),tabs=pg&&pg.querySelector('.shop-tabs');if(!tabs)return;
   if(!tabs.querySelector('[data-shopt=work]')){const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('role','tab');b.dataset.shopt='work';b.innerHTML=`${pxi('tBag')}<span class="cf-rl">출근</span>`;const m=tabs.querySelector('[data-shopt=mkt]');m?m.before(b):tabs.prepend(b)}
@@ -183,7 +183,7 @@ function dexHTML(){const s=wkOwn();let k=0;return `<section class="jb-dex"><h4>�
   ${WK_CATS.map(([n,c])=>{const ids=Array.from({length:c},(_,j)=>k+j);k+=c;const own=ids.filter(i=>s.owned.includes(i)),rest=ids.filter(i=>!s.owned.includes(i));
     return `<div class="jb-cat"><span>${n}</span></div><div class="jb-grid">${own.map(i=>`<button type="button" class="jb-slot is-own${i===s.job?' is-cur':''}" data-wkjob="${i}" aria-label="${esc(WK_JOBS[i][0])}${i===s.job?' · 지금 출근 중':''}" title="${esc(WK_JOBS[i][0])}">${jobIc(i)}${i===s.job?'<b class="jb-ck">✓</b>':''}</button>`).join('')}${rest.map(()=>'<span class="jb-slot" aria-hidden="true"></span>').join('')}</div>`}).join('')}</section>`}
 {const _sh=sheetHTML;sheetHTML=function(){const h=_sh.apply(this,arguments);return h.replace(/<\/div>$/,dexHTML()+'</div>')}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wkjob]');if(!b)return;e.preventDefault();e.stopPropagation();const i=+b.dataset.wkjob,s=wkOwn(),c=i===s.job?{years:s.years,level:s.level}:(s.car[i]||{years:1,level:1});try{playSfx('tap')}catch(x){}toast(`${WK_JOBS[i][0]} · ${rankOf(c.level||1)} ${c.years||1}년차 · Lv.${c.level||1}${i===s.job?' (지금 출근 중)':''}`)},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wkjob]');if(!b)return;e.preventDefault();e.stopPropagation();const i=+b.dataset.wkjob,s=wkOwn(),c=i===s.job?{years:s.years,level:s.level}:(s.car[i]||{years:1,level:1});try{playSfx('tap')}catch(x){}toast(`${WK_JOBS[i][0]} · ${rankOf(c.level||1)} ${c.years||1}년차${i===s.job?' (지금 출근 중)':''}`)},true);
 /* 카드: 직업 아이콘 */
 {const _ch=cardHTML;cardHTML=function(){const s=ws();return _ch.apply(this,arguments).replace('<div class="wk-info"><b>',`<div class="wk-info"><b>${jobIc(s.job,'sm')}`)}}
 {const st=document.createElement('style');st.textContent=`
