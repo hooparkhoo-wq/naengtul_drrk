@@ -157,6 +157,9 @@ document.addEventListener('change',async e=>{const id=e.target.id;
     CP.items.push(it);if(CP.items.filter(i=>i.k==='prop').length>4){const a=CP.items.find(i=>i.k==='prop');CP.items=CP.items.filter(i=>i!==a)}
     const pc=await partCanvas(it);if(!pc||!bbox(pc)){CP.items=CP.items.filter(i=>i!==it);toast('모양을 찾지 못했어요 · 다른 그림으로 해 주세요');paint();return}
     await fit(it,false);save();try{playSfx('success')}catch(x){}paint()}catch(x){toast('이미지를 읽지 못했어요 · 다른 그림으로 해 주세요')}});
+/* 공식시장 등 다른 곳에서 부품을 넣고 제작소 › 캐릭터 › 나눠서 만들기를 열어요 */
+window.CPX={add:async(k,src)=>{if(!ORDER[k]||vis())return false;if(k!=='prop')CP.items=CP.items.filter(i=>i.k!==k);const it={id:'c'+Date.now().toString(36),k,src,ox:0,oy:0,s:1,av:ANCHORS_V};CP.items.push(it);await fit(it,false);save();TAB=k;
+  try{go('party');setSub('deco');const d=document.getElementById('dcChar');if(d){d.open=true;d.dispatchEvent(new Event('toggle'))}mount();const c=document.querySelector('.cp-sec');if(c){c.open=true;paint();setTimeout(()=>c.scrollIntoView({block:'start',behavior:'smooth'}),250)}}catch(e){}return true}};
 /* 미리보기에서 끌면 지금 탭 부품이 도트 칸 단위로 움직여요 */
 let DRAG=null;
 document.addEventListener('pointerdown',e=>{const st=e.target.closest&&e.target.closest('#cpBox .cp-stage2');if(!st||vis()||big())return;const it=cur();if(!it)return;e.preventDefault();DRAG={it,r:st.getBoundingClientRect(),sx:e.clientX,sy:e.clientY,ox:it.ox||0,oy:it.oy||0,t:0};try{st.setPointerCapture(e.pointerId)}catch(x){}},{passive:false});
