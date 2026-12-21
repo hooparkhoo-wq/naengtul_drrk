@@ -711,3 +711,6 @@ html:not([data-ui=big]) body[data-tab=recipe] main.wrap .res .shuf{padding:3px 8
   const hide=()=>{try{if(!d.classList.contains('dl-inline')&&(st.sel==null||st.sel!==EXPL))d.hidden=true}catch(e){}};
   {const _r=render;render=function(){const o=_r.apply(this,arguments);hide();return o}}
   try{hide()}catch(e){}})();
+
+/* ── v387 투자 안의 내용(주문 · 보유 · 순위 · 관심 · 테마 · 종목 상세)은 모두 프리텐다드 · 글씨 크기 · 오른쪽 탭(아이콘 · 글씨)은 그대로 ── */
+{const st=document.createElement('style');st.textContent=`html body #pgCoin #cfStk,html body #pgCoin #cfStk *:not(svg):not(path),html body #pgCoin #cfStk svg text,html body #stOv#stOv,html body #stOv#stOv *:not(svg):not(path),html body #stOv#stOv svg text{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif!important}`;document.head.appendChild(st)}
