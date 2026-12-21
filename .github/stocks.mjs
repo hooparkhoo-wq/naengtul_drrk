@@ -110,7 +110,7 @@ wr('stocks.json', { v: 2, ts: now, fx, list: top.map(x => ({ ...x, s: { d: x.s &
 
 /* ── 2. 전체 종목 목록 (하루 한 번) ── */
 let dir = rd('dir.json');
-const dirOld = !dir || !Array.isArray(dir.list) || dir.list.length < 1000 || now - (dir.ts || 0) > 20 * 3600 || process.env.FORCE_DIR || (process.env.DATA_GO_KR_KEY && !dir.list.some(x => x[3] === 'KR'));
+const dirOld = !dir || !Array.isArray(dir.list) || dir.list.length < 1000 || now - (dir.ts || 0) > 20 * 3600 || process.env.FORCE_DIR || (process.env.DATA_GO_KR_KEY && dir.list.filter(x => x[3] === 'KR').length < 500);
 const cut = s => s.replace(/ - .*$/, '').replace(/,? (Inc\.?|Corp\.?|Corporation|Ltd\.?|Limited|Holdings?|Class [A-Z]|Common Stock|Ordinary Shares|American Depositary Shares).*$/i, '').trim().slice(0, 40);
 if (dirOld) {
   const list = [];
