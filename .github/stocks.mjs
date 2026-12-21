@@ -121,8 +121,8 @@ if (dirOld) {
     /* 키 종류(일반 인증키 Encoding/Decoding) · https/http 둘 다 시도 · 연결 실패 이유를 기록 */
     const keys = /%[0-9A-Fa-f]{2}/.test(KEY) ? [KEY, encodeURIComponent(decodeURIComponent(KEY))] : [encodeURIComponent(KEY)];
     const bases = ['https://apis.data.go.kr', 'http://apis.data.go.kr'];
-    /* 포털 상세 화면에 적힌 요청 주소(/service/...)를 먼저, 예전 _V2 주소는 다음에 */
-    const paths = ['/1160100/service/GetKrxListedInfoService/getItemInfo', '/1160100/GetKrxListedInfoService_V2/getItemInfo_V2'];
+    /* 포털 상세 화면의 End Point(_V3)를 먼저, 예전 _V2 주소는 다음에 */
+    const paths = ['/1160100/GetKrxListedInfoService_V3/getItemInfo_V3', '/1160100/GetKrxListedInfoService_V3/getItemInfo', '/1160100/GetKrxListedInfoService_V2/getItemInfo_V2'];
     let way = null;
     for (let back = 0; back < 10 && !list.length; back++) {
       const basDt = ymd(new Date(Date.now() + 9 * 3600e3 - back * 864e5));
