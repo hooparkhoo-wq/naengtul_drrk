@@ -216,19 +216,24 @@ try {
 } catch (e) { log('volume skip', String(e).slice(0, 80)); }
 
 const meta = rd('meta.json') || {};
-const histOld = !meta.h || now - meta.h > 20 * 3600 || process.env.FORCE_HIST || meta.hv !== 2;
+/* 차트(일 · 주 · 월)는 종목 이름으로 모아 두었다가 지금 묶음 번호에 맞게 다시 나눠요
+   (종목 목록이 바뀌면 묶음 번호가 밀려서 차트가 비어 보이던 문제) · 차트 없는 종목이 많으면 바로 새로 받아요 */
+const prevAll = {}; for (let i = 0; i < 2000; i++) { const p = rd(`h/${i}.json`); if (!p) { if (i > chunks.length + 50) break; continue; } Object.assign(prevAll, p); }
+const missH = dir.list.filter(x => !prevAll[x[0]]).length;
+log('hist have', Object.keys(prevAll).length, 'missing', missH);
+const histOld = !meta.h || now - meta.h > 20 * 3600 || process.env.FORCE_HIST || meta.hv !== 2 || missH > 300;
 let okH = 0;
 await pool(chunks.map((c, i) => [c, i]), 4, async ([c, i]) => {
   if (!c) return;
-  if (!histOld) { const p = rd(`h/${i}.json`); if (p) wr(`h/${i}.json`, p); return; }
+  if (!histOld) { const H = {}; for (const x of c) if (prevAll[x[0]]) H[x[0]] = prevAll[x[0]]; wr(`h/${i}.json`, H); return; }
   const D = await spark(c.map(x => x[0]), '6mo', '1d'); await sleep(120);
   const Wk = await spark(c.map(x => x[0]), '2y', '1wk'); await sleep(120);
   const Mo = await spark(c.map(x => x[0]), '5y', '1mo');
-  const prevH = rd(`h/${i}.json`) || {}; const H = {};
+  const H = {};
   for (const x of c) {
     const s = x[0], dp = x[3] === 'KR' ? 0 : 2; const o = {};
     for (const [k, r] of [['D', D[s]], ['W', Wk[s]], ['M', Mo[s]]]) { if (r && r.c && r.c.length) { const t = [], cc = []; r.c.forEach((v, j) => { if (v != null) { t.push(r.t[j]); cc.push(r2(v, dp)); } }); if (cc.length) o[k] = { t, c: cc }; } }
-    if (o.D || o.W || o.M) { H[s] = o; okH++; } else if (prevH[s]) H[s] = prevH[s];
+    if (o.D || o.W || o.M) { H[s] = o; okH++; } else if (prevAll[s]) H[s] = prevAll[s];
   }
   wr(`h/${i}.json`, H); await sleep(120);
 });
