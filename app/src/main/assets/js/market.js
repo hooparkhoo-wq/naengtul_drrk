@@ -909,5 +909,13 @@ setTimeout(()=>{mksPush();mksWatch()},3000);setInterval(mksPush,60000);
 #mkMyOv .mkm-top{margin:0 0 6px}#mkMyOv .mkm-top b{font-size:13px}
 #mkMyOv .mkm-sw,#mkMyOv .mkm-tt{min-height:38px!important}#mkMyOv .mkm-sw{font-size:11px!important}
 #mkMyOv .mkm-hint{font-size:9.5px;margin-top:3px}`;document.head.appendChild(s23)}
+/* v379 다른 사람 가판대의 주인 캐릭터 = 그 사람 진짜 캐릭터 (예전엔 팔고 있는 캐릭터 그림이 대신 보였어요)
+   · 미니홈피(공개) 캐릭터 → 지금 시장에 와 있는 캐릭터 → 전에 본 캐릭터(기기 저장) 순서, 없으면 기본 캐릭터 */
+const MK_AVA_K='fridge-chef-mkava';let MK_AVA={};try{MK_AVA=JSON.parse(localStorage.getItem(MK_AVA_K)||'{}')||{}}catch(e){MK_AVA={}}
+let MK_AVA_T=0;function mkAvaPut(uid,a){if(!uid||!a||typeof a!=='string'||MK_AVA[uid]===a)return;MK_AVA[uid]=a;clearTimeout(MK_AVA_T);MK_AVA_T=setTimeout(()=>{try{const ks=Object.keys(MK_AVA);if(ks.length>150)ks.slice(0,ks.length-150).forEach(k=>delete MK_AVA[k]);localStorage.setItem(MK_AVA_K,JSON.stringify(MK_AVA))}catch(e){}},800)}
+let MK_AVA_AT=0;async function mkAvaLoad(){if(Date.now()-MK_AVA_AT<60000)return;MK_AVA_AT=Date.now();try{const be=await backend();if(!be||typeof be.roomList!=='function')return;const L=await be.roomList();let ch=false;(L||[]).forEach(r=>{if(r&&r.owner&&r.ava&&MK_AVA[r.owner]!==r.ava){mkAvaPut(r.owner,r.ava);ch=true}});if(ch&&typeof SHOP_T!=='undefined'&&SHOP_T==='mkt')mkPaint()}catch(e){}}
+{const _msA=mkStalls;mkStalls=function(){const L=_msA();try{const here={};mkHereList().forEach(p=>{if(p.uid&&p.ava){here[p.uid]=p.ava;mkAvaPut(p.uid,p.ava)}});
+  L.forEach(s=>{if(s.mine||s.sample||!s.uid)return;s.ava=MK_AVA[s.uid]||here[s.uid]||''})}catch(e){}return L}}
+{const _mpA=mkPaint;mkPaint=function(){const r=_mpA.apply(this,arguments);mkAvaLoad();return r}}
 window.mkPaint=mkPaint;
 })();

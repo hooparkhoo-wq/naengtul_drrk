@@ -259,12 +259,11 @@ const WK_SCR=['<i class="t"></i><i class="r w7"></i><i class="r w9"></i><i class
 let WK_LAMP_MAN=null;
 function fxHTML(){return `<div class="wk-fx" aria-hidden="true">
   ${FX_P.map(([x,y,w,h,o,d,dl],i)=>`<i class="fx-cut fx-pl" style="${fxCut(x,y,w,h)};transform-origin:${o}% 100%;animation-duration:${d}s;animation-delay:${dl}s"></i>`).join('')}
-  <i class="fx-cut fx-cat" style="${fxCut(66,77.5,18,9.5)}"></i>
-  <i class="fx-scr"><span class="fx-scrc"><b class="s0">${WK_SCR[0]}</b><b class="s1">${WK_SCR[1]}</b><b class="s2">${WK_SCR[2]}</b></span></i>
+    <i class="fx-scr"><span class="fx-scrc"><b class="s0">${WK_SCR[0]}</b><b class="s1">${WK_SCR[1]}</b><b class="s2">${WK_SCR[2]}</b></span></i>
   <i class="fx-steam"><svg viewBox="0 0 40 60"><path class="w1" d="M12 58c-6-8 6-14 0-22s6-14 0-22"/><path class="w2" d="M22 58c-6-8 6-14 0-22s6-14 0-22"/><path class="w3" d="M31 58c-6-8 6-14 0-22s6-14 0-22"/></svg></i>
   <i class="fx-win"></i><i class="fx-stars"><s></s><s></s><s></s><s></s><s></s><s></s></i></div>
-  <div class="wk-tint" aria-hidden="true"><i class="fx-room"></i><i class="fx-lampoff"></i><i class="fx-glow g-lamp"></i><i class="fx-glow g-pend"></i><i class="fx-glow g-mon"></i></div>
-  <button type="button" class="wk-lampbtn" data-wklamp aria-label="스탠드 켜고 끄기"></button><button type="button" class="wk-catbtn" data-wkcat aria-label="고양이 쓰다듬기"></button><b class="wk-catex" aria-hidden="true">!</b>`}
+  <div class="wk-tint" aria-hidden="true"><i class="fx-room"></i><i class="fx-glow g-lamp"></i><i class="fx-glow g-pend"></i><i class="fx-glow g-mon"></i></div>
+  `}
 {const _oh=officeHTML;officeHTML=function(){return _oh.apply(this,arguments).replace('<div class="wk-office"',`<div class="wk-office" data-tod="${todOf()}"`).replace(/<\/div>\s*$/,fxHTML()+'</div>')}}
 /* 스탠드: 저절로 가끔 꺼졌다 켜져요 · 누르면 내가 고른 대로 */
 function lampSet(off){document.querySelectorAll('#cfWork .wk-office').forEach(o=>o.classList.toggle('lamp-off',!!off))}
@@ -351,5 +350,22 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 .wk-office>.wk-me>img{animation:wkMe 3.2s ease-in-out infinite}
 @keyframes wkMe{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2%)}}
 @media (prefers-reduced-motion:reduce){.fx-pl,.fx-cat,.fx-steam path,.wk-office>.wk-me>img,.fx-scrc .bar{animation:none!important}}`;document.head.appendChild(st3)}
+
+/* v379 고양이 · 스탠드 움직임은 뺐어요(스탠드 불빛은 저녁 · 밤에만) · 모니터 화면은 원근(사다리꼴) 그대로 맞춰요 */
+const SCR_Q=[[28.968,49.802],[45.899,48.713],[45.899,56.139],[28.968,58.416]];
+function scrFit(){document.querySelectorAll('#cfWork .wk-office').forEach(o=>{if(SCR_RO&&!o._ro){o._ro=1;try{SCR_RO.observe(o)}catch(e){}}const c=o.querySelector('.fx-scrc');if(!c)return;const W=o.clientWidth,H=o.clientHeight;if(!W||!H)return;
+  const P=SCR_Q.map(([x,y])=>[x/100*W,y/100*H]);const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=P,S=100;
+  const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3,den=dx1*dy2-dx2*dy1||1e-9;
+  const g=(dx3*dy2-dx2*dy3)/den,h=(dx1*dy3-dx3*dy1)/den,a=x1-x0+g*x1,b=x3-x0+h*x3,d=y1-y0+g*y1,e=y3-y0+h*y3;
+  c.style.transform=`matrix3d(${a/S},${d/S},0,${g/S},${b/S},${e/S},0,${h/S},0,0,1,0,${x0},${y0},0,1)`})}
+{const _wp2=wkPaint;wkPaint=function(){const r=_wp2.apply(this,arguments);try{scrFit()}catch(e){}return r}}
+addEventListener('resize',()=>{try{scrFit()}catch(e){}});
+const SCR_RO=(()=>{try{return new ResizeObserver(()=>{try{scrFit()}catch(e){}})}catch(e){return null}})();
+document.addEventListener('load',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('wk-bg'))try{scrFit()}catch(x){}},true);
+{const st4=document.createElement('style');st4.textContent=`
+.wk-fx>.fx-scr>.fx-scrc{left:0!important;top:0!important;width:100px!important;height:100px!important;transform-origin:0 0!important}
+.fx-scrc>b{inset:7% 5%!important}
+.wk-tint>.g-lamp{opacity:0}
+.wk-office[data-tod=eve] .wk-tint>.g-lamp{opacity:.7}.wk-office[data-tod=night] .wk-tint>.g-lamp{opacity:1}`;document.head.appendChild(st4)}
 window.wkPaint=wkPaint;
 })();
