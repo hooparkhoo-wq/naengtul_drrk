@@ -164,7 +164,7 @@ function UploadActionBar(){const c=MKM.cat,busy=MKM.upBusy,soon=c==='skin'||c===
 function ShopManageModal(){const S=myStall(),rows=mkRows(),shown=rows.filter(i=>i.on).length,loading=mkGalLoading();
   const tt=MKM.draft!=null?MKM.draft:S.title,dirty=MKM.draft!=null&&MKM.draft.trim()!==S.title,empty=!tt.trim();
   let warn='';if(S.isOpen&&!shown&&!loading)warn='진열 중인 물건이 없어서 광장에 안 보여요';else if(S.isOpen&&rows.some(i=>i.type==='rc'&&i.on)&&typeof roomPub==='function'&&!roomPub())warn='pub';
-  return `<div class="mkm-hd"><p class="mkm-top"><b>${pxi('tent')} 내 노점상</b><button type="button" class="mkm-x btn--text" data-mkclose>닫기</button></p>
+  return `<div class="mkm-hd"><p class="mkm-top"><b aria-label="내 노점상">${pxi('tent')}</b><button type="button" class="mkm-x btn--text" data-mkclose>닫기</button></p>
     <div class="mkm-meta"><button type="button" role="switch" aria-checked="${S.isOpen}" class="mkm-sw${S.isOpen?' on':''}" data-mkopen><i aria-hidden="true"></i><span>${S.isOpen?'영업 중':'문 닫음'}</span></button>
       <form class="mkm-tt no-clr${MKM.ttErr?' is-err':''}" data-mktf novalidate><input id="mkTitle" maxlength="${TT_MAX}" placeholder="간판 이름" value="${esc(tt)}" enterkeyhint="done" autocomplete="off" aria-label="가판대 간판 이름" aria-describedby="mkTtHint"><span class="mkm-cnt">${[...tt].length}/${TT_MAX}</span><button type="submit" class="mkm-btn is-buy"${dirty&&!empty?'':' disabled'}>저장</button></form></div>
     <p class="mkm-hint${MKM.ttErr?' is-err':''}" id="mkTtHint" aria-live="polite">${esc(MKM.ttMsg||'간판에 보이는 이름이에요')}</p>

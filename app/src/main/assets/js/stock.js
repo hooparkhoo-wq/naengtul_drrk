@@ -681,3 +681,12 @@ html:not([data-ui=big]) body:is([data-tab=recipe],[data-tab=insta]) .rsearch inp
 html body #rtools{margin-bottom:-36px!important}
 .rf-tog.fx-has::after{top:2px!important;right:2px!important;width:5px!important;height:5px!important}
 html:not([data-ui=big]) body[data-tab=recipe] main.wrap .res .shuf{padding:3px 8px!important;border-radius:6px!important;font-size:10px!important;min-height:0!important;line-height:1.3!important}`;document.head.appendChild(st)}
+
+/* ── v374 메뉴추천 · 즐겨찾기: 목록 맨 아래에 저절로 떠 있던 레시피 상세는 숨겨요
+   · 카드를 누르면 그 카드 바로 아래에서 펼쳐지는 건 그대로
+   · 식단표 · 위시 · 레시피 저장처럼 일부러 연 상세(아래로 스크롤해서 보여 주는 것)는 그대로 보여요 ── */
+(function(){const d=document.getElementById('detail');if(!d)return;let EXPL=null;
+  const _siv=d.scrollIntoView.bind(d);d.scrollIntoView=function(){try{EXPL=st.sel;d.hidden=false}catch(e){}return _siv.apply(null,arguments)};
+  const hide=()=>{try{if(!d.classList.contains('dl-inline')&&(st.sel==null||st.sel!==EXPL))d.hidden=true}catch(e){}};
+  {const _r=render;render=function(){const o=_r.apply(this,arguments);hide();return o}}
+  try{hide()}catch(e){}})();
