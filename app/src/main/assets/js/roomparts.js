@@ -8,7 +8,7 @@
 (function(){
 const RP_K='fridge-chef-roomparts',W=1040,H=520,C=[507,223],LF=[0,460],RF=[1040,480];
 let RP={wall:'',floor:'',base:'',applied:'',items:[]};try{const o=JSON.parse(localStorage.getItem(RP_K)||'null');if(o&&typeof o==='object')RP={wall:'',floor:'',base:typeof o.base==='string'?o.base:'',applied:typeof o.applied==='string'?o.applied:'',items:Array.isArray(o.items)?o.items.filter(x=>x&&typeof x.src==='string').slice(0,16):[]}}catch(e){}
-let RP_T=0,RP_TAB='item',RP_SEL=null;
+let RP_T=0,RP_TAB='wall',RP_SEL=null;
 function rpSave(){clearTimeout(RP_T);RP_T=setTimeout(()=>{try{localStorage.setItem(RP_K,JSON.stringify(RP))}catch(e){toast('폰 저장 공간이 부족해요 · 가구를 몇 개 빼 주세요')}},400)}
 const vis=()=>typeof VISIT!=='undefined'&&!!VISIT;
 const PROMPTS={
@@ -30,17 +30,17 @@ const PROMPTS={
 - 배경은 투명 PNG(안 되면 완전히 하얀 단색 배경)
 - 굵고 선명한 도트, 색은 적게, 색마다 2~3단계 명암만, 글자 · 테두리 없이
 - 가구: ${t||'작은 나무 밥상'}`};
-const TABS=[['item','가구','예: 작은 나무 밥상']];
+const TABS=[['wall','벽지','예: 연한 크림색 바탕에 작은 꽃무늬'],['floor','바닥','예: 따뜻한 나무 마루'],['item','가구','예: 작은 나무 밥상']];
 /* ── 그리기 ── */
 const IMG={};function img(src){if(!src)return Promise.resolve(null);if(IMG[src])return IMG[src];return IMG[src]=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src})}
 function tileOf(im,px){const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(im,0,0,px,px);return c}
-/* v389 벽지 · 바닥은 뺐어요: 지금 미니룸 배경 위에 가구만 얹어요
+/* v390 벽지 · 바닥을 만들면 그 무늬로 방을 새로 깔고, 없으면 지금 미니룸 배경 위에 가구만 얹어요
    · 바탕은 가구를 얹기 전 배경(RP.base) — 다른 곳에서 배경을 바꾸면 그걸 새 바탕으로 써요 */
 const sig=u=>typeof u==='string'?u.length+':'+u.slice(-48):'';
 function baseSync(){let cur='';try{cur=roomSrc()}catch(e){}if(!cur)return;if(!RP.base||RP.applied!==sig(cur)&&RP.base!==cur){RP.base=cur;RP.applied='';rpSave()}}
-async function drawBase(x){const bi=await img(RP.base||(()=>{try{return roomSrc()}catch(e){return ''}})());
+async function drawBase(x){const bi=(RP.wall||RP.floor)?null:await img(RP.base||(()=>{try{return roomSrc()}catch(e){return ''}})());
   if(bi){const k=Math.max(W/bi.width,H/bi.height),w=bi.width*k,h=bi.height*k;x.drawImage(bi,(W-w)/2,(H-h)/2,w,h);return}
-  const wall=null,floor=null;
+  const wall=await img(RP.wall),floor=await img(RP.floor);
   x.save();x.fillStyle='#F7F7F7';x.beginPath();x.moveTo(0,0);x.lineTo(C[0],0);x.lineTo(C[0],C[1]);x.lineTo(LF[0],LF[1]);x.closePath();x.fill();
   x.fillStyle='#FFFFFF';x.beginPath();x.moveTo(C[0],0);x.lineTo(W,0);x.lineTo(RF[0],RF[1]);x.lineTo(C[0],C[1]);x.closePath();x.fill();
   x.fillStyle='#FFFFFF';x.beginPath();x.moveTo(LF[0],LF[1]);x.lineTo(C[0],C[1]);x.lineTo(RF[0],RF[1]);x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fill();x.restore();
@@ -76,7 +76,8 @@ function itemFrom(im){let M=320;for(let tries=0;tries<3;tries++,M=Math.round(M*.
 /* ── 화면 ── */
 const esc2=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function html(){const T=TABS.find(t=>t[0]===RP_TAB);const has=RP_TAB==='item'?RP.items.length:RP[RP_TAB];
-  return `<div class="rp-stage"><canvas class="rp-bg" width="${W}" height="${H}"></canvas><div class="rp-items">${RP.items.map(it=>`<img src="${it.src}" alt="" draggable="false" data-rpi="${it.id}" class="${RP_SEL===it.id?'on':''}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:translate(-50%,-100%)${it.f?' scaleX(-1)':''}">`).join('')}</div></div>
+  return `<div class="rp-tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-rptab="${k}" aria-selected="${RP_TAB===k}">${l}</button>`).join('')}</div>
+  <div class="rp-stage"><canvas class="rp-bg" width="${W}" height="${H}"></canvas><div class="rp-items">${RP.items.map(it=>`<img src="${it.src}" alt="" draggable="false" data-rpi="${it.id}" class="${RP_SEL===it.id?'on':''}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:translate(-50%,-100%)${it.f?' scaleX(-1)':''}">`).join('')}</div></div>
   ${RP_SEL&&RP.items.some(i=>i.id===RP_SEL)?`<div class="rp-tool"><button type="button" data-rpact="sm" aria-label="작게">−</button><button type="button" data-rpact="lg" aria-label="크게">+</button><button type="button" data-rpact="flip" aria-label="좌우 뒤집기">↔</button><button type="button" data-rpact="top" aria-label="맨 앞으로">맨 앞</button><button type="button" data-rpact="del" aria-label="빼기">빼기</button></div>`:''}
   <label class="rp-feat"><input type="text" id="rpFeat" maxlength="60" placeholder="${esc2(T[2])}"></label>
   <div class="row rp-row"><button type="button" class="btn btn--primary" data-rpcopy>프롬프트 복사</button><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a></div>
@@ -88,7 +89,7 @@ async function paint(){const box=document.getElementById('rpBox');if(!box)return
   const cv=box.querySelector('.rp-bg');if(cv)await drawBase(cv.getContext('2d'));
   box.querySelectorAll('button,input,a').forEach(b=>{if(vis()&&!b.matches('[data-rptab],[data-rpcopy],a'))b.disabled=true})}
 function mount(){if(document.getElementById('rpBox'))return;const sec=document.querySelector('.mh-deco');if(!sec)return;
-  sec.insertAdjacentHTML('beforeend',`<details class="rp-sec"><summary><b>가구 만들기</b></summary><div id="rpBox"></div></details>`);
+  sec.insertAdjacentHTML('beforeend',`<details class="rp-sec"><summary><b>벽지 · 바닥 · 가구 만들기</b></summary><div id="rpBox"></div></details>`);
   sec.querySelector('.rp-sec').addEventListener('toggle',e=>{if(e.target.open)paint()})}
 /* 클릭 */
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#rpBox [data-rptab],#rpBox [data-rpcopy],#rpBox [data-rppick],#rpBox [data-rpclr],#rpBox [data-rpapply],#rpBox [data-rpact]');if(!b)return;e.preventDefault();const D=b.dataset;
