@@ -703,24 +703,24 @@ try{coPaint()}catch(e){}
   const tb=document.querySelector('#tabbar [data-go=coin]');if(tb){tb.setAttribute('aria-label','파밍');const l=tb.querySelector('.tl');if(l)l.textContent='파밍'}})();
 
 /* ── v328 ② 고양이도 프롬프트로 만들기 (캐릭터 · 미니룸처럼: 특징 적기 → 프롬프트 복사 → ChatGPT → 이미지 올리기) · 「내 고양이」 칸은 무료 ── */
-const CAT_PROMPT=`너는 메이플스토리(MapleStory) 펫 스타일의 픽셀 아트 디자이너야. 아래 특징을 가진 고양이 한 마리를 도트 스프라이트로 그려 줘.
+const CAT_PROMPT=`너는 메이플스토리(MapleStory) 펫 스타일의 픽셀 아트 디자이너야. 아래 특징을 가진 펫(동물) 한 마리를 도트 스프라이트로 그려 줘.
 
-- 정면을 보고 얌전히 앉아 있는 전신, 둥글고 귀여운 비율
+- 정면을 보고 얌전히 앉아 있는 전신, 둥글고 귀여운 비율 (어떤 동물이든 좋아요)
 - 메이플스토리 펫처럼 깔끔한 외곽선과 부드러운 셰이딩, 도트(픽셀) 질감 유지
-- 정사각형 512×512, 고양이가 가운데에 꽉 차게
+- 정사각형 512×512, 펫이 가운데에 꽉 차게
 - 배경은 완전히 투명한 PNG (바닥 · 그림자 · 글자 · 테두리 없음)
 - 결과는 이미지 1장만
 
-[고양이 특징]
+[펫 특징]
 [여기에 원하는 특징 입력]`;
-const catPromptFilled=()=>{const f=(($('#catFeat')||{}).value||'').trim();return CAT_PROMPT.replace('[여기에 원하는 특징 입력]',f||'털 색과 무늬는 자유롭게, 귀엽게')};
+const catPromptFilled=()=>{const f=(($('#catFeat')||{}).value||'').trim();return CAT_PROMPT.replace('[여기에 원하는 특징 입력]',f||'동물 종류와 털 색은 자유롭게, 귀엽게')};
 {const _cco=coCatOwn;coCatOwn=function(k){return k==='custom'||_cco(k)}}
 (function(){const cs=$('#catSet');if(!cs||$('#catPr'))return;const g=cs.querySelector('.cat-grid');
-  (g||cs).insertAdjacentHTML('afterend',`<details class="cat-pr dc-mini" id="catPr"><summary>${pxi('spark')} 프롬프트로 내 고양이 만들기</summary>
-    <label class="dc-feat"><input type="text" id="catFeat" maxlength="80" placeholder="원하는 특징 (예: 삼색 · 통통 · 빨간 리본)" aria-label="고양이 특징"></label>
+  (g||cs).insertAdjacentHTML('afterend',`<details class="cat-pr dc-mini" id="catPr"><summary>${pxi('spark')} 펫 만들기</summary>
+    <label class="dc-feat"><input type="text" id="catFeat" maxlength="80" placeholder="예: 하얀 말티즈 · 햄스터 · 빨간 리본 앵무새" aria-label="펫 특징"></label>
     <div class="dc-row"><button type="button" class="dc-b is-main" id="catPCopy">프롬프트 복사</button><a class="dc-b" id="catPGpt" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기 ↗</a><button type="button" class="dc-b" id="catPUp">이미지 올리기</button></div></details>`)})();
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#catPCopy,#catPGpt,#catPUp');if(!t)return;
-  if(typeof VISIT!=='undefined'&&VISIT){e.preventDefault();toast('친구 방에서는 고양이를 바꿀 수 없어요');return}
+  if(typeof VISIT!=='undefined'&&VISIT){e.preventDefault();toast('친구 방에서는 펫을 바꿀 수 없어요');return}
   if(t.id==='catPUp'){e.preventDefault();const f=$('#catFile');f&&f.click();return}
   const ok=await copyText(catPromptFilled());try{playSfx('copy')}catch(x){}
   if(t.id==='catPCopy'){e.preventDefault();toast(ok?'프롬프트를 복사했어요. ChatGPT에 붙여넣어 주세요!':'복사가 막혀 있어요');t.textContent=ok?'복사됨 ✓':'프롬프트 복사';setTimeout(()=>t.textContent='프롬프트 복사',1800)}
@@ -731,7 +731,7 @@ try{coCatPaint()}catch(e){}
 let INV_T='char';
 function invItems(){const own=(typeof CO==='object'&&CO.own&&CO.own.gal)||{};const G=typeof GAL!=='undefined'?GAL:[];
   return {char:G.filter(g=>g&&own[g.id]&&g.kind!=='room'),room:G.filter(g=>g&&own[g.id]&&g.kind==='room'),
-    pet:[...CAT_BREEDS.filter(([k])=>coCatOwn(k)).map(([k,n])=>({k,n,img:`img/cats/${k}-sit.png`})),...(catCfg().custom?[{k:'custom',n:'내 고양이',img:catCfg().custom}]:[])]}}
+    pet:[...CAT_BREEDS.filter(([k])=>coCatOwn(k)).map(([k,n])=>({k,n,img:`img/cats/${k}-sit.png`})),...(catCfg().custom?[{k:'custom',n:'내 펫',img:catCfg().custom}]:[])]}}
 function invPaint(){const b=$('#dcInv .dc-body');if(!b)return;const I=invItems(),L=I[INV_T]||[];const cur=catCfg().breed;
   b.innerHTML=`<div class="inv-tabs" role="tablist">${[['char','캐릭터'],['room','미니룸'],['pet','펫']].map(([k,l])=>`<button type="button" role="tab" data-invt="${k}" aria-selected="${INV_T===k}">${l} ${I[k].length}</button>`).join('')}</div>
     <div class="inv-grid">${L.map(x=>INV_T==='pet'?`<button type="button" class="inv-it${x.k===cur?' on':''}" data-invpet="${esc(x.k)}"><img src="${esc(x.img)}" alt=""><span>${esc(x.n)}</span></button>`

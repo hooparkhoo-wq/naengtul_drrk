@@ -127,7 +127,7 @@ function html(){const P=PARTS.find(p=>p[0]===TAB),it=cur();
 async function draw(){const cv=document.querySelector('#cpBox .cp-cv');if(!cv)return;const c=await compose(4,true);const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.drawImage(c,0,0)}
 function paint(){const box=document.getElementById('cpBox');if(!box)return;box.innerHTML=html();const f=box.querySelector('#cpFeat');if(f){f.value=FEAT[TAB]||'';f.oninput=()=>{FEAT[TAB]=f.value}}
   if(vis())box.querySelectorAll('button,input,select').forEach(b=>{if(!b.matches('[data-cptab]'))b.disabled=true});draw()}
-function mount(){const pc=document.getElementById('pgChar');if(pc&&!document.getElementById('cpBox')){pc.insertAdjacentHTML('beforeend',`<details class="rp-sec cp-sec"><summary><b>나눠서 만들기</b><span class="t-caption">얼굴 · 머리 · 옷 · 잡화</span></summary><div id="cpBox"></div></details>`);
+function mount(){const pc=null;/* v389 캐릭터 나눠서 만들기는 뺐어요 */if(pc&&!document.getElementById('cpBox')){pc.insertAdjacentHTML('beforeend',`<details class="rp-sec cp-sec"><summary><b>나눠서 만들기</b><span class="t-caption">얼굴 · 머리 · 옷 · 잡화</span></summary><div id="cpBox"></div></details>`);
   pc.querySelector('.cp-sec').addEventListener('toggle',e=>{if(e.target.open)paint()})}petMount()}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#cpBox [data-cptab],#cpBox [data-cpcopy],#cpBox [data-cpguide],#cpBox [data-cppick],#cpBox [data-cpsave],#cpBox [data-cpact],#cpBox [data-cppt]');if(!b)return;e.preventDefault();const D=b.dataset;
   if(D.cptab){TAB=D.cptab;try{playSfx('select')}catch(x){}paint();return}
@@ -171,7 +171,7 @@ const PET_PROMPT=t=>`싸이월드 미니룸에 둘 반려동물(펫) 하나를 2
 - 굵고 선명한 도트, 색은 적게, 색마다 2~3단계 명암만
 - 배경은 투명 PNG(안 되면 완전히 하얀 단색 배경), 바닥 · 그림자 · 글자 · 테두리 없이
 - 동물: ${t||'하얀 말티즈 강아지'}`;
-function petMount(){const cs=document.getElementById('catSet');if(cs&&!document.getElementById('petGpt')){const up=cs.querySelector('#catUp');const row=up&&up.closest('.row');
+function petMount(){const cs=document.getElementById('catSet');if(false){/* v389 펫 프롬프트는 「펫 만들기」 한 곳으로 */const up=cs.querySelector('#catUp');const row=up&&up.closest('.row');
     const h=`<div id="petGpt" class="pet-gpt"><label class="rp-feat"><input type="text" id="petFeat" maxlength="60" placeholder="예: 하얀 말티즈 강아지 · 햄스터 · 앵무새"></label><div class="row rp-row"><button type="button" class="btn btn--primary" id="petCopy">펫 프롬프트 복사</button><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a></div></div>`;
     if(row)row.insertAdjacentHTML('beforebegin',h);else cs.insertAdjacentHTML('beforeend',h)}
   const rn=(el,a,b)=>{if(el&&el.textContent.includes(a))el.textContent=el.textContent.replace(a,b)};
