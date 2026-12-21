@@ -132,7 +132,7 @@ try{let ch=false;const has=(k,src)=>(RP.inv[k]||[]).some(x=>x.src===src);
   if(ch){for(const k of ['wall','floor','furn'])RP.inv[k]=RP.inv[k].slice(0,24);rpSave()}}catch(e){}
 window.RPX=Object.assign(window.RPX||{},{take:g=>{const k=g&&g.kind;if(!RP.inv[k]||!g.img)return;invAdd(k,g.img);invUse(k,RP.inv[k][0].id);
   try{go('party');setSub('deco');const d=document.getElementById('dcRoom');if(d){d.open=true;d.dispatchEvent(new Event('toggle'))}mount();const sec=document.querySelector('.rp-sec');if(sec){sec.open=true;paint();setTimeout(()=>sec.scrollIntoView({block:'start',behavior:'smooth'}),250)}}catch(e){}
-  toast(`${k==='furn'?'가구':k==='wall'?'벽지':'바닥'}를 보관함에 넣었어요 · 「미니룸에 적용」을 누르면 방에 보여요`)},inv:()=>RP.inv,use:(k,id)=>{invUse(k,id);paint()}});
+  toast(`${k==='furn'?'가구':k==='wall'?'벽지':'바닥'}를 보관함에 넣었어요 · 「미니룸에 적용」을 누르면 방에 보여요`)},inv:()=>RP.inv,use:(k,id)=>{invUse(k,id);paint()},remove:(k,id)=>{if(!RP.inv[k])return;RP.inv[k]=RP.inv[k].filter(x=>x.id!==id);rpSave();try{paint()}catch(e){}setTimeout(()=>{try{invBoxAll()}catch(e){}},50)}});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#rpBox [data-rpinv],#rpBox [data-rpinvuse],#rpBox [data-rpsell],#rpBox [data-rpsellgo],#rpBox [data-rpinvdel]');if(!b)return;e.preventDefault();e.stopPropagation();if(vis())return;const k=IK(RP_TAB);
   if(b.dataset.rpinv){const [kk,id]=b.dataset.rpinv.split('|');INV_SEL=INV_SEL===id?'':id;SELL_OPEN=false;try{playSfx('tap')}catch(x){}paint();return}
   if(b.dataset.rpinvuse!==undefined){invUse(k,INV_SEL);INV_SEL='';try{playSfx('success')}catch(x){}paint();return}
