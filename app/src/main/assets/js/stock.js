@@ -394,6 +394,27 @@ function omPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='order')return;const q
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cfStk [data-stomk]');if(!b)return;e.preventDefault();ST_OMK=b.dataset.stomk;try{localStorage.setItem('fridge-chef-stomk',ST_OMK)}catch(x){}try{playSfx('tap')}catch(x){}omPaint()},true);
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='stQ')setTimeout(()=>{try{omPaint()}catch(x){}},0)});
 {const st=document.createElement('style');st.textContent=`#cfStk .om-seg{display:inline-flex;margin:0 0 8px}#cfStk .om-seg[hidden]{display:none!important}#cfStk .om-seg button{padding:5px 12px!important}#cfStk .st-list>li[hidden]{display:none!important}`;document.head.appendChild(st)}
+/* v380 관심종목: 파티원이 즐겨찾기 해 둔 종목 구경하기
+   · 내 관심종목은 파티 문서 stkfav[내 uid] 에 올려요(바뀔 때만 · 최대 60개) · 파티원 것은 보기만 해요 */
+let SXW='me',SXF_LAST=null;
+const sxfMe=()=>{try{return (typeof BE==='object'&&BE&&BE.uid)||''}catch(e){return ''}};
+function sxfFriends(){try{if(!PARTY.id)return [];const F=PARTY.__stkfav||{},me=sxfMe(),N=PARTY.names||{};return Object.keys(N).filter(u=>u!==me&&Array.isArray(F[u])&&F[u].length).map(u=>({u,n:String(N[u]||'파티원').slice(0,8),L:F[u].filter(x=>typeof x==='string').slice(0,60)}))}catch(e){return []}}
+async function sxfPush(){try{if(!PARTY.id||vis())return;const me=sxfMe();if(!me)return;const L=sp().fav.slice(0,60),k=JSON.stringify(L);const cur=JSON.stringify(((PARTY.__stkfav||{})[me])||[]);if(k===SXF_LAST&&k===cur)return;
+  if(k===cur){SXF_LAST=k;return}SXF_LAST=k;const be=await backend();if(!be||!be.setFields)return;await be.setFields(PARTY.id,[[['stkfav',me],L.length?L:undefined]])}catch(e){SXF_LAST=null}}
+setInterval(()=>{if(!document.hidden)sxfPush()},5000);
+{const _arF=applyRemote;applyRemote=function(d){try{if(d&&typeof d==='object')PARTY.__stkfav=d.stkfav&&typeof d.stkfav==='object'?d.stkfav:{}}catch(e){}const r=_arF.apply(this,arguments);try{if(ST_VIEW==='fav'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk')sxPaint();setTimeout(sxfPush,800)}catch(e){}return r}}
+{const _sxp=sxPaint;sxPaint=function(){const r=_sxp.apply(this,arguments);try{if(ST_VIEW!=='fav'||!SD)return r;const box=$('#cfStk>.stx');if(!box)return r;const F=sxfFriends();
+  box.querySelectorAll(':scope>.sxf-who').forEach(x=>x.remove());if(SXW!=='me'&&!F.some(f=>f.u===SXW))SXW='me';
+  if(F.length){const av=u=>{const a=(PARTY.avatars||{})[u];return a&&a.img?`<img src="${esc(a.img)}" alt="">`:''};
+    box.insertAdjacentHTML('afterbegin',`<div class="sxf-who" role="tablist" aria-label="누구의 관심종목"><button type="button" role="tab" data-sxw="me" aria-selected="${SXW==='me'}">나</button>${F.map(f=>`<button type="button" role="tab" data-sxw="${esc(f.u)}" aria-selected="${SXW===f.u}">${av(f.u)}<span>${esc(f.n)}</span></button>`).join('')}</div>`);
+    const ul0=box.querySelector('.sx-list');if(SXW==='me'&&ul0){const L=sp().fav.map(s=>find(s)).filter(Boolean);ul0.innerHTML=L.map(x=>sxRow(x,null)).join('')||'<li class="st-none">관심종목이 없어요<br><span>종목을 열고 ☆를 누르면 여기에 모여요</span></li>'}
+    if(SXW!=='me'){const f=F.find(x=>x.u===SXW);const L=f.L.map(s=>find(s)).filter(Boolean);if(L.length<f.L.length)sxNeed();const ul=box.querySelector('.sx-list');if(ul)ul.innerHTML=L.map(x=>sxRow(x,null)).join('')||'<li class="st-none">시세를 불러오는 중이에요…</li>'}}}catch(e){}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cfStk [data-sxw]');if(!b)return;e.preventDefault();e.stopPropagation();SXW=b.dataset.sxw;try{playSfx('select')}catch(x){}sxPaint()},true);
+{const st=document.createElement('style');st.textContent=`
+.sxf-who{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding:2px 0;scrollbar-width:none}.sxf-who::-webkit-scrollbar{display:none}
+.sxf-who button{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;min-height:0!important;padding:5px 11px!important;border-radius:999px!important;border:1px solid #E6E6E6!important;background:#fff!important;font-size:11.5px!important;box-shadow:none!important;color:#555}
+.sxf-who button[aria-selected=true]{background:var(--accent-point)!important;border-color:var(--accent-point)!important;color:var(--on-accent);font-weight:700}
+.sxf-who img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}`;document.head.appendChild(st)}
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();
