@@ -77,7 +77,7 @@ function itemFrom(im){let M=320;for(let tries=0;tries<3;tries++,M=Math.round(M*.
 const esc2=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function html(){const T=TABS.find(t=>t[0]===RP_TAB);const has=RP_TAB==='item'?RP.items.length:RP[RP_TAB];
   return `<div class="rp-tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-rptab="${k}" aria-selected="${RP_TAB===k}">${l}</button>`).join('')}</div>
-  <div class="rp-stage"><canvas class="rp-bg" width="${W}" height="${H}"></canvas><div class="rp-items">${RP.items.map(it=>`<img src="${it.src}" alt="" draggable="false" data-rpi="${it.id}" class="${RP_SEL===it.id?'on':''}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:translate(-50%,-100%)${it.f?' scaleX(-1)':''}">`).join('')}</div></div>
+  <div class="rp-stage"><canvas class="rp-bg" width="${W}" height="${H}"></canvas><div class="rp-items">${RP.items.map(it=>`<img src="${it.src}" alt="" draggable="false" data-rpi="${it.id}" class="${RP_SEL===it.id?'on':''}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:translate(-50%,-100%)${it.f?' scaleX(-1)':''}">`).join('')}${(()=>{const it=RP.items.find(i=>i.id===RP_SEL);return it?`<span class="rp-rs" data-rprs aria-label="끌어서 크기 조절" style="left:${it.x+it.w/2}%;top:${it.y}%"></span>`:''})()}</div></div>
   ${RP_SEL&&RP.items.some(i=>i.id===RP_SEL)?`<div class="rp-tool"><button type="button" data-rpact="sm" aria-label="작게">−</button><button type="button" data-rpact="lg" aria-label="크게">+</button><button type="button" data-rpact="flip" aria-label="좌우 뒤집기">↔</button><button type="button" data-rpact="top" aria-label="맨 앞으로">맨 앞</button><button type="button" data-rpact="del" aria-label="빼기">빼기</button></div>`:''}
   <label class="rp-feat"><input type="text" id="rpFeat" maxlength="60" placeholder="${esc2(T[2])}"></label>
   <div class="row rp-row"><button type="button" class="btn btn--primary" data-rpcopy>프롬프트 복사</button><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a></div>
@@ -115,13 +115,27 @@ document.addEventListener('change',async e=>{if(e.target.id!=='rpFile')return;co
     else RP[RP_TAB]=tileFrom(im);
     rpSave();try{playSfx('success')}catch(x){}paint()}catch(x){toast('이미지를 읽지 못했어요 · 다른 그림으로 해 주세요')}});
 window.RPX={readImg,itemFrom};
+/* 가구 크기: 오른쪽 아래 손잡이를 끌거나 두 손가락으로 벌리기 · 좁히기 */
+let RS=null;const PTS=new Map();
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('#rpBox [data-rprs]');if(!h||vis())return;e.preventDefault();e.stopImmediatePropagation();const it=RP.items.find(i=>i.id===RP_SEL);if(!it)return;
+  const st=h.closest('.rp-stage'),r=st.getBoundingClientRect();RS={it,r,cx:r.left+it.x/100*r.width,w0:it.w,d0:Math.max(8,Math.abs(e.clientX-(r.left+it.x/100*r.width)))};try{h.setPointerCapture(e.pointerId)}catch(x){}},{capture:true,passive:false});
+document.addEventListener('pointermove',e=>{if(!RS)return;const {it,r}=RS;const d=Math.max(4,Math.abs(e.clientX-RS.cx));it.w=Math.max(4,Math.min(70,+(RS.w0*d/RS.d0).toFixed(2)));
+  const im=document.querySelector(`#rpBox [data-rpi="${it.id}"]`);if(im)im.style.width=it.w+'%';const h=document.querySelector('#rpBox [data-rprs]');if(h)h.style.left=(it.x+it.w/2)+'%'});
+const rsUp=()=>{if(!RS)return;RS=null;rpSave();paint()};document.addEventListener('pointerup',rsUp);document.addEventListener('pointercancel',rsUp);
+/* 두 손가락 */
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!(e.target.closest&&e.target.closest('#rpBox .rp-stage')))return;PTS.set(e.pointerId,[e.clientX,e.clientY]);
+  if(PTS.size===2){const it=RP.items.find(i=>i.id===RP_SEL);if(it){const [a,b]=[...PTS.values()];RS2={it,d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,w0:it.w};DRAG=null}}},true);
+let RS2=null;
+document.addEventListener('pointermove',e=>{if(!PTS.has(e.pointerId))return;PTS.set(e.pointerId,[e.clientX,e.clientY]);if(!RS2||PTS.size<2)return;const [a,b]=[...PTS.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  RS2.it.w=Math.max(4,Math.min(70,+(RS2.w0*d/RS2.d0).toFixed(2)));const im=document.querySelector(`#rpBox [data-rpi="${RS2.it.id}"]`);if(im)im.style.width=RS2.it.w+'%'},true);
+const pUp=e=>{PTS.delete(e.pointerId);if(RS2&&PTS.size<2){RS2=null;rpSave();paint()}};document.addEventListener('pointerup',pUp,true);document.addEventListener('pointercancel',pUp,true);
 /* 가구 끌기 */
 let DRAG=null;
 document.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('#rpBox [data-rpi]');const st=e.target.closest&&e.target.closest('#rpBox .rp-stage');if(!st)return;
   if(!im){if(RP_SEL){RP_SEL=null;paint()}return}if(vis())return;e.preventDefault();const id=im.dataset.rpi,it=RP.items.find(i=>i.id===id);if(!it)return;
   const r=st.getBoundingClientRect();DRAG={it,im,r,sx:e.clientX,sy:e.clientY,x:it.x,y:it.y,moved:false};try{im.setPointerCapture(e.pointerId)}catch(x){}
   if(RP_SEL!==id){RP_SEL=id;st.querySelectorAll('[data-rpi]').forEach(x=>x.classList.toggle('on',x===im))}},{passive:false});
-document.addEventListener('pointermove',e=>{if(!DRAG)return;const {it,im,r}=DRAG;const dx=(e.clientX-DRAG.sx)/r.width*100,dy=(e.clientY-DRAG.sy)/r.height*100;if(Math.abs(dx)+Math.abs(dy)>.5)DRAG.moved=true;
+document.addEventListener('pointermove',e=>{if(!DRAG||RS2)return;const {it,im,r}=DRAG;const dx=(e.clientX-DRAG.sx)/r.width*100,dy=(e.clientY-DRAG.sy)/r.height*100;if(Math.abs(dx)+Math.abs(dy)>.5)DRAG.moved=true;
   it.x=Math.max(0,Math.min(100,+(DRAG.x+dx).toFixed(2)));it.y=Math.max(8,Math.min(100,+(DRAG.y+dy).toFixed(2)));im.style.left=it.x+'%';im.style.top=it.y+'%'});
 const up=()=>{if(!DRAG)return;DRAG=null;rpSave();paint()};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 /* 꾸미기 › 미니룸 이 그려질 때 붙여요 */
@@ -140,6 +154,7 @@ const st=document.createElement('style');st.textContent=`
 .rp-items{position:absolute;inset:0}
 .rp-items img{position:absolute;image-rendering:pixelated;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;transform-origin:50% 100%}
 .rp-items img.on{outline:2px dashed var(--accent-point);outline-offset:2px}
+.rp-rs{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--accent-point);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25);touch-action:none;cursor:nwse-resize;z-index:2}
 .rp-tool{display:flex;gap:6px;flex-wrap:wrap}.rp-tool button{min-height:0!important;padding:6px 12px!important;border-radius:999px!important;border:1px solid #E6E6E6!important;background:#fff!important;font-size:12px!important;box-shadow:none!important}
 .rp-feat input{width:100%;box-sizing:border-box;font-size:13px;padding:9px 12px;border-radius:10px;border:1px solid #E6E6E6;background:#fff}
 .rp-row{gap:8px;flex-wrap:wrap}.rp-apply{width:100%}`;document.head.appendChild(st);

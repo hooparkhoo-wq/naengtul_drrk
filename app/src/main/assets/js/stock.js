@@ -167,7 +167,7 @@ function stMount(){const pg=$('#pgCoin');if(!pg||$('#cfStk'))return;const tabs=p
   document.body.insertAdjacentHTML('beforeend','<div class="ov" id="stOv"><div class="modal st-modal" role="dialog" aria-modal="true" aria-label="종목 상세"><div class="st-body"></div></div></div>');stTabShow()}
 stMount();
 {const _stS=shopTab;shopTab=function(t){if((t==='stk'||SHOP_T==='stk')&&(big()||!SD)){if(t==='stk')t='shop';SHOP_T='shop'}const r=_stS.call(this,t);try{const s=$('#cfStk');if(s){s.hidden=SHOP_T!=='stk';
-  if(SHOP_T==='stk'){['#cfShop','#cfMis','#cfMkt'].forEach(q=>{const e=$(q);if(e)e.hidden=true});if(t==='stk')ST_Q='';stPaint();sdLoad();clearInterval(ST_POLL);ST_POLL=setInterval(()=>{if(typeof TAB!=='undefined'&&TAB==='coin'&&SHOP_T==='stk')sdLoad()},300000)}else clearInterval(ST_POLL)}}catch(e){}return r}}
+  if(SHOP_T==='stk'){['#cfShop','#cfMis','#cfMkt'].forEach(q=>{const e=$(q);if(e)e.hidden=true});if(t==='stk')ST_Q='';stPaint();sdLoad();clearInterval(ST_POLL);ST_POLL=setInterval(()=>{if(typeof TAB!=='undefined'&&(TAB==='coin'||TAB==='invest')&&SHOP_T==='stk')sdLoad()},300000)}else clearInterval(ST_POLL)}}catch(e){}return r}}
 {const _cpS=coPaint;coPaint=function(){const r=_cpS.apply(this,arguments);try{if(typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!$('#cfStk').hidden&&!document.activeElement?.closest?.('#cfStk'))stPaint()}catch(e){}return r}}
 new MutationObserver(()=>stTabShow()).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui']});
 document.addEventListener('search',e=>{if(e.target.id==='stQ'){ST_Q=e.target.value;stPaint()}},true);
@@ -359,7 +359,7 @@ function sxPaint(){const P0=$('#cfStk');if(!P0||!['rank','fav','theme'].includes
     if(SX.rk==='vol'){L=L.filter(x=>x.vol!=null&&x.vol>0).sort((a,b)=>b.vol-a.vol)}else if(SX.rk==='up'){L=L.filter(x=>x.chgPct>0).sort((a,b)=>b.chgPct-a.chgPct)}else{L=L.filter(x=>x.chgPct<0).sort((a,b)=>a.chgPct-b.chgPct)}L=L.slice(0,50);
     html=`<div class="sx-top">${seg('rk',[['vol','거래량'],['up','상승률'],['dn','하락률']],SX.rk)}${seg('mk',[['KR','국내'],['US','해외']],SX.mk)}</div>
       <ul class="st-list sx-list">${L.map((x,i)=>sxRow(x,i,SX.rk==='vol'?`거래량 ${fmtV(x.vol)}`:'')).join('')||`<li class="st-none">${SX.rk==='vol'?'거래량 정보를 모으는 중이에요 · 조금 뒤에 다시 봐 주세요':'해당 종목이 없어요'}</li>`}</ul>
-      <p class="sx-note">${SX.mk==='KR'?'국내는 지금 시세를 받는 종목 안에서 순위를 매겨요 · ':''}장 중 1~2분마다 새 시세</p>`}
+      <p class="sx-note">${SX.mk==='KR'?'국내는 지금 시세를 받는 종목 안에서 순위를 매겨요 · ':''}실제 시세 1시간마다 · 장 중엔 모의로 움직여요</p>`}
   else if(ST_VIEW==='fav'){const L=sp().fav.map(s=>find(s)).filter(Boolean);
     html=`<ul class="st-list sx-list">${L.map(x=>sxRow(x,null)).join('')||'<li class="st-none">관심종목이 없어요<br><span>종목을 열고 ☆를 누르면 여기에 모여요</span></li>'}</ul>`;if(sp().fav.length&&L.length<sp().fav.length)sxNeed()}
   else{sxNeed();const T=ST_THEMES[SX.th]||ST_THEMES[0];const L=T[1].map(s=>find(s)).filter(Boolean);const avg=L.length?L.reduce((a,x)=>a+(+x.chgPct||0),0)/L.length:0;
@@ -428,9 +428,35 @@ async function stShaPoll(){if(ST_SHA_BUSY||Date.now()<ST_SHA_OFF||document.hidde
     for(const k in CHK)delete CHK[k];for(const k in TL)delete TL[k];QQ_AT=0;
     await sdLoad(true);await qLoad(true);try{stPaint()}catch(e){}try{if(typeof sxPaint==='function'&&ST_VIEW!=='order')sxPaint()}catch(e){}
   }catch(e){}finally{ST_SHA_BUSY=false}}
-setInterval(()=>{try{if(typeof TAB!=='undefined'&&TAB==='coin'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk')stShaPoll()}catch(e){}},30e3);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)try{if(TAB==='coin'&&SHOP_T==='stk')stShaPoll()}catch(e){}});
+setInterval(()=>{try{if(typeof TAB!=='undefined'&&(TAB==='coin'||TAB==='invest')&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk')stShaPoll()}catch(e){}},30e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)try{if((TAB==='coin'||TAB==='invest')&&SHOP_T==='stk')stShaPoll()}catch(e){}});
 {const _stx=shopTab;shopTab=function(t){const r=_stx.apply(this,arguments);try{if(SHOP_T==='stk')setTimeout(stShaPoll,300)}catch(e){}return r}}
+/* v392 가상 움직임: 실제 시세는 서버가 1시간마다 받아 와요. 그 사이에는 그 실제 값을 기준으로 2초마다 작게(±0.6% 안) 움직여요.
+   · 장이 열린 시간(국내 평일 9:00~15:30 · 미국 뉴욕 평일 9:30~16:00)에만 움직이고, 닫히면 실제 마지막 값 그대로
+   · 시간과 종목으로만 정해지는 움직임이라 누가 봐도 같은 값 · 사고팔 때도 이 값을 써요 · 새 실제 시세가 오면 거기서 다시 시작
+   · 국내는 호가 단위로 끊어요 · 종목 상세에 「모의 시세」라고 적어 둬요 */
+const SIM_ON=true;
+const sHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)/4294967296};
+const sNoise=(k,n)=>{const x=Math.sin(k*12.9898+n*78.233)*43758.5453;return x-Math.floor(x)};
+const mktOpen=(m,now=new Date())=>{try{const tz=m==='KR'?'Asia/Seoul':'America/New_York';const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(now);
+  const g=t=>(f.find(p=>p.type===t)||{}).value;const wd=g('weekday'),hm=(+g('hour')%24)*60+(+g('minute'));if(wd==='Sat'||wd==='Sun')return false;return m==='KR'?hm>=540&&hm<930:hm>=570&&hm<960}catch(e){return false}};
+const krTick=p=>p<2000?1:p<5000?5:p<20000?10:p<50000?50:p<200000?100:p<500000?500:1000;
+function simPct(sym,t,t0){const k=sHash(sym)*1000;const a=.0025+sHash(sym+'a')*.0025;const T=t/1000;
+  let d=a*(.55*Math.sin(T/97+k)+.3*Math.sin(T/41+k*1.7)+.15*Math.sin(T/13+k*2.3));const n=Math.floor(T/2);d+=a*.35*(sNoise(k,n)-.5);
+  const ramp=Math.max(0,Math.min(1,(t-t0)/300000));return Math.max(-.006,Math.min(.006,d*ramp))}
+function simTick(){if(!SIM_ON)return;const t=Date.now();const L=[];if(SD&&SD.list)L.push(...SD.list);for(const k in EXT){const x=EXT[k];if(x&&x.lite&&QQ&&x.mt!==QQ.ts){delete EXT[k];continue}L.push(x)}
+  for(const x of L){if(!x||!isFinite(+x.price))continue;if(x._a==null){x._a=+x.price;x._c=+x.chg||0;x._cp=+x.chgPct||0;x._h=+x.high||x._a;x._l=+x.low||x._a;x._t0=((x.mt||(QQ&&QQ.ts)||0)*1000)||t}
+    if(!mktOpen(x.mkt)){if(x._sim){x.price=x._a;x.chg=x._c;x.chgPct=x._cp;x.high=x._h;x.low=x._l;x._sim=0}continue}
+    let p=x._a*(1+simPct(x.sym,t,x._t0));p=x.mkt==='US'?Math.round(p*100)/100:Math.max(1,Math.round(p/krTick(p))*krTick(p));
+    x.price=p;const pc=+x.prev||x._a;x.chg=p-pc;x.chgPct=pc?(p-pc)/pc*100:0;x.high=Math.max(x._h,p);x.low=Math.min(x._l,p);x._sim=1}
+  /* 화면 숫자만 바꿔요(다시 그리지 않아서 입력 · 스크롤 그대로) → 숫자가 굴러가며 반짝 */
+  if(typeof TAB!=='undefined'&&(TAB==='coin'||TAB==='invest')&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!document.hidden){
+    if(ST_VIEW!=='hold')document.querySelectorAll('#cfStk .st-row[data-stsym]').forEach(r=>{const x=find(r.dataset.stsym);if(!x||!x._sim)return;const b=r.querySelector('.st-pr b'),em=r.querySelector('.st-pr em');if(!b||!em||b._tk)return;
+      const bt=fmtP(x);if(b.textContent!==bt)b.textContent=bt;const et=`${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chgPct)}});
+    const ov=document.querySelector('#stOv.on .st-pm');if(ov&&ST_SEL){const x=find(ST_SEL);if(x&&x._sim){const b=ov.querySelector('b'),em=ov.querySelector('em');if(b&&!b._tk){const bt=fmtP(x);if(b.textContent!==bt)b.textContent=bt}
+      if(em){const et=`${arrow(x.chg)} ${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}% (${x.chg>0?'+':''}${x.mkt==='US'?(+x.chg).toFixed(2):fmtV(x.chg)})`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chg)}}
+      const dt=document.querySelector('#stOv.on .st-dt em');if(dt&&mktOpen(x.mkt)&&!/모의 시세/.test(dt.textContent))dt.textContent=dt.textContent.replace(/ · 장 마감 · 마지막 가격/,'')+' · 모의 시세'}}}}
+setInterval(()=>{try{simTick()}catch(e){}},2000);
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();
