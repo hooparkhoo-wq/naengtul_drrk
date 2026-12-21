@@ -164,8 +164,11 @@ html[data-ui=big] .wk-b2{display:none!important}`;document.head.appendChild(st)}
 /* v369 그림 아래쪽(반짝이 표시)과 천장 일부를 잘라낸 사무실 그림 · 캐릭터는 책상 뒤쪽 의자에 앉은 크기로 · 명패는 책상 서랍 앞 */
 {const st=document.createElement('style');st.textContent=`
 .wk-office{aspect-ratio:756/1010!important;background-size:100% 100%!important;background-position:center!important}
-.wk-office>.wk-me{left:62%!important;top:48.6%!important;width:15%!important;height:10.6%!important}
+.wk-office>.wk-me{left:62%!important;top:48.6%!important;width:15%!important;height:13%!important}
 .wk-office>.wk-say{left:62%!important;top:42%!important}
 .wk-office>.wk-plate{left:21%!important;top:68%!important}`;document.head.appendChild(st)}
+/* v371 배경이 눌려 보이지 않게(비율 유지 cover) · 새 그림이 바로 보이게 주소 갱신 · 명패는 없애요 (직급은 카드에) */
+{const st=document.createElement('style');st.textContent=`.wk-office{background-image:url(img/work/office.jpg?v=371)!important;background-size:cover!important;background-position:center bottom!important}
+.wk-office>.wk-plate{display:none!important}`;document.head.appendChild(st)}
 window.wkPaint=wkPaint;
 })();
