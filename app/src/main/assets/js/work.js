@@ -38,7 +38,7 @@ function wkCheck(btn){const s=ws(),t=dKey(),w=wKey();if(typeof VISIT!=='undefine
 function prog(){const s=ws();if(s.lastCheck!==dKey())return {p:0,t:'출근 전'};const d=new Date(),m=d.getHours()*60+d.getMinutes();const p=Math.max(0,Math.min(100,Math.round((m-540)/540*100)));return {p,t:p>=100?'퇴근!':p<=0?'출근 준비 중':''}}
 function myAva(){return (typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'img/default-char.png'}
 function myCat(){try{const c=catCfg();if(!c.on)return '';if(c.breed==='custom')return c.small||c.custom||'';return `img/cats/${c.breed}-sit.png`}catch(e){return ''}}
-function officeHTML(){const s=ws(),pg=prog(),nick=String(typeof NICK!=='undefined'&&NICK||'나').slice(0,8),cat=myCat();
+function officeHTML(){const s=ws(),pg=prog(),nick=String(typeof NICK!=='undefined'&&NICK||'나').slice(0,8);
   const say=s.lastCheck!==dKey()?'출근 체크를 눌러 주세요':pg.p>=100?'오늘 업무 끝! 퇴근~':'열심히 일하는 중...';
   return `<div class="wk-office" aria-label="${esc(nick)}의 회사 자리">
     <div class="wk-wall"></div><div class="wk-floor"></div><div class="wk-rug"></div>
@@ -52,7 +52,6 @@ function officeHTML(){const s=ws(),pg=prog(),nick=String(typeof NICK!=='undefine
     <div class="wk-chair"></div>
     <div class="wk-me"><img src="${esc(myAva())}" alt="" draggable="false"></div>
     <div class="wk-desk"><i class="wk-front"></i><i class="wk-top"></i><i class="wk-leg l"></i><i class="wk-leg r"></i><i class="wk-drawer"></i><i class="wk-mon"></i><i class="wk-lap"></i><i class="wk-mug"></i><i class="wk-dlamp"></i></div>
-    ${cat?`<img class="wk-cat" src="${esc(cat)}" alt="" draggable="false">`:''}
     <div class="wk-plate"><b>${pxi('tBag')} ${esc(nick)} 자리</b><span>${s.years}년차 · Lv.${s.level}</span></div>
     <div class="wk-say">${esc(say)}</div></div>`}
 function cardHTML(){const s=ws(),w=wKey(),d=Math.min(WK_DAYS,s.weeks[w]|0),pg=prog(),done=s.lastCheck===dKey();
@@ -143,5 +142,13 @@ setTimeout(wsSettle,2500);document.addEventListener('visibilitychange',()=>{if(!
 .wk-rank li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;font-size:11px}.wk-rank li.on{background:color-mix(in srgb,var(--accent-point) 22%,#fff)}
 .wk-rank .no{flex:none;width:18px;text-align:center;color:#999;font-weight:700}.wk-rank .nm{flex:1;min-width:0}.wk-rank .nm i{font-style:normal;font-size:9px;padding:0 4px;border-radius:4px;background:var(--accent-point);color:var(--on-accent);margin-left:4px}.wk-rank b{flex:none}
 html[data-ui=big] .wk-b2{display:none!important}`;document.head.appendChild(st)}
+/* v366 사용자가 보낸 사무실 그림을 배경으로 (위쪽 천장만 잘라서 보여요 · 그림은 그대로) · 그려 둔 임시 가구는 숨겨요 */
+{const st=document.createElement('style');st.textContent=`
+.wk-office{aspect-ratio:756/1120!important;background:#F5EFE4 url(img/work/office.jpg) center bottom/cover no-repeat!important;image-rendering:auto}
+.wk-office>:not(.wk-me):not(.wk-plate):not(.wk-say){display:none!important}
+.wk-office>.wk-me{left:51.5%!important;top:auto!important;bottom:23%!important;width:19%!important}
+.wk-office>.wk-me>img{image-rendering:pixelated;filter:drop-shadow(0 2px 1px rgba(0,0,0,.12))}
+.wk-office>.wk-plate{left:5%!important;top:31%!important}
+.wk-office>.wk-say{left:51.5%!important;top:auto!important;bottom:41%!important;transform:translateX(-30%)}`;document.head.appendChild(st)}
 window.wkPaint=wkPaint;
 })();
