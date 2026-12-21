@@ -30,7 +30,7 @@ const PROMPTS={
 - 배경은 투명 PNG(안 되면 완전히 하얀 단색 배경)
 - 굵고 선명한 도트, 색은 적게, 색마다 2~3단계 명암만, 글자 · 테두리 없이
 - 가구: ${t||'작은 나무 밥상'}`};
-const TABS=[['wall','벽지','예: 연한 크림색 바탕에 작은 꽃무늬'],['floor','바닥','예: 따뜻한 나무 마루'],['item','가구','예: 작은 나무 밥상']];
+const TABS=[['wall','벽','예: 연한 크림색 바탕에 작은 꽃무늬'],['floor','바닥','예: 따뜻한 나무 마루'],['item','가구','예: 작은 나무 밥상']];
 /* ── 그리기 ── */
 const IMG={};function img(src){if(!src)return Promise.resolve(null);if(IMG[src])return IMG[src];return IMG[src]=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src})}
 function tileOf(im,px){const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(im,0,0,px,px);return c}
@@ -89,8 +89,8 @@ async function paint(){const box=document.getElementById('rpBox');if(!box)return
   const cv=box.querySelector('.rp-bg');if(cv)await drawBase(cv.getContext('2d'));
   box.querySelectorAll('button,input,a').forEach(b=>{if(vis()&&!b.matches('[data-rptab],[data-rpcopy],a'))b.disabled=true})}
 function mount(){if(document.getElementById('rpBox'))return;const sec=document.querySelector('.mh-deco');if(!sec)return;
-  sec.insertAdjacentHTML('beforeend',`<details class="rp-sec"><summary><b>벽지 · 바닥 · 가구 만들기</b></summary><div id="rpBox"></div></details>`);
-  sec.querySelector('.rp-sec').addEventListener('toggle',e=>{if(e.target.open)paint()})}
+  sec.insertAdjacentHTML('beforeend',`<details class="rp-sec" open><summary><b>벽 · 바닥 · 가구 만들기</b></summary><div id="rpBox"></div></details>`);
+  sec.querySelector('.rp-sec').addEventListener('toggle',e=>{if(e.target.open)paint()});paint()}
 /* 클릭 */
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#rpBox [data-rptab],#rpBox [data-rpcopy],#rpBox [data-rppick],#rpBox [data-rpclr],#rpBox [data-rpapply],#rpBox [data-rpact]');if(!b)return;e.preventDefault();const D=b.dataset;
   if(D.rptab){RP_TAB=D.rptab;try{playSfx('select')}catch(x){}paint();return}
@@ -127,6 +127,8 @@ const up=()=>{if(!DRAG)return;DRAG=null;rpSave();paint()};document.addEventListe
 /* 꾸미기 › 미니룸 이 그려질 때 붙여요 */
 mount();{const _rr=typeof renderRooms==='function'?renderRooms:null;if(_rr)renderRooms=function(){const r=_rr.apply(this,arguments);try{mount()}catch(e){}return r}}
 const st=document.createElement('style');st.textContent=`
+/* v391 한 장으로 통째 만드는 「프롬프트로 내 미니룸 만들기」는 숨기고 벽 · 바닥 · 가구 나눠 만들기만 */
+#roomPr{display:none!important}
 .rp-sec{margin-top:16px;border-top:1px solid #EFEFEF;padding-top:12px}
 .rp-sec>summary{display:flex;align-items:baseline;gap:8px;cursor:pointer;list-style:none}.rp-sec>summary::-webkit-details-marker{display:none}
 .rp-sec>summary b{font-size:13px}.rp-sec>summary::after{content:"›";margin-left:auto;color:#999;transition:transform .2s}.rp-sec[open]>summary::after{transform:rotate(90deg)}

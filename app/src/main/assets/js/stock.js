@@ -428,7 +428,7 @@ async function stShaPoll(){if(ST_SHA_BUSY||Date.now()<ST_SHA_OFF||document.hidde
     for(const k in CHK)delete CHK[k];for(const k in TL)delete TL[k];QQ_AT=0;
     await sdLoad(true);await qLoad(true);try{stPaint()}catch(e){}try{if(typeof sxPaint==='function'&&ST_VIEW!=='order')sxPaint()}catch(e){}
   }catch(e){}finally{ST_SHA_BUSY=false}}
-setInterval(()=>{try{if(typeof TAB!=='undefined'&&TAB==='coin'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk')stShaPoll()}catch(e){}},60e3);
+setInterval(()=>{try{if(typeof TAB!=='undefined'&&TAB==='coin'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk')stShaPoll()}catch(e){}},30e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)try{if(TAB==='coin'&&SHOP_T==='stk')stShaPoll()}catch(e){}});
 {const _stx=shopTab;shopTab=function(t){const r=_stx.apply(this,arguments);try{if(SHOP_T==='stk')setTimeout(stShaPoll,300)}catch(e){}return r}}
 sdLoad();
@@ -738,3 +738,21 @@ html body #pgCoin #cfStk .st-row .st-nm em{font-size:11px!important;font-weight:
 html body #pgCoin #cfStk .st-row .st-pr b{font-size:15.5px!important;font-weight:700!important;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
 html body #pgCoin #cfStk .st-row .st-pr em{font-size:12.5px!important;font-weight:600!important;font-variant-numeric:tabular-nums}
 html body #pgCoin #cfStk .st-row .st-pr:has(em.up) b{color:#e5484d}html body #pgCoin #cfStk .st-row .st-pr:has(em.dn) b{color:#3b82f6}`;document.head.appendChild(st)}
+
+/* ── v391 숫자가 움직이는 게 보이게: 새 시세가 들어오면 바뀐 가격이 예전 값에서 새 값으로 굴러가고(0.7초), 오르면 빨강 · 내리면 파랑으로 잠깐 반짝여요
+   · 주식주문 · 보유 · 순위 · 관심 · 테마 목록과 종목 상세 창 모두 · 진짜 시세가 바뀔 때만(꾸며 낸 움직임은 없어요) ── */
+(function(){const LAST={};
+  const num=t=>{const m=String(t).replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);return m?parseFloat(m[0]):NaN};
+  function roll(b,from,to,txt){const dec=(txt.replace(/,/g,'').match(/\.(\d+)/)||[,''])[1].length,pre=txt.match(/^[^\d-]*/)[0],suf=txt.replace(/^[^\d-]*-?[\d,]*(?:\.\d+)?/,'');
+    const t0=performance.now(),D=700;b._tk=1;const fmt=v=>pre+v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;
+    const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);b.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(step);else{b.textContent=txt;b._tk=0}};requestAnimationFrame(step)}
+  function flash(el,up){el.classList.remove('tk-up','tk-dn');void el.offsetWidth;el.classList.add(up?'tk-up':'tk-dn');clearTimeout(el._tkt);el._tkt=setTimeout(()=>el.classList.remove('tk-up','tk-dn'),1200)}
+  function check(key,b,box){if(!b||b._tk)return;const txt=b.textContent.trim(),v=num(txt);if(!isFinite(v))return;key+='|'+txt.replace(/[\d.,\s-]/g,'');const o=LAST[key];LAST[key]=v;if(o===undefined||o===v)return;roll(b,o,v,txt);flash(box||b,v>o)}
+  function scan(){document.querySelectorAll('#cfStk .st-row[data-stsym]').forEach(r=>check(r.dataset.stsym,r.querySelector('.st-pr b'),r.querySelector('.st-pr')));
+    const ov=document.querySelector('#stOv.on .st-body');if(ov){const k='ov:'+((ov.querySelector('.st-dt b')||{}).textContent||'');check(k,ov.querySelector('.st-pm b'),ov.querySelector('.st-pm'))}}
+  let T=0;const mo=new MutationObserver(()=>{cancelAnimationFrame(T);T=requestAnimationFrame(scan)});
+  const hook=()=>{for(const id of ['cfStk','stOv']){const e=document.getElementById(id);if(e&&!e._tkmo){e._tkmo=1;mo.observe(e,{childList:true,subtree:true})}}};hook();setInterval(hook,3000);
+  const st=document.createElement('style');st.textContent=`
+#cfStk .st-pr,#stOv .st-pm{border-radius:8px;transition:background-color .6s}
+#cfStk .st-pr.tk-up,#stOv .st-pm.tk-up{background-color:rgba(229,72,77,.14)}
+#cfStk .st-pr.tk-dn,#stOv .st-pm.tk-dn{background-color:rgba(59,130,246,.14)}`;document.head.appendChild(st)})();
