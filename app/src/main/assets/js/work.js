@@ -170,5 +170,35 @@ html[data-ui=big] .wk-b2{display:none!important}`;document.head.appendChild(st)}
 /* v371 배경이 눌려 보이지 않게(비율 유지 cover) · 새 그림이 바로 보이게 주소 갱신 · 명패는 없애요 (직급은 카드에) */
 {const st=document.createElement('style');st.textContent=`.wk-office{background-image:url(img/work/office.jpg?v=371)!important;background-size:cover!important;background-position:center bottom!important}
 .wk-office>.wk-plate{display:none!important}`;document.head.appendChild(st)}
+
+/* ── v372 직업 도감: 가진 직업은 아이콘으로 · 터치하면 그 직업으로 출근 · 직업마다 연차/레벨을 따로 기억해요
+   아이콘은 사용자가 보낸 그림을 칸마다 잘라 쓴 img/jobs/jobs.jpg (10×5 · 순서 = WK_JOBS) ── */
+const WK_CATS=[['IT · 사무',12],['음식',6],['금융 · 법',6],['의료',5],['교육 · 미디어',7],['예술 · 디자인',6],['현장 · 서비스',8]];
+function jobIc(i,cls){return `<i class="jb-ic${cls?' '+cls:''}" style="background-position:${(i%10)/9*100}% ${Math.floor(i/10)/4*100}%"></i>`}
+function wkOwn(){const s=ws();if(!Array.isArray(s.owned))s.owned=[];if(!s.owned.includes(s.job))s.owned.push(s.job);if(!s.car||typeof s.car!=='object')s.car={};s.car[s.job]={years:s.years,level:s.level,total:s.total};return s}
+{const _sn=wsSaveNow;wsSaveNow=function(){try{wkOwn()}catch(e){}return _sn.apply(this,arguments)}}
+{const _sv=wsSave;wsSave=function(){try{wkOwn()}catch(e){}return _sv.apply(this,arguments)}}
+function wkSwitch(i){const s=wkOwn();if(i===s.job||!s.owned.includes(i))return;const c=s.car[i]||{years:1,level:1,total:0};s.job=i;s.years=c.years||1;s.level=c.level||1;s.total=c.total||0;wsSaveNow();try{playSfx('success')}catch(e){}toast(`오늘부터 ${WK_JOBS[i][0]}(으)로 출근해요 · ${rankOf(s.level)} ${s.years}년차`);sheetOpen();wkPaint()}
+function dexHTML(){const s=wkOwn();let k=0;return `<section class="jb-dex"><h4>직업 도감 <em>${s.owned.length}/${WK_JOBS.length}</em></h4><p>가진 직업을 터치하면 그 직업으로 출근해요 · 새 직업은 재뽑기로 얻어요</p>
+  ${WK_CATS.map(([n,c])=>{const ids=Array.from({length:c},(_,j)=>k+j);k+=c;const own=ids.filter(i=>s.owned.includes(i)),rest=ids.filter(i=>!s.owned.includes(i));
+    return `<div class="jb-cat"><span>${n}</span></div><div class="jb-grid">${own.map(i=>`<button type="button" class="jb-slot is-own${i===s.job?' is-cur':''}" data-wkjob="${i}" aria-label="${esc(WK_JOBS[i][0])}${i===s.job?' · 지금 출근 중':' · 이 직업으로 출근하기'}" title="${esc(WK_JOBS[i][0])}">${jobIc(i)}${i===s.job?'<b class="jb-ck">✓</b>':''}</button>`).join('')}${rest.map(()=>'<span class="jb-slot" aria-hidden="true"></span>').join('')}</div>`}).join('')}</section>`}
+{const _sh=sheetHTML;sheetHTML=function(){const h=_sh.apply(this,arguments);return h.replace(/<\/div>$/,dexHTML()+'</div>')}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wkjob]');if(!b)return;e.preventDefault();e.stopPropagation();wkSwitch(+b.dataset.wkjob)},true);
+/* 재뽑기: 새 직업을 도감에 넣고 그 직업은 신입부터 */
+{const _ro=document.addEventListener;}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wk=reroll]');if(!b)return;const s=wkOwn();const before=s.job;setTimeout(()=>{const t=ws();if(t.job!==before){if(!Array.isArray(t.owned))t.owned=[];if(!t.owned.includes(t.job))t.owned.push(t.job);t.car=t.car||{};t.car[t.job]={years:1,level:1,total:0};wsSaveNow();try{sheetOpen()}catch(x){}}},0)},true);
+/* 카드: 직업 아이콘 */
+{const _ch=cardHTML;cardHTML=function(){const s=ws();return _ch.apply(this,arguments).replace('<div class="wk-info"><b>',`<div class="wk-info"><b>${jobIc(s.job,'sm')}`)}}
+{const st=document.createElement('style');st.textContent=`
+.jb-ic{display:block;width:100%;height:100%;background:url(img/jobs/jobs.jpg?v=372) 0 0/1000% 500% no-repeat;border-radius:8px}
+.jb-ic.sm{display:inline-block;width:18px;height:16px;vertical-align:-3px;margin-right:4px;border-radius:4px}
+.jb-dex p{margin:0 0 4px!important}
+.jb-cat{display:flex;align-items:center;gap:8px;margin:8px 0 6px;font-size:10.5px;color:#888}.jb-cat::after{content:"";flex:1;height:1px;background:#EEE}
+.jb-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.jb-slot{position:relative;aspect-ratio:8/7;min-height:0!important;padding:2px!important;border:1px solid #E8E8E8!important;border-radius:10px!important;background:#F1F1F1!important;box-shadow:none!important;display:block}
+.jb-slot.is-own{background:#FAF6EF!important;border-color:#EDE3D4!important;cursor:pointer}
+.jb-slot.is-cur{border:2px solid var(--accent-point)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent-point) 35%,transparent)!important}
+.jb-ck{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:var(--accent-point);color:var(--on-accent);font-size:10px;line-height:16px;text-align:center}`;document.head.appendChild(st)}
+
 window.wkPaint=wkPaint;
 })();
