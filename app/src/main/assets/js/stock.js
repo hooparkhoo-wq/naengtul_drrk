@@ -785,3 +785,6 @@ html body #pgCoin #cfStk .st-row .st-pr:has(em.up) b{color:#e5484d}html body #pg
 #cfStk .st-pr,#stOv .st-pm{border-radius:8px;transition:background-color .6s}
 #cfStk .st-pr.tk-up,#stOv .st-pm.tk-up{background-color:rgba(229,72,77,.14)}
 #cfStk .st-pr.tk-dn,#stOv .st-pm.tk-dn{background-color:rgba(59,130,246,.14)}`;document.head.appendChild(st)})();
+
+/* ── v395 주가가 바뀔 때 배경 반짝임은 빼요(숫자 굴러가는 것만) ── */
+{const st=document.createElement('style');st.textContent=`#cfStk .st-pr.tk-up,#cfStk .st-pr.tk-dn,#stOv .st-pm.tk-up,#stOv .st-pm.tk-dn{background-color:transparent!important}#cfStk .st-pr,#stOv .st-pm{transition:none!important}`;document.head.appendChild(st)}
