@@ -27,7 +27,7 @@
 let ST_URL='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/stocks.json';
 let ST_BASE='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/';let DIR=null,QQ=null,QQ_AT=0,DIR_BUSY=null,QQ_BUSY=null;const EXT={},CHK={};
 const SD_K='fridge-chef-stockdata',SP_K='fridge-chef-stock',ST_WON=1,ST_DAY_MAX=20;/* v324: 1코인 = 1원 (주가 그대로) */
-let SD=null,SP=null,SP_T=0,ST_SEL='',ST_PER='D',ST_TYPE='candle',ST_QTY=1,ST_Q='',ST_TAB='hold',ST_BUSY=false,ST_POLL=0;
+let SD=null,SP=null,SP_T=0,ST_SEL='',ST_PER='m1',ST_TYPE='candle',ST_QTY=1,ST_Q='',ST_TAB='hold',ST_BUSY=false,ST_POLL=0;
 const vis=()=>typeof VISIT!=='undefined'&&!!VISIT;
 const big=()=>typeof coBig==='function'&&coBig();
 try{Object.assign(PXM,{chartUp:['............','.........KKK','..........KK','.........K.K','....K...K...','...K.K.K....','..K...K.....','.K..........','K...........','............','KKKKKKKKKKKK','............'],
@@ -95,7 +95,7 @@ function stSvg(S,type,x){if(!S||!S.c||S.c.length<2)return '<p class="st-nochart"
     rp+=`<rect x="0" y="${RY(70).toFixed(1)}" width="${pw}" height="${(RY(30)-RY(70)).toFixed(1)}" fill="#8b5cf6" opacity=".06"/><line x1="0" x2="${pw}" y1="${RY(70).toFixed(1)}" y2="${RY(70).toFixed(1)}" class="gd"/><line x1="0" x2="${pw}" y1="${RY(30).toFixed(1)}" y2="${RY(30).toFixed(1)}" class="gd"/>`
       +(pts.length>1?`<polyline points="${pts.join(' ')}" fill="none" stroke="#8b5cf6" stroke-width="1.3"/>`:'')
       +`<text x="${pw+4}" y="${(RY(70)+3).toFixed(1)}" class="ly">70</text><text x="${pw+4}" y="${(RY(30)+3).toFixed(1)}" class="ly">30</text><text x="2" y="${y0+9}" class="lg" fill="#8b5cf6">RSI(14) ${last!=null?last.toFixed(0):'-'}</text>`;y0+=RH}
-  const tl=t=>{const d=new Date(t*1000);return ST_PER==='d'?`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`:ST_PER==='M'||ST_PER==='W'?`${String(d.getFullYear()).slice(2)}.${d.getMonth()+1}`:`${d.getMonth()+1}.${d.getDate()}`};
+  const tl=t=>{const d=new Date(t*1000);return (ST_PER==='d'||ST_PER==='m1')?`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`:ST_PER==='M'||ST_PER==='W'?`${String(d.getFullYear()).slice(2)}.${d.getMonth()+1}`:`${d.getMonth()+1}.${d.getDate()}`};
   let xl='';[0,Math.floor(n/3),Math.floor(n*2/3),n-1].forEach((i,j)=>{xl+=`<text x="${X(i).toFixed(1)}" y="${H-3}" class="lx" text-anchor="${j===0?'start':j===3?'end':'middle'}">${tl(S.t[i])}</text>`});
   return `<svg class="st-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x?x.name:'')} 차트">${leg}${g}${body}${vp}${rp}${xl}</svg>`}
 /* 투자 현황 */
@@ -124,13 +124,13 @@ function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.inne
 function stOpen(sym){const x=find(sym);if(!x)return;ST_SEL=sym;ST_QTY=1;$('#stOv').classList.add('on');try{playSfx('select')}catch(e){}stDetailPaint();if(x.lite)chkLoad(x.ch).then(()=>{delete EXT[sym];if(ST_SEL===sym)stDetailPaint()});else tLoad(sym).then(()=>{if(ST_SEL===sym)stDetailPaint()})}
 function stMaxQty(x){const p=coinPx(x);if(!p)return 0;return Math.floor(((typeof CO==='object'&&CO.b)||0)/p*100)/100}
 function stDetailPaint(){const x=find(ST_SEL),B=$('#stOv .st-body');if(!x||!B)return;const P=sp(),h=P.hold[x.sym]||{qty:0,avg:0},fav=P.fav.includes(x.sym);
-  const S=(x.s&&x.s[ST_PER])||(TL[x.sym]&&TL[x.sym].d[ST_PER])||(x.s&&({D:x.s.m,W:x.s.y,M:null,d:null})[ST_PER]);const px=coinPx(x),cost=Math.ceil(px*ST_QTY),gain=Math.floor(px*ST_QTY);const left=ST_DAY_MAX-(P.day.d===today()?P.day.n:0);
+  const S=ST_PER==='m1'?simCandles(x):(x.s&&x.s[ST_PER])||(TL[x.sym]&&TL[x.sym].d[ST_PER])||(x.s&&({D:x.s.m,W:x.s.y,M:null,d:null})[ST_PER]);const px=coinPx(x),cost=Math.ceil(px*ST_QTY),gain=Math.floor(px*ST_QTY);const left=ST_DAY_MAX-(P.day.d===today()?P.day.n:0);
   const stale=SD&&SD.ts&&Date.now()/1000-(x.mt||SD.ts)>1800;
   B.innerHTML=`<div class="st-dh"><button type="button" class="st-back" data-stclose aria-label="닫기">‹</button><div class="st-dt"><b>${esc(x.name)}</b><em>${esc(x.code)}${stale?' · 장 마감 · 마지막 가격':''}</em></div><button type="button" class="st-star${fav?' on':''}" data-stfav aria-pressed="${fav}" aria-label="관심 종목">${pxi('star')}</button></div>
     <section class="st-pc">${tile(x)}<div class="st-pm"><b>${fmtP(x)}</b><em class="${upCls(x.chg)}">${arrow(x.chg)} ${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}% (${x.chg>0?'+':''}${x.mkt==='US'?(+x.chg).toFixed(2):fmtV(x.chg)})</em><span class="st-coin">${coImg()}${fmtC(px)} / 1주</span></div>
       <dl class="st-hl"><div><dt>거래량</dt><dd>${fmtV(x.vol)}</dd></div><div><dt>고가</dt><dd>${x.high==null?'-':x.mkt==='US'?(+x.high).toFixed(2):fmtV(x.high)}</dd></div><div><dt>저가</dt><dd>${x.low==null?'-':x.mkt==='US'?(+x.low).toFixed(2):fmtV(x.low)}</dd></div></dl></section>
-    <div class="st-per"><div class="st-seg" role="tablist">${[['d','5분봉'],['D','일봉'],['W','주봉'],['M','월봉']].map(([k,l])=>`<button type="button" role="tab" data-stper="${k}" aria-selected="${ST_PER===k}">${l}</button>`).join('')}</div>${x.lite?'':`<button type="button" class="st-type" data-sttype>${ST_TYPE==='candle'?'캔들':'선'} ▾</button>`}</div>
-    <div class="st-inds">${(()=>{const I=stInd();return [['ma','이평선'],['vol','거래량'],['rsi','RSI']].map(([k,l])=>`<button type="button" data-stind="${k}" aria-pressed="${!!I[k]}"${k==='vol'&&x.lite?' disabled':''}>${l}</button>`).join('')})()}</div><div class="st-cbox">${stSvg(S,x.lite?'line':ST_TYPE,x)}</div>
+    <div class="st-per"><div class="st-seg" role="tablist">${[['m1','1분봉'],['d','5분봉'],['D','일봉'],['W','주봉'],['M','월봉']].map(([k,l])=>`<button type="button" role="tab" data-stper="${k}" aria-selected="${ST_PER===k}">${l}</button>`).join('')}</div>${x.lite?'':`<button type="button" class="st-type" data-sttype>${ST_TYPE==='candle'?'캔들':'선'} ▾</button>`}</div>
+    <div class="st-inds">${(()=>{const I=stInd();return [['ma','이평선'],['vol','거래량'],['rsi','RSI']].map(([k,l])=>`<button type="button" data-stind="${k}" aria-pressed="${!!I[k]}"${k==='vol'&&x.lite?' disabled':''}>${l}</button>`).join('')})()}</div><div class="st-cbox">${stSvg(S,x.lite&&ST_PER!=='m1'?'line':ST_TYPE,x)}</div>
     <section class="st-info"><b>시세 정보</b><dl><div><dt>전일대비</dt><dd class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%</dd></div><div><dt>거래량</dt><dd>${fmtV(x.vol)}</dd></div><div><dt>52주 최고</dt><dd>${x.h52==null?'-':x.mkt==='US'?(+x.h52).toFixed(2):fmtV(x.h52)}</dd></div><div><dt>52주 최저</dt><dd>${x.l52==null?'-':x.mkt==='US'?(+x.l52).toFixed(2):fmtV(x.l52)}</dd></div></dl></section>
     <section class="st-trade"><b class="st-th">${pxi('bag')} 거래하기</b>
       <div class="st-tr"><div class="st-qs">${[1,5,10].map(n=>`<button type="button" data-stqty="${n}" aria-pressed="${ST_QTY===n}">${n}주</button>`).join('')}<button type="button" data-stqty="max">최대</button>
@@ -441,23 +441,37 @@ const sNoise=(k,n)=>{const x=Math.sin(k*12.9898+n*78.233)*43758.5453;return x-Ma
 const mktOpen=(m,now=new Date())=>{try{const tz=m==='KR'?'Asia/Seoul':'America/New_York';const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(now);
   const g=t=>(f.find(p=>p.type===t)||{}).value;const wd=g('weekday'),hm=(+g('hour')%24)*60+(+g('minute'));if(wd==='Sat'||wd==='Sun')return false;return m==='KR'?hm>=540&&hm<930:hm>=570&&hm<960}catch(e){return false}};
 const krTick=p=>p<2000?1:p<5000?5:p<20000?10:p<50000?50:p<200000?100:p<500000?500:1000;
-function simPct(sym,t,t0){const k=sHash(sym)*1000;const a=.0025+sHash(sym+'a')*.0025;const T=t/1000;
-  let d=a*(.55*Math.sin(T/97+k)+.3*Math.sin(T/41+k*1.7)+.15*Math.sin(T/13+k*2.3));const n=Math.floor(T/2);d+=a*.35*(sNoise(k,n)-.5);
-  const ramp=Math.max(0,Math.min(1,(t-t0)/300000));return Math.max(-.006,Math.min(.006,d*ramp))}
+function vNoise(k,x){const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return (sNoise(k,i)*(1-u)+sNoise(k,i+1)*u)-.5}
+function simPct(sym,t,t0){const k=sHash(sym)*1000,T=t/1000;/* v397 박진감: 여러 빠르기의 부드러운 흐름을 겹쳐 오르내리는 추세를 만들어요(±1.5% 안) */
+  const A=.011+sHash(sym+'a')*.008;const d=A*2*(.45*vNoise(k,T/1500)+.3*vNoise(k+7,T/420)+.17*vNoise(k+13,T/110)+.08*vNoise(k+19,T/26));
+  const ramp=Math.max(0,Math.min(1,(t-t0)/120000));return Math.max(-.015,Math.min(.015,d*ramp))}
+/* 한 시점의 모의 가격 (2초 단위로 같은 값) */
+function simAt(x,t){let p=x._a*(1+simPct(x.sym,t,x._t0));const nz=sNoise(sHash(x.sym)*977,Math.floor(t/2000))-.5;
+  /* 2초마다 눈에 보이게: 국내는 호가 1~2칸, 미국은 ±0.06% 안에서 한 번 더 흔들어요 */
+  if(x.mkt==='US')p=p*(1+nz*.0006);else p=p+Math.round(nz*2.2)*krTick(p);
+  p=Math.max(x._a*.982,Math.min(x._a*1.018,p));return x.mkt==='US'?Math.round(p*100)/100:Math.max(1,Math.round(p/krTick(p))*krTick(p))}
+/* v397 1분봉: 최근 60분을 모의 가격으로 만든 캔들 · 마지막 봉은 2초마다 자라요 (실제와 다를 수 있어요) */
+function simCandles(x){if(!x||!isFinite(+x.price))return null;if(x._a==null){x._a=+x.price;x._c=+x.chg||0;x._cp=+x.chgPct||0;x._h=+x.high||x._a;x._l=+x.low||x._a;x._t0=((x.mt||(QQ&&QQ.ts)||0)*1000)||Date.now()}const now=Date.now(),m0=Math.floor(now/60000)*60000,N=60,o={t:[],o:[],h:[],l:[],c:[],v:[]};const k=sHash(x.sym)*1000;
+  for(let i=N-1;i>=0;i--){const ms=m0-i*60000,end=i===0?now:ms+59999;let op=null,hi=-Infinity,lo=Infinity,cl=null;
+    for(let t=ms;t<=end;t+=2000){const p=simAt(x,t);if(op==null)op=p;if(p>hi)hi=p;if(p<lo)lo=p;cl=p}
+    if(op==null)continue;o.t.push(Math.floor(ms/1000));o.o.push(op);o.h.push(hi);o.l.push(lo);o.c.push(cl);o.v.push(Math.round((200+sNoise(k,ms/60000)*1800)*(1+Math.abs(cl-op)/(x._a*.001))))}
+  return o}
 function simTick(){if(!SIM_ON)return;const t=Date.now();const L=[];if(SD&&SD.list)L.push(...SD.list);for(const k in EXT){const x=EXT[k];if(x&&x.lite&&QQ&&x.mt!==QQ.ts){delete EXT[k];continue}L.push(x)}
   for(const x of L){if(!x||!isFinite(+x.price))continue;if(x._a==null){x._a=+x.price;x._c=+x.chg||0;x._cp=+x.chgPct||0;x._h=+x.high||x._a;x._l=+x.low||x._a;x._t0=((x.mt||(QQ&&QQ.ts)||0)*1000)||t}
     if(!SIM_ALL&&!mktOpen(x.mkt)){if(x._sim){x.price=x._a;x.chg=x._c;x.chgPct=x._cp;x.high=x._h;x.low=x._l;x._sim=0}continue}
-    let p=x._a*(1+simPct(x.sym,t,x._t0));const nz=sNoise(sHash(x.sym)*977,Math.floor(t/2000))-.5;
-    /* 2초마다 눈에 보이게: 국내는 호가 1~2칸, 미국은 ±0.06% 안에서 한 번 더 흔들어요 */
-    if(x.mkt==='US')p=p*(1+nz*.0012);else p=p+Math.round(nz*3.2)*krTick(p);
-    p=Math.max(x._a*.992,Math.min(x._a*1.008,p));p=x.mkt==='US'?Math.round(p*100)/100:Math.max(1,Math.round(p/krTick(p))*krTick(p));
+    const p=simAt(x,t);
     x.price=p;const pc=+x.prev||x._a;x.chg=p-pc;x.chgPct=pc?(p-pc)/pc*100:0;x.high=Math.max(x._h,p);x.low=Math.min(x._l,p);x._sim=1}
   /* 화면 숫자만 바꿔요(다시 그리지 않아서 입력 · 스크롤 그대로) → 숫자가 굴러가며 반짝 */
   if(typeof TAB!=='undefined'&&(TAB==='coin'||TAB==='invest')&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!document.hidden){
-    if(ST_VIEW!=='hold')document.querySelectorAll('#cfStk .st-row[data-stsym]').forEach(r=>{const x=find(r.dataset.stsym);if(!x||!x._sim)return;const b=r.querySelector('.st-pr b'),em=r.querySelector('.st-pr em');if(!b||!em||b._tk)return;
-      const bt=fmtP(x);if(b.textContent!==bt)b.textContent=bt;const et=`${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chgPct)}});
+    const H=(sp().hold)||{};
+    document.querySelectorAll('#cfStk .st-row[data-stsym]').forEach(r=>{const x=find(r.dataset.stsym);if(!x||!x._sim)return;const b=r.querySelector('.st-pr b'),em=r.querySelector('.st-pr em');if(!b||!em||b._tk)return;
+      const dec=((em.textContent.match(/\.(\d+)%/)||[,'0'])[1]).length||1;
+      if(r.closest('.st-mine')){/* 보유 종목: 1주 값(원) · 평단 대비 */const h=H[r.dataset.stsym];if(!h)return;const now=coinPx(x),pct=h.avg?(now-h.avg)/h.avg*100:0;
+        const bt=fmtC(now)+'원';if(b.textContent!==bt)b.textContent=bt;const et=`${arrow(pct)}${pct>0?'+':''}${pct.toFixed(dec)}%`;if(em.textContent!==et){em.textContent=et;em.className=upCls(pct)}return}
+      const bt=fmtP(x);if(b.textContent!==bt)b.textContent=bt;const et=`${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(dec)}%`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chgPct)}});
     const ov=document.querySelector('#stOv.on .st-pm');if(ov&&ST_SEL){const x=find(ST_SEL);if(x&&x._sim){const b=ov.querySelector('b'),em=ov.querySelector('em');if(b&&!b._tk){const bt=fmtP(x);if(b.textContent!==bt)b.textContent=bt}
       if(em){const et=`${arrow(x.chg)} ${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}% (${x.chg>0?'+':''}${x.mkt==='US'?(+x.chg).toFixed(2):fmtV(x.chg)})`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chg)}}
+      if(ST_PER==='m1'){const cb=document.querySelector('#stOv.on .st-cbox');if(cb){try{cb.innerHTML=stSvg(simCandles(x),ST_TYPE,x)}catch(e){}}}
       const dt=document.querySelector('#stOv.on .st-dt em');if(dt&&(SIM_ALL||mktOpen(x.mkt))&&!/모의 시세/.test(dt.textContent))dt.textContent=dt.textContent.replace(/ · 장 마감 · 마지막 가격/,'')+' · 모의 시세'}}}}
 setInterval(()=>{try{simTick()}catch(e){}},2000);
 sdLoad();

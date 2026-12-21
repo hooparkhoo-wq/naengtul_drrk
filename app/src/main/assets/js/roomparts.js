@@ -124,6 +124,12 @@ function invHTML(){const k=IK(RP_TAB),L=RP.inv[k]||[];if(!L.length)return '';con
   return `<div class="rp-inv"><p class="rp-inv-h">보관함 <em>${L.length}</em></p><div class="rp-inv-g">${L.map(x=>`<button type="button" class="rp-inv-s${x.id===INV_SEL?' on':''}" data-rpinv="${k}|${x.id}"><img src="${x.src}" alt=""></button>`).join('')}</div>
   ${sel?`<div class="row rp-row"><button type="button" class="btn" data-rpinvuse>${k==='furn'?'방에 놓기':'이걸로 깔기'}</button><button type="button" class="btn" data-rpsell>가판대에 팔기</button><button type="button" class="btn--text" data-rpinvdel>버리기</button></div>
     ${SELL_OPEN?`<div class="row rp-row rp-sell"><input type="number" id="rpSellPr" min="0" step="100" value="${k==='furn'?3000:2000}" aria-label="값(원)"><span>원</span><button type="button" class="btn btn--primary" data-rpsellgo>올리기</button></div>`:''}`:''}</div>`}
+/* v396 예전에 만든 벽 · 바닥 · 가구도 보관함에 (한 번만 채워 넣어요) */
+try{let ch=false;const has=(k,src)=>(RP.inv[k]||[]).some(x=>x.src===src);
+  if(RP.wall&&!has('wall',RP.wall)){RP.inv.wall.unshift({id:'w'+Date.now().toString(36)+'a',src:RP.wall});ch=true}
+  if(RP.floor&&!has('floor',RP.floor)){RP.inv.floor.unshift({id:'f'+Date.now().toString(36)+'b',src:RP.floor});ch=true}
+  RP.items.forEach((it,i)=>{if(it&&it.src&&!has('furn',it.src)){RP.inv.furn.unshift({id:'u'+Date.now().toString(36)+i,src:it.src});ch=true}});
+  if(ch){for(const k of ['wall','floor','furn'])RP.inv[k]=RP.inv[k].slice(0,24);rpSave()}}catch(e){}
 window.RPX=Object.assign(window.RPX||{},{take:g=>{const k=g&&g.kind;if(!RP.inv[k]||!g.img)return;invAdd(k,g.img);invUse(k,RP.inv[k][0].id);
   try{go('party');setSub('deco');const d=document.getElementById('dcRoom');if(d){d.open=true;d.dispatchEvent(new Event('toggle'))}mount();const sec=document.querySelector('.rp-sec');if(sec){sec.open=true;paint();setTimeout(()=>sec.scrollIntoView({block:'start',behavior:'smooth'}),250)}}catch(e){}
   toast(`${k==='furn'?'가구':k==='wall'?'벽지':'바닥'}를 보관함에 넣었어요 · 「미니룸에 적용」을 누르면 방에 보여요`)},inv:()=>RP.inv,use:(k,id)=>{invUse(k,id);paint()}});
