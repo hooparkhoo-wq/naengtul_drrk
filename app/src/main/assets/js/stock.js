@@ -448,7 +448,7 @@ function simPct(sym,t,t0){const k=sHash(sym)*1000,T=t/1000;/* v397 박진감: �
 /* 한 시점의 모의 가격 (2초 단위로 같은 값) */
 function simAt(x,t){let p=x._a*(1+simPct(x.sym,t,x._t0));const nz=sNoise(sHash(x.sym)*977,Math.floor(t/2000))-.5;
   /* 2초마다 눈에 보이게: 국내는 호가 1~2칸, 미국은 ±0.06% 안에서 한 번 더 흔들어요 */
-  if(x.mkt==='US')p=p*(1+nz*.0006);else p=p+Math.round(nz*2.2)*krTick(p);
+  if(x.mkt==='US')p=p*(1+nz*.004);else p=p+Math.round(nz*5)*krTick(p);/* v401 2초마다 더 크게 */
   p=Math.max(x._a*.982,Math.min(x._a*1.018,p));return x.mkt==='US'?Math.round(p*100)/100:Math.max(1,Math.round(p/krTick(p))*krTick(p))}
 /* v397 1분봉: 최근 60분을 모의 가격으로 만든 캔들 · 마지막 봉은 2초마다 자라요 (실제와 다를 수 있어요) */
 function simCandles(x){if(!x||!isFinite(+x.price))return null;if(x._a==null){x._a=+x.price;x._c=+x.chg||0;x._cp=+x.chgPct||0;x._h=+x.high||x._a;x._l=+x.low||x._a;x._t0=((x.mt||(QQ&&QQ.ts)||0)*1000)||Date.now()}const now=Date.now(),m0=Math.floor(now/60000)*60000,N=60,o={t:[],o:[],h:[],l:[],c:[],v:[]};const k=sHash(x.sym)*1000;
@@ -550,6 +550,7 @@ function stDone(h){const x=find(h.sym)||{name:h.sym,code:h.sym};const buy=h.side
 .std-ok{width:100%;min-height:0!important;padding:12px!important;border:0!important;border-radius:12px!important;background:var(--accent-point)!important;color:var(--on-accent)!important;font-size:15px!important;font-weight:800;box-shadow:none!important;font-family:inherit}`;document.head.appendChild(st)}
 /* ── v400 보유 종목: 증권사 「주식 잔고」처럼 · 요약(매입/평가금액 · 총자산 · 평가손익 · 수익률) + 표(종목명·티커·구분 | 평가손익·수익률(원) | (외) | 잔고·매도가능수량) ── */
 shPaint=function(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='hold'||!SD)return;const P=sp();
+  /* 인기 종목이 아닌 보유 종목도 보이게(전체 목록 · 시세를 먼저 받아요) */if((!DIR||!QQ)&&Object.values(P.hold||{}).some(h=>h&&h.qty>0)&&!shPaint._ld){shPaint._ld=1;Promise.all([dirLoad(),qLoad()]).then(()=>{shPaint._ld=0;try{stPaint()}catch(e){}},()=>{shPaint._ld=0})}
   const H=Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>({s,h,x:find(s)})).filter(o=>o.x);if(!['ALL','KR','US'].includes(ST_MKT))ST_MKT='ALL';
   const L=H.filter(o=>ST_MKT==='ALL'||(o.x.mkt==='US')===(ST_MKT==='US'));let cost=0,ev=0;L.forEach(o=>{cost+=o.h.avg*o.h.qty;ev+=coinPx(o.x)*o.h.qty});const pl=ev-cost,pct=cost?pl/cost*100:0;const S=stSum();
   const sgn=v=>v>0?'':v<0?'-':'';const sum=P0.querySelector('.st-sum,.sh-head');
