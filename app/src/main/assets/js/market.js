@@ -33,8 +33,9 @@ const MK_SAMPLE=[
 let MK_Q='',MK_SEL='',MK_MORE=false;const MK_BUSY=new Set();
 const vis=()=>typeof VISIT!=='undefined'&&!!VISIT;
 const big=()=>typeof coBig==='function'&&coBig();
-const kindNm={char:'캐릭터',room:'미니룸',rc:'레시피',skin:'스킨',pet:'펫'};
-const kindIc={char:'tChar',room:'house',rc:'tRecipe',skin:'spark',pet:'heart'};
+const kindNm={char:'캐릭터',room:'미니룸',rc:'레시피',skin:'스킨',pet:'펫',furn:'가구',wall:'벽지',floor:'바닥'};
+const GK3=['furn','wall','floor'],gType=k=>k==='room'||GK3.includes(k)?k:'char';
+const kindIc={char:'tChar',room:'house',rc:'tRecipe',skin:'spark',pet:'heart',furn:'bench',wall:'house',floor:'house'};
 let MY_ST=null,MK_SAVET=0;
 function myStall(){if(MY_ST)return MY_ST;try{const o=JSON.parse(localStorage.getItem(MK_K)||'null');MY_ST=o&&typeof o==='object'?{isOpen:!!o.isOpen,title:String(o.title||'').slice(0,20),items:Array.isArray(o.items)?o.items:[]}:{isOpen:false,title:'',items:[]}}catch(e){MY_ST={isOpen:false,title:'',items:[]}}return MY_ST}
 function myStallSave(){clearTimeout(MK_SAVET);MK_SAVET=setTimeout(()=>{try{localStorage.setItem(MK_K,JSON.stringify(MY_ST))}catch(e){}},600)}
@@ -42,13 +43,13 @@ const tid=(type,ref)=>type+':'+String(ref).slice(0,60);
 /* 다른 사람 가판대 */
 function mkStalls(){const G=typeof GAL!=='undefined'&&Array.isArray(GAL)?GAL:[];const me=typeof GAL_UID!=='undefined'?GAL_UID:'';const by={};
   G.forEach(g=>{if(!g||!g.uid||g.uid===me||!g.img)return;const s=by[g.uid]||(by[g.uid]={id:'u:'+g.uid,uid:g.uid,nick:String(g.nick||'익명').slice(0,10),code:g.code||'',items:[],sample:false});
-    if(!s.code&&g.code)s.code=g.code;s.items.push({tradeId:tid(g.kind,g.id),type:g.kind==='room'?'room':'char',ref:g.id,name:g.kind==='room'?'미니룸':'캐릭터',img:g.img,price:galPrice(g),ts:+g.ts||0,buys:(g.buys||[]).length})});
+    if(!s.code&&g.code)s.code=g.code;s.items.push({tradeId:tid(g.kind,g.id),type:gType(g.kind),ref:g.id,name:kindNm[gType(g.kind)],img:g.img,price:galPrice(g),ts:+g.ts||0,buys:(g.buys||[]).length})});
   const L=Object.values(by).map(s=>{s.min=Math.min(...s.items.map(i=>i.price));const ks=[...new Set(s.items.map(i=>kindNm[i.type]))];s.title=`${s.nick}네 ${ks.join(' · ')}`;s.ava=(s.items.find(i=>i.type==='char')||{}).img||'';return s});
   return L.sort((a,b)=>b.items.length-a.items.length)}
 function mkMine(){const S=myStall();if(!S.isOpen)return null;const it=[...mkMyItems(),...mkRcMine()].filter(i=>!S.items.some(x=>x.type===i.type&&x.ref===i.ref&&x.on===false));
   if(!it.length)return null;const ava=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'';return {id:'me',uid:'me',nick:String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10),code:'',items:it,min:Math.min(...it.map(i=>i.price)),title:S.title||`${String(typeof NICK!=='undefined'&&NICK||'나').slice(0,8)}네 가판대`,ava,mine:true}}
 /* 내가 팔 수 있는 것 (공식 BGM · 확정 고양이는 처음부터 빠져요) */
-function mkMyItems(){const out=[];try{const me=typeof GAL_UID!=='undefined'?GAL_UID:'';(typeof GAL!=='undefined'?GAL:[]).filter(g=>g&&g.uid===me&&g.img).forEach(g=>out.push({tradeId:tid(g.kind,g.id),type:g.kind==='room'?'room':'char',ref:g.id,name:g.kind==='room'?'미니룸':'캐릭터',img:g.img,price:galPrice(g),ts:+g.ts||0,buys:(g.buys||[]).filter(u=>u&&u!==me).length}))}catch(e){}
+function mkMyItems(){const out=[];try{const me=typeof GAL_UID!=='undefined'?GAL_UID:'';(typeof GAL!=='undefined'?GAL:[]).filter(g=>g&&g.uid===me&&g.img).forEach(g=>out.push({tradeId:tid(g.kind,g.id),type:gType(g.kind),ref:g.id,name:kindNm[gType(g.kind)],img:g.img,price:galPrice(g),ts:+g.ts||0,buys:(g.buys||[]).filter(u=>u&&u!==me).length}))}catch(e){}
   if(false)try{const S=typeof rcsGet==='function'?rcsGet():{};const pool=typeof rcmPool==='function'?rcmPool():[];const byK=Object.fromEntries(pool.map(r=>[rcsKey(r),r]));
     Object.keys(S).forEach(k=>{const r=byK[k];if(!r)return;let img=r.img||'';if(!img&&typeof imfPostOf==='function'){const p=imfPostOf(r);img=p&&p.img||''}out.push({tradeId:tid('rc',k),type:'rc',ref:k,name:r.name,img,price:+S[k]||0})})}catch(e){}
   return out}
@@ -84,7 +85,7 @@ function mkSheetPaint(){const sh=$('#mkSheet');if(!sh)return;const s=MK_SEL&&mkF
     <div class="mks-items">${s.items.map(i=>mkBuyCard(s,i)).join('')}</div></div></div>
   ${s.mine||s.sample||!s.uid?'':`<div class="mks-acts"><button type="button" class="mks-b" data-mkchat="${esc(s.id)}">${pxi('chat')} 대화/교환</button></div>`}`}
 /* v330 가판대 카드에서 바로 사요 (상점 들어가기 · 가판대 관리 없음) */
-function mkBuyCard(s,i){const g=i.type==='char'||i.type==='room'?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
+function mkBuyCard(s,i){const g=i.type==='char'||i.type==='room'||GK3.includes(i.type)?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
   const btn=s.sample?'<button type="button" class="mks-buy" disabled>예시</button>':s.mine?''
     :i.type==='rc'?`<button type="button" class="mks-buy is-buy" data-mkrcbuy="${esc(i.tradeId)}">${typeof rdHave==='function'&&i.r&&rdHave(i.r)?'보기':'구매'}</button>`
     :`<button type="button" class="mks-buy${own?'':' is-buy'}" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매'}</button>`;
@@ -97,7 +98,7 @@ function mkShopOpen(id,tab){const s=mkFind(id);if(!s)return;MKO_ID=id;if(tab)MKO
   ov.querySelector('.mko-body').innerHTML=`<div class="mko-top">${miniStall(s,mkIdx(s.id),'is-big')}<div class="mko-r"><div class="mko-h"><b>${esc(s.nick)}네 가판대 ${pxi('star')}</b><button type="button" class="mko-x" data-mkclose aria-label="닫기">✕</button></div>
       <p class="mks-who">판매자 : ${esc(s.nick)}${s.mine?' (나)':''}${il?` <span class="mks-sep">|</span> 일촌`:''}</p><p class="mko-say">${esc(s.title)}</p></div></div>
     <p class="mko-sec">판매 상품 (${s.items.length})</p>
-    ${true?`<ul class="mko-l mko-grid">${s.items.map(i=>{const g=i.type==='char'||i.type==='room'?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
+    ${true?`<ul class="mko-l mko-grid">${s.items.map(i=>{const g=i.type==='char'||i.type==='room'||GK3.includes(i.type)?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
       return `<li class="mko-card"><span class="mko-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span><span class="mko-n"><b>${esc(i.name)}</b><span class="mko-p">${coImg()}${Number(i.price).toLocaleString('ko-KR')}</span></span>
       ${s.sample?'<button type="button" class="mko-b" disabled>예시</button>':s.mine?'':i.type==='rc'?`<button type="button" class="mko-b is-buy" data-mkrcbuy="${esc(i.tradeId)}">${typeof rdHave==='function'&&i.r&&rdHave(i.r)?'보기':'구매하기'}</button>`:`<button type="button" class="mko-b is-buy" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매하기'}</button>`}</li>`}).join('')}</ul>`
     :`<dl class="mko-info"><div><dt>판매자</dt><dd>${esc(s.nick)}${il?' (일촌)':''}</dd></div><div><dt>파는 물건</dt><dd>${s.items.length}개</dd></div>${s.sample?'':`<div><dt>팔린 횟수</dt><dd>${sold}번</dd></div><div><dt>처음 올린 날</dt><dd>${first&&isFinite(first)?new Date(first).toLocaleDateString('ko-KR'):'-'}</dd></div>`}</dl>`}

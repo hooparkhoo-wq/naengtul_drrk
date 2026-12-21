@@ -7,7 +7,7 @@
    · 만든 부분은 이 폰에 'fridge-chef-roomparts'로 남아서 다음에 이어서 고칠 수 있어요. */
 (function(){
 const RP_K='fridge-chef-roomparts',W=1040,H=520,C=[507,223],LF=[0,460],RF=[1040,480];
-let RP={wall:'',floor:'',base:'',applied:'',items:[]};try{const o=JSON.parse(localStorage.getItem(RP_K)||'null');if(o&&typeof o==='object')RP={wall:'',floor:'',base:typeof o.base==='string'?o.base:'',applied:typeof o.applied==='string'?o.applied:'',items:Array.isArray(o.items)?o.items.filter(x=>x&&typeof x.src==='string').slice(0,16):[]}}catch(e){}
+let RP={wall:'',floor:'',base:'',applied:'',items:[],inv:{furn:[],wall:[],floor:[]}};try{const o=JSON.parse(localStorage.getItem(RP_K)||'null');if(o&&typeof o==='object')RP={wall:typeof o.wall==='string'?o.wall:'',floor:typeof o.floor==='string'?o.floor:'',base:typeof o.base==='string'?o.base:'',applied:typeof o.applied==='string'?o.applied:'',inv:(()=>{const v=o.inv&&typeof o.inv==='object'?o.inv:{};const f=k=>Array.isArray(v[k])?v[k].filter(x=>x&&typeof x.src==='string').slice(0,24):[];return {furn:f('furn'),wall:f('wall'),floor:f('floor')}})(),items:Array.isArray(o.items)?o.items.filter(x=>x&&typeof x.src==='string').slice(0,16):[]}}catch(e){}
 let RP_T=0,RP_TAB='wall',RP_SEL=null;
 function rpSave(){clearTimeout(RP_T);RP_T=setTimeout(()=>{try{localStorage.setItem(RP_K,JSON.stringify(RP))}catch(e){toast('폰 저장 공간이 부족해요 · 가구를 몇 개 빼 주세요')}},400)}
 const vis=()=>typeof VISIT!=='undefined'&&!!VISIT;
@@ -79,6 +79,7 @@ function html(){const T=TABS.find(t=>t[0]===RP_TAB);const has=RP_TAB==='item'?RP
   return `<div class="rp-tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-rptab="${k}" aria-selected="${RP_TAB===k}">${l}</button>`).join('')}</div>
   <div class="rp-stage"><canvas class="rp-bg" width="${W}" height="${H}"></canvas><div class="rp-items">${RP.items.map(it=>`<img src="${it.src}" alt="" draggable="false" data-rpi="${it.id}" class="${RP_SEL===it.id?'on':''}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:translate(-50%,-100%)${it.f?' scaleX(-1)':''}">`).join('')}${(()=>{const it=RP.items.find(i=>i.id===RP_SEL);return it?`<span class="rp-rs" data-rprs aria-label="끌어서 크기 조절" style="left:${it.x+it.w/2}%;top:${it.y}%"></span>`:''})()}</div></div>
   ${RP_SEL&&RP.items.some(i=>i.id===RP_SEL)?`<div class="rp-tool"><button type="button" data-rpact="sm" aria-label="작게">−</button><button type="button" data-rpact="lg" aria-label="크게">+</button><button type="button" data-rpact="flip" aria-label="좌우 뒤집기">↔</button><button type="button" data-rpact="top" aria-label="맨 앞으로">맨 앞</button><button type="button" data-rpact="del" aria-label="빼기">빼기</button></div>`:''}
+  ${invHTML()}
   <label class="rp-feat"><input type="text" id="rpFeat" maxlength="60" placeholder="${esc2(T[2])}"></label>
   <div class="row rp-row"><button type="button" class="btn btn--primary" data-rpcopy>프롬프트 복사</button><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a></div>
   <div class="row rp-row"><button type="button" class="btn" data-rppick>${RP_TAB==='item'?'가구 올리기':T[1]+' 올리기'}</button>${has?`<button type="button" class="btn--text" data-rpclr>${RP_TAB==='item'?'가구 모두 빼기':T[1]+' 지우기'}</button>`:''}</div>
@@ -111,10 +112,38 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
 },true);
 document.addEventListener('change',async e=>{if(e.target.id!=='rpFile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||vis())return;
   try{const im=await readImg(f);if(RP_TAB==='item'){const u=itemFrom(im);if(!u){toast('가구 모양을 찾지 못했어요 · 다른 그림으로 해 주세요');return}
-      const it={id:'f'+Date.now().toString(36),src:u,x:50,y:72,w:18,f:false};RP.items.push(it);if(RP.items.length>16)RP.items.shift();RP_SEL=it.id}
-    else RP[RP_TAB]=tileFrom(im);
+      const it={id:'f'+Date.now().toString(36),src:u,x:50,y:72,w:18,f:false};RP.items.push(it);if(RP.items.length>16)RP.items.shift();RP_SEL=it.id;invAdd('furn',u)}
+    else{RP[RP_TAB]=tileFrom(im);invAdd(RP_TAB,RP[RP_TAB])}
     rpSave();try{playSfx('success')}catch(x){}paint()}catch(x){toast('이미지를 읽지 못했어요 · 다른 그림으로 해 주세요')}});
 window.RPX={readImg,itemFrom};
+/* ── v393 보관함: 만든 · 산 벽지 · 바닥 · 가구가 모여요 → 누르면 쓰고, 고른 칸은 가판대에서 팔 수 있어요 ── */
+const IK=t=>t==='item'?'furn':t;let INV_SEL='',SELL_OPEN=false;
+function invAdd(k,src){if(!src||!RP.inv[k])return;const L=RP.inv[k];const i=L.findIndex(x=>x.src===src);if(i>=0)L.splice(i,1);L.unshift({id:k[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,4),src});RP.inv[k]=L.slice(0,24);rpSave();setTimeout(()=>{try{invBoxAll()}catch(e){}},50)}
+function invUse(k,id){const x=(RP.inv[k]||[]).find(v=>v.id===id);if(!x)return;if(k==='furn'){const it={id:'f'+Date.now().toString(36),src:x.src,x:50,y:72,w:18,f:false};RP.items.push(it);if(RP.items.length>16)RP.items.shift();RP_SEL=it.id;RP_TAB='item'}else{RP[k]=x.src;RP_TAB=k}rpSave()}
+function invHTML(){const k=IK(RP_TAB),L=RP.inv[k]||[];if(!L.length)return '';const sel=L.find(x=>x.id===INV_SEL);
+  return `<div class="rp-inv"><p class="rp-inv-h">보관함 <em>${L.length}</em></p><div class="rp-inv-g">${L.map(x=>`<button type="button" class="rp-inv-s${x.id===INV_SEL?' on':''}" data-rpinv="${k}|${x.id}"><img src="${x.src}" alt=""></button>`).join('')}</div>
+  ${sel?`<div class="row rp-row"><button type="button" class="btn" data-rpinvuse>${k==='furn'?'방에 놓기':'이걸로 깔기'}</button><button type="button" class="btn" data-rpsell>가판대에 팔기</button><button type="button" class="btn--text" data-rpinvdel>버리기</button></div>
+    ${SELL_OPEN?`<div class="row rp-row rp-sell"><input type="number" id="rpSellPr" min="0" step="100" value="${k==='furn'?3000:2000}" aria-label="값(원)"><span>원</span><button type="button" class="btn btn--primary" data-rpsellgo>올리기</button></div>`:''}`:''}</div>`}
+window.RPX=Object.assign(window.RPX||{},{take:g=>{const k=g&&g.kind;if(!RP.inv[k]||!g.img)return;invAdd(k,g.img);invUse(k,RP.inv[k][0].id);
+  try{go('party');setSub('deco');const d=document.getElementById('dcRoom');if(d){d.open=true;d.dispatchEvent(new Event('toggle'))}mount();const sec=document.querySelector('.rp-sec');if(sec){sec.open=true;paint();setTimeout(()=>sec.scrollIntoView({block:'start',behavior:'smooth'}),250)}}catch(e){}
+  toast(`${k==='furn'?'가구':k==='wall'?'벽지':'바닥'}를 보관함에 넣었어요 · 「미니룸에 적용」을 누르면 방에 보여요`)},inv:()=>RP.inv,use:(k,id)=>{invUse(k,id);paint()}});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#rpBox [data-rpinv],#rpBox [data-rpinvuse],#rpBox [data-rpsell],#rpBox [data-rpsellgo],#rpBox [data-rpinvdel]');if(!b)return;e.preventDefault();e.stopPropagation();if(vis())return;const k=IK(RP_TAB);
+  if(b.dataset.rpinv){const [kk,id]=b.dataset.rpinv.split('|');INV_SEL=INV_SEL===id?'':id;SELL_OPEN=false;try{playSfx('tap')}catch(x){}paint();return}
+  if(b.dataset.rpinvuse!==undefined){invUse(k,INV_SEL);INV_SEL='';try{playSfx('success')}catch(x){}paint();return}
+  if(b.dataset.rpinvdel!==undefined){RP.inv[k]=(RP.inv[k]||[]).filter(x=>x.id!==INV_SEL);INV_SEL='';rpSave();try{playSfx('reject')}catch(x){}paint();return}
+  if(b.dataset.rpsell!==undefined){SELL_OPEN=!SELL_OPEN;paint();return}
+  if(b.dataset.rpsellgo!==undefined){const x=(RP.inv[k]||[]).find(v=>v.id===INV_SEL);if(!x)return;let v=parseInt((document.getElementById('rpSellPr')||{}).value,10);if(!Number.isFinite(v)||v<0)v=0;
+    if(x.src.length>190000){toast('그림이 너무 커서 올릴 수 없어요');return}try{btnLoading(b,true)}catch(z){}
+    try{const be=await backend();if(!be||typeof be.galAdd!=='function')throw new Error('no');await be.galAdd({nick:String(typeof NICK!=='undefined'&&NICK||'익명').slice(0,10),kind:k,img:x.src,code:'',price:v});
+      try{playSfx('success')}catch(z){}toast('가판대에 올렸어요 · 자유시장 내 가판대에 보여요');SELL_OPEN=false;INV_SEL='';paint()}
+    catch(z){const m=String(z&&(z.code||z.message)||'');toast(/permission/i.test(m)?'아직 올릴 수 없어요 · Firebase 규칙(firestore.rules)을 새로 게시해야 해요':'올리지 못했어요 · 잠시 후 다시 해 주세요')}finally{try{btnLoading(b,false)}catch(z){}}}},true);
+/* 위쪽 「내 미니룸 보관함」에도 벽지 · 바닥 · 가구를 같이 보여요 */
+const ibWrap=()=>{if(typeof invBoxPaint==='function'&&!invBoxPaint._rp){const _ibp=invBoxPaint;invBoxPaint=function(kind){const r=_ibp.apply(this,arguments);try{if(kind==='room'){const box=document.querySelector('#dcRoom .inv-box .inv-slots');const tag={furn:'가구',wall:'벽',floor:'바닥'};
+  if(box&&!box.querySelector('[data-rpbox]')){box.insertAdjacentHTML('beforeend',['wall','floor','furn'].flatMap(k=>(RP.inv[k]||[]).map(x=>`<button type="button" class="inv-slot" data-rpbox="${k}|${x.id}" aria-label="${tag[k]} 쓰기"><img src="${x.src}" alt=""><i class="inv-tag">${tag[k]}</i></button>`)).join(''));
+    const h=document.querySelector('#dcRoom .inv-box .inv-h em');if(h)h.textContent=box.querySelectorAll('.inv-slot').length}}}catch(e){}return r};invBoxPaint._rp=1;try{invBoxAll()}catch(e){}}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ibWrap);else ibWrap();
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-rpbox]');if(!t)return;e.preventDefault();e.stopPropagation();if(vis()){toast('내 홈피로 돌아와서 써 주세요');return}
+  const [k,id]=t.dataset.rpbox.split('|');invUse(k,id);mount();const sec=document.querySelector('.rp-sec');if(sec){sec.open=true;paint();setTimeout(()=>sec.scrollIntoView({block:'start',behavior:'smooth'}),150)}try{playSfx('tap')}catch(x){}toast('「미니룸에 적용」을 누르면 방에 보여요')},true);
+
 /* 가구 크기: 오른쪽 아래 손잡이를 끌거나 두 손가락으로 벌리기 · 좁히기 */
 let RS=null;const PTS=new Map();
 document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('#rpBox [data-rprs]');if(!h||vis())return;e.preventDefault();e.stopImmediatePropagation();const it=RP.items.find(i=>i.id===RP_SEL);if(!it)return;
@@ -157,5 +186,10 @@ const st=document.createElement('style');st.textContent=`
 .rp-rs{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--accent-point);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25);touch-action:none;cursor:nwse-resize;z-index:2}
 .rp-tool{display:flex;gap:6px;flex-wrap:wrap}.rp-tool button{min-height:0!important;padding:6px 12px!important;border-radius:999px!important;border:1px solid #E6E6E6!important;background:#fff!important;font-size:12px!important;box-shadow:none!important}
 .rp-feat input{width:100%;box-sizing:border-box;font-size:13px;padding:9px 12px;border-radius:10px;border:1px solid #E6E6E6;background:#fff}
-.rp-row{gap:8px;flex-wrap:wrap}.rp-apply{width:100%}`;document.head.appendChild(st);
+.rp-row{gap:8px;flex-wrap:wrap}
+.rp-inv{display:flex;flex-direction:column;gap:6px}.rp-inv-h{font-size:12px;font-weight:700;margin:0}.rp-inv-h em{font-style:normal;color:#999;font-weight:400}
+.rp-inv-g{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.rp-inv-g::-webkit-scrollbar{display:none}
+.rp-inv-s{flex:0 0 52px;height:52px;padding:4px!important;min-height:0!important;border-radius:10px!important;border:1px solid #EEE!important;background:#fff!important;box-shadow:none!important}.rp-inv-s.on{border-color:var(--accent-point)!important;background:#FAFFE6!important}
+.rp-inv-s img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.rp-sell{align-items:center}.rp-sell input{width:110px;font-size:13px;padding:8px 10px;border-radius:10px;border:1px solid #E6E6E6}.rp-apply{width:100%}`;document.head.appendChild(st);
 })();

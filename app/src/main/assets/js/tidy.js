@@ -369,7 +369,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.gslike){const on=!(g.likes||[]).includes(GAL_UID);try{const be=await backend();await be.galLike(g.id,on);g.likes=on?[...new Set([...(g.likes||[]),GAL_UID])]:(g.likes||[]).filter(u=>u!==GAL_UID);playSfx(on?'success':'tap');galRender()}catch(x){toast('찜하지 못했어요')}return}
   /* v277: 올린 사람이 정한 가격으로 사요 */
   const price=galPrice(g),have=g.uid===GAL_UID||CO.own.gal[g.id];
-  const use=()=>{if(g.kind==='room'){coUseRoom(g)}else{t.dataset.gal=g.id;try{galApply(t)}finally{delete t.dataset.gal}}setTimeout(()=>{try{galRender()}catch(x){}},400)};
+  const use=()=>{if(g.kind==='room'){coUseRoom(g)}else if(['furn','wall','floor'].includes(g.kind)){if(window.RPX&&RPX.take)RPX.take(g)}else{t.dataset.gal=g.id;try{galApply(t)}finally{delete t.dataset.gal}}setTimeout(()=>{try{galRender()}catch(x){}},400)};
   if(have){use();return}
   coAsk(t,`${String(g.nick||'익명').slice(0,10)}님의 ${g.kind==='room'?'미니룸':'캐릭터'}`,price,()=>{CO.own.gal[g.id]=1;coSave();use()});},true);
 try{galRender()}catch(e){}

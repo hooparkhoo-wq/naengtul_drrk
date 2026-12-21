@@ -644,7 +644,7 @@ async function fbBackend(){
     delPost:(pid,id)=>F.deleteDoc(F.doc(db,'parties',pid,'posts',id)),
     // 모두의 갤러리: 사람들이 만든 캐릭터·미니룸 배경 (모든 사용자가 볼 수 있어요)
     galWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'gallery'),F.orderBy('ts','desc'),F.limit(150)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],buys:Array.isArray(v.buys)?v.buys:[],price:Number.isInteger(v.price)?v.price:null,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}})),err),
-    galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:d.kind==='room'?'room':'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],...(Number.isInteger(d.price)?{price:Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,d.price))}:{}),ts:F.serverTimestamp()}),
+    galAdd:d=>F.addDoc(F.collection(db,'gallery'),{uid,nick:String(d.nick||'').slice(0,10),kind:['room','furn','wall','floor'].includes(d.kind)?d.kind:'char',img:d.img,code:String(d.code||'').slice(0,12),likes:[],...(Number.isInteger(d.price)?{price:Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,d.price))}:{}),ts:F.serverTimestamp()}),
     galDel:id=>F.deleteDoc(F.doc(db,'gallery',id)),
     /* v331 자유시장 접속자: 시장을 보고 있는 동안만 mkhere/{uid} 에 있어요 (나가면 지워요) */
     /* v358 자유시장 가판대: mkstall/{uid} = {uid,nick,title,isOpen,soc,rcp,ts} (내 것만 써요 · 모두 볼 수 있어요) */

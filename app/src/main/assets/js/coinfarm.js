@@ -730,7 +730,7 @@ try{coCatPaint()}catch(e){}
 /* ── v328 ③ 꾸미기 패널 맨 위 「내 보관함」: 내가 산 캐릭터 · 미니룸 · 펫(고양이) → 누르면 바로 써요 ── */
 let INV_T='char';
 function invItems(){const own=(typeof CO==='object'&&CO.own&&CO.own.gal)||{};const G=typeof GAL!=='undefined'?GAL:[];
-  return {char:G.filter(g=>g&&own[g.id]&&g.kind!=='room'),room:G.filter(g=>g&&own[g.id]&&g.kind==='room'),
+  return {char:G.filter(g=>g&&own[g.id]&&(g.kind==='char'||!g.kind)),room:G.filter(g=>g&&own[g.id]&&g.kind==='room'),
     pet:[...CAT_BREEDS.filter(([k])=>coCatOwn(k)).map(([k,n])=>({k,n,img:`img/cats/${k}-sit.png`})),...(catCfg().custom?[{k:'custom',n:'내 펫',img:catCfg().custom}]:[])]}}
 function invPaint(){const b=$('#dcInv .dc-body');if(!b)return;const I=invItems(),L=I[INV_T]||[];const cur=catCfg().breed;
   b.innerHTML=`<div class="inv-tabs" role="tablist">${[['char','캐릭터'],['room','미니룸'],['pet','펫']].map(([k,l])=>`<button type="button" role="tab" data-invt="${k}" aria-selected="${INV_T===k}">${l} ${I[k].length}</button>`).join('')}</div>
