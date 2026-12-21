@@ -121,18 +121,20 @@ if (dirOld) {
     /* 키 종류(일반 인증키 Encoding/Decoding) · https/http 둘 다 시도 · 연결 실패 이유를 기록 */
     const keys = /%[0-9A-Fa-f]{2}/.test(KEY) ? [KEY, encodeURIComponent(decodeURIComponent(KEY))] : [encodeURIComponent(KEY)];
     const bases = ['https://apis.data.go.kr', 'http://apis.data.go.kr'];
+    /* 포털 상세 화면에 적힌 요청 주소(/service/...)를 먼저, 예전 _V2 주소는 다음에 */
+    const paths = ['/1160100/service/GetKrxListedInfoService/getItemInfo', '/1160100/GetKrxListedInfoService_V2/getItemInfo_V2'];
     let way = null;
     for (let back = 0; back < 10 && !list.length; back++) {
       const basDt = ymd(new Date(Date.now() + 9 * 3600e3 - back * 864e5));
-      const tryWays = way ? [way] : bases.flatMap(b => keys.map(k => [b, k]));
-      for (const [b, k] of tryWays) {
-        const r = await getRaw(`${b}/1160100/GetKrxListedInfoService_V2/getItemInfo_V2?serviceKey=${k}&resultType=json&numOfRows=5000&pageNo=1&basDt=${basDt}`);
+      const tryWays = way ? [way] : paths.flatMap(pa => bases.flatMap(b => keys.map(k => [b, k, pa])));
+      for (const [b, k, pa] of tryWays) {
+        const r = await getRaw(`${b}${pa}?serviceKey=${k}&resultType=json&numOfRows=5000&pageNo=1&basDt=${basDt}`);
         if (!r) continue;
         let j = null; try { j = JSON.parse(r); } catch (e) { log('KR data.go.kr reply', b.slice(0, 5), r.replace(/\s+/g, ' ').slice(0, 160)); continue; }
-        way = [b, k];
+        way = [b, k, pa];
         let it = j && j.response && j.response.body && j.response.body.items && j.response.body.items.item;
         if (it && !Array.isArray(it)) it = [it];
-        log('KR data.go.kr', basDt, b.slice(0, 5), 'rows', it ? it.length : 0, j && j.response && j.response.header ? JSON.stringify(j.response.header).slice(0, 80) : '');
+        log('KR data.go.kr', basDt, b.slice(0, 5), pa.split('/')[3], 'rows', it ? it.length : 0, j && j.response && j.response.header ? JSON.stringify(j.response.header).slice(0, 80) : '');
         if (it && it.length > 500) {
           for (const x of it) { const c = String(x.srtnCd || '').replace(/^A/, ''); const m = String(x.mrktCtg || ''); if (!/^[0-9A-Z]{6}$/.test(c) || !/KOSPI|KOSDAQ/.test(m)) continue; list.push([c + (/KOSDAQ/.test(m) ? '.KQ' : '.KS'), String(x.itmsNm || c).trim(), c, 'KR']); }
         }
