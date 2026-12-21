@@ -253,23 +253,24 @@ document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest
    · 모니터 화면이 몇 초마다 바뀌고 · 스탠드가 가끔 꺼졌다 켜져요(눌러도 켜고 꺼요) · 커피 김이 올라가요
    · 아침(6~11시) · 낮(11~17시) · 저녁(17~20시) · 밤(20~6시)에 따라 창밖과 방 빛이 달라져요 */
 const todOf=(h=new Date().getHours())=>h>=6&&h<11?'am':h>=11&&h<17?'day':h>=17&&h<20?'eve':'night';
-const FX_P=[[55,27,21,21,52,7.2,0],[0,67,17,20,30,6.1,-1.3],[85,67,15,21,65,6.6,-2.7],[28,59.5,5.5,4,50,4.4,-.8],[2,35.5,9.5,7.5,50,5.3,-2],[69,44,9,8.5,50,4.9,-3.4]];
+const FX_P=[[55,27,21,21,52,10.5,0],[0,67,17,20,30,8.7,-2.3],[85,67,15,21,65,9.6,-4.7],[28,59.5,5.5,4,50,7.4,-1.8],[2,35.5,9.5,7.5,50,8.1,-3],[69,44,9,8.5,50,7.9,-5.4]];
 const fxCut=(x,y,w,h)=>`left:${x}%;top:${y}%;width:${w}%;height:${h}%;background-size:${(100/w*100).toFixed(3)}% ${(100/h*100).toFixed(3)}%;background-position:${(x/(100-w)*100).toFixed(3)}% ${(y/(100-h)*100).toFixed(3)}%`;
 const WK_SCR=['<i class="t"></i><i class="r w7"></i><i class="r w9"></i><i class="r w5"></i><i class="r w8"></i>','<i class="t"></i><i class="bar b1"></i><i class="bar b2"></i><i class="bar b3"></i><i class="bar b4"></i>','<i class="t"></i><i class="bub l"></i><i class="bub r"></i><i class="bub l s"></i>'];
 let WK_LAMP_MAN=null;
 function fxHTML(){return `<div class="wk-fx" aria-hidden="true">
   ${FX_P.map(([x,y,w,h,o,d,dl],i)=>`<i class="fx-cut fx-pl" style="${fxCut(x,y,w,h)};transform-origin:${o}% 100%;animation-duration:${d}s;animation-delay:${dl}s"></i>`).join('')}
   <i class="fx-cut fx-cat" style="${fxCut(66,77.5,18,9.5)}"></i>
-  <i class="fx-scr"><b class="s0">${WK_SCR[0]}</b><b class="s1">${WK_SCR[1]}</b><b class="s2">${WK_SCR[2]}</b></i>
-  <i class="fx-steam"><s></s><s></s><s></s></i>
+  <i class="fx-scr"><span class="fx-scrc"><b class="s0">${WK_SCR[0]}</b><b class="s1">${WK_SCR[1]}</b><b class="s2">${WK_SCR[2]}</b></span></i>
+  <i class="fx-steam"><svg viewBox="0 0 40 60"><path class="w1" d="M12 58c-6-8 6-14 0-22s6-14 0-22"/><path class="w2" d="M22 58c-6-8 6-14 0-22s6-14 0-22"/><path class="w3" d="M31 58c-6-8 6-14 0-22s6-14 0-22"/></svg></i>
   <i class="fx-win"></i><i class="fx-stars"><s></s><s></s><s></s><s></s><s></s><s></s></i></div>
   <div class="wk-tint" aria-hidden="true"><i class="fx-room"></i><i class="fx-lampoff"></i><i class="fx-glow g-lamp"></i><i class="fx-glow g-pend"></i><i class="fx-glow g-mon"></i></div>
-  <button type="button" class="wk-lampbtn" data-wklamp aria-label="스탠드 켜고 끄기"></button>`}
+  <button type="button" class="wk-lampbtn" data-wklamp aria-label="스탠드 켜고 끄기"></button><button type="button" class="wk-catbtn" data-wkcat aria-label="고양이 쓰다듬기"></button><b class="wk-catex" aria-hidden="true">!</b>`}
 {const _oh=officeHTML;officeHTML=function(){return _oh.apply(this,arguments).replace('<div class="wk-office"',`<div class="wk-office" data-tod="${todOf()}"`).replace(/<\/div>\s*$/,fxHTML()+'</div>')}}
 /* 스탠드: 저절로 가끔 꺼졌다 켜져요 · 누르면 내가 고른 대로 */
 function lampSet(off){document.querySelectorAll('#cfWork .wk-office').forEach(o=>o.classList.toggle('lamp-off',!!off))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wklamp]');if(!b)return;e.preventDefault();e.stopPropagation();const o=b.closest('.wk-office');const off=!(o&&o.classList.contains('lamp-off'));WK_LAMP_MAN=off;lampSet(off);try{playSfx('tap')}catch(x){}},true);
-{let t=0;setInterval(()=>{if(document.hidden||WK_LAMP_MAN!==null)return;t=(t+1)%6;lampSet(t===5)},2500)}
+/* 고양이: 누르면 깜짝 놀라요 */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wkcat]');if(!b)return;e.preventDefault();e.stopPropagation();const o=b.closest('.wk-office');if(!o)return;o.classList.remove('cat-jump');void o.offsetWidth;o.classList.add('cat-jump');try{playSfx('jump')}catch(x){try{playSfx('tap')}catch(y){}}clearTimeout(o._ct);o._ct=setTimeout(()=>o.classList.remove('cat-jump'),1100)},true);
 {const _wp=wkPaint;wkPaint=function(){const r=_wp.apply(this,arguments);try{if(WK_LAMP_MAN!==null)lampSet(WK_LAMP_MAN)}catch(e){}return r}}
 {const st3=document.createElement('style');st3.textContent=`
 .wk-office.wk-office.wk-office>.wk-fx.wk-fx.wk-fx,.wk-office.wk-office.wk-office>.wk-tint.wk-tint.wk-tint,.wk-office.wk-office.wk-office>.wk-lampbtn.wk-lampbtn.wk-lampbtn{display:block!important}
@@ -316,6 +317,39 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 .wk-office[data-tod=night] .fx-room{opacity:1;background:rgba(70,82,150,.72)}
 .wk-office[data-tod=night] .fx-win{opacity:1;background:linear-gradient(180deg,rgba(20,28,70,.95),rgba(40,52,110,.85));mix-blend-mode:multiply}
 .wk-office[data-tod=night] .g-lamp,.wk-office[data-tod=night] .g-pend{opacity:1}.wk-office[data-tod=night] .g-mon{opacity:.85}
-@media (prefers-reduced-motion:reduce){.fx-pl,.fx-cat,.fx-steam s,.fx-stars s{animation:none!important}}`;document.head.appendChild(st3)}
+@media (prefers-reduced-motion:reduce){.fx-pl,.fx-cat,.fx-steam s,.fx-stars s{animation:none!important}}
+/* v378 더 자연스럽게 · 모니터는 화면 모양(원근) 그대로 · 스탠드 갓은 가리지 않게 */
+.wk-fx>.fx-scr{left:0;top:0;width:100%;height:100%;transform:none;border-radius:0;background:#EEF3F8;clip-path:polygon(28.968% 49.802%,45.899% 48.713%,45.899% 56.139%,29.365% 58.317%,29.365% 57.228%,30.423% 56.238%,31.481% 55.050%,31.878% 53.960%,31.217% 52.970%,29.894% 52.277%,28.968% 52.079%)}
+.fx-scrc{position:absolute;left:28.968%;top:49.8%;width:16.931%;height:8.4%;transform-origin:0 0;transform:skewY(-4.9deg);display:block}
+.fx-scrc>b{position:absolute;inset:6% 4%;background:#F7FAFD;opacity:0;animation:wkScr2 15s linear infinite;border-radius:1px;overflow:hidden}
+.fx-scrc>b.s1{animation-delay:-10s}.fx-scrc>b.s2{animation-delay:-5s}
+@keyframes wkScr2{0%{opacity:0}3%,30%{opacity:1}33.3%,100%{opacity:0}}
+.fx-scrc .bar{transform-origin:50% 100%;animation:wkBar 5s ease-out infinite}
+@keyframes wkBar{0%{transform:scaleY(.2)}25%,100%{transform:scaleY(1)}}
+.fx-scrc .w8{animation:wkBlink 1.1s steps(1) infinite}
+@keyframes wkBlink{50%{opacity:.25}}
+.fx-pl{animation-name:wkSway2;animation-timing-function:ease-in-out}
+@keyframes wkSway2{0%,100%{transform:skewX(0)}18%{transform:skewX(-1.3deg)}40%{transform:skewX(.7deg)}62%{transform:skewX(-1.8deg)}82%{transform:skewX(.4deg)}}
+.fx-cat{animation:wkBreath2 4s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes wkBreath2{0%,100%{transform:scale(1,1)}40%{transform:scale(1.008,1.032)}55%{transform:scale(1.008,1.032)}}
+.wk-office.cat-jump .fx-cat{animation:wkStartle 1s cubic-bezier(.3,.7,.4,1) 1}
+@keyframes wkStartle{0%{transform:scale(1,1)}12%{transform:scale(1.07,.9)}30%{transform:translateY(-5%) scale(.96,1.16)}48%{transform:translateY(0) scale(1.06,.94)}64%{transform:translateX(-1.5%) scale(1,1.03)}78%{transform:translateX(1.5%)}100%{transform:none}}
+.wk-office>.wk-catex{left:73%;top:71%;z-index:5;font-size:20px;line-height:1;font-weight:900;color:#E05555;-webkit-text-stroke:1px #fff;opacity:0;transform:scale(.4);pointer-events:none;text-shadow:0 1px 0 #fff}
+.wk-office.wk-office.wk-office>.wk-catex.wk-catex.wk-catex,.wk-office.wk-office.wk-office>.wk-catbtn.wk-catbtn.wk-catbtn{display:block!important}
+.wk-office.cat-jump>.wk-catex{animation:wkEx 1s ease-out 1}
+@keyframes wkEx{0%{opacity:0;transform:scale(.4) translateY(6px)}20%{opacity:1;transform:scale(1.25) translateY(-2px)}35%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.wk-office>.wk-catbtn{left:66%;top:77%;width:18%;height:10%;z-index:4;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;border-radius:40%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wk-fx>.fx-steam{left:69.8%;top:56.4%;width:4.9%;height:5.6%}
+.fx-steam svg{display:block;width:100%;height:100%;overflow:visible}
+.fx-steam path{fill:none;stroke:rgba(255,255,255,.9);stroke-width:2.6;stroke-linecap:round;opacity:0;animation:wkSteam2 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.fx-steam .w2{animation-delay:-1.2s}.fx-steam .w3{animation-delay:-2.4s}
+@keyframes wkSteam2{0%{opacity:0;transform:translate(0,18%) scale(.7,.5)}25%{opacity:.85}55%{transform:translate(-12%,-8%) scale(.9,.85)}100%{opacity:0;transform:translate(10%,-30%) scale(1.1,1)}}
+.wk-tint>.g-lamp{left:21%;top:52.5%;width:17%;height:13%;opacity:.35}
+.wk-tint>.fx-lampoff{left:25.6%;top:53%;width:7.4%;height:4.8%;transform:rotate(-24deg);background:radial-gradient(ellipse at 50% 50%,rgba(55,55,65,.8),rgba(55,55,65,0) 72%)}
+.wk-tint>.fx-lampoff::after{content:"";position:absolute;left:-40%;top:110%;width:180%;height:150%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,rgba(80,70,90,.28),rgba(80,70,90,0) 70%);transform:rotate(24deg)}
+.wk-office>.wk-lampbtn{left:24.5%;top:51%;width:9%;height:8.5%}
+.wk-office>.wk-me>img{animation:wkMe 3.2s ease-in-out infinite}
+@keyframes wkMe{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2%)}}
+@media (prefers-reduced-motion:reduce){.fx-pl,.fx-cat,.fx-steam path,.wk-office>.wk-me>img,.fx-scrc .bar{animation:none!important}}`;document.head.appendChild(st3)}
 window.wkPaint=wkPaint;
 })();
