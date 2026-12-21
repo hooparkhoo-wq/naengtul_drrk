@@ -5,7 +5,7 @@
    원래 설정 패널에 있던 칸을 그대로 옮겨 와서 기능은 같아요. go('char')는 꾸미기 › 캐릭터를 펼쳐요. */
 (function(){const rail=$('#pSub'),main=$('#mhMain');if(!rail||!main||$('#pDeco'))return;
   const setBtn=rail.querySelector('[data-sub="set"]');
-  setBtn&&setBtn.insertAdjacentHTML('beforebegin',`<button type="button" role="tab" data-sub="deco" aria-selected="false">${typeof pxi==='function'?pxi('shirt'):''}<span>꾸미기</span></button>`);
+  setBtn&&setBtn.insertAdjacentHTML('beforebegin',`<button type="button" role="tab" data-sub="deco" aria-selected="false">${typeof pxi==='function'?pxi('shirt'):''}<span>제작소</span></button>`);
   const pane=document.createElement('div');pane.className='pane mh-deco-pane';pane.id='pDeco';pane.hidden=true;main.appendChild(pane);
   if(typeof PANES==='object')PANES.deco='#pDeco';
   const box=(id,ico,t,c)=>`<details class="mh-char dc-sec" id="${id}"><summary><span class="mh-char-ava dc-ico" aria-hidden="true">${ico}</span><span class="mh-char-t"><b class="t-title">${t}</b><span class="t-caption">${c}</span></span><span class="mh-char-arr" aria-hidden="true">›</span></summary><div class="dc-body"></div></details>`;
