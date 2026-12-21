@@ -47,6 +47,7 @@ const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKi
 const OUT = 'out', PREV = 'prev', CH = 20;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const r2 = (n, d = 2) => (n == null || !isFinite(n)) ? null : Math.round(n * 10 ** d) / 10 ** d;
+const LIVE = !!process.env.LIVE, FULL = !LIVE || !!process.env.FULL, OPEN = new Set(String(process.env.OPEN || 'KR US').split(/\s+/).filter(Boolean));
 const now = Math.floor(Date.now() / 1000);
 const rd = f => { try { return JSON.parse(fs.readFileSync(path.join(PREV, f), 'utf8')); } catch (e) { return null; } };
 const wr = (f, o) => { const p = path.join(OUT, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(o)); };
@@ -91,6 +92,8 @@ for (const [sym, name, code, mkt, alias] of TOP) {
   const dp = mkt === 'KR' ? 0 : 2, row = { sym, name, code, mkt, alias: alias || '', cur: mkt === 'KR' ? 'KRW' : 'USD', s: {} };
   let meta = null;
   for (const [k, [range, interval]] of Object.entries(RANGES)) {
+    /* 실시간 반복(LIVE) 중에는 오늘(5분) 캔들만 새로 받고, 일·주·월은 FULL 때만 */
+    if (LIVE && !FULL && k !== 'd' && prevTop[sym] && prevTop[sym].s && prevTop[sym].s[k]) { row.s[k] = prevTop[sym].s[k]; continue; }
     const R = await chart(sym, range, interval);
     if (R) { row.s[k] = pack(R, dp); if (k === 'd') meta = R.meta; } else if (prevTop[sym] && prevTop[sym].s && prevTop[sym].s[k]) row.s[k] = prevTop[sym].s[k];
     await sleep(200);
@@ -191,8 +194,11 @@ const pQ = rd('q.json'); const q = pQ && pQ.q || {};
 let okI = 0;
 await pool(chunks.map((c, i) => [c, i]), 4, async ([c, i]) => {
   if (!c) return;
+  const prevI = rd(`i/${i}.json`) || {};
+  /* 실시간 반복 중에는 지금 장이 열린 시장 묶음만 새로 받아요 (닫힌 시장은 마지막 값 그대로) */
+  if (LIVE && !FULL) { const kr = c.filter(x => x[3] === 'KR').length * 2 > c.length ? 'KR' : 'US'; if (!OPEN.has(kr)) { wr(`i/${i}.json`, prevI); return; } }
   const R = await spark(c.map(x => x[0]), '1d', '5m');
-  const prevI = rd(`i/${i}.json`) || {}; const I = {};
+  const I = {};
   for (const x of c) {
     const s = x[0], r = R[s], dp = x[3] === 'KR' ? 0 : 2;
     if (r && r.c && r.c.length) {

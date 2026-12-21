@@ -1,16 +1,21 @@
 name: Stock prices (모의투자 시세)
+# 실시간에 가깝게: 한 번 켜지면 약 5시간 40분 동안 돌면서
+#   · 국내(평일 09:00~15:40 KST) · 미국(평일 09:30~16:10 뉴욕) 장이 열려 있으면 약 1~2분마다
+#   · 둘 다 닫혀 있으면 15분마다
+# 시세를 받아 stock-data 가지에 올려요. 끝나기 직전에 자기 자신을 다시 켜서 이어 달려요(같은 그룹이라 한 번에 하나만).
+# 예약(schedule)은 혹시 끊겼을 때 다시 켜 주는 용도예요.
 on:
   schedule:
-    - cron: '7,22,37,52 * * * 1-5'
-    - cron: '7 */6 * * 0,6'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency: { group: stocks, cancel-in-progress: false }
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: .github, sparse-checkout-cone-mode: false }
@@ -18,13 +23,38 @@ jobs:
         with: { node-version: 20 }
       - name: 지난 시세 받아 두기
         run: git clone -q --depth 1 -b stock-data "https://github.com/${{ github.repository }}.git" prev || mkdir -p prev
-      - name: 시세 받기 (전체 종목)
+      - name: 시세 받기 · 올리기 (반복)
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: mkdir -p out && node .github/stocks.mjs
-      - name: stock-data 가지에 올리기 (기록 없이 한 커밋만)
+          PUSH_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: |
-          cd out
-          git init -q && git checkout -q -b stock-data && git add -A
-          git -c user.name=stock-bot -c user.email=stock-bot@users.noreply.github.com commit -qm "stocks $(date -u +%FT%TZ)"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" stock-data
+          end=$(( $(date +%s) + 340*60 ))
+          n=0
+          while :; do
+            t0=$(date +%s)
+            # 지금 열린 시장
+            OPEN=""
+            kr=$(TZ=Asia/Seoul date +%u%H%M); d=${kr:0:1}; hm=$((10#${kr:1}))
+            if [ "$d" -le 5 ] && [ "$hm" -ge 855 ] && [ "$hm" -le 1545 ]; then OPEN="$OPEN KR"; fi
+            us=$(TZ=America/New_York date +%u%H%M); d=${us:0:1}; hm=$((10#${us:1}))
+            if [ "$d" -le 5 ] && [ "$hm" -ge 925 ] && [ "$hm" -le 1615 ]; then OPEN="$OPEN US"; fi
+            FULL=""; if [ $((n % 10)) -eq 0 ] || [ -z "$OPEN" ]; then FULL=1; fi
+            rm -rf out && mkdir -p out
+            if LIVE=1 FULL="$FULL" OPEN="$OPEN" timeout 900 node .github/stocks.mjs; then
+              ( cd out && git init -q && git checkout -q -b stock-data && git add -A \
+                && git -c user.name=stock-bot -c user.email=stock-bot@users.noreply.github.com commit -qm "stocks $(date -u +%FT%TZ)" \
+                && git push -qf "$PUSH_URL" stock-data ) || echo "push failed"
+              rm -rf prev && cp -r out prev && rm -rf prev/.git
+            else
+              echo "run failed (keep previous)"
+            fi
+            n=$((n+1))
+            if [ -n "$OPEN" ]; then gap=90; else gap=900; fi
+            now=$(date +%s); [ $((now + gap)) -ge $end ] && break
+            wait=$(( gap - (now - t0) )); [ $wait -gt 0 ] && sleep $wait
+          done
+      - name: 이어 달리기 (다음 회차 켜기)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run stocks.yml --ref main -R ${{ github.repository }} || true

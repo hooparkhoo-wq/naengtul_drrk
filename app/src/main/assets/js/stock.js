@@ -24,8 +24,8 @@
    stockPortfolio (localStorage 'fridge-chef-stock', 0.5초 디바운스)
    = { v:1, hold:{ [sym]:{qty, avg} }, hist:[{id, t, sym, side:'buy'|'sell', qty, px, won, coins}], day:{d, n}, fav:[sym] } */
 (function(){
-const ST_URL='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/stocks.json';
-const ST_BASE='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/';let DIR=null,QQ=null,QQ_AT=0,DIR_BUSY=null,QQ_BUSY=null;const EXT={},CHK={};
+let ST_URL='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/stocks.json';
+let ST_BASE='https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/stock-data/';let DIR=null,QQ=null,QQ_AT=0,DIR_BUSY=null,QQ_BUSY=null;const EXT={},CHK={};
 const SD_K='fridge-chef-stockdata',SP_K='fridge-chef-stock',ST_WON=1,ST_DAY_MAX=20;/* v324: 1코인 = 1원 (주가 그대로) */
 let SD=null,SP=null,SP_T=0,ST_SEL='',ST_PER='D',ST_TYPE='candle',ST_QTY=1,ST_Q='',ST_TAB='hold',ST_BUSY=false,ST_POLL=0;
 const vis=()=>typeof VISIT!=='undefined'&&!!VISIT;
@@ -359,7 +359,7 @@ function sxPaint(){const P0=$('#cfStk');if(!P0||!['rank','fav','theme'].includes
     if(SX.rk==='vol'){L=L.filter(x=>x.vol!=null&&x.vol>0).sort((a,b)=>b.vol-a.vol)}else if(SX.rk==='up'){L=L.filter(x=>x.chgPct>0).sort((a,b)=>b.chgPct-a.chgPct)}else{L=L.filter(x=>x.chgPct<0).sort((a,b)=>a.chgPct-b.chgPct)}L=L.slice(0,50);
     html=`<div class="sx-top">${seg('rk',[['vol','거래량'],['up','상승률'],['dn','하락률']],SX.rk)}${seg('mk',[['KR','국내'],['US','해외']],SX.mk)}</div>
       <ul class="st-list sx-list">${L.map((x,i)=>sxRow(x,i,SX.rk==='vol'?`거래량 ${fmtV(x.vol)}`:'')).join('')||`<li class="st-none">${SX.rk==='vol'?'거래량 정보를 모으는 중이에요 · 조금 뒤에 다시 봐 주세요':'해당 종목이 없어요'}</li>`}</ul>
-      <p class="sx-note">${SX.mk==='KR'?'국내는 지금 시세를 받는 종목 안에서 순위를 매겨요 · ':''}시세는 15분마다 새로 받아요</p>`}
+      <p class="sx-note">${SX.mk==='KR'?'국내는 지금 시세를 받는 종목 안에서 순위를 매겨요 · ':''}장 중 1~2분마다 새 시세</p>`}
   else if(ST_VIEW==='fav'){const L=sp().fav.map(s=>find(s)).filter(Boolean);
     html=`<ul class="st-list sx-list">${L.map(x=>sxRow(x,null)).join('')||'<li class="st-none">관심종목이 없어요<br><span>종목을 열고 ☆를 누르면 여기에 모여요</span></li>'}</ul>`;if(sp().fav.length&&L.length<sp().fav.length)sxNeed()}
   else{sxNeed();const T=ST_THEMES[SX.th]||ST_THEMES[0];const L=T[1].map(s=>find(s)).filter(Boolean);const avg=L.length?L.reduce((a,x)=>a+(+x.chgPct||0),0)/L.length:0;
@@ -415,6 +415,22 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 .sxf-who button{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;min-height:0!important;padding:5px 11px!important;border-radius:999px!important;border:1px solid #E6E6E6!important;background:#fff!important;font-size:11.5px!important;box-shadow:none!important;color:#555}
 .sxf-who button[aria-selected=true]{background:var(--accent-point)!important;border-color:var(--accent-point)!important;color:var(--on-accent);font-weight:700}
 .sxf-who img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}`;document.head.appendChild(st)}
+/* v388 실시간: 서버(GitHub)가 장 중에는 1~2분마다 시세를 새로 올려요.
+   raw 주소는 5분 동안 같은 내용을 돌려줘서, 「가장 최근 올린 판(커밋 번호)」을 1분마다 물어보고(바뀌지 않았으면 횟수에 안 세져요)
+   바뀌었으면 그 판 주소로 바로 받아요 → 앱에는 올린 지 1~2분 안의 시세가 보여요 */
+let ST_SHA='',ST_ETAG='',ST_SHA_BUSY=false,ST_SHA_OFF=0;
+async function stShaPoll(){if(ST_SHA_BUSY||Date.now()<ST_SHA_OFF||document.hidden)return;ST_SHA_BUSY=true;
+  try{const h={'Accept':'application/vnd.github+json'};if(ST_ETAG)h['If-None-Match']=ST_ETAG;
+    const r=await fetch('https://api.github.com/repos/hooparkhoo-wq/naengtul_drrk/git/ref/heads/stock-data',{headers:h,cache:'no-store'});
+    if(r.status===304)return;if(!r.ok){if(r.status===403||r.status===429)ST_SHA_OFF=Date.now()+15*60e3;return}
+    ST_ETAG=r.headers.get('ETag')||'';const j=await r.json();const sha=j&&j.object&&j.object.sha;if(!sha||!/^[0-9a-f]{40}$/.test(sha)||sha===ST_SHA)return;
+    const first=!ST_SHA;ST_SHA=sha;ST_BASE=`https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/${sha}/`;ST_URL=ST_BASE+'stocks.json';
+    for(const k in CHK)delete CHK[k];for(const k in TL)delete TL[k];QQ_AT=0;
+    await sdLoad(true);await qLoad(true);try{stPaint()}catch(e){}try{if(typeof sxPaint==='function'&&ST_VIEW!=='order')sxPaint()}catch(e){}
+  }catch(e){}finally{ST_SHA_BUSY=false}}
+setInterval(()=>{try{if(typeof TAB!=='undefined'&&TAB==='coin'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk')stShaPoll()}catch(e){}},60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)try{if(TAB==='coin'&&SHOP_T==='stk')stShaPoll()}catch(e){}});
+{const _stx=shopTab;shopTab=function(t){const r=_stx.apply(this,arguments);try{if(SHOP_T==='stk')setTimeout(stShaPoll,300)}catch(e){}return r}}
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();
@@ -714,3 +730,11 @@ html:not([data-ui=big]) body[data-tab=recipe] main.wrap .res .shuf{padding:3px 8
 
 /* ── v387 투자 안의 내용(주문 · 보유 · 순위 · 관심 · 테마 · 종목 상세)은 모두 프리텐다드 · 글씨 크기 · 오른쪽 탭(아이콘 · 글씨)은 그대로 ── */
 {const st=document.createElement('style');st.textContent=`html body #pgCoin #cfStk,html body #pgCoin #cfStk *:not(svg):not(path),html body #pgCoin #cfStk svg text,html body #stOv#stOv,html body #stOv#stOv *:not(svg):not(path),html body #stOv#stOv svg text{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif!important}`;document.head.appendChild(st)}
+
+/* ── v388 목록 글씨: 증권사 관심종목 화면처럼 이름 · 현재가는 크고 굵게, 현재가도 오르면 빨강 · 내리면 파랑 ── */
+{const st=document.createElement('style');st.textContent=`
+html body #pgCoin #cfStk .st-row .st-nm b{font-size:14.5px!important;font-weight:700!important;letter-spacing:-.2px;color:#111}
+html body #pgCoin #cfStk .st-row .st-nm em{font-size:11px!important;font-weight:400!important;color:#999}
+html body #pgCoin #cfStk .st-row .st-pr b{font-size:15.5px!important;font-weight:700!important;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+html body #pgCoin #cfStk .st-row .st-pr em{font-size:12.5px!important;font-weight:600!important;font-variant-numeric:tabular-nums}
+html body #pgCoin #cfStk .st-row .st-pr:has(em.up) b{color:#e5484d}html body #pgCoin #cfStk .st-row .st-pr:has(em.dn) b{color:#3b82f6}`;document.head.appendChild(st)}
