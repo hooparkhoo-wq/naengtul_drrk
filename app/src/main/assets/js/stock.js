@@ -528,6 +528,66 @@ stSvg=function(S,type,x){if(!S||!S.c||S.c.length<2)return '<p class="st-nochart"
 .st-chart.c2 .c2-ax{font-size:8.5px;fill:${C2.ax}}.st-chart.c2 .c2-x{font-size:8.5px;fill:${C2.ax}}
 .st-chart.c2 .c2-lg{font-size:8.5px;font-weight:500}.st-chart.c2 .c2-note{font-size:8px;font-weight:500}
 .st-chart.c2 .c2-tag{font-size:8.5px;fill:#fff;font-weight:600}`;document.head.appendChild(st)}
+/* ── v400 매수 · 매도가 되면 「체결되었습니다」 창 ── */
+{const _stT=stTrade;stTrade=function(side){const P=sp(),n0=(P.hist||[]).length,top0=(P.hist||[])[0];const r=_stT.apply(this,arguments);try{const h=(sp().hist||[])[0];if(h&&h!==top0&&(sp().hist||[]).length>=n0)stDone(h)}catch(e){}return r}}
+function stDone(h){const x=find(h.sym)||{name:h.sym,code:h.sym};const buy=h.side==='buy';let ov=document.getElementById('stDoneOv');
+  if(!ov){ov=document.createElement('div');ov.id='stDoneOv';ov.className='std-ov';document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-stdone]')){ov.classList.remove('on')}})}
+  const amt=h.coins!=null?h.coins:Math.round(h.px*h.qty);
+  ov.innerHTML=`<div class="std-card" role="alertdialog" aria-modal="true" aria-labelledby="stdT"><p class="std-ic ${buy?'up':'dn'}">${buy?'매수':'매도'}</p><h3 id="stdT">체결되었습니다</h3>
+    <dl><div><dt>종목</dt><dd>${esc(x.name)} <em>${esc(x.code||'')}</em></dd></div><div><dt>구분</dt><dd class="${buy?'up':'dn'}">${buy?'매수':'매도'}</dd></div><div><dt>체결 수량</dt><dd>${fmtC(h.qty)}주</dd></div><div><dt>체결 가격</dt><dd>${fmtC(h.px)}원</dd></div><div><dt>체결 금액</dt><dd><b>${fmtC(amt)}원</b></dd></div><div><dt>체결 시각</dt><dd>${new Date(h.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</dd></div></dl>
+    <button type="button" class="std-ok" data-stdone>확인</button></div>`;
+  requestAnimationFrame(()=>ov.classList.add('on'));try{playSfx('success')}catch(e){}setTimeout(()=>{const b=ov.querySelector('.std-ok');b&&b.focus()},50)}
+{const st=document.createElement('style');st.textContent=`
+.std-ov{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .18s}
+.std-ov.on{opacity:1;pointer-events:auto}
+.std-card{width:min(300px,86vw);padding:22px 20px 16px;border-radius:18px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.18);text-align:center;transform:translateY(8px) scale(.97);transition:transform .18s;font-family:"Pretendard",-apple-system,sans-serif}
+.std-ov.on .std-card{transform:none}
+.std-ic{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff}.std-ic.up{background:#E0261B}.std-ic.dn{background:#1A5FD0}
+.std-card h3{margin:0 0 14px;font-size:18px;font-weight:800;font-family:inherit}
+.std-card dl{margin:0 0 16px;padding:10px 12px;border-radius:12px;background:#F7F7F7;text-align:left}
+.std-card dl div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:13px}.std-card dt{color:#888}.std-card dd{margin:0;font-weight:600;text-align:right}
+.std-card dd em{font-style:normal;color:#999;font-weight:400;font-size:11px}.std-card dd.up{color:#E0261B}.std-card dd.dn{color:#1A5FD0}.std-card dd b{font-size:15px}
+.std-ok{width:100%;min-height:0!important;padding:12px!important;border:0!important;border-radius:12px!important;background:var(--accent-point)!important;color:var(--on-accent)!important;font-size:15px!important;font-weight:800;box-shadow:none!important;font-family:inherit}`;document.head.appendChild(st)}
+/* ── v400 보유 종목: 증권사 「주식 잔고」처럼 · 요약(매입/평가금액 · 총자산 · 평가손익 · 수익률) + 표(종목명·티커·구분 | 평가손익·수익률(원) | (외) | 잔고·매도가능수량) ── */
+shPaint=function(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='hold'||!SD)return;const P=sp();
+  const H=Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>({s,h,x:find(s)})).filter(o=>o.x);if(!['ALL','KR','US'].includes(ST_MKT))ST_MKT='ALL';
+  const L=H.filter(o=>ST_MKT==='ALL'||(o.x.mkt==='US')===(ST_MKT==='US'));let cost=0,ev=0;L.forEach(o=>{cost+=o.h.avg*o.h.qty;ev+=coinPx(o.x)*o.h.qty});const pl=ev-cost,pct=cost?pl/cost*100:0;const S=stSum();
+  const sgn=v=>v>0?'':v<0?'-':'';const sum=P0.querySelector('.st-sum,.sh-head');
+  if(sum){const d=document.createElement('div');d.className='sh-head sh2';
+    d.innerHTML=`<div class="sh2-seg" role="tablist">${[['ALL','전체'],['KR','국내'],['US','해외']].map(([k,l])=>`<button type="button" role="tab" data-stmkt="${k}" aria-selected="${ST_MKT===k}">${l}</button>`).join('')}</div>
+      <div class="sh2-sum"><dl><dt>매입금액</dt><dd>${fmtC(cost)}</dd><dt>평가금액</dt><dd>${fmtC(ev)}</dd><dt>총자산</dt><dd>${fmtC(S.total)}</dd></dl>
+      <dl><dt>평가손익</dt><dd class="${upCls(pl)}">${sgn(pl)}${fmtC(Math.abs(pl))}</dd><dt>수익률</dt><dd class="${upCls(pl)}">${sgn(pct)}${Math.abs(pct).toFixed(2)}%</dd><dt>예수금</dt><dd>${fmtC(S.cash)}</dd></dl></div>`;sum.replaceWith(d)}
+  const ul=P0.querySelector('.st-mine,.sh-list');if(!ul||ST_TAB!=='hold')return;ul.className='sh-list sh2-list';
+  const head=`<li class="sh2-h" aria-hidden="true"><span><i>종목명</i><i>티커 · 구분</i></span><span><i>평가손익(원)</i><i>수익률(원)</i></span><span><i>평가손익(외)</i><i>수익률(외)</i></span><span><i>잔고수량</i><i>매도가능</i></span></li>`;
+  ul.innerHTML=L.length?head+L.map(({s,h,x})=>{const now=coinPx(x),p=(now-h.avg)*h.qty,pp=h.avg?(now-h.avg)/h.avg*100:0;const us=x.mkt==='US';
+    let fp='-',fpp='-',fc='';if(us){const avgU=h.avg*ST_WON/fx(),pu=(+x.price-avgU)*h.qty,ppu=avgU?(+x.price-avgU)/avgU*100:0;fp=`${sgn(pu)}${Math.abs(pu).toFixed(2)}`;fpp=`${sgn(ppu)}${Math.abs(ppu).toFixed(2)}%`;fc=upCls(pu)}
+    const tk=us?x.sym:x.code,nm=String(x.name);
+    return `<li><button type="button" class="sh-row sh2-row" data-stsym="${esc(s)}"><span class="sh2-c1"><b class="${nm.length>7?'sm':''}">${esc(nm)}</b><em><span>${esc(tk)}</span><span class="sh2-cash">현금</span></em></span>
+      <span class="sh2-c sh-px"><b class="${upCls(p)}">${sgn(p)}${fmtC(Math.abs(p))}</b><b class="${upCls(p)}">${sgn(pp)}${Math.abs(pp).toFixed(2)}%</b></span>
+      <span class="sh2-c"><b class="${fc}">${fp}</b><b class="${fc}">${fpp}</b></span>
+      <span class="sh2-c"><b>${fmtC(h.qty)}</b><b>${fmtC(h.qty)}</b></span></button></li>`}).join('')
+    :`<li class="st-none">${ST_MKT==='US'?'해외 ':ST_MKT==='KR'?'국내 ':''}주식이 아직 없어요<br><span>「주문」에서 종목을 골라 사 보세요</span></li>`};
+{const st=document.createElement('style');st.textContent=`
+#cfStk .sh2{margin:0 0 10px;padding:0 0 12px;border-bottom:1px solid #E5E5E5}
+#cfStk .sh2-seg{display:inline-flex;margin:0 0 12px;border:1px solid #DDD;border-radius:8px;overflow:hidden}
+#cfStk .sh2-seg button{min-height:0!important;padding:6px 14px!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;font-size:12.5px!important;color:#999!important}
+#cfStk .sh2-seg button+button{border-left:1px solid #DDD!important}
+#cfStk .sh2-seg button[aria-selected=true]{background:#666!important;color:#fff!important;font-weight:600}
+#cfStk .sh2-sum{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+#cfStk .sh2-sum dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 8px;align-items:baseline}
+#cfStk .sh2-sum dt{font-size:12.5px;color:#777}#cfStk .sh2-sum dd{margin:0;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;color:#222}
+#cfStk .sh2-list{list-style:none;margin:0;padding:0}
+#cfStk .sh2-h,#cfStk .sh2-row{display:grid!important;grid-template-columns:1.25fr 1fr 1fr .85fr;width:100%}
+#cfStk .sh2-h{background:#F3F3F3;border-top:1px solid #DDD;border-bottom:1px solid #DDD}
+#cfStk .sh2-h span{display:flex;flex-direction:column;align-items:center;gap:6px;padding:7px 4px;border-left:1px solid #E2E2E2}#cfStk .sh2-h span:first-child{border-left:0}
+#cfStk .sh2-h i{font-style:normal;font-size:10.5px;color:#777;white-space:nowrap}
+#cfStk .sh2-row{min-height:0!important;padding:0!important;border:0!important;border-bottom:1px solid #E5E5E5!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;text-align:left}
+#cfStk .sh2-row>span{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:9px 6px;border-left:1px solid #EEE}#cfStk .sh2-row>span:first-child{border-left:0;background:#FAFAFA}
+#cfStk .sh2-c1 b{font-size:14.5px;font-weight:700;color:#111;line-height:1.2;word-break:keep-all}#cfStk .sh2-c1 b.sm{font-size:11.5px;font-weight:600}
+#cfStk .sh2-c1 em{display:flex;justify-content:space-between;font-style:normal;font-size:11px;color:#777}#cfStk .sh2-cash{color:#3FA34D;font-weight:600}
+#cfStk .sh2-c{align-items:flex-end}#cfStk .sh2-c b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:#222;white-space:nowrap}
+#cfStk .sh2-row .up{color:#E0261B!important}#cfStk .sh2-row .dn{color:#1A5FD0!important}
+.std-card,.std-card *{font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif!important}.std-ok:focus,.std-ok:focus-visible{outline:none!important;box-shadow:none!important}`;document.head.appendChild(st)}
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();

@@ -960,5 +960,20 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 .mkc-f input{flex:1;min-width:0;font-size:13px;padding:8px 12px;border-radius:999px;border:1px solid #E6E6E6;background:#fff}
 .mkc-go{flex:0 0 auto;min-height:0!important;padding:8px 12px!important;border-radius:999px!important;border:0!important;background:var(--accent-point)!important;color:var(--on-accent)!important;font-size:12px!important;font-weight:700;box-shadow:none!important}
 html[data-ui=big] #mkChat{display:none!important}`;document.head.appendChild(st)}
+/* v400 채팅 · 말풍선을 옛 게임 시장처럼: 말풍선은 흰 바탕 + 검은 테두리 · 채팅창은 반투명 검정 바탕에 「닉네임 : 말」 */
+{const st=document.createElement('style');st.textContent=`
+#mkPlaza .mkx-bub{background:#fff!important;border:1px solid #222!important;border-radius:3px!important;box-shadow:none!important;padding:3px 6px!important;font-family:Galmuri11,Galmuri9,"NEXON Lv1 Gothic",sans-serif!important;font-size:10px!important;line-height:1.35!important;color:#111!important;max-width:110px!important}
+#mkPlaza .mkx-bub::after{border-top-color:#fff!important;margin-left:-4px;top:100%}
+#mkPlaza .mkx-bub::before{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#222}
+#mkChat.mkc{margin-top:6px;gap:0;border-radius:6px;overflow:hidden;background:rgba(20,22,28,.78);border:1px solid rgba(255,255,255,.15)}
+#mkChat .mkc-log{display:block!important;height:62px;max-height:none;padding:6px 8px;border-radius:0;background:none;font-family:Galmuri11,Galmuri9,"NEXON Lv1 Gothic",sans-serif;font-size:11px;line-height:1.45;color:#F2F2F2}
+#mkChat.open .mkc-log{height:150px}
+#mkChat .mkc-log p{white-space:pre-wrap;word-break:break-all}#mkChat .mkc-log b{margin:0;color:#fff;font-weight:400}#mkChat .mkc-log b::after{content:" : "}
+#mkChat .mkc-log p.me{color:#FFF6A8}#mkChat .mkc-log p.me b{color:#FFF6A8}#mkChat .mkc-empty{color:rgba(255,255,255,.45)}
+#mkChat .mkc-f{gap:4px;padding:4px;background:rgba(0,0,0,.35);border-top:1px solid rgba(255,255,255,.12)}
+#mkChat .mkc-tg{width:28px;height:26px;border-radius:4px!important;border:1px solid rgba(255,255,255,.25)!important;background:rgba(255,255,255,.08)!important;color:#fff}
+#mkChat .mkc-tg svg{width:14px;height:14px;color:#fff;fill:currentColor}#mkChat .mkc-tg .pxi{color:#fff}
+#mkChat .mkc-f input{height:26px!important;padding:3px 8px!important;border-radius:4px!important;border:1px solid rgba(255,255,255,.25)!important;background:rgba(255,255,255,.92)!important;box-shadow:none!important;font-family:Galmuri11,"NEXON Lv1 Gothic",sans-serif;font-size:12px;color:#111}
+#mkChat .mkc-go{height:26px;padding:0 10px!important;border-radius:4px!important;font-size:11px!important;font-family:Galmuri11,"NEXON Lv1 Gothic",sans-serif}`;document.head.appendChild(st)}
 window.mkPaint=mkPaint;
 })();
