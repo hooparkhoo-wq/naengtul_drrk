@@ -245,7 +245,7 @@ document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest
 .jb-ic.jb-px{background:none!important;display:flex;align-items:center;justify-content:center}
 .jb-ic.jb-px svg{display:block;width:78%;height:78%;shape-rendering:crispEdges}
 .jb-ic.jb-px.sm{width:16px;height:16px}.jb-ic.jb-px.sm svg{width:100%;height:100%}
-.jm-h{margin-top:14px}.jm-h b{display:inline-flex;align-items:center;gap:2px}
+.jm-h.jm-h{margin:22px 2px 10px!important;padding:0!important}.cf2-l.jm-l{margin:0!important;padding:0!important}#cfMis .cf-logd{display:none!important}.wk-sh-t>.pxi{display:none!important}.wk-sh-t.wk-sh-t{padding:0!important;border:0!important;margin:0 0 4px!important;min-height:0}.wk-sh>section:first-of-type{border-top:0!important;padding-top:0!important}.jm-h b{display:inline-flex;align-items:center;gap:2px}
 .wk-office.wk-office>.wk-me>img{top:19%!important}`;document.head.appendChild(st2)}
 window.wkPaint=wkPaint;
 })();
