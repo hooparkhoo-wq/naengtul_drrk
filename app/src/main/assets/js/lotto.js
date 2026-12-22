@@ -159,10 +159,10 @@ html body #cfLotto,html body #cfLotto *{font-family:"Pretendard",-apple-system,"
 .lt-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px}
 html body #cfLotto .lt-mode{min-height:0!important;padding:8px 4px!important;border:1px solid #EDEDED!important;border-radius:10px!important;background:#FAFAFA!important;color:#666!important;font-size:11px!important;font-weight:600!important;box-shadow:none!important}
 html body #cfLotto .lt-mode.on{background:#EF6B6B!important;border-color:#EF6B6B!important;color:#fff!important}
-.lt-board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-html body #cfLotto .lt-n{position:relative;aspect-ratio:1;min-height:0!important;padding:0!important;border:1px solid #E6E6E6!important;border-radius:8px!important;background:#fff!important;color:#333!important;font-size:13px!important;font-weight:600!important;box-shadow:0 1px 0 #EDEDED!important;font-variant-numeric:tabular-nums}
+.lt-board{display:grid;grid-template-columns:repeat(7,28px);justify-content:center;gap:4px 6px}
+html body #cfLotto .lt-n{position:relative;width:28px;height:28px;min-height:0!important;padding:0!important;border:1px solid #E6E6E6!important;border-radius:7px!important;background:#fff!important;color:#333!important;font-size:11px!important;font-weight:600!important;box-shadow:0 1px 0 #EDEDED!important;font-variant-numeric:tabular-nums}
 html body #cfLotto .lt-n.on{color:#fff!important;border-color:transparent!important;clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);border-radius:0!important;box-shadow:none!important}
-.lt-n s{position:absolute;top:1px;left:0;right:0;text-decoration:none;font-size:9px;line-height:1}
+.lt-n s{position:absolute;top:0;left:0;right:0;text-decoration:none;font-size:7px;line-height:1}
 .lt-board.is-auto{opacity:.45}
 .lt-hint{margin:8px 0 0;font-size:10.5px;color:#999;text-align:center}
 .lt-ctl{display:flex;align-items:center;gap:6px;margin-top:10px}
