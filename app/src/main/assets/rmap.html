@@ -60,7 +60,7 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
     x.shadowColor = 'transparent'; x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(label, W / 2, H / 2 + .5);
     IMG[k] = c; return c;
   }
-  var PINS = [];
+  var PINS = [], LAST = null;
   var API = {
     setPins: function (list) {
       PINS = list || []; if (!DS) return;
@@ -71,7 +71,7 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
       DS.entities.resumeEvents(); V.scene.requestRender && V.scene.requestRender();
     },
     select: function (id) { PINS.forEach(function (p) { p.sel = p.id === id; }); API.setPins(PINS); },
-    fly: function (lng, lat, h, pitch) { if (!V) return; CUR.pitch = pitch; V.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat - south(h, pitch), h), orientation: { heading: 0, pitch: Cesium.Math.toRadians(pitch), roll: 0 }, duration: 1.2 }); },
+    fly: function (lng, lat, h, pitch) { if (!V) return; CUR.pitch = pitch; LAST = [lng, lat, h, pitch]; try { V.camera.cancelFlight(); } catch (e) {} V.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat - south(h, pitch), h), orientation: { heading: 0, pitch: Cesium.Math.toRadians(pitch), roll: 0 }, duration: 1.2 }); },
     focus: function (lng, lat) { API.fly(lng, lat, 520, -35); },
     zoom: function (d) { if (!V) return; var h = V.camera.positionCartographic.height; if (d > 0) V.camera.zoomIn(h * .4); else V.camera.zoomOut(h * .6); },
     tilt: function () {
@@ -103,7 +103,9 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
       if (id && id.properties && id.properties.esId) tell('esMapPick', id.properties.esId.getValue());
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
     if (PINS.length) API.setPins(PINS);
-    tell('esMapReady', true);
+    /* 브이월드가 시작할 때 카메라를 처음 위치로 옮겨서, 조금 기다렸다가 알려요(그 뒤 이동이 덮이지 않게) */
+    setTimeout(function () { tell('esMapReady', true); }, 1500);
+    setTimeout(function () { if (LAST) API.fly(LAST[0], LAST[1], LAST[2], LAST[3]); }, 3500);
   }
   var tries = 0;
   (function wait() { if (window.ws3d && ws3d.viewer && window.Cesium) { try { (document.fonts && document.fonts.load ? document.fonts.load('700 12px Pretendard') : Promise.resolve()).then(init, init); } catch (e) { init(); } return; } if (++tries > 200) { tell('esMapReady', false); return; } setTimeout(wait, 100); })();

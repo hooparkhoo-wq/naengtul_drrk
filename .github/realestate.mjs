@@ -52,6 +52,7 @@ async function fetchText(u, tries = 3) {
       const r = await fetch(u, { signal: AbortSignal.timeout(45000) });
       const t = await r.text();
       if (r.ok) return t;
+      if (/SERVICE_KEY_IS_NOT_REGISTERED|SERVICE ERROR|returnReasonCode/.test(t)) return t;   // 키 문제는 다시 시도해도 같아요
       log('HTTP', r.status, hide(u).slice(0, 120), t.replace(/\s+/g, ' ').slice(0, 160));
     } catch (e) { log('ERR', String(e).slice(0, 80), e && e.cause ? String(e.cause.code || e.cause.message || '').slice(0, 60) : '', hide(u).slice(0, 100)); }
     await sleep(1500 * (i + 1));
@@ -62,6 +63,8 @@ async function fetchText(u, tries = 3) {
 /* 키 형식(Encoding/Decoding) 둘 다 시도해서 되는 쪽을 기억 */
 const KEYS = /%[0-9A-Fa-f]{2}/.test(KEY) ? [KEY, encodeURIComponent(decodeURIComponent(KEY))] : [encodeURIComponent(KEY)];
 let keyIdx = 0;
+const SVC_USE = {};   // 「상세 자료」(…Dev)로 신청했으면 그 주소로
+const SVC_ALT = { apt_t: 'RTMSDataSvcAptTradeDev' };
 const stat = {};
 const shown = {};
 async function rtms(api, lawd, ym) {
@@ -70,10 +73,12 @@ async function rtms(api, lawd, ym) {
   for (let page = 1; page <= 30; page++) {
     let xml = null;
     for (let ki = keyIdx; ki < KEYS.length; ki++) {
-      const u = `https://apis.data.go.kr/1613000/${svc}/get${svc}?serviceKey=${KEYS[ki]}&LAWD_CD=${lawd}&DEAL_YMD=${ym}&pageNo=${page}&numOfRows=1000`;
+      const sv = SVC_USE[api] || svc;
+      const u = `https://apis.data.go.kr/1613000/${sv}/get${sv}?serviceKey=${KEYS[ki]}&LAWD_CD=${lawd}&DEAL_YMD=${ym}&pageNo=${page}&numOfRows=1000`;
       xml = await fetchText(u);
       if (!xml) continue;
       const code = tag(xml, 'resultCode') || tag(xml, 'returnReasonCode');
+      if (/SERVICE_KEY_IS_NOT_REGISTERED/.test(xml) && SVC_ALT[api] && !SVC_USE[api]) { SVC_USE[api] = SVC_ALT[api]; ki--; log('try', SVC_ALT[api]); continue; }
       if (code && !/^0+$/.test(code)) {
         log('API', api, lawd, ym, 'code', code, (tag(xml, 'resultMsg') || tag(xml, 'returnAuthMsg') || xml.replace(/\s+/g, ' ').slice(0, 160)));
         xml = null; continue;
