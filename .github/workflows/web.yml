@@ -36,6 +36,11 @@ jobs:
         run: |
           if [ -f app/src/main/assets/index.html ]; then echo "SITE=app/src/main/assets" >> "$GITHUB_ENV"
           else echo "SITE=$(dirname "$(find . -path '*/src/main/assets/index.html' -not -path './.git/*' | sort | head -1)")" >> "$GITHUB_ENV"; fi
+      - name: 브이월드 지도 키 넣기 (비밀값 VWORLD_KEY · 저장소에는 안 올라감)
+        env:
+          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+        run: |
+          if [ -n "$VWORLD_KEY" ]; then node -e 'process.stdout.write("window.VWORLD_KEY="+JSON.stringify(process.env.VWORLD_KEY.trim())+";\n")' > "$SITE/vw-key.js"; echo "vw-key.js written"; else echo "no VWORLD_KEY"; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: '${{ env.SITE }}' }
