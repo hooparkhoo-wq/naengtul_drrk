@@ -1,6 +1,6 @@
-/* ── v413 파밍 → 「로또」 미니 로또 4+1 ───────────────────────────
+/* ── v413 파밍 → 「로또」 (v414 이름은 그냥 「로또」 · 2026-12-26 토요일이 1회) ──
    · 1~45 중 기본 번호 4개 + 보너스 1개 (한 게임 100원 · 한 회차에 최대 5게임)
-   · 추첨: 매주 토요일 20:45 (한국 시간) · 회차 = 2025-01-04(토) 20:45 를 1회로 한 주마다 +1
+   · 추첨: 매주 토요일 20:45 (한국 시간) · 회차 = 2026-12-26(토) 20:45 를 1회로 한 주마다 +1
    · 당첨 번호는 회차 번호로 정해지는 공식으로 뽑아서 모두에게 같아요(인터넷 없이도 같은 결과)
    · 등수: 1등 4개 일치 50,000 · 2등 3개+보너스 10,000 · 3등 3개 1,000 · 4등 2개 200 · 5등 1개+보너스 50
    · 추첨이 끝난 회차는 「결과 확인」을 누르면 공이 하나씩 나오고, 당첨금이 보유자산에 들어가요(한 번만)
@@ -17,7 +17,7 @@ const pad=n=>String(n).padStart(2,'0');
 const won=n=>Math.round(n).toLocaleString('ko-KR');
 
 /* ── 회차 · 시간 (한국 시간 기준) ── */
-const BASE=Date.UTC(2025,0,4,11,45);   // 2025-01-04(토) 20:45 KST = 11:45 UTC
+const BASE=Date.UTC(2026,11,26,11,45);   // 2026-12-26(토) 20:45 KST = 11:45 UTC → 1회
 const WEEK=7*864e5;
 const drawAt=r=>BASE+(r-1)*WEEK;
 /* 지금 살 수 있는 회차 = 아직 추첨 안 한 가장 가까운 회차 */
@@ -47,7 +47,8 @@ function checkWinning(ticket,winningNumbers,winningBonus){const m=ticket.n.filte
 let L=null,L_T=0;
 function lt(){if(L)return L;let o=null;try{o=JSON.parse(localStorage.getItem(LT_K)||'null')}catch(e){}o=o&&typeof o==='object'?o:{};
   const okT=t=>t&&Number.isInteger(t.round)&&Array.isArray(t.games)&&t.games.every(g=>Array.isArray(g.n)&&g.n.length===4&&g.b);
-  L={purchasedTickets:Array.isArray(o.purchasedTickets)?o.purchasedTickets.filter(okT):[],lottoHistory:Array.isArray(o.lottoHistory)?o.lottoHistory.filter(okT).slice(0,30):[],currentRound:curRound()};return L}
+  if(o.v!==2){const fix=a=>(Array.isArray(a)?a:[]).map(t=>t&&Number.isInteger(t.round)?{...t,round:t.round-103}:t).filter(t=>t&&t.round>=1);o.purchasedTickets=fix(o.purchasedTickets);o.lottoHistory=fix(o.lottoHistory)}
+  L={v:2,purchasedTickets:Array.isArray(o.purchasedTickets)?o.purchasedTickets.filter(okT):[],lottoHistory:Array.isArray(o.lottoHistory)?o.lottoHistory.filter(okT).slice(0,30):[],currentRound:curRound()};return L}
 function ltSave(now){clearTimeout(L_T);const w=()=>{try{L.currentRound=curRound();localStorage.setItem(LT_K,JSON.stringify(L))}catch(e){}};if(now)w();else L_T=setTimeout(w,400)}
 const gamesIn=r=>lt().purchasedTickets.filter(t=>t.round===r).reduce((s,t)=>s+t.games.length,0)+lt().lottoHistory.filter(t=>t.round===r).reduce((s,t)=>s+t.games.length,0);
 
@@ -66,13 +67,13 @@ function myNumsHTML(){const H=[...lt().purchasedTickets,...lt().lottoHistory].so
 function buyHTML(){const r=curRound(),left=MAX_GAMES-gamesIn(r);const sel=UI.sel;
   const hint=UI.mode==='auto'?'번호 5개를 모두 자동으로 뽑아요':UI.mode==='mine'?'지난 번호를 누르면 번호판에 들어가요':sel.length<5?`${sel.length<4?'기본 '+(4-sel.length)+'개':''}${sel.length<4?' · ':''}보너스 1개 ${sel.length<4?'더':''} 고르면 돼요 · 비운 칸은 자동`:'번호를 다 골랐어요';
   return `<section class="lt-card">
-    <h3 class="lt-h">${pxi('tTicket')}<b>미니 로또 4+1</b><span>제 ${r}회</span></h3>
+    <h3 class="lt-h">${pxi('tTicket')}<b>로또</b><span>제 ${r}회</span></h3>
     <div class="lt-modes" role="tablist">${[['mix','혼합선택'],['auto','자동번호발급'],['mine','나의로또번호']].map(([k,n])=>`<button type="button" role="tab" class="lt-mode${UI.mode===k?' on':''}" data-ltmode="${k}" aria-selected="${UI.mode===k}">${n}</button>`).join('')}</div>
     ${UI.mode==='mine'?myNumsHTML():''}
     ${boardHTML()}
     <p class="lt-hint">${hint}</p>
-    <div class="lt-ctl"><button type="button" class="lt-b" data-ltreset>초기화</button><button type="button" class="lt-b" data-ltauto${UI.mode==='auto'?' disabled':''}>자동선택</button>
-      <label class="lt-qty"><span>적용수량</span><select data-ltqty aria-label="적용수량">${[1,2,3,4,5].map(n=>`<option value="${n}"${UI.qty===n?' selected':''}${n>left?' disabled':''}>${n}장</option>`).join('')}</select></label></div>
+    <div class="lt-ctl"><button type="button" class="lt-b" data-ltreset>초기화</button>
+      <label class="lt-qty"><select data-ltqty aria-label="적용수량">${[1,2,3,4,5].map(n=>`<option value="${n}"${UI.qty===n?' selected':''}${n>left?' disabled':''}>${n}장</option>`).join('')}</select></label></div>
     <button type="button" class="lt-buy" data-ltbuy${left<=0?' disabled':''}>${left<=0?'이번 회차는 다 샀어요':`구매하기 (${pxi('coin')} ${won(PRICE*Math.min(UI.qty,left))})`}</button>
     <p class="lt-foot">이번 회차 ${MAX_GAMES-left}/${MAX_GAMES}게임 · 보유 ${won(cash())}원</p>
   </section>`}
@@ -85,7 +86,7 @@ function receiptHTML(t,opt={}){const r=t.round,drawn=isDrawn(r),W=drawn?winOf(r)
     return `<li class="lt-row"><b class="lt-l">${LETTERS[i]}</b>${show?`<span class="lt-badge${res.rank?' win':''}">${res.rank?'당첨':'낙첨'}</span>`:'<span class="lt-badge wait">대기</span>'}<span class="lt-balls">${balls}</span>${show?`<span class="lt-res">${RANK_TXT[res.rank]}</span><span class="lt-amt">${pxi('coin')} ${won(res.prize)}</span>`:''}</li>`}).join('');
   const wl=W?W.n.map((x,j)=>j<n?ball(x,MAIN_COL[j],'pop'):'<i class="lt-ball q">?</i>').join('')+'<em>+</em>'+(n>=5?ball(W.b,BONUS_COL,'pop'):'<i class="lt-ball q">?</i>'):'';
   return `<div class="lt-rc${opt.reveal?' is-rev':''}">
-    <div class="lt-rh"><b>Lotto 4+1</b><span>제 ${r}회</span></div>
+    <div class="lt-rh"><b>로또</b><span>제 ${r}회</span></div>
     <p class="lt-meta">발행일: ${fmtT(t.t,true)}<br>추첨일: ${fmtT(drawAt(r))}</p>
     ${drawn?`<p class="lt-win"><span>이번 회차 당첨번호</span>${show||opt.reveal?wl:''}</p>`:cdHTML(r)}
     <ol class="lt-rows">${rows}</ol>
@@ -114,7 +115,7 @@ function buy(){if(typeof VISIT!=='undefined'&&VISIT){toast('내 홈피에서 살
   if(cash()<PRICE*q){toast('원이 모자라요');try{playSfx('error')}catch(e){}return}
   const keep=UI.mode==='auto'?null:{n:UI.sel.slice(0,4),b:UI.sel[4]||0};
   const games=[];for(let i=0;i<q;i++){const g=generateRandomNumbers(4,1,Math.random,keep);games.push({n:g.n,b:g.b,auto:!keep||keep.n.length<4||!keep.b})}
-  if(!coSpend(PRICE*q,`미니 로또 4+1 · 제 ${r}회 ${q}게임`)){toast('원이 모자라요');return}
+  if(!coSpend(PRICE*q,`로또 · 제 ${r}회 ${q}게임`)){toast('원이 모자라요');return}
   const t={id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),round:r,t:Date.now(),games};lt().purchasedTickets.push(t);ltSave(true);
   UI.sel=[];UI.view=t.id;UI.reveal=null;try{playSfx('success')}catch(e){}toast(`제 ${r}회 ${q}게임을 샀어요 · 토요일 20:45 추첨`);ltPaint()}
 /* ── 결과 확인 (공이 하나씩) ── */
@@ -123,7 +124,7 @@ function check(id){const P=lt().purchasedTickets,t=P.find(x=>x.id===id);if(!t||!
   const step=()=>{UI.revealN++;try{playSfx('tap')}catch(e){}ltPaint();if(UI.revealN<5)setTimeout(step,450);else setTimeout(finish,500)};setTimeout(step,350);
   function finish(){const W=winOf(t.round);let sum=0;t.games.forEach(g=>{const r=checkWinning(g,W.n,W.b);g.rank=r.rank;g.prize=r.prize;sum+=r.prize});
     t.done=1;t.prize=sum;t.win=W;lt().purchasedTickets=P.filter(x=>x!==t);lt().lottoHistory.unshift(t);lt().lottoHistory=lt().lottoHistory.slice(0,30);ltSave(true);
-    if(sum>0){try{coEarn('lotto:'+t.id,sum,`미니 로또 4+1 · 제 ${t.round}회 당첨`)}catch(e){}try{playSfx('success')}catch(e){}toast(`당첨! ${won(sum)}원이 들어왔어요`);const sec=document.getElementById('cfLotto');sec&&sec.classList.add('lt-fx');setTimeout(()=>sec&&sec.classList.remove('lt-fx'),1600)}
+    if(sum>0){try{coEarn('lotto:'+t.id,sum,`로또 · 제 ${t.round}회 당첨`)}catch(e){}try{playSfx('success')}catch(e){}toast(`당첨! ${won(sum)}원이 들어왔어요`);const sec=document.getElementById('cfLotto');sec&&sec.classList.add('lt-fx');setTimeout(()=>sec&&sec.classList.remove('lt-fx'),1600)}
     else{try{playSfx('reject')}catch(e){}toast('아쉽게도 낙첨이에요')}
     UI.reveal=null;ltPaint()}}
 
@@ -165,12 +166,12 @@ html body #cfLotto .lt-n.on{color:#fff!important;border-color:transparent!import
 .lt-board.is-auto{opacity:.45}
 .lt-hint{margin:8px 0 0;font-size:10.5px;color:#999;text-align:center}
 .lt-ctl{display:flex;align-items:center;gap:6px;margin-top:10px}
-html body #cfLotto .lt-b{min-height:0!important;padding:8px 12px!important;border:1px solid #E6E6E6!important;border-radius:10px!important;background:#fff!important;color:#444!important;font-size:12px!important;font-weight:600!important;box-shadow:none!important}
+html body #cfLotto .lt-b{min-height:0!important;height:28px;padding:0 10px!important;border:1px solid #E6E6E6!important;border-radius:8px!important;background:#fff!important;color:#555!important;font-size:11px!important;font-weight:600!important;box-shadow:none!important}
 .lt-qty{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;color:#888}
-html:not([data-ui=big]) body #cfLotto .lt-qty select{height:30px!important;min-height:0!important;padding:0 22px 0 10px!important;border:1px solid #E6E6E6!important;border-radius:8px!important;background:#fff!important;font-size:12px!important;font-weight:600!important;color:#222}
-html body #cfLotto .lt-buy{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:10px;min-height:0!important;padding:12px!important;border:0!important;border-radius:12px!important;background:var(--accent-point)!important;color:var(--on-accent)!important;font-size:14px!important;font-weight:800!important;box-shadow:none!important}
+html:not([data-ui=big]) body #cfLotto .lt-qty select{height:28px!important;min-height:0!important;padding:0 20px 0 9px!important;border:1px solid #E6E6E6!important;border-radius:8px!important;background-color:#fff!important;font-size:11px!important;line-height:1.2!important;font-weight:600!important;color:#222}
+html body #cfLotto .lt-buy{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:8px;min-height:0!important;height:36px;padding:0 12px!important;border:0!important;border-radius:10px!important;background:var(--accent-point)!important;color:var(--on-accent)!important;font-size:12px!important;font-weight:700!important;box-shadow:none!important}
 html body #cfLotto .lt-buy:disabled{opacity:.45}
-.lt-buy .pxi,.lt-amt .pxi,.lt-sum .pxi{width:14px;height:14px}
+.lt-buy .pxi{width:12px;height:12px}.lt-amt .pxi,.lt-sum .pxi{width:14px;height:14px}
 .lt-foot{margin:8px 0 0;font-size:10.5px;color:#999;text-align:center}
 .lt-mine{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 html body #cfLotto .lt-mrow{display:flex;align-items:center;gap:3px;min-height:0!important;padding:6px 8px!important;border:1px solid #EDEDED!important;border-radius:10px!important;background:#FAFAFA!important;box-shadow:none!important}
