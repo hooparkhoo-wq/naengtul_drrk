@@ -31,20 +31,33 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
   function south(h, pitch) { var p = Math.abs(pitch); if (p > 80) return 0; return 0.8 * h / Math.tan(p * Math.PI / 180) / 111320; }
 
   var V = null, DS = null, CUR = { pitch: tilt }, IMG = {};
-  function pill(label, color, sel) {
-    var k = label + color + (sel ? 1 : 0); if (IMG[k]) return IMG[k];
-    var r = 2, fs = sel ? 13 : 12, hh = sel ? 26 : 22, padX = sel ? 9 : 8, dot = 6, tail = 5;
-    var c = document.createElement('canvas'), x = c.getContext('2d');
-    x.font = '700 ' + fs + 'px Pretendard,-apple-system,sans-serif';
-    var tw = Math.ceil(x.measureText(label).width), w = padX + dot + 5 + tw + padX;
-    c.width = (w + 4) * r; c.height = (hh + tail + 4) * r; x.scale(r, r);
-    x.translate(2, 1);
-    x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 3; x.shadowOffsetY = 1;
-    x.fillStyle = sel ? '#D9F23D' : '#fff';
-    var rr = hh / 2; x.beginPath(); x.moveTo(rr, 0); x.lineTo(w - rr, 0); x.arc(w - rr, rr, rr, -Math.PI / 2, Math.PI / 2); x.lineTo(w / 2 + tail, hh); x.lineTo(w / 2, hh + tail); x.lineTo(w / 2 - tail, hh); x.lineTo(rr, hh); x.arc(rr, rr, rr, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.fill();
+  function rr(x, X, Y, W, H, R) { x.beginPath(); x.moveTo(X + R, Y); x.lineTo(X + W - R, Y); x.arcTo(X + W, Y, X + W, Y + R, R); x.lineTo(X + W, Y + H - R); x.arcTo(X + W, Y + H, X + W - R, Y + H, R); x.lineTo(X + R, Y + H); x.arcTo(X, Y + H, X, Y + H - R, R); x.lineTo(X, Y + R); x.arcTo(X, Y, X + R, Y, R); x.closePath(); }
+  var FONT = 'Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif';
+  /* 단지 핀: 위 색 띠(평형) + 매매가 · 전세가 두 줄 + 아래 꼬리 */
+  function card(p) {
+    var k = 'c' + p.tag + p.l1 + p.l2 + p.color + (p.sel ? 1 : 0); if (IMG[k]) return IMG[k];
+    var r = 2, c = document.createElement('canvas'), x = c.getContext('2d');
+    var f1 = '700 12px ' + FONT, f2 = '600 10px ' + FONT, ft = '700 9px ' + FONT;
+    x.font = f1; var w1 = x.measureText(p.l1).width; x.font = f2; var w2 = p.l2 ? x.measureText(p.l2).width : 0; x.font = ft; var wt = x.measureText(p.tag).width;
+    var W = Math.ceil(Math.max(w1, w2, wt + 8) + 14), TH = 13, BH = p.l2 ? 30 : 18, H = TH + BH, tail = 5;
+    c.width = (W + 6) * r; c.height = (H + tail + 6) * r; x.scale(r, r); x.translate(3, 2);
+    x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 4; x.shadowOffsetY = 1;
+    x.fillStyle = p.sel ? '#D9F23D' : '#fff'; rr(x, 0, 0, W, H, 6); x.fill();
+    x.beginPath(); x.moveTo(W / 2 - tail, H - 1); x.lineTo(W / 2, H + tail); x.lineTo(W / 2 + tail, H - 1); x.closePath(); x.fill();
     x.shadowColor = 'transparent';
-    x.fillStyle = color; x.beginPath(); x.arc(padX + dot / 2, hh / 2, dot / 2, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#111'; x.font = '700 ' + fs + 'px Pretendard,-apple-system,sans-serif'; x.textBaseline = 'middle'; x.fillText(label, padX + dot + 5, hh / 2 + .5);
+    x.save(); rr(x, 0, 0, W, H, 6); x.clip(); x.fillStyle = p.color; x.fillRect(0, 0, W, TH); x.restore();
+    x.fillStyle = '#fff'; x.font = ft; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(p.tag, W / 2, TH / 2 + .5);
+    x.fillStyle = '#111'; x.font = f1; x.fillText(p.l1, W / 2, TH + 9.5);
+    if (p.l2) { x.fillStyle = '#6B7280'; x.font = f2; x.fillText(p.l2, W / 2, TH + 22.5); }
+    IMG[k] = c; return c;
+  }
+  function pill(label, color) {
+    var k = 'p' + label + color; if (IMG[k]) return IMG[k];
+    var r = 2, c = document.createElement('canvas'), x = c.getContext('2d'); x.font = '700 12px ' + FONT;
+    var W = Math.ceil(x.measureText(label).width + 20), H = 22;
+    c.width = (W + 6) * r; c.height = (H + 6) * r; x.scale(r, r); x.translate(3, 2);
+    x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 4; x.shadowOffsetY = 1; x.fillStyle = '#222'; rr(x, 0, 0, W, H, 11); x.fill();
+    x.shadowColor = 'transparent'; x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(label, W / 2, H / 2 + .5);
     IMG[k] = c; return c;
   }
   var PINS = [];
@@ -53,13 +66,14 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
       PINS = list || []; if (!DS) return;
       DS.entities.suspendEvents(); DS.entities.removeAll();
       PINS.forEach(function (p) {
-        DS.entities.add({ id: 'p_' + p.id, position: Cesium.Cartesian3.fromDegrees(p.lng, p.lat, 30), billboard: { image: pill(p.label, p.color, p.sel), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY, scale: .5 }, properties: { esId: p.id } });
+        DS.entities.add({ id: 'p_' + p.id, position: Cesium.Cartesian3.fromDegrees(p.lng, p.lat, 30), billboard: { image: p.l1 ? card(p) : pill(p.label, p.color), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY, scale: .5 }, properties: { esId: p.id } });
       });
       DS.entities.resumeEvents(); V.scene.requestRender && V.scene.requestRender();
     },
     select: function (id) { PINS.forEach(function (p) { p.sel = p.id === id; }); API.setPins(PINS); },
     fly: function (lng, lat, h, pitch) { if (!V) return; CUR.pitch = pitch; V.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat - south(h, pitch), h), orientation: { heading: 0, pitch: Cesium.Math.toRadians(pitch), roll: 0 }, duration: 1.2 }); },
     focus: function (lng, lat) { API.fly(lng, lat, 520, -35); },
+    zoom: function (d) { if (!V) return; var h = V.camera.positionCartographic.height; if (d > 0) V.camera.zoomIn(h * .4); else V.camera.zoomOut(h * .6); },
     tilt: function () {
       if (!V) return; var sc = V.scene, cv = sc.canvas;
       var ray = V.camera.getPickRay(new Cesium.Cartesian2(cv.clientWidth / 2, cv.clientHeight / 2)); var pt = ray && sc.globe.pick(ray, sc);
@@ -74,9 +88,9 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
   function init() {
     if (V) return; V = ws3d.viewer; if (!V) return;
     DS = new Cesium.CustomDataSource('pins'); V.dataSources.add(DS);
-    DS.clustering.enabled = true; DS.clustering.pixelRange = 26; DS.clustering.minimumClusterSize = 3;
+    DS.clustering.enabled = true; DS.clustering.pixelRange = 34; DS.clustering.minimumClusterSize = 3;
     DS.clustering.clusterEvent.addEventListener(function (ents, cl) {
-      cl.label.show = false; cl.billboard.show = true; cl.billboard.image = pill('+' + ents.length, '#9CA3AF', false); cl.billboard.verticalOrigin = Cesium.VerticalOrigin.BOTTOM; cl.billboard.scale = .5; cl.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY;
+      cl.label.show = false; cl.billboard.show = true; cl.billboard.image = pill(ents.length + '곳', '#222'); cl.billboard.verticalOrigin = Cesium.VerticalOrigin.BOTTOM; cl.billboard.scale = .5; cl.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY;
     });
     var hd = new Cesium.ScreenSpaceEventHandler(V.scene.canvas);
     hd.setInputAction(function (m) {

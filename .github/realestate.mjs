@@ -253,7 +253,9 @@ for (const lawd of gus) {
     for (let k = c.tr.length - 2; k >= 0; k--) if (Math.abs(c.tr[k][1] - last[1]) < 3) { prev = c.tr[k][3]; break; }
     const rent = {};
     for (const [a, x] of Object.entries(c.rent)) rent[a] = [x[1] ? Math.round(x[0] / x[1]) : 0, x[4] ? Math.round(x[2] / x[4]) : 0, x[4] ? Math.round(x[3] / x[4]) : 0, x[1] + x[4]];
-    pins.push([id, c.type, c.name, c.umd, g[0], g[1], last[3], last[0], last[1], prev, c.tr.length, approx]);
+    /* 같은 평형의 전세 보증금 평균(만원) */
+    let jeon = 0; { let bd = 99; for (const [a, x] of Object.entries(rent)) { const d = Math.abs(+a - last[1]); if (d < bd && x[0] > 0) { bd = d; jeon = x[0]; } } if (bd > 8) jeon = 0; }
+    pins.push([id, c.type, c.name, c.umd, g[0], g[1], last[3], last[0], last[1], prev, c.tr.length, approx, jeon, c.by || 0]);
     IDX.push([id, lawd, c.type, c.name, c.umd, c.jibun]);
     det[id] = { j: c.jibun, by: c.by, tr: c.tr, rent };
     (byType[c.type] = byType[c.type] || []).push(pp(last));   // 평당가(만원)
@@ -265,7 +267,7 @@ for (const lawd of gus) {
     const chg = a3.length && b3.length ? Math.round((median(a3) / median(b3) - 1) * 1000) / 10 : 0;
     return [t, [a.length, Math.round(median(a)), chg]];
   })) };
-  wr(`re/g/${lawd}.json`, { ts: sum.ts, f: ['id', 'type', 'name', 'dong', 'lng', 'lat', 'price', 'date', 'area', 'prev', 'n', 'approx'], p: pins });
+  wr(`re/g/${lawd}.json`, { ts: sum.ts, f: ['id', 'type', 'name', 'dong', 'lng', 'lat', 'price', 'date', 'area', 'prev', 'n', 'approx', 'jeon', 'by'], p: pins });
   wr(`re/d/${lawd}.json`, det);
 }
 for (const [t, S] of Object.entries(serAll)) sum.ser[t] = Object.keys(S).sort().map(ym => [+ym, Math.round(median(S[ym])), S[ym].length]);
