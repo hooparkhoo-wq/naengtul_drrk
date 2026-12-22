@@ -216,7 +216,7 @@ function esPaint(){const pg=page();if(!pg)return;if(big()){pg.innerHTML='';retur
 
 /* ── 지도 (rmap.html iframe) ── */
 function mountMap(){const slot=page().querySelector('.es-mapslot');if(!slot)return;
-  if(!MAP.frame){const f=document.createElement('iframe');f.className='es-frame';f.title='부동산 지도';f.setAttribute('allow','fullscreen');f.src='rmap.html?embed=1';MAP.frame=f;MAP.t0=Date.now();
+  if(!MAP.frame){const f=document.createElement('iframe');f.className='es-frame';f.title='부동산 지도';f.setAttribute('allow','fullscreen');const vv=((document.querySelector('script[src*="estate.js"]')||{}).src||'').split('v=')[1]||'';f.src='rmap.html?embed=1&v='+encodeURIComponent(vv);MAP.frame=f;MAP.t0=Date.now();
     setTimeout(()=>{if(!MAP.ready){MAP.failed=true;try{MAP.frame.remove()}catch(e){}MAP.frame=null;esPaint()}},30000)}
   if(MAP.frame.parentNode!==slot)slot.appendChild(MAP.frame);if(MAP.ready)page().querySelector('.es-maploading')?.remove()}
 window.esMapReady=function(ok){if(ok===false){MAP.failed=true;try{MAP.frame&&MAP.frame.remove()}catch(e){}MAP.frame=null;esPaint();return}
