@@ -219,7 +219,8 @@ wr('geo.json', geo);
 const hid = k => { let h = 0x811c9dc5; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const sum = { ts: Math.floor(Date.now() / 1000), months: TRADE_MONTHS, gu: {}, ser: {} };
-const serAll = {};   // type → ym → [평당가]
+const serAll = {};
+const IDX = [];   // 검색용: [id, 구코드, 종류, 이름, 동, 지번]   // type → ym → [평당가]
 const pp = t => t[3] / Math.max(1, t[1]) * 3.3058;
 for (const lawd of gus) {
   const list = [...C.values()].filter(c => c.lawd === lawd);
@@ -253,6 +254,7 @@ for (const lawd of gus) {
     const rent = {};
     for (const [a, x] of Object.entries(c.rent)) rent[a] = [x[1] ? Math.round(x[0] / x[1]) : 0, x[4] ? Math.round(x[2] / x[4]) : 0, x[4] ? Math.round(x[3] / x[4]) : 0, x[1] + x[4]];
     pins.push([id, c.type, c.name, c.umd, g[0], g[1], last[3], last[0], last[1], prev, c.tr.length, approx]);
+    IDX.push([id, lawd, c.type, c.name, c.umd, c.jibun]);
     det[id] = { j: c.jibun, by: c.by, tr: c.tr, rent };
     (byType[c.type] = byType[c.type] || []).push(pp(last));   // 평당가(만원)
     for (const t of c.tr) { const ym = String(t[0]).slice(0, 6); const S = serAll[c.type] = serAll[c.type] || {}; (S[ym] = S[ym] || []).push(pp(t)); const G = (gser[c.type] = gser[c.type] || {}); (G[ym] = G[ym] || []).push(pp(t)); }
@@ -268,5 +270,6 @@ for (const lawd of gus) {
 }
 for (const [t, S] of Object.entries(serAll)) sum.ser[t] = Object.keys(S).sort().map(ym => [+ym, Math.round(median(S[ym])), S[ym].length]);
 wr('re/sum.json', sum);
+wr('re/idx.json', IDX);
 log('done', Object.values(sum.gu).reduce((s, g) => s + g.cnt, 0), 'pins');
 if (!fetched && !reused) process.exit(1);
