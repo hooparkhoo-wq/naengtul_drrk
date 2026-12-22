@@ -1,0 +1,40 @@
+name: Real estate (부동산 실거래가)
+# 하루 한 번 서울 아파트·빌라·오피스텔·상가 실거래가를 받아서 좌표를 붙여 re-data 가지에 올려요.
+on:
+  schedule:
+    - cron: '41 19 * * *'
+  workflow_dispatch:
+    inputs:
+      only_gu: { description: '구 코드만(시험용, 예 11680)', required: false, default: '' }
+      trade_months: { description: '매매 몇 달', required: false, default: '36' }
+      geo_max: { description: '좌표 최대 몇 건', required: false, default: '30000' }
+permissions:
+  contents: write
+concurrency: { group: realestate, cancel-in-progress: false }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github, sparse-checkout-cone-mode: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 지난 자료 받아 두기
+        run: git clone -q --depth 1 -b re-data "https://github.com/${{ github.repository }}.git" prev || mkdir -p prev
+      - name: 실거래가 받기 · 좌표 붙이기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+          ONLY_GU: ${{ github.event.inputs.only_gu }}
+          TRADE_MONTHS: ${{ github.event.inputs.trade_months || '36' }}
+          GEO_MAX: ${{ github.event.inputs.geo_max || '30000' }}
+        run: rm -rf out && mkdir -p out && node .github/realestate.mjs
+      - name: 올리기
+        if: ${{ github.event.inputs.only_gu == '' }}
+        env:
+          PUSH_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          cd out && git init -q && git checkout -q -b re-data && git add -A \
+            && git -c user.name=re-bot -c user.email=re-bot@users.noreply.github.com commit -qm "re $(date -u +%FT%TZ)" \
+            && git push -qf "$PUSH_URL" re-data
