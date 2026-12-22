@@ -124,14 +124,19 @@ function emptyHTML(){return D.fail.sum||D.fail['g'+es().gu]?`<p class="es-empty"
 
 function railHTML(){return `<nav class="es-rail" role="tablist" aria-label="부동산">${RAIL.map(([k,ic,n])=>`<button type="button" role="tab" data-esview="${k}" aria-selected="${es().view===k}">${pxi(ic)}<span>${n}</span></button>`).join('')}</nav>`}
 
-function mapHTML(){const list=sorted(curList());const p=SEL&&findP(es().gu,SEL);
-  return `<div class="ek-card es-mapcard">${chipsHTML()}
-    <div class="es-mapbox">${MAP.failed?`<div class="es-mapfail">${pxi('esMap')}<span>지도는 아이폰 홈 화면 앱에서 보여요</span></div>`:'<div class="es-mapslot"></div><div class="es-maploading">'+pxc('esApt')+'<span>지도 불러오는 중</span></div>'}
+function mapShell(){return `<div class="ek-card ek-mapcard"><div class="es-chipsh"></div>
+    <div class="es-mapbox"><div class="es-mapslot"></div><div class="es-maploading">${pxc('esApt')}<span>지도 불러오는 중</span></div>
       ${guSel()}
       <div class="es-mapbtns"><button type="button" class="es-mb" data-esmap="tilt" aria-label="기울이기">${pxi('esBar')}</button><button type="button" class="es-mb" data-esmap="home" aria-label="처음 위치">${pxi('esMap')}</button></div>
-      ${p?`<div class="es-pick"><button type="button" class="es-row" data-esid="${esc(p.id)}" data-esg="${p.gu}">${ico(p.type)}<span class="es-nm"><b>${esc(p.name)}</b><em>${esc(p.dong)} · ${py(p.area)}평</em></span><span class="es-pr"><b>${eok(p.price)}</b>${chg(p.prev?pct(p.price,p.prev):0)}</span></button><button type="button" class="es-buy" data-esbuy="${esc(p.id)}" data-esg="${p.gu}">사기</button></div>`:''}
-    </div></div>
-  <div class="ek-card"><div class="es-lh"><b>${pxi('esHouse')}매물 목록</b>${sortSel()}</div>${list.length?`<ul class="es-list">${rows(list.slice(0,LIST_N))}</ul>${list.length>LIST_N?'<button type="button" class="es-more" data-esmore>더 보기</button>':''}`:emptyHTML()}</div>`}
+      <div class="es-pickh"></div></div></div>
+  <div class="ek-card es-listh"></div>`}
+function mapUpdate(root){const list=sorted(curList());const p=SEL&&findP(es().gu,SEL);
+  root.querySelector('.es-chipsh').innerHTML=chipsHTML();
+  const gs=root.querySelector('.es-mapbox [data-esgu]');if(gs&&gs.value!==es().gu)gs.value=es().gu;
+  if(MAP.failed){const mb=root.querySelector('.es-mapslot');if(mb&&!root.querySelector('.es-mapfail')){root.querySelector('.es-maploading')?.remove();mb.insertAdjacentHTML('afterend',`<div class="es-mapfail">${pxi('esMap')}<span>지도는 아이폰 홈 화면 앱에서 보여요</span></div>`)}}
+  root.querySelector('.es-pickh').innerHTML=p?`<div class="es-pick"><button type="button" class="es-row" data-esid="${esc(p.id)}" data-esg="${p.gu}">${ico(p.type)}<span class="es-nm"><b>${esc(p.name)}</b><em>${esc(p.dong)} · ${py(p.area)}평</em></span><span class="es-pr"><b>${eok(p.price)}</b>${chg(p.prev?pct(p.price,p.prev):0)}</span></button><button type="button" class="es-buy" data-esbuy="${esc(p.id)}" data-esg="${p.gu}">사기</button></div>`:'';
+  root.querySelector('.es-mapbox').classList.toggle('has-pick',!!p);
+  root.querySelector('.es-listh').innerHTML=`<div class="es-lh"><b>${pxi('esHouse')}매물 목록</b>${sortSel()}</div>${list.length?`<ul class="es-list">${rows(list.slice(0,LIST_N))}</ul>${list.length>LIST_N?'<button type="button" class="es-more" data-esmore>더 보기</button>':''}`:emptyHTML()}`}
 
 function listHTML(){const list=sorted(curList());
   return `<div class="ek-card">${chipsHTML()}<div class="es-lh">${guSel().replace('es-gu','es-gu es-gu-in')}${sortSel()}</div>${list.length?`<ul class="es-list">${rows(list.slice(0,LIST_N))}</ul>${list.length>LIST_N?'<button type="button" class="es-more" data-esmore>더 보기</button>':''}`:emptyHTML()}</div>`}
@@ -165,18 +170,20 @@ function mktHTML(){const S=D.sum;const t=es().type;
 
 function esPaint(){const pg=page();if(!pg)return;if(big()){pg.innerHTML='';return}
   const v=es().view;
-  /* 지도 iframe은 다시 그리지 않고 보관했다가 다시 붙여요 */
-  const keepMap=MAP.frame&&MAP.frame.parentNode?MAP.frame:null;if(keepMap)keepMap.remove();
-  pg.innerHTML=`<div class="es-wrap">${v==='map'?mapHTML():v==='list'?listHTML():v==='mine'?mineHTML():mktHTML()}</div>${railHTML()}`;
-  if(v==='map'&&!MAP.failed)mountMap();
-  if(v==='map')pushPins()}
+  /* 지도 칸은 한 번만 만들고 계속 둬요(iframe을 옮기면 지도가 처음부터 다시 떠서) */
+  if(!pg.querySelector('.es-wrap')){pg.innerHTML=`<div class="es-wrap"><div class="es-vmap">${mapShell()}</div><div class="es-vother"></div></div><div class="es-railh"></div>`}
+  pg.querySelector('.es-railh').innerHTML=railHTML();
+  const vm=pg.querySelector('.es-vmap'),vo=pg.querySelector('.es-vother');
+  vm.hidden=v!=='map';vo.hidden=v==='map';
+  if(v==='map'){mapUpdate(vm);vo.innerHTML='';if(!MAP.failed)mountMap();pushPins()}
+  else vo.innerHTML=v==='list'?listHTML():v==='mine'?mineHTML():mktHTML()}
 
 /* ── 지도 (rmap.html iframe) ── */
 function mountMap(){const slot=page().querySelector('.es-mapslot');if(!slot)return;
   if(!MAP.frame){const f=document.createElement('iframe');f.className='es-frame';f.title='부동산 지도';f.setAttribute('allow','fullscreen');f.src='rmap.html?embed=1';MAP.frame=f;MAP.t0=Date.now();
-    setTimeout(()=>{if(!MAP.ready){MAP.failed=true;try{MAP.frame.remove()}catch(e){}MAP.frame=null;if(es().view==='map'&&TAB==='estate')esPaint()}},25000)}
-  slot.appendChild(MAP.frame);if(MAP.ready)page().querySelector('.es-maploading')?.remove()}
-window.esMapReady=function(ok){if(ok===false){MAP.failed=true;try{MAP.frame&&MAP.frame.remove()}catch(e){}MAP.frame=null;if(TAB==='estate'&&es().view==='map')esPaint();return}
+    setTimeout(()=>{if(!MAP.ready){MAP.failed=true;try{MAP.frame.remove()}catch(e){}MAP.frame=null;esPaint()}},30000)}
+  if(MAP.frame.parentNode!==slot)slot.appendChild(MAP.frame);if(MAP.ready)page().querySelector('.es-maploading')?.remove()}
+window.esMapReady=function(ok){if(ok===false){MAP.failed=true;try{MAP.frame&&MAP.frame.remove()}catch(e){}MAP.frame=null;esPaint();return}
   MAP.ready=true;page()?.querySelector('.es-maploading')?.remove();MAP.pinsSig='';pushPins();flyGu()};
 window.esMapPick=function(id){SEL=id;esPaint();const p=findP(es().gu,id);if(p)mapApi()?.select(id)};
 const mapApi=()=>{try{return MAP.ready&&MAP.frame&&MAP.frame.contentWindow&&MAP.frame.contentWindow.esMap||null}catch(e){return null}};
@@ -301,11 +308,10 @@ html[data-ui=big] #pgEstate .es-wrap,html[data-ui=big] #pgEstate .es-rail{displa
 .es-gu .pxi{width:12px;height:12px}
 .es-gu select,.es-sort select{appearance:none;-webkit-appearance:none;border:0!important;outline:0;border-radius:0!important;background:transparent;font-size:12px;font-weight:600;color:#222;padding:0 14px 0 2px;min-height:0;height:26px;box-shadow:none;background-image:linear-gradient(45deg,transparent 50%,#555 50%),linear-gradient(135deg,#555 50%,transparent 50%);background-position:calc(100% - 7px) 55%,calc(100% - 3px) 55%;background-size:4px 4px;background-repeat:no-repeat}
 .es-gu.es-gu-in{position:static;box-shadow:none;background:#F1F1F1}
-.es-mapbtns{position:absolute;right:8px;bottom:${'8px'};z-index:2;display:flex;flex-direction:column;gap:6px}
-.es-mapbox:has(.es-pick) .es-mapbtns{bottom:76px}
+.es-mapbtns{position:absolute;right:8px;top:8px;z-index:2;display:flex;flex-direction:column;gap:6px}
 .es-mb{width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(0,0,0,.15);display:grid;place-items:center}
 .es-mb .pxi{width:14px;height:14px}
-.es-pick{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.es-pick{position:absolute;left:8px;right:8px;bottom:36px;z-index:3;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .es-pick .es-row{flex:1;border:0;padding:2px 0}
 .es-buy{flex:none;min-height:0;padding:9px 14px;border:0;border-radius:999px;background:var(--accent-point);color:var(--on-accent);font-size:13px;font-weight:800;box-shadow:none}
 .es-lh{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:2px 0 8px}

@@ -28,7 +28,7 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
   window.__map = map;
 
   /* 기울인 시점에서 화면 가운데가 (lng,lat)이 되도록 카메라를 남쪽으로 */
-  function south(h, pitch) { var p = Math.abs(pitch); if (p > 80) return 0; return h / Math.tan(p * Math.PI / 180) / 111320; }
+  function south(h, pitch) { var p = Math.abs(pitch); if (p > 80) return 0; return 0.8 * h / Math.tan(p * Math.PI / 180) / 111320; }
 
   var V = null, DS = null, CUR = { pitch: tilt }, IMG = {};
   function pill(label, color, sel) {
