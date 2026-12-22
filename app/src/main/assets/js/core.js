@@ -668,6 +668,8 @@ async function fbBackend(){
     askDel:lid=>F.deleteDoc(F.doc(db,'asks',lid)),
     galLike:(id,on)=>F.updateDoc(F.doc(db,'gallery',id),{likes:on?F.arrayUnion(uid):F.arrayRemove(uid)}),
     galBuy:id=>F.updateDoc(F.doc(db,'gallery',id),{buys:F.arrayUnion(uid)}),
+    /* v409 한 사람이 올린 갤러리(최근 150개 밖으로 밀려난 가판대 물건도 보이게) */
+    galByUid:u=>F.getDocs(F.query(F.collection(db,'gallery'),F.where('uid','==',String(u)),F.limit(12))).then(qs=>qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,nick:v.nick,kind:v.kind,img:v.img,code:v.code||'',likes:Array.isArray(v.likes)?v.likes:[],buys:Array.isArray(v.buys)?v.buys:[],price:Number.isInteger(v.price)?v.price:null,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():0}})),
     galMine:()=>F.getDocs(F.query(F.collection(db,'gallery'),F.where('uid','==',uid))).then(qs=>qs.docs.map(d=>{const v=d.data();return {id:d.id,uid:v.uid,kind:v.kind,buys:Array.isArray(v.buys)?v.buys:[],price:Number.isInteger(v.price)?v.price:null}})),
     /* v275 쪽지함: 선물 · 일촌 신청 (받는 사람만 읽고 지워요) */
     inboxSend:(to,d)=>F.addDoc(F.collection(db,'inbox',to,'msgs'),{from:uid,nick:String(d.nick||'').slice(0,10),code:String(d.code||'').slice(0,16),kind:['gift','ilchon','ilchon_ok','sale','msg'].includes(d.kind)?d.kind:'ilchon',gid:String(d.gid||'').slice(0,40),gk:['room','char','rc'].includes(d.gk)?d.gk:'',...(d.text?{text:String(d.text).slice(0,200)}:{}),...(Number.isInteger(d.amt)?{amt:Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,d.amt))}:{}),ts:F.serverTimestamp()}),

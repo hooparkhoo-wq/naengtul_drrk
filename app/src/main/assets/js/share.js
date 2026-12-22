@@ -50,7 +50,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="galVw"><div cl
     <button type="button" class="btn2" id="galHide">가리기</button><button type="button" class="btn2" id="galDel">지우기</button><button type="button" class="btn btn--primary" id="galClose">닫기</button></div></div></div>`);
 async function galStart(){if(GAL_UNSUB)return;GAL_ERR='';galRender();
   try{const be=await backend();if(typeof be.galWatch!=='function')throw new Error('no');GAL_UID=be.uid||'';
-    GAL_UNSUB=be.galWatch(L=>{GAL=(L||[]).filter(g=>g&&galOk(g.img)&&(g.kind==='char'||g.kind==='room'));GAL_ERR='';galRender();if(GAL_VID)galPaintView()},err=>{GAL_ERR='갤러리를 불러오지 못했어요. (Firebase 규칙을 새로 게시했는지 확인해 주세요)';GAL_UNSUB=null;galRender()})||true}
+    GAL_UNSUB=be.galWatch(L=>{GAL=(L||[]).filter(g=>g&&galOk(g.img)&&['char','room','furn','wall','floor','pet'].includes(g.kind));GAL_ERR='';galRender();if(GAL_VID)galPaintView()},err=>{GAL_ERR='갤러리를 불러오지 못했어요. (Firebase 규칙을 새로 게시했는지 확인해 주세요)';GAL_UNSUB=null;galRender()})||true}
   catch(e){GAL_ERR='갤러리는 인터넷(파티 기능) 연결이 필요해요.';galRender()}}
 function galRender(){const G=$('#galGrid');if(!G)return;document.querySelectorAll('[data-galk]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.galk===GAL_K)));
   const H=galHidden();const L=GAL.filter(g=>GAL_K==='mine'?g.uid===GAL_UID:(g.kind===GAL_K&&!H.has(g.id)));

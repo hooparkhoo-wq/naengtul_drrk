@@ -37,11 +37,11 @@ const kindNm={char:'캐릭터',room:'미니룸',rc:'레시피',skin:'스킨',pet
 const GK3=['furn','wall','floor'],gType=k=>k==='room'||GK3.includes(k)?k:'char';
 const kindIc={char:'tChar',room:'house',rc:'tRecipe',skin:'spark',pet:'heart',furn:'bench',wall:'house',floor:'house'};
 let MY_ST=null,MK_SAVET=0;
-function myStall(){if(MY_ST)return MY_ST;try{const o=JSON.parse(localStorage.getItem(MK_K)||'null');MY_ST=o&&typeof o==='object'?{isOpen:!!o.isOpen,title:String(o.title||'').slice(0,20),items:Array.isArray(o.items)?o.items:[]}:{isOpen:false,title:'',items:[]}}catch(e){MY_ST={isOpen:false,title:'',items:[]}}return MY_ST}
+function myStall(){if(MY_ST)return MY_ST;try{const o=JSON.parse(localStorage.getItem(MK_K)||'null');MY_ST=o&&typeof o==='object'?{isOpen:!!o.isOpen,title:String(o.title||'').slice(0,20),items:Array.isArray(o.items)?o.items:[],t:+o.t||0}:{isOpen:false,title:'',items:[]}}catch(e){MY_ST={isOpen:false,title:'',items:[]}}return MY_ST}
 function myStallSave(){clearTimeout(MK_SAVET);MK_SAVET=setTimeout(()=>{try{localStorage.setItem(MK_K,JSON.stringify(MY_ST))}catch(e){}},600)}
 const tid=(type,ref)=>type+':'+String(ref).slice(0,60);
 /* 다른 사람 가판대 */
-function mkStalls(){const G=typeof GAL!=='undefined'&&Array.isArray(GAL)?GAL:[];const me=typeof GAL_UID!=='undefined'?GAL_UID:'';const by={};
+function mkStalls(){const G=mkGalAll();const me=typeof GAL_UID!=='undefined'?GAL_UID:'';const by={};
   G.forEach(g=>{if(!g||!g.uid||g.uid===me||!g.img)return;const s=by[g.uid]||(by[g.uid]={id:'u:'+g.uid,uid:g.uid,nick:String(g.nick||'익명').slice(0,10),code:g.code||'',items:[],sample:false});
     if(!s.code&&g.code)s.code=g.code;s.items.push({tradeId:tid(g.kind,g.id),type:gType(g.kind),ref:g.id,name:kindNm[gType(g.kind)],img:g.img,price:galPrice(g),ts:+g.ts||0,buys:(g.buys||[]).length})});
   const L=Object.values(by).map(s=>{s.min=Math.min(...s.items.map(i=>i.price));const ks=[...new Set(s.items.map(i=>kindNm[i.type]))];s.title=`${s.nick}네 ${ks.join(' · ')}`;s.ava=(s.items.find(i=>i.type==='char')||{}).img||'';return s});
@@ -49,7 +49,7 @@ function mkStalls(){const G=typeof GAL!=='undefined'&&Array.isArray(GAL)?GAL:[];
 function mkMine(){const S=myStall();if(!S.isOpen)return null;const it=[...mkMyItems(),...mkRcMine()].filter(i=>!S.items.some(x=>x.type===i.type&&x.ref===i.ref&&x.on===false));
   if(!it.length)return null;const ava=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'';return {id:'me',uid:'me',nick:String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10),code:'',items:it,min:Math.min(...it.map(i=>i.price)),title:S.title||`${String(typeof NICK!=='undefined'&&NICK||'나').slice(0,8)}네 가판대`,ava,mine:true}}
 /* 내가 팔 수 있는 것 (공식 BGM · 확정 고양이는 처음부터 빠져요) */
-function mkMyItems(){const out=[];try{const me=typeof GAL_UID!=='undefined'?GAL_UID:'';(typeof GAL!=='undefined'?GAL:[]).filter(g=>g&&g.uid===me&&g.img).forEach(g=>out.push({tradeId:tid(g.kind,g.id),type:gType(g.kind),ref:g.id,name:kindNm[gType(g.kind)],img:g.img,price:galPrice(g),ts:+g.ts||0,buys:(g.buys||[]).filter(u=>u&&u!==me).length}))}catch(e){}
+function mkMyItems(){const out=[];try{const me=typeof GAL_UID!=='undefined'?GAL_UID:'';mkGalAll().filter(g=>g&&g.uid===me&&g.img).forEach(g=>out.push({tradeId:tid(g.kind,g.id),type:gType(g.kind),ref:g.id,name:kindNm[gType(g.kind)],img:g.img,price:galPrice(g),ts:+g.ts||0,buys:(g.buys||[]).filter(u=>u&&u!==me).length}))}catch(e){}
   if(false)try{const S=typeof rcsGet==='function'?rcsGet():{};const pool=typeof rcmPool==='function'?rcmPool():[];const byK=Object.fromEntries(pool.map(r=>[rcsKey(r),r]));
     Object.keys(S).forEach(k=>{const r=byK[k];if(!r)return;let img=r.img||'';if(!img&&typeof imfPostOf==='function'){const p=imfPostOf(r);img=p&&p.img||''}out.push({tradeId:tid('rc',k),type:'rc',ref:k,name:r.name,img,price:+S[k]||0})})}catch(e){}
   return out}
@@ -873,8 +873,8 @@ html[data-ui=big] #mkPlaza .mkx-ctl{display:none}`;document.head.appendChild(st)
 let MKS={},MKS_UN=null,MKS_SIG='',MKS_T=0;
 function mksMine(){const S=myStall();let d={};try{d=myRoomData()||{}}catch(e){}const av=(typeof MYAVA==='object'&&MYAVA&&typeof MYAVA.img==='string'&&MYAVA.img.length<=90000)?MYAVA.img:'';return {...(MKS_AVA_OK&&av?{ava:av}:{}),nick:String(typeof NICK!=='undefined'&&NICK||'익명').slice(0,10),title:S.title||'',isOpen:!!S.isOpen,soc:Array.isArray(d.soc)?d.soc:[],rcp:d.rcp&&typeof d.rcp==='object'?d.rcp:{}}}
 let MKS_AVA_OK=true;
-function mksPush(){clearTimeout(MKS_T);MKS_T=setTimeout(async()=>{try{if(typeof VISIT!=='undefined'&&VISIT)return;const d=mksMine();const sig=JSON.stringify(d);if(sig===MKS_SIG)return;const be=await backend();if(!be||typeof be.mkStallPut!=='function')return;try{await be.mkStallPut(d)}catch(x){/* 규칙을 아직 안 바꿨으면 캐릭터 없이 다시 */if(d.ava){MKS_AVA_OK=false;delete d.ava;await be.mkStallPut(d)}else throw x}MKS_SIG=sig}catch(e){}},1500)}
-async function mksWatch(){if(MKS_UN)return;try{const be=await backend();if(!be||typeof be.mkStallWatch!=='function')return;MKS_UN=be.mkStallWatch(L=>{const o={};(L||[]).forEach(x=>{if(x&&x.uid)o[x.uid]=x});MKS=o;
+function mksPush(){clearTimeout(MKS_T);MKS_T=setTimeout(async()=>{try{if(typeof VISIT!=='undefined'&&VISIT)return;if(!mksReady()){mksPush();return}const d=mksMine();const sig=JSON.stringify(d);if(sig===MKS_SIG)return;const be=await backend();if(!be||typeof be.mkStallPut!=='function')return;try{await be.mkStallPut(d)}catch(x){/* 규칙을 아직 안 바꿨으면 캐릭터 없이 다시 */if(d.ava){MKS_AVA_OK=false;delete d.ava;await be.mkStallPut(d)}else throw x}MKS_SIG=sig}catch(e){}},1500)}
+async function mksWatch(){if(MKS_UN)return;try{const be=await backend();if(!be||typeof be.mkStallWatch!=='function')return;try{MKS_ME=be.uid||''}catch(x){}MKS_UN=be.mkStallWatch(L=>{const o={};(L||[]).forEach(x=>{if(x&&x.uid)o[x.uid]=x});MKS=o;try{mksAdopt()}catch(e){}
   MK_ROOMS=[...Object.values(o).filter(x=>x.isOpen&&x.rcp&&Object.keys(x.rcp).length&&Array.isArray(x.soc)&&x.soc.length).map(x=>({owner:x.uid,nick:x.nick,code:'',rcp:x.rcp,soc:x.soc})),
     ...(MK_ROOMS||[]).filter(r=>r&&r.owner&&!o[r.owner])];MK_ROOMS_AT=Date.now();try{mkPaint()}catch(e){}},()=>{MKS_UN=null})}catch(e){MKS_UN=null}}
 {const _msS=mkStalls;mkStalls=function(){let L=_msS();try{L=L.filter(s=>{const d=s.uid&&MKS[s.uid];return !(d&&d.isOpen===false&&!s.mine)});L.forEach(s=>{const d=s.uid&&MKS[s.uid];if(d&&d.title&&!s.mine)s.sign=String(d.title).slice(0,12)})}catch(e){}return L}}
@@ -988,5 +988,25 @@ html[data-ui=big] #mkChat{display:none!important}`;document.head.appendChild(st)
 #mkChat.has-new .mkc-tg::after{content:"";position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:var(--accent-point)}
 #mkChat .mkc-f input{height:22px!important;min-height:0!important;padding:2px 7px!important;font-size:11px!important;line-height:1!important}
 #mkChat .mkc-go{height:22px!important;min-height:0!important;padding:0 8px!important;font-size:10px!important}`;document.head.appendChild(st)}
+/* ── v409 「건우네가 시장에서 자꾸 사라져요」 고침
+   ① 갤러리는 최근 150개만 받아서, 물건을 예전에 올린 가판대는 새 물건이 쌓이면 목록에서 빠졌어요
+      → 영업 중인 가판대인데 물건이 안 보이면 그 사람 물건만 따로 받아 와요(10분마다 한 번)
+   ② 가구 · 벽지 · 바닥으로 올린 물건은 갤러리에서 걸러져서 가판대가 비어 보였어요 → 같이 받아요(share.js)
+   ③ 같은 사람이 폰 두 곳(홈 화면 앱 · 브라우저 등)에서 열면, 가판대를 닫아 둔 쪽이 「영업 안 함」을 1분마다 올려서 깜빡였어요
+      → 서버에 있는 내 가판대 상태를 먼저 읽고, 서버 쪽이 더 최근이면 그걸 따라요. 읽기 전에는 올리지 않아요 ── */
+let MKS_READY=false,MKS_RT=0,MKS_ME='';const MK_XG={},MK_XT={};
+function mksReady(){if(MKS_READY)return true;if(!MKS_RT)MKS_RT=Date.now();if(Date.now()-MKS_RT>20000){MKS_READY=true;return true}return false}
+function mkGalAll(){const G=typeof GAL!=='undefined'&&Array.isArray(GAL)?GAL:[];const have=new Set(G.map(g=>g&&g.id));const ex=[];Object.values(MK_XG).forEach(L=>L.forEach(g=>{if(g&&!have.has(g.id)){have.add(g.id);ex.push(g)}}));return ex.length?G.concat(ex):G}
+async function mkXFetch(uid){if(!uid||MK_XT[uid]&&Date.now()-MK_XT[uid]<600000)return;MK_XT[uid]=Date.now();try{const be=await backend();if(!be||typeof be.galByUid!=='function')return;
+  const L=await be.galByUid(uid);MK_XG[uid]=(L||[]).filter(g=>g&&g.img&&(typeof galOk!=='function'||galOk(g.img))&&['char','room','furn','wall','floor','pet'].includes(g.kind));if(MK_XG[uid].length)try{mkPaint()}catch(e){}}catch(e){}}
+function mksAdopt(){const me=MKS_ME||(typeof GAL_UID!=='undefined'?GAL_UID:'');const d=me&&MKS[me];
+  if(d){const S=myStall();const st=d.ts&&d.ts.toMillis?d.ts.toMillis():0;
+    if(st>(+S.t||0)+2000&&(S.isOpen!==!!d.isOpen||(d.title&&d.title!==S.title))){S.isOpen=!!d.isOpen;if(d.title)S.title=String(d.title).slice(0,20);S.t=st;try{localStorage.setItem(MK_K,JSON.stringify(S))}catch(e){}try{MKS_SIG=JSON.stringify(mksMine())}catch(e){}try{mkPaint()}catch(e){}}}
+  MKS_READY=true;
+  /* 영업 중인데 물건이 안 보이는 가판대 → 그 사람 물건 받기 */
+  const G=typeof GAL!=='undefined'&&Array.isArray(GAL)?GAL:[];const has=new Set(G.map(g=>g&&g.uid));
+  Object.values(MKS).forEach(x=>{if(x&&x.uid&&x.isOpen&&!has.has(x.uid))mkXFetch(x.uid)});if(me&&!has.has(me))mkXFetch(me)}
+/* 내가 가판대를 바꾼 시각을 같이 저장(서버 것과 비교용) */
+{const _mss2=myStallSave;myStallSave=function(){try{myStall().t=Date.now()}catch(e){}return _mss2.apply(this,arguments)}}
 window.mkPaint=mkPaint;
 })();
