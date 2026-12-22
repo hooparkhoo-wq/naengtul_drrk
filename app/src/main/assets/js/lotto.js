@@ -2,19 +2,25 @@
    · 1~45 중 기본 번호 4개 + 보너스 1개 (한 게임 1,000원 · 한 회차에 최대 5게임 5,000원)
    · 추첨: 매주 토요일 20:45 (한국 시간) · 회차 = 2026-12-26(토) 20:45 를 1회로 한 주마다 +1
    · 당첨 번호는 회차 번호로 정해지는 공식으로 뽑아서 모두에게 같아요(인터넷 없이도 같은 결과)
-   · 등수: 1등 4개 일치 50,000 · 2등 3개+보너스 10,000 · 3등 3개 1,000 · 4등 2개 200 · 5등 1개+보너스 50
+   · 등수: 1등 4개 일치 · 2등 3개+보너스 · 3등 3개 · 4등 2개 · 5등 1개+보너스
+   · v417 당첨금은 실제 로또(동행복권 6/45)와 같게: 4등 5만 원 · 5등 5천 원 고정,
+     1~3등은 실제처럼 회차마다 달라요(최근 실제 범위: 1등 12억~26억 · 2등 4,000만~6,100만 · 3등 118만~150만)
    · 추첨이 끝난 회차는 「결과 확인」을 누르면 공이 하나씩 나오고, 당첨금이 보유자산에 들어가요(한 번만)
    · 저장: localStorage 'fridge-chef-lotto' = {purchasedTickets, lottoHistory, currentRound}
    · 기본/부모님 모드(큰 글씨)에서는 숨겨요
 ──────────────────────────────────────────────────────────────── */
 (function(){
 const LT_K='fridge-chef-lotto',PRICE=1000,MAX_GAMES=5,LETTERS='ABCDE';
-const PRIZE={1:50000,2:10000,3:1000,4:200,5:50};
+const PRIZE={4:50000,5:5000};
+const PR_RANGE={1:[1200000000,2600000000,10000],2:[40000000,61000000,10000],3:[1180000,1500000,10000]};
+/* 회차마다 정해진 1~3등 당첨금(모두에게 같아요) */
+function prizeOf(r,rank){if(!rank)return 0;if(PRIZE[rank])return PRIZE[rank];const [a,b,u]=PR_RANGE[rank];const x=seedRnd('naengtul-lotto-prize#'+r+'#'+rank)();return Math.round((a+(b-a)*x)/u)*u}
 const RANK_TXT={1:'1등 · 4개 일치',2:'2등 · 3개+보너스',3:'3등 · 3개 일치',4:'4등 · 2개 일치',5:'5등 · 1개+보너스',0:'불일치'};
 const MAIN_COL=['#EF5350','#F5C242','#4CAF6A','#3F7FE0'],BONUS_COL='#8E5CE6';
 const isBig=()=>document.documentElement.dataset.ui==='big';
 const pad=n=>String(n).padStart(2,'0');
 const won=n=>Math.round(n).toLocaleString('ko-KR');
+const krw=n=>{n=Math.round(n);if(n<1e8)return won(n);const e=Math.floor(n/1e8),m=Math.floor(n%1e8/1e4);return `${e}억${m?' '+m.toLocaleString('ko-KR')+'만':''}`};
 
 /* ── 회차 · 시간 (한국 시간 기준) ── */
 const BASE=Date.UTC(2026,11,26,11,45);   // 2026-12-26(토) 20:45 KST = 11:45 UTC → 1회
@@ -40,8 +46,8 @@ function seedRnd(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i
 const WIN={};
 function winOf(r){if(!WIN[r])WIN[r]=generateRandomNumbers(4,1,seedRnd('naengtul-lotto-4+1#'+r));return WIN[r]}
 /* 당첨 판정 */
-function checkWinning(ticket,winningNumbers,winningBonus){const m=ticket.n.filter(x=>winningNumbers.includes(x)).length,bm=ticket.b===winningBonus;
-  const rank=m===4?1:m===3&&bm?2:m===3?3:m===2?4:m===1&&bm?5:0;return {rank,match:m,bonus:bm,prize:rank?PRIZE[rank]:0}}
+function checkWinning(ticket,winningNumbers,winningBonus,round){const m=ticket.n.filter(x=>winningNumbers.includes(x)).length,bm=ticket.b===winningBonus;
+  const rank=m===4?1:m===3&&bm?2:m===3?3:m===2?4:m===1&&bm?5:0;return {rank,match:m,bonus:bm,prize:prizeOf(round||0,rank)}}
 
 /* ── 저장 ── */
 let L=null,L_T=0;
@@ -81,16 +87,16 @@ function buyHTML(){const r=curRound(),left=MAX_GAMES-gamesIn(r);const sel=UI.sel
 function cdHTML(r){const ms=Math.max(0,drawAt(r)-Date.now());const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);
   return `<div class="lt-cd" data-ltcd="${r}"><span>추첨까지</span><b>${d?`D-${d}`:'D-Day'}</b><b>${pad(h)}</b><i>:</i><b>${pad(m)}</b><i>:</i><b>${pad(s)}</b></div>`}
 function receiptHTML(t,opt={}){const r=t.round,drawn=isDrawn(r),W=drawn?winOf(r):null;const show=!!(drawn&&(t.done||opt.reveal));const n=opt.revealN==null?5:opt.revealN;
-  let total=0;const rows=t.games.map((g,i)=>{const res=W?checkWinning(g,W.n,W.b):null;if(show&&res)total+=res.prize;
+  let total=0;const rows=t.games.map((g,i)=>{const res=W?checkWinning(g,W.n,W.b,r):null;if(show&&res)total+=res.prize;
     const balls=g.n.map((x,j)=>ball(x,show&&W.n.includes(x)?MAIN_COL[W.n.indexOf(x)]:'',show&&W.n.includes(x)?'':'off')).join('')+`<em>+</em>`+ball(g.b,show&&g.b===W.b?BONUS_COL:'',show&&g.b===W.b?'':'off');
-    return `<li class="lt-row"><b class="lt-l">${LETTERS[i]}</b>${show?`<span class="lt-badge${res.rank?' win':''}">${res.rank?'당첨':'낙첨'}</span>`:'<span class="lt-badge wait">대기</span>'}<span class="lt-balls">${balls}</span>${show?`<span class="lt-res">${RANK_TXT[res.rank]}</span><span class="lt-amt">${pxi('coin')} ${won(res.prize)}</span>`:''}</li>`}).join('');
+    return `<li class="lt-row"><b class="lt-l">${LETTERS[i]}</b>${show?`<span class="lt-badge${res.rank?' win':''}">${res.rank?'당첨':'낙첨'}</span>`:'<span class="lt-badge wait">대기</span>'}<span class="lt-balls">${balls}</span>${show?`<span class="lt-res">${RANK_TXT[res.rank]}</span><span class="lt-amt">${pxi('coin')} ${krw(res.prize)}</span>`:''}</li>`}).join('');
   const wl=W?W.n.map((x,j)=>j<n?ball(x,MAIN_COL[j],'pop'):'<i class="lt-ball q">?</i>').join('')+'<em>+</em>'+(n>=5?ball(W.b,BONUS_COL,'pop'):'<i class="lt-ball q">?</i>'):'';
   return `<div class="lt-rc${opt.reveal?' is-rev':''}">
     <div class="lt-rh"><b>로또</b><span>제 ${r}회</span></div>
     <p class="lt-meta">발행일: ${fmtT(t.t,true)}<br>추첨일: ${fmtT(drawAt(r))}</p>
     ${drawn?`<p class="lt-win"><span>이번 회차 당첨번호</span>${show||opt.reveal?wl:''}</p>`:cdHTML(r)}
     <ol class="lt-rows">${rows}</ol>
-    ${show?`<div class="lt-sum"><span>당첨금액 합계</span><b>${pxi('coin')} ${won(total)} <small>(${won(total)}원)</small></b></div><p class="lt-note">${t.done?'당첨금 자동 지급 완료':'당첨금이 보유자산에 들어가요'}</p>`:drawn?`<button type="button" class="lt-buy" data-ltcheck="${esc(t.id)}">결과 확인</button>`:'<p class="lt-note">추첨 대기 중</p>'}
+    ${show?`<div class="lt-sum"><span>당첨금액 합계</span><b>${pxi('coin')} ${krw(total)} <small>(${won(total)}원)</small></b></div><p class="lt-note">${t.done?'당첨금 자동 지급 완료':'당첨금이 보유자산에 들어가요'}</p>`:drawn?`<button type="button" class="lt-buy" data-ltcheck="${esc(t.id)}">결과 확인</button>`:'<p class="lt-note">추첨 대기 중</p>'}
   </div>`}
 function resultHTML(){const P=lt().purchasedTickets.slice().sort((a,b)=>a.round-b.round||a.t-b.t),H=lt().lottoHistory;
   /* 지금 보여 줄 영수증: 고른 것 → 결과 안 본 지난 회차 → 이번 회차 → 가장 최근 기록 */
@@ -99,7 +105,7 @@ function resultHTML(){const P=lt().purchasedTickets.slice().sort((a,b)=>a.round-
   return `<section class="lt-card">
     <h3 class="lt-h">${pxi('tTicket')}<b>당첨 결과 확인</b>${t?`<span>제 ${t.round}회</span>`:''}</h3>
     ${t?receiptHTML(t,UI.reveal===t.id?{reveal:true,revealN:UI.revealN}:{}):`<p class="lt-empty">산 로또가 없어요</p>${cdHTML(curRound())}`}
-    ${list.length>1?`<div class="lt-hist">${list.map(x=>`<button type="button" class="lt-hb${t&&x.id===t.id?' on':''}" data-ltview="${esc(x.id)}">${x.round}회 · ${x.games.length}게임${x.done?` · ${won(x.prize||0)}`:isDrawn(x.round)?' · 결과 확인':''}</button>`).join('')}</div>`:''}
+    ${list.length>1?`<div class="lt-hist">${list.map(x=>`<button type="button" class="lt-hb${t&&x.id===t.id?' on':''}" data-ltview="${esc(x.id)}">${x.round}회 · ${x.games.length}게임${x.done?` · ${krw(x.prize||0)}`:isDrawn(x.round)?' · 결과 확인':''}</button>`).join('')}</div>`:''}
   </section>`}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -122,9 +128,9 @@ function buy(){if(typeof VISIT!=='undefined'&&VISIT){toast('내 홈피에서 살
 function check(id){const P=lt().purchasedTickets,t=P.find(x=>x.id===id);if(!t||!isDrawn(t.round))return;
   UI.view=id;UI.reveal=id;UI.revealN=0;ltPaint();
   const step=()=>{UI.revealN++;try{playSfx('tap')}catch(e){}ltPaint();if(UI.revealN<5)setTimeout(step,450);else setTimeout(finish,500)};setTimeout(step,350);
-  function finish(){const W=winOf(t.round);let sum=0;t.games.forEach(g=>{const r=checkWinning(g,W.n,W.b);g.rank=r.rank;g.prize=r.prize;sum+=r.prize});
+  function finish(){const W=winOf(t.round);let sum=0;t.games.forEach(g=>{const r=checkWinning(g,W.n,W.b,t.round);g.rank=r.rank;g.prize=r.prize;sum+=r.prize});
     t.done=1;t.prize=sum;t.win=W;lt().purchasedTickets=P.filter(x=>x!==t);lt().lottoHistory.unshift(t);lt().lottoHistory=lt().lottoHistory.slice(0,30);ltSave(true);
-    if(sum>0){try{coEarn('lotto:'+t.id,sum,`로또 · 제 ${t.round}회 당첨`)}catch(e){}try{playSfx('success')}catch(e){}toast(`당첨! ${won(sum)}원이 들어왔어요`);const sec=document.getElementById('cfLotto');sec&&sec.classList.add('lt-fx');setTimeout(()=>sec&&sec.classList.remove('lt-fx'),1600)}
+    if(sum>0){try{coEarn('lotto:'+t.id,sum,`로또 · 제 ${t.round}회 당첨`)}catch(e){}try{playSfx('success')}catch(e){}toast(`당첨! ${krw(sum)}원이 들어왔어요`);const sec=document.getElementById('cfLotto');sec&&sec.classList.add('lt-fx');setTimeout(()=>sec&&sec.classList.remove('lt-fx'),1600)}
     else{try{playSfx('reject')}catch(e){}toast('아쉽게도 낙첨이에요')}
     UI.reveal=null;ltPaint()}}
 
