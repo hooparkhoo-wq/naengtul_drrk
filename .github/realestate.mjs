@@ -216,8 +216,11 @@ log('geo ok', gOk, 'notfound', gFail, 'err', gErr);
 wr('geo.json', geo);
 
 /* ── 4. 결과 파일 ── */
+const hid = k => { let h = 0x811c9dc5; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
-const sum = { ts: Math.floor(Date.now() / 1000), months: TRADE_MONTHS, gu: {} };
+const sum = { ts: Math.floor(Date.now() / 1000), months: TRADE_MONTHS, gu: {}, ser: {} };
+const serAll = {};   // type → ym → [평당가]
+const pp = t => t[3] / Math.max(1, t[1]) * 3.3058;
 for (const lawd of gus) {
   const list = [...C.values()].filter(c => c.lawd === lawd);
   /* 동 중심(그 동의 좌표 평균) → 상가·좌표 못 찾은 곳에 씀 */
@@ -227,8 +230,9 @@ for (const lawd of gus) {
   for (const d of Object.values(dc)) { gx += d[0]; gy += d[1]; gn += d[2]; }
   const pins = [], det = {};
   const byType = {};
+  const gser = {};
   list.sort((a, b) => (a.type + a.name).localeCompare(b.type + b.name));
-  let i = 0;
+  const used = new Set();
   for (const c of list) {
     c.tr.sort((a, b) => a[0] - b[0]);
     const last = c.tr[c.tr.length - 1];
@@ -240,7 +244,9 @@ for (const lawd of gus) {
       g = [Math.round((d[0] / d[2] + ((h % 200) - 100) * 0.00002) * 1e6) / 1e6, Math.round((d[1] / d[2] + (((h >> 8) % 200) - 100) * 0.00002) * 1e6) / 1e6]; approx = 1;
     }
     if (!g) continue;
-    const id = `${lawd}-${i++}`;
+    let id = hid(keyOf(lawd, c.type, c.umd, c.jibun, c.type === 'sg' ? c.name : ''));
+    while (used.has(id)) id += 'x';
+    used.add(id);
     /* 같은 평형의 직전 거래 대비 등락 */
     let prev = 0;
     for (let k = c.tr.length - 2; k >= 0; k--) if (Math.abs(c.tr[k][1] - last[1]) < 3) { prev = c.tr[k][3]; break; }
@@ -248,12 +254,19 @@ for (const lawd of gus) {
     for (const [a, x] of Object.entries(c.rent)) rent[a] = [x[1] ? Math.round(x[0] / x[1]) : 0, x[4] ? Math.round(x[2] / x[4]) : 0, x[4] ? Math.round(x[3] / x[4]) : 0, x[1] + x[4]];
     pins.push([id, c.type, c.name, c.umd, g[0], g[1], last[3], last[0], last[1], prev, c.tr.length, approx]);
     det[id] = { j: c.jibun, by: c.by, tr: c.tr, rent };
-    (byType[c.type] = byType[c.type] || []).push(last[3] / Math.max(1, last[1]) * 3.3058);   // 평당가(만원)
+    (byType[c.type] = byType[c.type] || []).push(pp(last));   // 평당가(만원)
+    for (const t of c.tr) { const ym = String(t[0]).slice(0, 6); const S = serAll[c.type] = serAll[c.type] || {}; (S[ym] = S[ym] || []).push(pp(t)); const G = (gser[c.type] = gser[c.type] || {}); (G[ym] = G[ym] || []).push(pp(t)); }
   }
-  sum.gu[lawd] = { n: GU[lawd], c: gn ? [Math.round(gx / gn * 1e5) / 1e5, Math.round(gy / gn * 1e5) / 1e5] : null, cnt: pins.length, ty: Object.fromEntries(Object.entries(byType).map(([t, a]) => [t, [a.length, Math.round(median(a))]])) };
+  sum.gu[lawd] = { n: GU[lawd], c: gn ? [Math.round(gx / gn * 1e5) / 1e5, Math.round(gy / gn * 1e5) / 1e5] : null, cnt: pins.length, ty: Object.fromEntries(Object.entries(byType).map(([t, a]) => {
+    /* 최근 3달 vs 그 전 3달 평당가 중간값 변화(%) */
+    const G = gser[t] || {}; const ks = Object.keys(G).sort(); const a3 = ks.slice(-3).flatMap(k => G[k]), b3 = ks.slice(-6, -3).flatMap(k => G[k]);
+    const chg = a3.length && b3.length ? Math.round((median(a3) / median(b3) - 1) * 1000) / 10 : 0;
+    return [t, [a.length, Math.round(median(a)), chg]];
+  })) };
   wr(`re/g/${lawd}.json`, { ts: sum.ts, f: ['id', 'type', 'name', 'dong', 'lng', 'lat', 'price', 'date', 'area', 'prev', 'n', 'approx'], p: pins });
   wr(`re/d/${lawd}.json`, det);
 }
+for (const [t, S] of Object.entries(serAll)) sum.ser[t] = Object.keys(S).sort().map(ym => [+ym, Math.round(median(S[ym])), S[ym].length]);
 wr('re/sum.json', sum);
 log('done', Object.values(sum.gu).reduce((s, g) => s + g.cnt, 0), 'pins');
 if (!fetched && !reused) process.exit(1);

@@ -1,0 +1,382 @@
+/* ── v406 부동산 탭 ─────────────────────────────────────────────
+   · 서울 아파트 · 빌라 · 오피스텔 · 상가의 국토교통부 실거래가(re-data 가지, 하루 한 번 갱신)
+   · 지도: 브이월드 3D 지도(rmap.html, 같은 주소의 iframe) 위에 가격 핀
+   · 실제 가격 그대로 통째로 사요 · 대출은 최대 90% · 매주 월요일에 월세 들어오고 대출 이자 나가요
+   · 오른쪽 세로 탭: 지도 · 매물 · 내 부동산 · 시세
+   · 기본/부모님 모드(큰 글씨)에서는 숨겨요
+   · NPC 그림은 아직 자리만(나중에 받은 그림으로 갈아 끼워요)
+──────────────────────────────────────────────────────────────── */
+(function(){
+const ES_K='fridge-chef-estate';
+const BASE=()=>window.ES_BASE||'https://raw.githubusercontent.com/hooparkhoo-wq/naengtul_drrk/re-data/re/';
+const TY={apt:['아파트','#22C55E','esApt'],rh:['빌라','#F59E0B','esVilla'],of:['오피스텔','#8B5CF6','esOffi'],sg:['상가','#14B8A6','esShop']};
+const TYK=['apt','rh','of','sg'];
+const GU={11110:'종로구',11140:'중구',11170:'용산구',11200:'성동구',11215:'광진구',11230:'동대문구',11260:'중랑구',11290:'성북구',11305:'강북구',11320:'도봉구',11350:'노원구',11380:'은평구',11410:'서대문구',11440:'마포구',11470:'양천구',11500:'강서구',11530:'구로구',11545:'금천구',11560:'영등포구',11590:'동작구',11620:'관악구',11650:'서초구',11680:'강남구',11710:'송파구',11740:'강동구'};
+const LOAN_RATE=0.045,LOANS=[0,30,50,70,90],TAX={apt:.011,rh:.011,of:.046,sg:.046},FIX_COST=300000;
+const big=()=>document.documentElement.dataset.ui==='big';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $1=s=>document.querySelector(s);
+/* 색 있는 도트 아이콘: 앱 곳곳의 「.pxi rect 한 색」 규칙에 안 덮이게 */
+const pxc=k=>pxi(k).replace(/fill="(#[0-9A-Fa-f]+)"/g,'style="fill:$1!important"');
+
+/* ── 도트 아이콘 (직접 그림) ── */
+Object.assign(PXM,{
+ esMap:['....KKKK....','...K....K...','..K..KK..K..','..K.K..K.K..','..K.K..K.K..','..K..KK..K..','...K....K...','...K....K...','....K..K....','....K..K....','.....KK.....','............'],
+ esHouse:['............','.....KK.....','....KKKK....','...KK..KK...','..KK....KK..','.KK......KK.','..K......K..','..K.KKK..K..','..K.K.K..K..','..K.K.K..K..','..KKKKKKKK..','............'],
+ esKey:['............','............','............','..KKK.......','.K...K......','.K.K.KKKKKK.','.K...K..K.K.','..KKK...K.K.','............','............','............','............'],
+ esBar:['............','.........KK.','.........KK.','......KK.KK.','......KK.KK.','...KK.KK.KK.','...KK.KK.KK.','...KK.KK.KK.','KK.KK.KK.KK.','KK.KK.KK.KK.','KKKKKKKKKKKK','............'],
+ esApt:['................','.....KKKKKK.....','.....KWWWWK.....','.....KBWBWK.....','.....KWWWWK.....','..KKKKBWBWK.....','..KWWKWWWWKKKK..','..KBWKBWBWKWWK..','..KWWKWWWWKBWK..','..KBWKBWBWKWWK..','..KWWKWWWWKBWK..','..KBWKBWBWKWWK..','..KWWKWWKWKBWK..','..KWWKWWKWKWWK..','.KKKKKKKKKKKKKK.','................'],
+ esVilla:['................','................','................','....KKKKKKKK....','...KRRRRRRRRK...','..KRRRRRRRRRRK..','..KKKKKKKKKKKK..','..KWWWWWWWWWWK..','..KWBBWWWWBBWK..','..KWBBWWWWBBWK..','..KWWWWWWWWWWK..','..KWBBWKKWBBWK..','..KWBBWKOKBBWK..','..KWWWWKKKWWWK..','.KKKKKKKKKKKKKK.','................'],
+ esOffi:['................','......KKKK......','.....KTTTTK.....','.....KTBTBK.....','....KKTTTTKK....','....KTBTBTBK....','....KTTTTTTK....','....KTBTBTBK....','....KTTTTTTK....','....KTBTBTBK....','....KTTTTTTK....','....KTBTBTBK....','....KTTKKTTK....','....KTTKOKTK....','..KKKKKKKKKKKK..','................'],
+ esShop:['................','................','................','..KKKKKKKKKKKK..','.KRWRWRWRWRWRWK.','.KRWRWRWRWRWRWK.','..KKKKKKKKKKKK..','..KWWWWWWWWWWK..','..KWBBBBWKKKWK..','..KWBBBBWKOKWK..','..KWBBBBWKKKWK..','..KWWWWWWKKKWK..','..KWWWWWWKKKWK..','.KKKKKKKKKKKKKK.','................','................'],
+ esKeyBig:['................','................','....KKKK........','...KYYYYK.......','..KYYKKYYK......','..KYK..KYK......','..KYK..KYKKKKKKK','..KYYKKYYYYYYYYK','...KYYYYKKYKKYK.','....KKKK.KYK.KK.','.........KYK....','..........K.....','................','................','................','................'],
+ esNpc:['................','.....KKKKKK.....','....KNNNNNNK....','...KNNNNNNNNK...','...KNSSSSSSNK...','...KSSKSSKSSK...','...KSSSSSSSSK...','....KSSPPSSK....','.....KSSSSK.....','....KKKKKKKK....','...KbbbWWbbbK...','..KbbbbWWbbbbK..','..KbbbbWWbbbbK..','..KbbbbbbbbbbK..','..KKKKKKKKKKKK..','................']
+});
+
+/* ── 저장 ── */
+const pad=n=>String(n).padStart(2,'0');
+const dKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const wKey=(d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return dKey(x)};
+let E=null,E_T=0;
+function es(){if(E)return E;let o=null;try{o=JSON.parse(localStorage.getItem(ES_K)||'null')}catch(e){}
+  if(!o||typeof o!=='object')o={};
+  E={v:1,own:o.own&&typeof o.own==='object'?o.own:{},fav:Array.isArray(o.fav)?o.fav:[],view:['map','list','mine','mkt'].includes(o.view)?o.view:'map',type:TY[o.type]?o.type:'apt',gu:GU[o.gu]?String(o.gu):'11680',sort:o.sort||'new',per:o.per||'1y',settled:o.settled||wKey()};
+  return E}
+function esSave(){clearTimeout(E_T);E_T=setTimeout(()=>{try{localStorage.setItem(ES_K,JSON.stringify(E))}catch(e){}},400)}
+function esSaveNow(){clearTimeout(E_T);try{localStorage.setItem(ES_K,JSON.stringify(E))}catch(e){}}
+
+/* ── 자료 ── */
+const D={sum:null,g:{},d:{},fail:{}};
+async function jget(p){try{const r=await fetch(BASE()+p,{cache:'no-cache'});if(!r.ok)return null;return await r.json()}catch(e){return null}}
+async function loadSum(){if(!D.sum&&!D.fail.sum){D.sum=await jget('sum.json');if(!D.sum)D.fail.sum=1}return D.sum}
+async function loadG(gu){if(D.g[gu])return D.g[gu];if(D.fail['g'+gu])return null;const j=await jget(`g/${gu}.json`);if(!j||!Array.isArray(j.p)){D.fail['g'+gu]=1;return null}
+  D.g[gu]=j.p.map(a=>({id:a[0],type:a[1],name:a[2],dong:a[3],lng:a[4],lat:a[5],price:a[6],date:a[7],area:a[8],prev:a[9],n:a[10],approx:a[11],gu:String(gu)}));return D.g[gu]}
+async function loadD(gu){if(D.d[gu])return D.d[gu];if(D.fail['d'+gu])return null;const j=await jget(`d/${gu}.json`);if(!j){D.fail['d'+gu]=1;return null}D.d[gu]=j;return j}
+const findP=(gu,id)=>(D.g[gu]||[]).find(p=>p.id===id)||null;
+
+/* ── 숫자 ── */
+const eok=m=>{m=Math.round(m);if(Math.abs(m)>=10000){const v=m/10000;return (Math.abs(v)>=100?Math.round(v):Math.round(v*10)/10)+'억'}return m.toLocaleString('ko-KR')+'만'};   // 만원 단위
+const won=w=>{w=Math.round(w);const a=Math.abs(w),s=w<0?'−':'';if(a>=1e8){const v=a/1e8;return s+(v>=100?Math.round(v):Math.round(v*10)/10)+'억'}if(a>=1e4)return s+Math.round(a/1e4).toLocaleString('ko-KR')+'만';return s+a.toLocaleString('ko-KR')+'원'};
+const py=a=>Math.max(1,Math.round(a/3.3058));
+const dt=d=>{const s=String(d);return s.length<8?'':`${s.slice(2,4)}.${s.slice(4,6)}.${s.slice(6,8)}`};
+const pct=(a,b)=>b?Math.round((a/b-1)*1000)/10:0;
+const chg=v=>v>0?`<em class="up">▲ ${v.toFixed(1)}%</em>`:v<0?`<em class="dn">▼ ${Math.abs(v).toFixed(1)}%</em>`:`<em class="fl">0.0%</em>`;
+const ico=t=>`<i class="es-ic es-ic-${t}">${pxc(TY[t][2])}</i>`;
+const cash=()=>(typeof CO==='object'&&CO.b)||0;
+
+/* 한 단지 · 한 평형의 최근 거래가(만원) */
+function lastOf(det,area){if(!det||!det.tr||!det.tr.length)return null;for(let i=det.tr.length-1;i>=0;i--)if(Math.abs(det.tr[i][1]-area)<3)return det.tr[i];return det.tr[det.tr.length-1]}
+/* 월세(원/월): 그 평형의 실제 월세 평균 → 없으면 전세 보증금 × 4.5%/12 → 없으면 시세 × 3%/12 */
+function rentOf(det,area,priceMan){const r=det&&det.rent||{};let best=null,bd=1e9;for(const [a,x] of Object.entries(r)){const d=Math.abs(+a-area);if(d<bd){bd=d;best=x}}
+  if(best&&bd<8){if(best[2]>0)return best[2]*1e4;if(best[0]>0)return best[0]*1e4*0.045/12}
+  return priceMan*1e4*0.03/12}
+
+/* ── 내 부동산 계산 ── */
+function ownVal(o){const det=(D.d[o.gu]||{})[o.id];const t=lastOf(det,o.area);return t?t[3]*1e4:o.buy}
+function ownRentW(o){if(o.mode!=='rent'||o.broken)return 0;const det=(D.d[o.gu]||{})[o.id];return rentOf(det,o.area,o.buy/1e4)*12/52}
+function esSumAll(){const S={val:0,buy:0,loan:0,rent:0,n:0};for(const o of Object.values(es().own)){S.val+=ownVal(o);S.buy+=o.buy;S.loan+=o.loan||0;S.rent+=ownRentW(o);S.n++}return S}
+/* 보유자산에 부동산(평가액 − 대출) 더하기 */
+{const _t=window.stTotal;window.stTotal=function(){let v=0;try{v=_t?_t():cash()}catch(e){v=cash()}try{const S=esSumAll();v+=S.val-S.loan}catch(e){}return v}}
+
+/* ── 주간 정산 (월요일마다) ── */
+async function esSettle(){if(typeof VISIT!=='undefined'&&VISIT)return;const s=es(),cur=wKey();if(s.settled>=cur)return;
+  const own=Object.values(s.own);await Promise.all([...new Set(own.map(o=>o.gu))].map(loadD));
+  const weeks=[];{const d=new Date(s.settled+'T00:00:00');for(let i=0;i<8;i++){d.setDate(d.getDate()+7);const k=dKey(d);if(k>cur)break;weeks.push(k)}}
+  s.settled=cur;esSaveNow();if(!own.length||!weeks.length)return;
+  let rent=0,intr=0;for(const o of own){rent+=ownRentW(o);intr+=(o.loan||0)*LOAN_RATE/52}
+  rent=Math.round(rent*weeks.length);intr=Math.round(intr*weeks.length);
+  if(rent>0)try{coEarn('es:'+cur,rent,`부동산 월세 · ${weeks.length}주`)}catch(e){}
+  if(intr>0)try{coSpend(Math.min(intr,cash()),`대출 이자 · ${weeks.length}주`)}catch(e){}
+  /* 세입자 사건: 세놓은 집 하나가 가끔 보일러 고장 */
+  const rented=own.filter(o=>o.mode==='rent'&&!o.broken);let ev=null;
+  if(rented.length&&Math.random()<0.18){const o=rented[Math.floor(Math.random()*rented.length)];o.broken=1;esSaveNow();ev={k:'fix',o}}
+  else if(rent>0)ev={k:'rent',amt:rent};
+  else if(intr>0)ev={k:'intr',amt:intr};
+  if(ev)setTimeout(()=>npcPop(ev),600);esPaint()}
+
+/* ── NPC 말풍선 팝업 (그림은 자리만) ── */
+const NPCS=['student','worker','couple','grandma','catlover','boss'];
+const npcOf=o=>o.type==='sg'?'boss':NPCS[[...String(o.id)].reduce((s,c)=>s+c.charCodeAt(0),0)%5];
+function npcFace(k){return `<span class="es-npc" data-npc="${k}">${pxc('esNpc')}</span>`}
+function npcPop(ev){if(big())return;let face='worker',msg='',btn='',alt='';
+  if(ev.k==='fix'){face=npcOf(ev.o);msg=`${esc(ev.o.name)}<br>보일러가 고장 났어요`;btn=`<button type="button" class="es-b es-b-go" data-esfix="${esc(ev.o.key)}">수리하기 −${won(FIX_COST)}</button>`;alt='<button type="button" class="es-b" data-esclose>나중에</button>'}
+  else if(ev.k==='rent'){msg=`이번 주 월세 들어왔어요<br><b class="up">+${won(ev.amt)}</b>`;btn='<button type="button" class="es-b es-b-go" data-esclose>확인</button>'}
+  else {face='agent';msg=`대출 이자가 나갔어요<br><b class="dn">−${won(ev.amt)}</b>`;btn='<button type="button" class="es-b es-b-go" data-esclose>확인</button>'}
+  ovShow('esNpcOv',`<div class="es-pop es-npcpop">${npcFace(face)}<p class="es-say">${msg}</p><div class="es-btns">${btn}${alt}</div></div>`)}
+
+/* ── 오버레이 ── */
+function ovShow(id,html){let o=document.getElementById(id);if(!o){o=document.createElement('div');o.id=id;o.className='ov es-ov';document.body.appendChild(o)}o.innerHTML=html;requestAnimationFrame(()=>o.classList.add('on'))}
+function ovHide(id){const o=document.getElementById(id);if(o)o.classList.remove('on')}
+
+/* ── 화면 ── */
+const RAIL=[['map','esMap','지도'],['list','esHouse','매물'],['mine','esKey','내 부동산'],['mkt','esBar','시세']];
+let SEL=null;           // 지도에서 고른 단지 id
+let LIST_N=40;
+let MAP={ready:false,failed:false,frame:null,pinsSig:''};
+function page(){return document.getElementById('pgEstate')}
+function chipsHTML(withAll){return `<div class="es-chips" role="radiogroup">${TYK.map(t=>`<button type="button" role="radio" class="es-chip${es().type===t?' on':''}" aria-checked="${es().type===t}" data-estype="${t}"><i class="es-dot" style="background:${TY[t][1]}"></i>${TY[t][0]}</button>`).join('')}</div>`}
+function guSel(){return `<label class="es-gu">${pxi('esMap')}<select data-esgu aria-label="구">${Object.entries(GU).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,n])=>`<option value="${k}"${es().gu===k?' selected':''}>${n}</option>`).join('')}</select></label>`}
+function sortSel(){const o=[['new','최신순'],['hi','비싼순'],['lo','싼순'],['up','오른순']];return `<label class="es-sort"><select data-essort aria-label="정렬">${o.map(([k,n])=>`<option value="${k}"${es().sort===k?' selected':''}>${n}</option>`).join('')}</select></label>`}
+function rows(list){return list.map(p=>{const c=p.prev?pct(p.price,p.prev):0;return `<li><button type="button" class="es-row${SEL===p.id?' sel':''}" data-esid="${esc(p.id)}" data-esg="${p.gu}">${ico(p.type)}<span class="es-nm"><b>${esc(p.name||TY[p.type][0])}</b><em>${esc(p.dong)} · ${py(p.area)}평 · ${dt(p.date)}</em></span><span class="es-pr"><b>${eok(p.price)}</b>${chg(c)}</span></button></li>`}).join('')}
+function sorted(list){const s=es().sort;const a=[...list];if(s==='hi')a.sort((x,y)=>y.price-x.price);else if(s==='lo')a.sort((x,y)=>x.price-y.price);else if(s==='up')a.sort((x,y)=>(y.prev?pct(y.price,y.prev):-99)-(x.prev?pct(x.price,x.prev):-99));else a.sort((x,y)=>y.date-x.date);return a}
+const curList=()=>(D.g[es().gu]||[]).filter(p=>p.type===es().type);
+function emptyHTML(){return D.fail.sum||D.fail['g'+es().gu]?`<p class="es-empty">${pxi('esHouse')}<span>실거래가 준비 중</span></p>`:`<p class="es-empty es-loadtxt">${pxi('esHouse')}<span>불러오는 중</span></p>`}
+
+function railHTML(){return `<nav class="es-rail" role="tablist" aria-label="부동산">${RAIL.map(([k,ic,n])=>`<button type="button" role="tab" data-esview="${k}" aria-selected="${es().view===k}">${pxi(ic)}<span>${n}</span></button>`).join('')}</nav>`}
+
+function mapHTML(){const list=sorted(curList());const p=SEL&&findP(es().gu,SEL);
+  return `<div class="ek-card es-mapcard">${chipsHTML()}
+    <div class="es-mapbox">${MAP.failed?`<div class="es-mapfail">${pxi('esMap')}<span>지도는 아이폰 홈 화면 앱에서 보여요</span></div>`:'<div class="es-mapslot"></div><div class="es-maploading">'+pxc('esApt')+'<span>지도 불러오는 중</span></div>'}
+      ${guSel()}
+      <div class="es-mapbtns"><button type="button" class="es-mb" data-esmap="tilt" aria-label="기울이기">${pxi('esBar')}</button><button type="button" class="es-mb" data-esmap="home" aria-label="처음 위치">${pxi('esMap')}</button></div>
+      ${p?`<div class="es-pick"><button type="button" class="es-row" data-esid="${esc(p.id)}" data-esg="${p.gu}">${ico(p.type)}<span class="es-nm"><b>${esc(p.name)}</b><em>${esc(p.dong)} · ${py(p.area)}평</em></span><span class="es-pr"><b>${eok(p.price)}</b>${chg(p.prev?pct(p.price,p.prev):0)}</span></button><button type="button" class="es-buy" data-esbuy="${esc(p.id)}" data-esg="${p.gu}">사기</button></div>`:''}
+    </div></div>
+  <div class="ek-card"><div class="es-lh"><b>${pxi('esHouse')}매물 목록</b>${sortSel()}</div>${list.length?`<ul class="es-list">${rows(list.slice(0,LIST_N))}</ul>${list.length>LIST_N?'<button type="button" class="es-more" data-esmore>더 보기</button>':''}`:emptyHTML()}</div>`}
+
+function listHTML(){const list=sorted(curList());
+  return `<div class="ek-card">${chipsHTML()}<div class="es-lh">${guSel().replace('es-gu','es-gu es-gu-in')}${sortSel()}</div>${list.length?`<ul class="es-list">${rows(list.slice(0,LIST_N))}</ul>${list.length>LIST_N?'<button type="button" class="es-more" data-esmore>더 보기</button>':''}`:emptyHTML()}</div>`}
+
+function mineHTML(){const own=Object.values(es().own);const S=esSumAll();const pl=S.val-S.buy;
+  const top=`<div class="ek-card"><div class="es-sum"><div><span>총 평가액</span><b>${won(S.val)}</b></div><div><span>평가손익</span><b class="${pl>0?'up':pl<0?'dn':''}">${pl>0?'+':''}${won(pl)}</b></div><div><span>수익률</span><b class="${pl>0?'up':pl<0?'dn':''}">${S.buy?(pl/S.buy*100>0?'+':'')+(pl/S.buy*100).toFixed(1)+'%':'0.0%'}</b></div><div><span>이번 주 월세</span><b>${won(S.rent)}</b></div><div class="es-sum-w"><span>대출 잔액</span><b>${won(S.loan)}</b></div></div></div>`;
+  if(!own.length)return top+`<div class="ek-card"><p class="es-empty">${pxi('esKey')}<span>아직 산 집이 없어요</span></p></div>`;
+  return top+`<div class="ek-card"><div class="es-lh"><b>${pxi('esKey')}보유 부동산</b></div><div class="es-tbl"><div class="es-th"><span>이름</span><span>산 가격 → 지금</span><span>수익률</span><span>상태</span></div>${own.sort((a,b)=>b.t-a.t).map(o=>{const v=ownVal(o),r=pct(v,o.buy);return `<button type="button" class="es-tr" data-esid="${esc(o.id)}" data-esg="${o.gu}" data-esarea="${o.area}"><span class="es-tn">${ico(o.type)}<b>${esc(o.name)}</b><em>${py(o.area)}평</em></span><span>${won(o.buy)}<br>→ ${won(v)}</span><span class="${r>0?'up':r<0?'dn':''}">${r>0?'+':''}${r.toFixed(1)}%</span><span><i class="es-st${o.mode==='live'?' live':''}${o.broken?' broken':''}">${o.broken?'고장':o.mode==='live'?'입주 중':'세놓는 중'}</i></span></button>`}).join('')}</div></div>`}
+
+function lineSVG(pts,w,h,opt={}){if(pts.length<1)return '';const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x1===x0){x0-=1;x1+=1}if(y1===y0){y0*=.95;y1*=1.05}const padY=(y1-y0)*.12;y0-=padY;y1+=padY;
+  const L=8,R=opt.axis?44:8,T=8,B=opt.labels?18:8;const X=v=>L+(v-x0)/(x1-x0)*(w-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(h-T-B);
+  const up=pts[pts.length-1][1]>=pts[0][1];const col=opt.col||(up?'#e5484d':'#3b82f6');
+  const path=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  let g='';for(let i=0;i<=2;i++){const v=y0+(y1-y0)*(1-i/2)*1;const yy=T+(h-T-B)*i/2;g+=`<line x1="${L}" x2="${w-R}" y1="${yy}" y2="${yy}" stroke="#EFEFEF"/>`;if(opt.axis)g+=`<text x="${w-R+4}" y="${yy+3}" font-size="9" fill="#999">${opt.fmt?opt.fmt(v):Math.round(v)}</text>`}
+  let lab='';if(opt.labels){const n=Math.min(4,pts.length);for(let i=0;i<n;i++){const p=pts[Math.round(i*(pts.length-1)/Math.max(1,n-1))];lab+=`<text x="${X(p[0])}" y="${h-4}" font-size="9" fill="#999" text-anchor="middle">${opt.labels(p[0])}</text>`}}
+  const dots=opt.dots?pts.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#fff" stroke="${col}" stroke-width="1.4"/>`).join(''):'';
+  return `<svg class="es-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${g}<path d="${path}" fill="none" stroke="${col}" stroke-width="1.6"/>${dots}${lab}</svg>`}
+const ymNum=ym=>{const y=Math.floor(ym/100),m=ym%100;return y*12+m-1};
+const dayNum=d=>{const s=String(d);return Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))/864e5};
+
+function mktHTML(){const S=D.sum;const t=es().type;
+  if(!S)return `<div class="ek-card">${chipsHTML()}${emptyHTML()}</div>`;
+  const ser=(S.ser&&S.ser[t]||[]);const n=es().per==='3y'?36:12;const pts=ser.slice(-n).map(a=>[ymNum(a[0]),a[1]]);
+  const last=ser.length?ser[ser.length-1][1]:0;const prev=ser.length>12?ser[ser.length-13][1]:0;
+  const rank=Object.entries(S.gu).filter(([k,g])=>g.ty&&g.ty[t]).map(([k,g])=>[k,g.n,g.ty[t][1],g.ty[t][2]||0]).sort((a,b)=>b[2]-a[2]);
+  return `<div class="ek-card">${chipsHTML()}
+    <div class="es-mh"><span>서울 평균 평당가</span><b>${last?eok(last):'-'}</b>${prev?chg(pct(last,prev)):''}</div>
+    <div class="es-pers">${[['1y','1년'],['3y','3년']].map(([k,nm])=>`<button type="button" class="es-chip sm${es().per===k?' on':''}" data-esper="${k}">${nm}</button>`).join('')}</div>
+    <div class="es-chart">${lineSVG(pts,300,140,{axis:true,fmt:v=>eok(v),labels:v=>{const y=Math.floor(v/12),m=v%12+1;return `${String(y).slice(2)}.${pad(m)}`}})}</div></div>
+  <div class="ek-card"><div class="es-lh"><b>${pxi('esBar')}구별 평당가</b></div><ol class="es-rank">${rank.map((r,i)=>`<li><button type="button" class="es-rk" data-esgoto="${r[0]}"><span class="es-rn">${i+1}</span><b>${r[1]}</b><span class="es-rv">${eok(r[2])}</span>${chg(r[3])}</button></li>`).join('')}</ol></div>`}
+
+function esPaint(){const pg=page();if(!pg)return;if(big()){pg.innerHTML='';return}
+  const v=es().view;
+  /* 지도 iframe은 다시 그리지 않고 보관했다가 다시 붙여요 */
+  const keepMap=MAP.frame&&MAP.frame.parentNode?MAP.frame:null;if(keepMap)keepMap.remove();
+  pg.innerHTML=`<div class="es-wrap">${v==='map'?mapHTML():v==='list'?listHTML():v==='mine'?mineHTML():mktHTML()}</div>${railHTML()}`;
+  if(v==='map'&&!MAP.failed)mountMap();
+  if(v==='map')pushPins()}
+
+/* ── 지도 (rmap.html iframe) ── */
+function mountMap(){const slot=page().querySelector('.es-mapslot');if(!slot)return;
+  if(!MAP.frame){const f=document.createElement('iframe');f.className='es-frame';f.title='부동산 지도';f.setAttribute('allow','fullscreen');f.src='rmap.html?embed=1';MAP.frame=f;MAP.t0=Date.now();
+    setTimeout(()=>{if(!MAP.ready){MAP.failed=true;try{MAP.frame.remove()}catch(e){}MAP.frame=null;if(es().view==='map'&&TAB==='estate')esPaint()}},25000)}
+  slot.appendChild(MAP.frame);if(MAP.ready)page().querySelector('.es-maploading')?.remove()}
+window.esMapReady=function(ok){if(ok===false){MAP.failed=true;try{MAP.frame&&MAP.frame.remove()}catch(e){}MAP.frame=null;if(TAB==='estate'&&es().view==='map')esPaint();return}
+  MAP.ready=true;page()?.querySelector('.es-maploading')?.remove();MAP.pinsSig='';pushPins();flyGu()};
+window.esMapPick=function(id){SEL=id;esPaint();const p=findP(es().gu,id);if(p)mapApi()?.select(id)};
+const mapApi=()=>{try{return MAP.ready&&MAP.frame&&MAP.frame.contentWindow&&MAP.frame.contentWindow.esMap||null}catch(e){return null}};
+function pushPins(){const api=mapApi();if(!api)return;const list=curList();const sig=es().gu+es().type+list.length+(SEL||'');if(sig===MAP.pinsSig)return;MAP.pinsSig=sig;
+  api.setPins(list.map(p=>({id:p.id,lng:p.lng,lat:p.lat,label:eok(p.price),color:TY[p.type][1],sel:p.id===SEL})))}
+function flyGu(){const api=mapApi();if(!api)return;const g=D.sum&&D.sum.gu[es().gu];const list=curList();let c=g&&g.c;if(!c&&list.length)c=[list.reduce((s,p)=>s+p.lng,0)/list.length,list.reduce((s,p)=>s+p.lat,0)/list.length];if(c)api.fly(c[0],c[1],3200,-40)}
+
+/* ── 상세 ── */
+let DET=null;   // {gu,id,area,per}
+async function detOpen(gu,id,area){await Promise.all([loadG(gu),loadD(gu)]);const p=findP(gu,id);const det=(D.d[gu]||{})[id];if(!p||!det){toast('정보를 불러오지 못했어요');return}
+  DET={gu,id,area:area||p.area,per:'1y'};detPaint()}
+function detPaint(){if(!DET)return;const {gu,id}=DET;const p=findP(gu,id),det=(D.d[gu]||{})[id];if(!p||!det)return;
+  const areas=[...new Set(det.tr.map(t=>py(t[1])))].sort((a,b)=>a-b);const selPy=py(DET.area);
+  const tr=det.tr.filter(t=>py(t[1])===selPy);const last=tr[tr.length-1]||det.tr[det.tr.length-1];const prv=tr.length>1?tr[tr.length-2]:null;
+  const lastDay=dayNum(last[0]);const span=DET.per==='1y'?366:DET.per==='3y'?1100:1e9;const pts=tr.filter(t=>lastDay-dayNum(t[0])<=span).map(t=>[dayNum(t[0]),t[3]]);
+  const rent=det.rent||{};let rb=null,bd=1e9;for(const [a,x] of Object.entries(rent)){const d=Math.abs(+a-last[1]);if(d<bd){bd=d;rb=x}}if(bd>=8)rb=null;
+  const fav=es().fav.includes(gu+':'+id);const okey=`${id}|${Math.round(last[1])}`;const mine=es().own[okey];
+  ovShow('esDet',`<div class="es-det" role="dialog" aria-label="${esc(p.name)}">
+    <div class="es-dh"><button type="button" class="es-x" data-esclose aria-label="닫기">‹</button>${ico(p.type)}<div class="es-dn"><b>${esc(p.name||TY[p.type][0])}</b><em>${GU[gu]} ${esc(p.dong)}${p.approx?'':' '+esc(det.j)}</em></div><button type="button" class="es-fav${fav?' on':''}" data-esfav aria-label="즐겨찾기">★</button></div>
+    <div class="es-big"><b>${eok(last[3])}</b>${chg(prv?pct(last[3],prv[3]):0)}</div>
+    <div class="es-areas">${areas.map(a=>`<button type="button" class="es-chip sm${a===selPy?' on':''}" data-esarea="${a}">${a}평</button>`).join('')}</div>
+    <div class="es-pers">${[['1y','1년'],['3y','3년'],['all','전체']].map(([k,n])=>`<button type="button" class="es-chip sm${DET.per===k?' on':''}" data-esdper="${k}">${n}</button>`).join('')}</div>
+    <div class="es-chart">${pts.length?lineSVG(pts,300,150,{axis:true,dots:true,fmt:v=>eok(v),labels:v=>{const d=new Date(v*864e5);return `${String(d.getUTCFullYear()).slice(2)}.${pad(d.getUTCMonth()+1)}`}}):'<p class="es-empty sm">이 기간 거래 없음</p>'}</div>
+    <div class="es-lh"><b>${pxi('esBar')}최근 거래</b></div>
+    <ul class="es-deals">${tr.slice(-3).reverse().map(t=>`<li><span>${dt(t[0])}</span><span>${t[2]?t[2]+'층':'-'}</span><b>${eok(t[3])}</b></li>`).join('')}</ul>
+    <div class="es-lh"><b>${pxi('esApt')}단지 정보</b></div>
+    <div class="es-info"><div><span>평형</span><b>${selPy}평</b></div><div><span>층</span><b>${last[2]?last[2]+'층':'-'}</b></div><div><span>준공</span><b>${det.by||'-'}</b></div><div><span>평균 월세</span><b>${rb&&rb[2]?eok(rb[2]):'-'}</b></div><div><span>보증금</span><b>${rb?(rb[2]?eok(rb[1]):rb[0]?eok(rb[0]):'-'):'-'}</b></div></div>
+    ${mine?`<div class="es-mine">${pxi('esKey')}<span>${mine.mode==='live'?'입주 중':'세놓는 중'} · 산 가격 ${won(mine.buy)}</span>${mine.broken?`<button type="button" class="es-chip sm on" data-esfix="${esc(okey)}">수리 −${won(FIX_COST)}</button>`:`<button type="button" class="es-chip sm" data-esmode="${esc(okey)}">${mine.mode==='live'?'세놓기':'입주하기'}</button>`}</div>`:''}
+    <div class="es-act"><button type="button" class="es-b es-b-go" data-esbuy2>사기</button><button type="button" class="es-b" data-essell${mine?'':' disabled'}>팔기</button></div>
+  </div>`)}
+
+/* ── 사기 ── */
+let BUY=null;
+function buyOpen(){const {gu,id}=DET;const p=findP(gu,id),det=(D.d[gu]||{})[id];const t=lastOf(det,DET.area);BUY={gu,id,area:t[1],price:t[3]*1e4,loan:es().buyLoan!=null?es().buyLoan:50,mode:Object.values(es().own).some(o=>o.mode==='live')?'rent':'live',type:p.type,name:p.name||TY[p.type][0],dong:p.dong};buyPaint()}
+function buyPaint(){const B=BUY;const loan=Math.round(B.price*B.loan/100),tax=Math.round(B.price*TAX[B.type]),need=B.price-loan+tax,c=cash();
+  ovShow('esBuyOv',`<div class="es-pop es-buypop" role="dialog" aria-label="거래하기"><div class="es-dh">${ico(B.type)}<div class="es-dn"><b>${esc(B.name)}</b><em>${esc(B.dong)} · ${py(B.area)}평</em></div><button type="button" class="es-x" data-esclose aria-label="닫기">✕</button></div>
+    <div class="es-big"><b>${won(B.price)}</b></div>
+    <div class="es-kv"><span>대출 비율</span><div class="es-loans">${LOANS.map(l=>`<button type="button" class="es-chip sm${B.loan===l?' on':''}" data-esloan="${l}">${l}%</button>`).join('')}</div></div>
+    <div class="es-kvs"><div><span>대출 금액</span><b>${won(loan)}</b></div><div><span>매주 이자</span><b>${won(loan*LOAN_RATE/52)}</b></div><div><span>취득세</span><b>${won(tax)}</b></div><div><span>내 돈으로 낼 금액</span><b>${won(need)}</b></div><div class="es-kv-w"><span>보유 현금</span><b class="${c<need?'dn':''}">${won(c)}</b></div></div>
+    <div class="es-kv"><span>사고 나서</span><div class="es-loans">${[['live','입주하기'],['rent','세놓기']].map(([k,n])=>`<button type="button" class="es-chip sm${B.mode===k?' on':''}" data-esbmode="${k}">${n}</button>`).join('')}</div></div>
+    <button type="button" class="es-b es-b-go es-b-full" data-esdobuy${c<need?' disabled':''}>${c<need?'현금이 모자라요':'구매'}</button></div>`)}
+function doBuy(){const B=BUY;if(!B)return;if(typeof VISIT!=='undefined'&&VISIT){toast('내 홈피에서 살 수 있어요');return}
+  const loan=Math.round(B.price*B.loan/100),tax=Math.round(B.price*TAX[B.type]),need=B.price-loan+tax;
+  if(!coSpend(need,`부동산 구매 · ${B.name}`)){toast('현금이 모자라요');return}
+  const s=es();const key=`${B.id}|${Math.round(B.area)}`;if(B.mode==='live')for(const o of Object.values(s.own))if(o.mode==='live')o.mode='rent';
+  s.own[key]={key,id:B.id,gu:B.gu,type:B.type,name:B.name,dong:B.dong,area:B.area,buy:B.price,loan,mode:B.mode,t:Date.now()};s.buyLoan=B.loan;esSaveNow();
+  ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('계약 완료');esPaint();try{window.stPaint&&0}catch(e){}}
+function doneShow(t){ovShow('esDoneOv',`<div class="es-pop es-done">${pxc('esKeyBig')}<b>${t}</b><button type="button" class="es-b es-b-go es-b-full" data-esclose>확인</button></div>`)}
+
+/* ── 팔기 ── */
+function sellOpen(){const {gu,id}=DET;const det=(D.d[gu]||{})[id];const t=lastOf(det,DET.area);const key=`${id}|${Math.round(t[1])}`;const o=es().own[key];if(!o)return;const v=ownVal(o),get=v-(o.loan||0);
+  ovShow('esBuyOv',`<div class="es-pop es-buypop" role="dialog" aria-label="팔기"><div class="es-dh">${ico(o.type)}<div class="es-dn"><b>${esc(o.name)}</b><em>${esc(o.dong)} · ${py(o.area)}평</em></div><button type="button" class="es-x" data-esclose aria-label="닫기">✕</button></div>
+    <div class="es-kvs"><div><span>지금 시세</span><b>${won(v)}</b></div><div><span>산 가격</span><b>${won(o.buy)}</b></div><div><span>대출 갚기</span><b>${won(o.loan||0)}</b></div><div><span>받는 돈</span><b class="${get<0?'dn':''}">${won(get)}</b></div></div>
+    <button type="button" class="es-b es-b-go es-b-full" data-esdosell="${esc(key)}">팔기</button></div>`)}
+function doSell(key){const s=es(),o=s.own[key];if(!o)return;const get=Math.round(ownVal(o)-(o.loan||0));
+  if(get>=0){try{coEarn(null,get,`부동산 매도 · ${o.name}`)}catch(e){}}else if(!coSpend(-get,`부동산 매도(대출 상환) · ${o.name}`)){toast('대출을 갚을 현금이 모자라요');return}
+  delete s.own[key];esSaveNow();ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('매도 완료');esPaint()}
+
+/* ── 이벤트 ── */
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode]');if(!t)return;
+  const d=t.dataset;const tap=()=>{try{playSfx('tap')}catch(x){}};
+  if(d.esclose!==undefined){t.closest('.ov')?.classList.remove('on');if(t.closest('#esDet'))DET=null;return}
+  if(d.esview){es().view=d.esview;LIST_N=40;esSave();tap();esPaint();if(d.esview==='mine')Promise.all([...new Set(Object.values(es().own).map(o=>o.gu))].map(loadD)).then(()=>es().view==='mine'&&esPaint());if(d.esview==='mkt')loadSum().then(()=>es().view==='mkt'&&esPaint());return}
+  if(d.estype){if(es().type!==d.estype){es().type=d.estype;SEL=null;LIST_N=40;esSave();tap();esPaint()}return}
+  if(d.esmore!==undefined){LIST_N+=40;esPaint();return}
+  if(d.esgoto){es().gu=d.esgoto;es().view='map';SEL=null;esSave();tap();await loadG(d.esgoto);esPaint();flyGu();return}
+  if(d.esmap){const api=mapApi();if(!api)return;tap();if(d.esmap==='tilt')api.tilt();else flyGu();return}
+  if(d.esbuy){/* 지도 카드의 「사기」 */tap();await detOpen(d.esg,d.esbuy);if(DET)buyOpen();return}
+  if(d.esid&&!t.closest('#esDet')){tap();if(es().view==='map'&&t.closest('.es-list')){SEL=d.esid;esPaint();const api=mapApi();if(api){const p=findP(d.esg,d.esid);if(p)api.focus(p.lng,p.lat)}}detOpen(d.esg,d.esid,d.esarea?+d.esarea:0);return}
+  if(d.esarea&&t.closest('#esDet')){const a=+d.esarea;const det=(D.d[DET.gu]||{})[DET.id];const tr=det&&det.tr.filter(x=>py(x[1])===a);if(tr&&tr.length)DET.area=tr[tr.length-1][1];tap();detPaint();return}
+  if(d.esdper){DET.per=d.esdper;tap();detPaint();return}
+  if(d.esper){es().per=d.esper;esSave();tap();esPaint();return}
+  if(d.esfav!==undefined){const k=DET.gu+':'+DET.id;const f=es().fav;const i=f.indexOf(k);if(i>=0)f.splice(i,1);else f.push(k);esSave();tap();detPaint();return}
+  if(d.esbuy2!==undefined){tap();buyOpen();return}
+  if(d.essell!==undefined){if(t.disabled)return;tap();sellOpen();return}
+  if(d.esloan){BUY.loan=+d.esloan;tap();buyPaint();return}
+  if(d.esbmode){BUY.mode=d.esbmode;tap();buyPaint();return}
+  if(d.esdobuy!==undefined){if(t.disabled)return;doBuy();return}
+  if(d.esdosell){doSell(d.esdosell);return}
+  if(d.esfix){const o=es().own[d.esfix];if(!o)return;if(!coSpend(FIX_COST,`보일러 수리 · ${o.name}`)){toast('현금이 모자라요');return}o.broken=0;esSaveNow();t.closest('.ov')?.classList.remove('on');try{playSfx('success')}catch(x){}toast('수리했어요 · 다음 주부터 월세가 다시 들어와요');if(DET)detPaint();esPaint();return}
+  if(d.esmode){const s=es(),o=s.own[d.esmode];if(!o)return;if(o.mode==='rent'){for(const x of Object.values(s.own))if(x.mode==='live')x.mode='rent';o.mode='live'}else o.mode='rent';esSaveNow();tap();detPaint();esPaint();return}
+},true);
+document.addEventListener('change',async e=>{const t=e.target;if(!t.closest||!t.closest('#pgEstate'))return;
+  if(t.matches('[data-esgu]')){es().gu=t.value;SEL=null;LIST_N=40;esSave();esPaint();await loadG(t.value);esPaint();flyGu();return}
+  if(t.matches('[data-essort]')){es().sort=t.value;esSave();esPaint()}});
+
+/* ── 탭 열 때 ── */
+async function esOpen(){if(big())return;const s=es();esPaint();await Promise.all([loadSum(),loadG(s.gu)]);esPaint();if(MAP.ready)flyGu();esSettle()}
+{const _g=go;go=function(t){const r=_g.apply(this,arguments);try{if(t==='estate')esOpen()}catch(e){}return r}}
+/* 「곧 개봉」 표시 없애기 */
+const fb=document.querySelector('#tabbar [data-go=estate]');if(fb)fb.setAttribute('aria-label','부동산');
+setTimeout(()=>{try{if(Object.keys(es().own).length)esSettle()}catch(e){}},4000);
+if(typeof TAB!=='undefined'&&TAB==='estate')setTimeout(esOpen,0);
+window.esPaint=esPaint;
+
+/* ── 모양 ── */
+const st=document.createElement('style');st.textContent=`
+#pgEstate .ek-card:not(.es-mapcard){}
+html:not([data-ui=big]) body[data-tab=estate] #pgEstate{max-width:760px!important;padding:14px calc(var(--rl-right,12px) + var(--rl-w,42px)) 0 var(--rl-cl,12px)!important}
+html[data-ui=big] #pgEstate .es-wrap,html[data-ui=big] #pgEstate .es-rail{display:none!important}
+#pgEstate,#pgEstate *,.es-ov,.es-ov *{font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif}
+#pgEstate .es-rail,#pgEstate .es-rail *{font-family:Galmuri11,Galmuri9,"NEXON Lv1 Gothic",sans-serif}
+.es-wrap{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ek-card{background:#fff;border:1px solid #EDEDED;border-radius:14px;padding:12px;min-width:0}
+.es-rail{position:fixed;z-index:30;right:max(12px,calc((100vw - 760px)/2 + 12px));top:calc(80px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:var(--rl-rgap,3px)}
+.es-rail button{display:grid;justify-items:center;align-content:center;gap:1px;width:var(--rl-w,42px);min-height:40px;padding:5px 2px;border:0;border-radius:0 4px 4px 0;background:#E7E7E7;color:#585858;box-shadow:none;white-space:nowrap;cursor:pointer}
+.es-rail button .pxi{width:var(--rl-iw,14px);height:var(--rl-ih,14px)}.es-rail .pxi rect{fill:currentColor}
+.es-rail button span:not(.pxi){font-size:var(--rl-sfs,9px);line-height:var(--rl-slh,10.35px);letter-spacing:-.04em}
+.es-rail button[aria-selected=true]{background:var(--accent-point);color:var(--on-accent);font-weight:700}
+.es-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.es-chip{display:inline-flex;align-items:center;gap:4px;min-height:0;padding:6px 11px;border:0;border-radius:999px;background:#F1F1F1;color:#666;font-size:12px;font-weight:600;box-shadow:none;cursor:pointer}
+.es-chip.sm{padding:4px 9px;font-size:11px}
+.es-chip.on{background:var(--accent-point);color:var(--on-accent)}
+.es-dot{display:inline-block;width:6px;height:6px;border-radius:50%}
+.es-mapcard{padding:10px}
+.es-mapbox{position:relative;height:min(58vh,420px);border-radius:12px;overflow:hidden;background:#E9EEF1}
+.es-mapslot,.es-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.es-maploading,.es-mapfail{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#999;font-size:11px;background:#EEF1F3}
+.es-maploading .pxi{width:32px;height:32px;animation:esBob 1.2s ease-in-out infinite}.es-mapfail .pxi{width:24px;height:24px;opacity:.5}
+@keyframes esBob{50%{transform:translateY(-4px)}}
+.es-gu{position:absolute;left:8px;top:8px;z-index:2;display:inline-flex;align-items:center;gap:3px;padding:0 6px 0 8px;height:28px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.es-gu .pxi{width:12px;height:12px}
+.es-gu select,.es-sort select{appearance:none;-webkit-appearance:none;border:0!important;outline:0;border-radius:0!important;background:transparent;font-size:12px;font-weight:600;color:#222;padding:0 14px 0 2px;min-height:0;height:26px;box-shadow:none;background-image:linear-gradient(45deg,transparent 50%,#555 50%),linear-gradient(135deg,#555 50%,transparent 50%);background-position:calc(100% - 7px) 55%,calc(100% - 3px) 55%;background-size:4px 4px;background-repeat:no-repeat}
+.es-gu.es-gu-in{position:static;box-shadow:none;background:#F1F1F1}
+.es-mapbtns{position:absolute;right:8px;bottom:${'8px'};z-index:2;display:flex;flex-direction:column;gap:6px}
+.es-mapbox:has(.es-pick) .es-mapbtns{bottom:76px}
+.es-mb{width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(0,0,0,.15);display:grid;place-items:center}
+.es-mb .pxi{width:14px;height:14px}
+.es-pick{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.es-pick .es-row{flex:1;border:0;padding:2px 0}
+.es-buy{flex:none;min-height:0;padding:9px 14px;border:0;border-radius:999px;background:var(--accent-point);color:var(--on-accent);font-size:13px;font-weight:800;box-shadow:none}
+.es-lh{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:2px 0 8px}
+.es-lh>b{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#222}.es-lh>b .pxi{width:14px;height:14px}
+.es-sort{display:inline-flex;align-items:center;padding:0 4px 0 8px;border-radius:999px;background:#F1F1F1}
+.es-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.es-list li+li{border-top:1px solid #F2F2F2}
+.es-row{width:100%;display:flex;align-items:center;gap:8px;min-height:0;padding:8px 2px;border:0;border-radius:0;background:none;box-shadow:none;text-align:left;color:#222;cursor:pointer}
+.es-row.sel{background:#FAFCEB}
+.es-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#F3F4F6}
+.es-ic .pxi{width:22px;height:22px;color:inherit!important}.es-ic .pxi rect{fill:currentColor!important}
+.es-ic-apt{background:#E8F7EE;color:#15803D}.es-ic-rh{background:#FEF3E2;color:#B45309}.es-ic-of{background:#F1ECFE;color:#6D28D9}.es-ic-sg{background:#E4F6F4;color:#0F766E}
+.es-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.es-nm b{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.es-nm em{font-style:normal;font-size:10px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.es-pr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.es-pr b{font-size:13px;font-weight:800}.es-pr em{font-style:normal;font-size:11px;font-weight:600}
+#pgEstate .up,.es-ov .up{color:#e5484d}#pgEstate .dn,.es-ov .dn{color:#3b82f6}#pgEstate .fl,.es-ov .fl{color:#999;font-style:normal}
+#pgEstate em.up,#pgEstate em.dn,.es-ov em.up,.es-ov em.dn{font-style:normal}
+.es-more{display:block;width:100%;margin-top:6px;min-height:0;padding:8px;border:0;border-radius:10px;background:#F5F5F5;color:#666;font-size:11px;box-shadow:none}
+.es-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 0;margin:0;color:#AAA;font-size:11px}.es-empty .pxi{width:26px;height:26px;opacity:.45}
+.es-empty.sm{padding:30px 0}
+.es-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.es-sum div{display:flex;flex-direction:column;gap:2px}.es-sum span{font-size:10px;color:#999}.es-sum b{font-size:15px;font-weight:800;color:#222}
+.es-sum .es-sum-w{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid #F2F2F2}
+.es-tbl{display:flex;flex-direction:column}
+.es-th,.es-tr{display:grid;grid-template-columns:1.5fr 1.25fr .8fr .85fr;gap:4px;align-items:center}
+.es-th{padding:6px 2px;border-radius:8px;background:#F7F7F7;font-size:10px;color:#999}.es-th span:not(:first-child){text-align:right}
+.es-tr{width:100%;min-height:0;padding:9px 2px;border:0;border-bottom:1px solid #F2F2F2;border-radius:0;background:none;box-shadow:none;text-align:right;font-size:11px;color:#333;cursor:pointer}
+.es-tn{display:flex;align-items:center;gap:5px;min-width:0;text-align:left}.es-tn .es-ic{width:24px;height:24px}.es-tn .es-ic .pxi{width:15px;height:15px}
+.es-tn b{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.es-tn em{font-style:normal;font-size:9px;color:#AAA;flex:none}
+.es-st{display:inline-block;padding:2px 6px;border-radius:999px;background:#F1F1F1;color:#777;font-size:9px;font-style:normal;font-weight:700}
+.es-st.live{background:var(--accent-point);color:var(--on-accent)}.es-st.broken{background:#FDE7E7;color:#e5484d}
+.es-mh{display:flex;align-items:baseline;gap:6px;margin:2px 0 6px}.es-mh span{font-size:11px;color:#999}.es-mh b{font-size:18px;font-weight:800}.es-mh em{font-size:11px;font-weight:700;font-style:normal}
+.es-pers,.es-areas{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.es-chart{margin:4px 0 6px}.es-svg{display:block;width:100%;height:auto}.es-svg text{font-family:"Pretendard",sans-serif}
+.es-rank{list-style:none;margin:0;padding:0}.es-rank li+li{border-top:1px solid #F2F2F2}
+.es-rk{width:100%;display:grid;grid-template-columns:22px 1fr auto 58px;gap:6px;align-items:center;min-height:0;padding:9px 2px;border:0;background:none;box-shadow:none;text-align:left;color:#222;font-size:12px}
+.es-rn{font-size:11px;font-weight:800;color:#AAA}.es-rk b{font-weight:800}.es-rv{font-weight:800}.es-rk em{text-align:right;font-size:11px;font-weight:600}
+.es-ov{position:fixed;inset:0;z-index:120;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.35)!important}
+.es-ov.on{display:flex}
+#esDet.es-ov{align-items:stretch;background:#fff!important;z-index:125}
+.es-det{width:100%;max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}
+.es-dh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.es-dn{flex:1;min-width:0;display:flex;flex-direction:column}.es-dn b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.es-dn em{font-style:normal;font-size:10px;color:#999}
+.es-x{flex:none;width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:50%;background:#F3F3F3;color:#333;font-size:18px;line-height:1;box-shadow:none}
+.es-fav{flex:none;width:30px;height:30px;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:#D0D0D0;font-size:20px}.es-fav.on{color:#F5B400}
+.es-big{display:flex;align-items:baseline;gap:8px;margin:4px 0 4px}.es-big b{font-size:24px;font-weight:800;color:#111}.es-big em{font-size:13px;font-weight:700;font-style:normal}
+.es-deals{list-style:none;margin:0 0 6px;padding:0}.es-deals li{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;padding:7px 2px;border-bottom:1px solid #F2F2F2;font-size:12px;color:#555}.es-deals b{color:#222;font-weight:800}
+.es-info{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #EDEDED;border-radius:10px;overflow:hidden;margin-bottom:10px}
+.es-info div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px}.es-info div+div{border-left:1px solid #EDEDED}
+.es-info span{font-size:10px;color:#999}.es-info b{font-size:12px;font-weight:800;color:#222}
+.es-mine{display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#FAFCEB;font-size:11px;color:#555}.es-mine .pxi{width:14px;height:14px}.es-mine span{flex:1}
+.es-act{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.es-b{min-height:0;padding:12px;border:0;border-radius:999px;background:#F1F1F1;color:#555;font-size:14px;font-weight:800;box-shadow:none;cursor:pointer}
+.es-b-go{background:var(--accent-point);color:var(--on-accent)}.es-b:disabled{opacity:.45}
+.es-b-full{display:block;width:100%;margin-top:12px}
+.es-pop{width:100%;max-width:520px;margin:0 auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:#fff}
+.es-kv{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.es-kv>span{font-size:11px;color:#888;flex:none}
+.es-loans{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.es-kvs{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:10px 0;border-top:1px solid #F2F2F2;border-bottom:1px solid #F2F2F2}
+.es-kvs div{display:flex;flex-direction:column;gap:2px}.es-kvs span{font-size:10px;color:#999}.es-kvs b{font-size:14px;font-weight:800;color:#222}
+.es-kvs .es-kv-w{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
+#esDoneOv,#esNpcOv{align-items:center;z-index:130}
+.es-done{width:min(280px,84vw);border-radius:18px;padding:22px 18px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.es-done .pxi{width:56px;height:56px}.es-done b{font-size:16px;font-weight:800}
+.es-npcpop{width:min(320px,88vw);border-radius:18px;padding:16px;display:grid;grid-template-columns:60px 1fr;gap:10px;align-items:center}
+.es-npc{width:60px;height:60px;border-radius:14px;background:#F3F4F6;display:grid;place-items:center;overflow:hidden}.es-npc .pxi{width:44px;height:44px}
+.es-npc img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.es-say{margin:0;padding:10px 12px;border-radius:14px;background:#F5F5F5;font-size:12px;line-height:1.5;color:#333}.es-say b{font-size:13px}
+.es-npcpop .es-btns{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}.es-npcpop .es-btns .es-b:only-child{grid-column:1/-1}
+.es-npcpop .es-b{padding:10px;font-size:12px}
+`;document.head.appendChild(st);
+})();

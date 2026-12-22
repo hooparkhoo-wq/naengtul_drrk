@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>부동산 지도</title>
-<style>html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EEF1}#nokey{font:13px/1.5 Pretendard,sans-serif;color:#888;padding:24px;text-align:center}</style>
+<style>
+@font-face{font-family:"Pretendard";font-weight:700;font-display:swap;src:url("fonts/Pretendard-SemiBold.woff2") format("woff2")}
+html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EEF1}
+#nokey{font:13px/1.5 Pretendard,sans-serif;color:#888;padding:24px;text-align:center}
+</style>
 <!-- 브이월드 키는 배포할 때만 vw-key.js 로 들어가요(저장소에는 없음) -->
 <script src="vw-key.js"></script>
 <script>if (window.VWORLD_KEY) document.write('<script src="https://map.vworld.kr/js/webglMapInit.js.do?version=3.0&apiKey=' + encodeURIComponent(window.VWORLD_KEY) + '"><\/script>');</script>
@@ -14,12 +18,81 @@
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
-  var lng = +q.get('lng') || 127.0276, lat = +q.get('lat') || 37.4979, h = +q.get('h') || 900, tilt = +q.get('t') || -35;
-  if (!window.vw) { document.body.innerHTML = '<p id="nokey">지도를 불러오지 못했어요</p>'; return; }
+  var P = window.parent !== window ? window.parent : null;
+  function tell(fn, a) { try { if (P && typeof P[fn] === 'function') P[fn](a); } catch (e) {} }
+  if (!window.vw) { document.body.innerHTML = '<p id="nokey">지도를 불러오지 못했어요</p>'; tell('esMapReady', false); return; }
+  var lng = +q.get('lng') || 127.0276, lat = +q.get('lat') || 37.4979, h = +q.get('h') || 3200, tilt = +q.get('t') || -40;
   var map = new vw.Map();
-  map.setOption({ mapId: 'vmap', initPosition: new vw.CameraPosition(new vw.CoordZ(lng, lat, h), new vw.Direction(0, tilt, 0)), logo: true, navigation: false });
+  map.setOption({ mapId: 'vmap', initPosition: new vw.CameraPosition(new vw.CoordZ(lng, lat - south(h, tilt), h), new vw.Direction(0, tilt, 0)), logo: true, navigation: false });
   map.start();
   window.__map = map;
+
+  /* 기울인 시점에서 화면 가운데가 (lng,lat)이 되도록 카메라를 남쪽으로 */
+  function south(h, pitch) { var p = Math.abs(pitch); if (p > 80) return 0; return h / Math.tan(p * Math.PI / 180) / 111320; }
+
+  var V = null, DS = null, CUR = { pitch: tilt }, IMG = {};
+  function pill(label, color, sel) {
+    var k = label + color + (sel ? 1 : 0); if (IMG[k]) return IMG[k];
+    var r = 2, fs = sel ? 13 : 12, hh = sel ? 26 : 22, padX = sel ? 9 : 8, dot = 6, tail = 5;
+    var c = document.createElement('canvas'), x = c.getContext('2d');
+    x.font = '700 ' + fs + 'px Pretendard,-apple-system,sans-serif';
+    var tw = Math.ceil(x.measureText(label).width), w = padX + dot + 5 + tw + padX;
+    c.width = (w + 4) * r; c.height = (hh + tail + 4) * r; x.scale(r, r);
+    x.translate(2, 1);
+    x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 3; x.shadowOffsetY = 1;
+    x.fillStyle = sel ? '#D9F23D' : '#fff';
+    var rr = hh / 2; x.beginPath(); x.moveTo(rr, 0); x.lineTo(w - rr, 0); x.arc(w - rr, rr, rr, -Math.PI / 2, Math.PI / 2); x.lineTo(w / 2 + tail, hh); x.lineTo(w / 2, hh + tail); x.lineTo(w / 2 - tail, hh); x.lineTo(rr, hh); x.arc(rr, rr, rr, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.fill();
+    x.shadowColor = 'transparent';
+    x.fillStyle = color; x.beginPath(); x.arc(padX + dot / 2, hh / 2, dot / 2, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#111'; x.font = '700 ' + fs + 'px Pretendard,-apple-system,sans-serif'; x.textBaseline = 'middle'; x.fillText(label, padX + dot + 5, hh / 2 + .5);
+    IMG[k] = c; return c;
+  }
+  var PINS = [];
+  var API = {
+    setPins: function (list) {
+      PINS = list || []; if (!DS) return;
+      DS.entities.suspendEvents(); DS.entities.removeAll();
+      PINS.forEach(function (p) {
+        DS.entities.add({ id: 'p_' + p.id, position: Cesium.Cartesian3.fromDegrees(p.lng, p.lat, 30), billboard: { image: pill(p.label, p.color, p.sel), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY, scale: .5 }, properties: { esId: p.id } });
+      });
+      DS.entities.resumeEvents(); V.scene.requestRender && V.scene.requestRender();
+    },
+    select: function (id) { PINS.forEach(function (p) { p.sel = p.id === id; }); API.setPins(PINS); },
+    fly: function (lng, lat, h, pitch) { if (!V) return; CUR.pitch = pitch; V.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat - south(h, pitch), h), orientation: { heading: 0, pitch: Cesium.Math.toRadians(pitch), roll: 0 }, duration: 1.2 }); },
+    focus: function (lng, lat) { API.fly(lng, lat, 520, -35); },
+    tilt: function () {
+      if (!V) return; var sc = V.scene, cv = sc.canvas;
+      var ray = V.camera.getPickRay(new Cesium.Cartesian2(cv.clientWidth / 2, cv.clientHeight / 2)); var pt = ray && sc.globe.pick(ray, sc);
+      var h = V.camera.positionCartographic.height; if (!pt) return;
+      var cg = Cesium.Cartographic.fromCartesian(pt), dist = Cesium.Cartesian3.distance(V.camera.position, pt);
+      var np = CUR.pitch < -80 ? -40 : -89, nh = np < -80 ? Math.max(300, dist * .9) : Math.max(250, dist * Math.sin(40 * Math.PI / 180));
+      API.fly(Cesium.Math.toDegrees(cg.longitude), Cesium.Math.toDegrees(cg.latitude), nh, np);
+    }
+  };
+  window.esMap = API;
+
+  function init() {
+    if (V) return; V = ws3d.viewer; if (!V) return;
+    DS = new Cesium.CustomDataSource('pins'); V.dataSources.add(DS);
+    DS.clustering.enabled = true; DS.clustering.pixelRange = 26; DS.clustering.minimumClusterSize = 3;
+    DS.clustering.clusterEvent.addEventListener(function (ents, cl) {
+      cl.label.show = false; cl.billboard.show = true; cl.billboard.image = pill('+' + ents.length, '#9CA3AF', false); cl.billboard.verticalOrigin = Cesium.VerticalOrigin.BOTTOM; cl.billboard.scale = .5; cl.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY;
+    });
+    var hd = new Cesium.ScreenSpaceEventHandler(V.scene.canvas);
+    hd.setInputAction(function (m) {
+      var pk = V.scene.pick(m.position); if (!pk) return;
+      var id = pk.id;
+      if (Array.isArray(id) && id.length) { /* 묶음 핀 → 가까이 */
+        var lo = 0, la = 0, n = 0; id.forEach(function (e) { var c = Cesium.Cartographic.fromCartesian(e.position.getValue(Cesium.JulianDate.now())); lo += c.longitude; la += c.latitude; n++; });
+        var hh = Math.max(400, V.camera.positionCartographic.height * .45); API.fly(Cesium.Math.toDegrees(lo / n), Cesium.Math.toDegrees(la / n), hh, CUR.pitch < -80 ? -89 : -40); return;
+      }
+      if (id && id.properties && id.properties.esId) tell('esMapPick', id.properties.esId.getValue());
+    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+    if (PINS.length) API.setPins(PINS);
+    tell('esMapReady', true);
+  }
+  var tries = 0;
+  (function wait() { if (window.ws3d && ws3d.viewer && window.Cesium) { try { (document.fonts && document.fonts.load ? document.fonts.load('700 12px Pretendard') : Promise.resolve()).then(init, init); } catch (e) { init(); } return; } if (++tries > 200) { tell('esMapReady', false); return; } setTimeout(wait, 100); })();
 })();
 </script>
 </body>
