@@ -171,7 +171,7 @@ stMount();
 {const _cpS=coPaint;coPaint=function(){const r=_cpS.apply(this,arguments);try{if(typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!$('#cfStk').hidden&&!document.activeElement?.closest?.('#cfStk'))stPaint()}catch(e){}return r}}
 new MutationObserver(()=>stTabShow()).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui']});
 document.addEventListener('search',e=>{if(e.target.id==='stQ'){ST_Q=e.target.value;stPaint()}},true);
-document.addEventListener('input',e=>{if(e.target.id==='stQ'){ST_Q=e.target.value;const pos=e.target.selectionStart;stPaint();const n=$('#stQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}
+document.addEventListener('input',e=>{if(e.target.id==='stQ'){ST_Q=e.target.value;if(e.isComposing||ST_COMP)return;const pos=e.target.selectionStart;stPaint();const n=$('#stQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}
   if(e.target.id==='stQty'){const v=Math.round(parseFloat(e.target.value)*100)/100;if(v>0){ST_QTY=v;const x=find(ST_SEL);const est=$('#stOv .st-est');if(x&&est){const px=coinPx(x);est.querySelector('b').innerHTML=`${coImg()}${fmtV(Math.ceil(px*v))}`;est.querySelector('em').innerHTML=`매도하면 ${coImg()}${fmtV(Math.floor(px*v))}`}
     document.querySelectorAll('#stOv [data-stqty]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.stqty===v)))}}});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-stind],[data-stmine],[data-stall],[data-stsym],[data-sttab],[data-stclose],[data-stfav],[data-stper],[data-sttype],[data-stqty],[data-stbuy],[data-stsell]');
@@ -714,6 +714,13 @@ html body #stOrd .up{color:#E0261B!important}html body #stOrd .dn{color:#1A5FD0!
 .so-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 14px}.so-keys button{min-height:0!important;padding:14px 0!important;border:0!important;border-radius:10px!important;background:#F0F0F0!important;box-shadow:none!important;font-size:18px!important;color:#222}
 #stOv .st-buy{background:#E0261B!important;color:#fff!important}#stOv .st-sell{background:#2775E8!important;color:#fff!important;border:0!important}
 html body #pgCoin #cfStk button,html body #pgCoin #cfStk input,html body #stOv#stOv button,html body #stOv#stOv input,.std-ov *{font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif!important}`;document.head.appendChild(st)}
+/* ── v418 컴퓨터에서 한글이 「ㄷㅏㅇㅜ」처럼 풀어져 써지던 문제
+   글자를 조합하는 동안(입력기 조합 중) 화면을 다시 그리면 입력칸이 새로 만들어져 조합이 끊겼어요
+   → 조합 중에는 다시 그리지 않고, 조합이 끝나면 그때 검색해요(시세 갱신으로 다시 그릴 때도 기다려요) ── */
+let ST_COMP=false,ST_COMP_P=false;
+document.addEventListener('compositionstart',e=>{if(e.target&&e.target.id==='stQ')ST_COMP=true},true);
+document.addEventListener('compositionend',e=>{if(!(e.target&&e.target.id==='stQ'))return;ST_COMP=false;ST_COMP_P=false;ST_Q=e.target.value;const pos=e.target.selectionStart;stPaint();const n=$('#stQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},true);
+{const _spC=stPaint;stPaint=function(){if(ST_COMP&&document.activeElement&&document.activeElement.id==='stQ'){ST_COMP_P=true;return}return _spC.apply(this,arguments)}}
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();

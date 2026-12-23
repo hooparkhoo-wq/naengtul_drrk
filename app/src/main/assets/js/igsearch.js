@@ -14,7 +14,7 @@ function igqOk(r){if(!IGQ)return true;if(!r)return false;const hay=igqN([r.name,
     const F=$('#igFeed');if(F){const o=F.querySelector('.igq-none');o&&o.remove();if((IGQ||IGM)&&!F.querySelector('.ig-card'))F.insertAdjacentHTML('afterbegin',`<p class="t-caption igq-none">${IGQ?`「${esc(IGQ)}」에 맞는 `:''}${IGM?'내가 가져온 ':''}소셜 레시피가 없어요.${IGM?' 게시물 · 영상 주소를 「연결하기」 칸에 붙여 넣으면 여기에 모여요.':''}</p>`);
       F.querySelectorAll('.ig-other,#igMore').forEach(e=>e.hidden=!!(IGQ||IGM))}}catch(e){}
   return x}}
-{let t=0;document.addEventListener('input',e=>{if(e.target.id!=='igQ')return;clearTimeout(t);t=setTimeout(()=>{IGQ=e.target.value.trim();igRender();const q=$('#igQ');if(q&&document.activeElement!==q){q.focus({preventScroll:true});try{q.setSelectionRange(q.value.length,q.value.length)}catch(x){}}},220)})}
+{let t=0;/* v418 한글 조합 중에는 다시 그리지 않고, 조합이 끝나면 검색 */document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='igQ')e.target.dispatchEvent(new Event('input',{bubbles:true}))},true);document.addEventListener('input',e=>{if(e.target.id!=='igQ'||e.isComposing)return;clearTimeout(t);t=setTimeout(()=>{IGQ=e.target.value.trim();igRender();const q=$('#igQ');if(q&&document.activeElement!==q){q.focus({preventScroll:true});try{q.setSelectionRange(q.value.length,q.value.length)}catch(x){}}},220)})}
 document.addEventListener('keydown',e=>{if(e.target.id==='igQ'&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 try{if(typeof TAB!=='undefined'&&TAB==='insta')igRender()}catch(e){}
 /* 검색 칸에 글자를 넣는 중에도 목록은 바로 다시 그려요(설정 칸 입력 중 다시 그리기 미루기에서 검색 칸은 빼요) */
