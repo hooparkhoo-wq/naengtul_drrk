@@ -730,7 +730,7 @@ document.addEventListener('compositionend',e=>{if(!(e.target&&e.target.id==='stQ
    · 서버(stkrank)에 5분마다 올리고, 모두의 순위는 「주식왕」 탭에서 봐요 ── */
 try{Object.assign(PXM,{crown:['............','............','K....KK....K','KK..K..K..KK','K.KK....KK.K','K..........K','K..........K','K..........K','KKKKKKKKKKKK','K..........K','KKKKKKKKKKKK','............']})}catch(e){}
 (function(){const tabs=document.querySelector('#pgCoin .shop-tabs'),t=tabs&&tabs.querySelector('[data-shopt=stkt]');if(t&&!tabs.querySelector('[data-shopt=stkk]'))t.insertAdjacentHTML('afterend','<button type="button" class="chip" role="tab" data-shopt="stkk">주식왕</button>')})();
-const KG_MIN=10000;
+const KG_MIN=1;   /* v423 주식을 가진 사람은 모두 순위에 */
 const kgWk=(off=0)=>{const d=new Date(Date.now()+9*3600e3-off*7*864e5);const w=(d.getUTCDay()+6)%7;const m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-w));return m.toISOString().slice(0,10)};
 const kgStart=wk=>Date.parse(wk+'T00:00:00+09:00');
 function kgMine(){const P=sp(),wk=kgWk();if(!SD)return null;
@@ -739,7 +739,9 @@ function kgMine(){const P=sp(),wk=kgWk();if(!SD)return null;
   /* v422 순위는 「보유 종목」 화면의 수익률과 똑같이: (평가금액 − 매입금액) ÷ 매입금액 */
   const S=stSum();return {wk,base:S.cost,pl:S.pl,pct:S.cost>0?S.pl/S.cost*100:0}}
 let KG={wk:'',L:null,prev:null,t:0,sent:'',busy:false};
-async function kgPush(force){try{if(typeof VISIT!=='undefined'&&VISIT)return;const m=kgMine();if(!m||m.base<KG_MIN)return;const sig=m.wk+'|'+m.pct.toFixed(2)+'|'+Math.round(m.pl);if(!force&&sig===KG.sent)return;
+async function kgPush(force){try{if(typeof VISIT!=='undefined'&&VISIT)return;if(!SD){try{await sdLoad()}catch(e){}}
+  if(Object.entries(sp().hold||{}).some(([sy,h])=>h&&h.qty>0&&!find(sy))){try{await Promise.all([dirLoad(),qLoad()])}catch(e){}}
+  const m=kgMine();if(!m||m.base<KG_MIN)return;const sig=m.wk+'|'+m.pct.toFixed(2)+'|'+Math.round(m.pl);if(!force&&sig===KG.sent)return;
   const be=await backend();if(!be||typeof be.stkRankPut!=='function')return;await be.stkRankPut({wk:m.wk,nick:String(typeof NICK!=='undefined'&&NICK||'익명'),pct:m.pct,pl:m.pl,base:m.base});KG.sent=sig}catch(e){}}
 async function kgLoad(){if(KG.busy)return;KG.busy=true;try{const be=await backend();if(!be||typeof be.stkRankList!=='function'){KG.L=KG.L||[];return}
   const wk=kgWk(),pw=kgWk(1);const [a,b]=await Promise.all([be.stkRankList(wk).catch(()=>null),KG.prev&&KG.prevWk===pw?Promise.resolve(KG.prev):be.stkRankList(pw).catch(()=>null)]);
@@ -748,17 +750,21 @@ const kgPct=v=>`<b class="${v>0?'kg-up':v<0?'kg-dn':''}">${v>0?'+':''}${v.toFixe
 const kgWon=v=>{const a=Math.abs(Math.round(v)),s=v>0?'+':v<0?'−':'';return s+(a>=1e8?(Math.round(a/1e7)/10)+'억':a>=1e4?Math.round(a/1e4).toLocaleString('ko-KR')+'만':a.toLocaleString('ko-KR'))+'원'};
 function kgPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='king')return;let box=P0.querySelector(':scope>.stx');if(!box){box=document.createElement('div');box.className='stx';P0.appendChild(box)}
   const wk=kgWk(),t0=kgStart(wk),d0=new Date(t0+9*3600e3),d1=new Date(t0+6*864e5+9*3600e3);const md=d=>`${d.getUTCMonth()+1}/${d.getUTCDate()}`;
-  const m=kgMine();const L=KG.L;const me=KG.me;const myIdx=L&&me?L.findIndex(x=>x.uid===me):-1;
+  const m=kgMine();const me=KG.me;let L=KG.L;
+  /* 내 줄은 서버 값 대신 지금 값으로(보유 종목 화면과 같은 숫자) */
+  if(L&&me&&m&&m.base>=KG_MIN){L=L.filter(x=>x.uid!==me).concat([{uid:me,nick:String(typeof NICK!=='undefined'&&NICK||'익명'),pct:m.pct,pl:m.pl,base:m.base}]).sort((x,y)=>y.pct-x.pct)}
+  const myIdx=L&&me?L.findIndex(x=>x.uid===me):-1;
   const medal=i=>i<3?`<i class="kg-md kg-md${i+1}">${pxi('crown')}</i>`:`<span class="kg-rn">${i+1}</span>`;
   const prevTop=(KG.prev||[]).slice(0,3);
   box.innerHTML=`<div class="kg">
     <div class="kg-h"><b>${pxi('crown')}이번 주 주식왕</b><span>${md(d0)}(월) ~ ${md(d1)}(일)</span></div>
     ${prevTop.length?`<div class="kg-prev"><span>지난주</span>${prevTop.map((x,i)=>`<em class="kg-pv${i===0?' first':''}">${i+1}위 ${esc(x.nick)} ${x.pct>0?'+':''}${x.pct.toFixed(1)}%</em>`).join('')}</div>`:''}
-    <div class="kg-me">${m?(m.base<KG_MIN?`<p>보유 종목 매입금액이 ${KG_MIN.toLocaleString('ko-KR')}원 이상이면 순위에 올라가요</p>`:`<div><span>내 순위</span><b>${myIdx>=0?myIdx+1+'위':'집계 중'}</b></div><div><span>수익률</span>${kgPct(m.pct)}</div><div><span>손익</span><b>${kgWon(m.pl)}</b></div>`):'<p>시세를 불러오는 중이에요…</p>'}</div>
+    <div class="kg-me">${m?(m.base<KG_MIN?`<p>주식을 사면 순위에 올라가요</p>`:`<div><span>내 순위</span><b>${myIdx>=0?myIdx+1+'위':'집계 중'}</b></div><div><span>수익률</span>${kgPct(m.pct)}</div><div><span>손익</span><b>${kgWon(m.pl)}</b></div>`):'<p>시세를 불러오는 중이에요…</p>'}</div>
     ${L==null?'<p class="st-none">순위를 불러오는 중이에요…</p>':L.length?`<ol class="kg-list">${L.slice(0,50).map((x,i)=>`<li class="kg-row${x.uid===me?' me':''}">${medal(i)}<span class="kg-nm">${esc(x.nick)}${x.uid===me?' <em>나</em>':''}</span><span class="kg-v">${kgPct(x.pct)}<em>${kgWon(x.pl)}</em></span></li>`).join('')}</ol>`:'<p class="st-none">아직 이번 주 순위가 없어요</p>'}
     <p class="kg-note">보유 종목 수익률 기준 · 월요일 0시에 새로 시작 · 5분마다 갱신</p></div>`}
-{const _spK=stPaint;stPaint=function(){const r=_spK.apply(this,arguments);try{if(ST_VIEW==='king'){kgPaint();if(!KG.t||Date.now()-KG.t>60000)kgLoad()}}catch(e){}return r}}
-setTimeout(()=>kgPush(),8000);setInterval(()=>{if(!document.hidden)kgPush()},300000);
+{const _spK=stPaint;stPaint=function(){const r=_spK.apply(this,arguments);try{if(ST_VIEW==='king'){kgPaint();if(!KG.t||Date.now()-KG.t>60000)kgPush(true).then(kgLoad)}}catch(e){}return r}}
+setTimeout(()=>kgPush(),8000);
+setInterval(()=>{try{if(ST_VIEW==='king'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!document.hidden)kgPaint()}catch(e){}},2000);setInterval(()=>{if(!document.hidden)kgPush()},300000);
 setInterval(()=>{try{if(ST_VIEW==='king'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!document.hidden){kgPush(true).then(kgLoad)}}catch(e){}},60000);
 {const st=document.createElement('style');st.textContent=`
 #cfStk .kg{display:flex;flex-direction:column;gap:10px}
