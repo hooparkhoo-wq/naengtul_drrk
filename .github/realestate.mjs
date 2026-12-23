@@ -17,6 +17,8 @@ const TRADE_MONTHS = +(process.env.TRADE_MONTHS || 36);
 const RENT_MONTHS = +(process.env.RENT_MONTHS || 6);
 const FRESH_MONTHS = 3;            // 최근 3달은 매번 다시 받기(신고가 늦게 올라와서)
 const GEO_MAX = +(process.env.GEO_MAX || 30000);
+const T0 = Date.now(), BUDGET = +(process.env.BUDGET_MIN || 300) * 60e3;   // 시간이 모자라면 받은 데까지만 저장(다음 실행이 이어서)
+const late = () => Date.now() - T0 > BUDGET;
 const ONLY = process.env.ONLY_GU ? String(process.env.ONLY_GU).split(',') : null;
 
 const GU = { 11110: '종로구', 11140: '중구', 11170: '용산구', 11200: '성동구', 11215: '광진구', 11230: '동대문구', 11260: '중랑구', 11290: '성북구', 11305: '강북구', 11320: '도봉구', 11350: '노원구', 11380: '은평구', 11410: '서대문구', 11440: '마포구', 11470: '양천구', 11500: '강서구', 11530: '구로구', 11545: '금천구', 11560: '영등포구', 11590: '동작구', 11620: '관악구', 11650: '서초구', 11680: '강남구', 11710: '송파구', 11740: '강동구' };
@@ -148,12 +150,13 @@ for (const api of Object.keys(SVC)) {
 const raw = {};   // api_ym → {lawd: rows}
 let fetched = 0, reused = 0;
 if (!KEY) log('DATA_GO_KR_KEY 없음');
-await pool(jobs, 3, async ([api, ym]) => {
+await pool(jobs, 4, async ([api, ym]) => {
   const f = `raw/${api}_${ym}.json`;
   const old = rd(f) || {};
   const cur = {};
   for (const lawd of gus) {
     if (!fresh.has(ym) && Array.isArray(old[lawd])) { cur[lawd] = old[lawd]; reused++; continue; }
+    if (late()) { if (Array.isArray(old[lawd])) cur[lawd] = old[lawd]; continue; }
     const its = KEY ? await rtms(api, lawd, ym) : null;
     if (its == null) { if (Array.isArray(old[lawd])) cur[lawd] = old[lawd]; continue; }
     const type = api.split('_')[0];
@@ -163,7 +166,7 @@ await pool(jobs, 3, async ([api, ym]) => {
   raw[`${api}_${ym}`] = cur;
   wr(f, cur);
 });
-log('fetched', fetched, 'reused', reused, JSON.stringify(stat));
+log('fetched', fetched, 'reused', reused, 'min', Math.round((Date.now() - T0) / 60e3), JSON.stringify(stat));
 
 /* ── 2. 단지별로 묶기 ── */
 const C = new Map();   // key → complex
@@ -206,7 +209,7 @@ let gOk = 0, gFail = 0, gErr = 0, gShown = 0;
 if (VW && need.length) {
   const todo = need.slice(0, GEO_MAX);
   await pool(todo, 6, async a => {
-    if (gErr > 40) return;          // 계속 실패하면 그만(키·접속 문제)
+    if (gErr > 40 || Date.now() - T0 > BUDGET + 20 * 60e3) return;          // 계속 실패하면 그만(키·접속 문제) · 시간 넘으면 다음에
     const u = `https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&refine=true&simple=true&format=json&type=PARCEL&address=${encodeURIComponent(a)}&key=${VW}&domain=${encodeURIComponent(VW_DOMAIN)}`;
     const t = await fetchText(u, 2);
     if (!t) { gErr++; return; }
