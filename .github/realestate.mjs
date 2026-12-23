@@ -65,6 +65,7 @@ async function fetchText(u, tries = 3) {
 /* 키 형식(Encoding/Decoding) 둘 다 시도해서 되는 쪽을 기억 */
 const KEYS = /%[0-9A-Fa-f]{2}/.test(KEY) ? [KEY, encodeURIComponent(decodeURIComponent(KEY))] : [encodeURIComponent(KEY)];
 let keyIdx = 0;
+let PROTO = 'https', protoTried = false;   // https 연결이 안 되면 http 로도 시도
 const SVC_USE = {};   // 「상세 자료」(…Dev)로 신청했으면 그 주소로
 const SVC_ALT = { apt_t: 'RTMSDataSvcAptTradeDev' };
 const stat = {};
@@ -76,8 +77,9 @@ async function rtms(api, lawd, ym) {
     let xml = null;
     for (let ki = keyIdx; ki < KEYS.length; ki++) {
       const sv = SVC_USE[api] || svc;
-      const u = `https://apis.data.go.kr/1613000/${sv}/get${sv}?serviceKey=${KEYS[ki]}&LAWD_CD=${lawd}&DEAL_YMD=${ym}&pageNo=${page}&numOfRows=1000`;
-      xml = await fetchText(u);
+      const u = `${PROTO}://apis.data.go.kr/1613000/${sv}/get${sv}?serviceKey=${KEYS[ki]}&LAWD_CD=${lawd}&DEAL_YMD=${ym}&pageNo=${page}&numOfRows=1000`;
+      xml = await fetchText(u, PROTO === 'https' && !protoTried ? 1 : 3);
+      if (!xml && !protoTried) { protoTried = true; PROTO = PROTO === 'https' ? 'http' : 'https'; log('switch to', PROTO); xml = await fetchText(u.replace(/^https?/, PROTO), 1); if (!xml) { PROTO = PROTO === 'https' ? 'http' : 'https'; } }
       if (!xml) continue;
       const code = tag(xml, 'resultCode') || tag(xml, 'returnReasonCode');
       if (/SERVICE_KEY_IS_NOT_REGISTERED/.test(xml) && SVC_ALT[api] && !SVC_USE[api]) { SVC_USE[api] = SVC_ALT[api]; ki--; log('try', SVC_ALT[api]); continue; }
