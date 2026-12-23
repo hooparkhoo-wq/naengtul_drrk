@@ -9,7 +9,7 @@
 let STK_OWN={bid:'',rkey:'',un:null},STK_V={bid:'',code:'',un:null},STK_BID='',STK_LOCK=false,STK_WARN=false,STK_RULE=false;
 const STK_BID_RE=/^[pu][0-9a-f]{24}$/;
 async function stkHash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('naengtul-stk:'+s));return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}
-const stkLsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const stkLsSet=(k,v)=>{/* v426 놀러 간 방 보드는 마지막 한 곳만 폰에 남겨요(저장 공간) */if(/^fridge-chef-stk-old:room:/.test(k))return false;if(/^fridge-chef-stk:room:/.test(k)){try{const ks=[];for(let i=0;i<localStorage.length;i++){const x=localStorage.key(i);if(x&&x!==k&&/^fridge-chef-(stk:room:|stk-old:room:)/.test(x))ks.push(x)}ks.forEach(x=>localStorage.removeItem(x))}catch(e){}}try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const stkNorm=x=>({id:String(x.id),img:x.img,name:String(x.name||'').slice(0,20),day:String(x.day||'').slice(0,10),ts:+x.ts||0});
 function stkCanEdit(){return !VISIT||(!!STK_V.bid&&STK_V.bid===STK_OWN.bid)}
 function stkErr(e){const m=String(e&&(e.code||e.message)||''),perm=/permission/i.test(m);if(perm?STK_RULE:STK_WARN)return;if(perm)STK_RULE=true;else{STK_WARN=true;setTimeout(()=>STK_WARN=false,8000)}

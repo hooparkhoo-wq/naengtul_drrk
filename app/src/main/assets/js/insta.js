@@ -15,7 +15,7 @@ const igAccts=()=>{const L=typeof lsCached==='function'?lsCached(IGK.a):igJ(IGK.
    인스타 사진 서버(cdninstagram·fbcdn)는 다른 사이트에서 사진을 바로 띄우지 못하게 막고, 사진 주소도 며칠 뒤 만료돼요.
    그래서 ① 처음 받을 때 작은 사진(320px)으로 이 폰에 저장해 두고 'fridge-chef-ig-thumb' (최근 40장)
    ② 아직 없으면 이미지 중계(wsrv.nl)를 거쳐 띄우고 ③ 그래도 안 되면 원본 주소 → 그래도 안 되면 기본 그림이에요 */
-const IG_TH='fridge-chef-ig-thumb',IG_TH_MAX=40;
+const IG_TH='fridge-chef-ig-thumb',IG_TH_MAX=20;   /* v426 40 → 20장(저장 공간) */
 const igIsCdn=u=>/(cdninstagram\.com|fbcdn\.net)/i.test(u||'');
 const igProxy=u=>`https://wsrv.nl/?url=${encodeURIComponent(u)}&w=640&h=640&fit=cover&output=jpg&q=80`;
 const igThKey=u=>String(u||'').split('?')[0];

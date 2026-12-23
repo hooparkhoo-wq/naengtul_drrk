@@ -82,8 +82,8 @@
 @font-face{font-family:"Pretendard";font-weight:600;font-display:swap;src:url("../fonts/Pretendard-SemiBold.woff2") format("woff2")}
 @font-face{font-family:"Pretendard";font-weight:800;font-display:swap;src:url("../fonts/Pretendard-ExtraBold.woff2") format("woff2")}
 @font-face{font-family:"Pretendard";font-weight:900;font-display:swap;src:url("../fonts/Pretendard-Black.woff2") format("woff2")}
-@font-face{font-family:"NEXON Lv1 Gothic";font-weight:400;font-display:swap;src:url("../fonts/NEXONLv1GothicRegular.woff") format("woff"),url("../fonts/NEXONLv1GothicRegular.ttf") format("truetype")}
-@font-face{font-family:"NEXON Lv1 Gothic";font-weight:700;font-display:swap;src:url("../fonts/NEXONLv1GothicBold.woff") format("woff"),url("../fonts/NEXONLv1GothicBold.ttf") format("truetype")}
+@font-face{font-family:"NEXON Lv1 Gothic";font-weight:400;font-display:swap;src:url("../fonts/NEXONLv1GothicRegular.woff") format("woff")}
+@font-face{font-family:"NEXON Lv1 Gothic";font-weight:700;font-display:swap;src:url("../fonts/NEXONLv1GothicBold.woff") format("woff")}
 .f-ui{font-family:var(--font-ui)!important}.f-game{font-family:var(--font-game)!important}
 
 /* ── 기본 ── */

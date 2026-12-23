@@ -33,9 +33,9 @@ const big=()=>typeof coBig==='function'&&coBig();
 try{Object.assign(PXM,{chartUp:['............','.........KKK','..........KK','.........K.K','....K...K...','...K.K.K....','..K...K.....','.K..........','K...........','............','KKKKKKKKKKKK','............'],
   star:['.....KK.....','.....KK.....','....KKKK....','KKKKKKKKKKKK','.KKKKKKKKKK.','..KKKKKKKK..','...KKKKKK...','..KKKKKKKK..','..KKK..KKK..','.KK......KK.','.K........K.','............']})}catch(e){}
 /* 데이터 */
-try{SD=JSON.parse(localStorage.getItem(SD_K)||'null')}catch(e){}
+/* v426 시세 묶음은 폰에 저장하지 않아요(저장 공간) */
 async function sdLoad(force){try{const r=await fetch(ST_URL+'?t='+Math.floor(Date.now()/(force?1000:300000)),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
-    if(j&&Array.isArray(j.list)&&j.list.length){SD=j;try{localStorage.setItem(SD_K,JSON.stringify(j))}catch(e){}stTabShow();if(typeof SHOP_T!=='undefined'&&SHOP_T==='stk')stPaint();if($('#stOv')&&$('#stOv').classList.contains('on'))stDetailPaint()}}catch(e){}}
+    if(j&&Array.isArray(j.list)&&j.list.length){SD=j;stTabShow();if(typeof SHOP_T!=='undefined'&&SHOP_T==='stk')stPaint();if($('#stOv')&&$('#stOv').classList.contains('on'))stDetailPaint()}}catch(e){}}
 function sp(){if(SP)return SP;try{const o=JSON.parse(localStorage.getItem(SP_K)||'null');SP=o&&typeof o==='object'?o:null}catch(e){}if(!SP)SP={v:2,hold:{},hist:[],day:{d:'',n:0},fav:[]};SP.hold=SP.hold||{};SP.hist=SP.hist||[];SP.day=SP.day||{d:'',n:0};SP.fav=SP.fav||[];return SP}
 /* v324 단위 변경 정산: 예전(1코인=1,000원)에 산 주식은 그때 기준 가치로 코인을 돌려주고 비워요 */
 function spMigrate(){const P=sp();if(P.v>=2)return;if(!SD){return}let back=0;for(const [k,h] of Object.entries(P.hold)){if(!h||!h.qty)continue;const x=SD.list.find(y=>y.sym===k);const won=x?(x.mkt==='US'?x.price*fx():x.price):h.avg*1000;back+=won/1000*h.qty}
