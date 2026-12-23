@@ -113,7 +113,7 @@ wr('stocks.json', { v: 2, ts: now, fx, list: top.map(x => ({ ...x, s: { d: x.s &
 
 /* ── 2. 전체 종목 목록 (하루 한 번) ── */
 let dir = rd('dir.json');
-const dirOld = !dir || !Array.isArray(dir.list) || dir.list.length < 1000 || now - (dir.ts || 0) > 20 * 3600 || process.env.FORCE_DIR || (process.env.DATA_GO_KR_KEY && dir.list.filter(x => x[3] === 'KR').length < 500);
+const dirOld = !dir || !Array.isArray(dir.list) || dir.list.length < 1000 || !dir.list.some(x => x[0] === 'TQQQ' || x[0] === '122630.KS') || now - (dir.ts || 0) > 20 * 3600 || process.env.FORCE_DIR || (process.env.DATA_GO_KR_KEY && dir.list.filter(x => x[3] === 'KR').length < 500);
 const cut = s => s.replace(/ - .*$/, '').replace(/,? (Inc\.?|Corp\.?|Corporation|Ltd\.?|Limited|Holdings?|Class [A-Z]|Common Stock|Ordinary Shares|American Depositary Shares).*$/i, '').trim().slice(0, 40);
 if (dirOld) {
   const list = [];
@@ -165,12 +165,20 @@ if (dirOld) {
     }
     log('KR', mt, n);
   }
+  /* v420 레버리지 · 인버스 ETF (한국은 상장종목 API에 ETF가 없어서 자주 찾는 것만 직접) */
+  const KR_ETF = [['122630.KS','KODEX 레버리지'],['252670.KS','KODEX 200선물인버스2X'],['114800.KS','KODEX 인버스'],['233740.KS','KODEX 코스닥150레버리지'],['251340.KS','KODEX 코스닥150선물인버스'],['069500.KS','KODEX 200'],['409820.KS','KODEX 미국나스닥100레버리지(합성 H)'],['123320.KS','TIGER 레버리지'],['252710.KS','TIGER 200선물인버스2X'],['233160.KS','TIGER 코스닥150 레버리지'],['253150.KS','PLUS 200선물레버리지'],['252400.KS','RISE 200선물레버리지'],['278240.KS','RISE 코스닥150선물레버리지']];
+  { const have = new Set(list.map(x => x[0])); for (const [sy, n] of KR_ETF) if (!have.has(sy)) list.push([sy, n, sy.slice(0, 6), 'KR']); }
   const seen = new Set(list.map(x => x[0]));
+  /* 미국 ETF는 레버리지 · 인버스와 대표 ETF만(전부 넣으면 목록이 너무 커져요) */
+  const LEV = /\b(Ultra|UltraPro|Leveraged?|Inverse|Bull|Bear|[123]X|-[123]X|2x|3x)\b|Daily .*(Long|Short)/i;
+  const ETF_MAJOR = new Set(['SPY','QQQ','VOO','IVV','DIA','IWM','VTI','SCHD','SOXX','SMH','TLT','GLD','SLV','ARKK','JEPI','JEPQ','XLK','XLE','XLF','KWEB','EWY']);
+  const etfOk = (sym, name) => ETF_MAJOR.has(sym) || LEV.test(name);
+  const etfName = (name) => cut(name) + (LEV.test(name) ? (/\b(Inverse|Bear|Short|-[123]X)\b/i.test(name) ? ' · 인버스' : ' · 레버리지') : '');
   const bad = /\b(warrants?|units?|rights?|preferred|notes? due|debentures?|subordinated)\b|%/i;
   const nq = await get('https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt', 'text');
-  if (nq) { let n = 0; for (const ln of nq.split('\n').slice(1)) { const c = ln.split('|'); if (c.length < 8 || c[3] !== 'N' || c[6] !== 'N') continue; const s = c[0].trim(); if (!s || /[$.^]/.test(s) || bad.test(c[1]) || seen.has(s)) continue; seen.add(s); list.push([s, cut(c[1]), s, 'US']); n++; } log('US nasdaq', n); }
+  if (nq) { let n = 0; for (const ln of nq.split('\n').slice(1)) { const c = ln.split('|'); if (c.length < 8 || c[3] !== 'N') continue; const s = c[0].trim(); const etf = c[6] === 'Y'; if (etf && !etfOk(s, c[1])) continue; if (!etf && c[6] !== 'N') continue; if (!s || /[$.^]/.test(s) || bad.test(c[1]) || seen.has(s)) continue; seen.add(s); list.push([s, etf ? etfName(c[1]) : cut(c[1]), s, 'US']); n++; } log('US nasdaq', n); }
   const ot = await get('https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt', 'text');
-  if (ot) { let n = 0; for (const ln of ot.split('\n').slice(1)) { const c = ln.split('|'); if (c.length < 8 || c[4] !== 'N' || c[6] !== 'N') continue; let s = c[0].trim(); if (!s || /[$^]/.test(s) || bad.test(c[1])) continue; s = s.replace(/\./g, '-'); if (seen.has(s)) continue; seen.add(s); list.push([s, cut(c[1]), s.replace(/-/g, '.'), 'US']); n++; } log('US other', n); }
+  if (ot) { let n = 0; for (const ln of ot.split('\n').slice(1)) { const c = ln.split('|'); if (c.length < 8 || c[6] !== 'N') continue; let s = c[0].trim(); const etf = c[4] === 'Y'; if (etf && !etfOk(s, c[1])) continue; if (!etf && c[4] !== 'N') continue; if (!s || /[$^]/.test(s) || bad.test(c[1])) continue; s = s.replace(/\./g, '-'); if (seen.has(s)) continue; seen.add(s); list.push([s, etf ? etfName(c[1]) : cut(c[1]), s.replace(/-/g, '.'), 'US']); n++; } log('US other', n); }
   if (list.length > 1000) { list.forEach((x, i) => x[4] = Math.floor(i / CH)); dir = { ts: now, list }; }
   else log('dir build failed, keep previous');
 }
