@@ -421,3 +421,16 @@ document.addEventListener('change',e=>{if(e.target.id!=='wavePub')return;ls('fri
 // 위쪽 '파티룸 구경' 칸은 구경 중일 때만(지금 보는 방 · 일촌 맺기 · ← 내 파티룸) 보여요
 const _rvbW=renderVisitBar;renderVisitBar=function(){_rvbW.apply(this,arguments);const bar=$('#mhVisit');if(!bar)return;bar.querySelectorAll('.mv-surf,.mv-code,.mv-pub,.mv-enter').forEach(x=>x.remove());bar.hidden=!VISIT};
 renderVisitBar();
+
+/* ── v425 홈(미니홈피 프로필)에서 내 이름 바꾸기 · 파티에 들어가 있으면 파티원 이름도 같이 바뀌어요 ── */
+let MH_NM=false;
+{const _rpN=renderProfile;renderProfile=function(){_rpN.apply(this,arguments);try{const box=$('#mhProf');if(!box||!isMine())return;const acts=box.querySelector('.mh-acts');
+  const nm=box.querySelector('.mh-name');if(nm&&!nm.querySelector('[data-mhname]')){nm.querySelector('.t-caption')?.remove();nm.insertAdjacentHTML('beforeend','<button type="button" class="mh-nmed" data-mhname aria-label="이름 바꾸기" title="이름 바꾸기"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges"><path d="M8 1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H2v-3h1v-1h1v-1h1v-1h1v-1h1V2h1zM3 8v1h1v1h1V9H4V8z" fill="currentColor"/></svg></button>')}
+  if(MH_NM&&!box.querySelector('[data-mhnm]')){const at=nm;if(at)at.insertAdjacentHTML('afterend',`<form class="mh-edit" data-mhnm><div class="chat-in"><input type="text" maxlength="12" value="${esc(typeof NICK!=='undefined'&&NICK||'')}" placeholder="내 이름 (12자)" aria-label="내 이름"><button type="submit" class="chat-send">이름 저장</button></div></form>`);const i=box.querySelector('[data-mhnm] input');if(i){i.focus();try{i.select()}catch(x){}}}}catch(e){}}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mhProf [data-mhname]');if(!b)return;e.preventDefault();e.stopPropagation();MH_NM=!MH_NM;try{playSfx('tap')}catch(x){}renderProfile()},true);
+document.addEventListener('submit',async e=>{const f=e.target.closest&&e.target.closest('[data-mhnm]');if(!f)return;e.preventDefault();e.stopPropagation();
+  const v=(f.querySelector('input').value||'').replace(/\s+/g,' ').trim().slice(0,12);if(!v){try{fxShake(f.querySelector('input'))}catch(x){}return}
+  NICK=v;try{localStorage.setItem('fridge-chef-nick',NICK)}catch(x){}MH_NM=false;
+  try{if(PARTY.id){await backend();if(BE&&typeof BE.setMyName==='function'){await BE.setMyName(PARTY.id);PARTY.names=PARTY.names||{};if(BE.uid)PARTY.names[BE.uid]=NICK}}}catch(x){try{toast('이름을 서버에 저장하지 못했어요 · 인터넷 연결을 확인해 주세요')}catch(y){}}
+  try{playSfx('success')}catch(x){}try{toast('이름을 바꿨어요')}catch(x){}try{renderTown&&renderTown()}catch(x){}renderProfile();try{renderParty()}catch(x){}},true);
+{const st=document.createElement('style');st.textContent=`#mhProf .mh-nmed{display:inline-grid;place-items:center;width:20px;height:20px;min-height:0!important;margin-left:4px;padding:0!important;border:0!important;border-radius:6px!important;background:#F1F1F1!important;color:#888!important;box-shadow:none!important;vertical-align:2px;cursor:pointer}#mhProf .mh-nmed svg{display:block}#mhProf [data-mhnm]{margin-top:6px}`;document.head.appendChild(st)}
