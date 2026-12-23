@@ -741,8 +741,8 @@ function kgMine(){const P=sp(),wk=kgWk();if(!SD)return null;
 let KG={wk:'',L:null,prev:null,t:0,sent:'',busy:false};
 async function kgPush(force){try{if(typeof VISIT!=='undefined'&&VISIT)return;if(!SD){try{await sdLoad()}catch(e){}}
   if(Object.entries(sp().hold||{}).some(([sy,h])=>h&&h.qty>0&&!find(sy))){try{await Promise.all([dirLoad(),qLoad()])}catch(e){}}
-  const m=kgMine();if(!m||m.base<KG_MIN)return;const sig=m.wk+'|'+m.pct.toFixed(2)+'|'+Math.round(m.pl)+'|'+(typeof NICK!=='undefined'?NICK:'');if(!force&&sig===KG.sent)return;
-  const be=await backend();if(!be||typeof be.stkRankPut!=='function')return;await be.stkRankPut({wk:m.wk,nick:String(typeof NICK!=='undefined'&&NICK||'익명'),pct:m.pct,pl:m.pl,base:m.base});KG.sent=sig}catch(e){}}
+  const m=kgMine();if(!m||m.base<KG_MIN)return;const hold=Object.entries(sp().hold||{}).filter(([,h])=>h&&h.qty>0).slice(0,30).map(([s,h])=>({s,q:h.qty,a:h.avg}));const sig=m.wk+'|'+m.pct.toFixed(2)+'|'+Math.round(m.pl)+'|'+(typeof NICK!=='undefined'?NICK:'')+'|'+hold.map(h=>h.s+h.q).join(',');if(!force&&sig===KG.sent)return;
+  const be=await backend();if(!be||typeof be.stkRankPut!=='function')return;await be.stkRankPut({wk:m.wk,nick:String(typeof NICK!=='undefined'&&NICK||'익명'),pct:m.pct,pl:m.pl,base:m.base,hold});KG.sent=sig}catch(e){}}
 async function kgLoad(){if(KG.busy)return;KG.busy=true;try{const be=await backend();if(!be||typeof be.stkRankList!=='function'){KG.L=KG.L||[];return}
   const wk=kgWk(),pw=kgWk(1);const [a,b]=await Promise.all([be.stkRankList(wk).catch(()=>null),KG.prev&&KG.prevWk===pw?Promise.resolve(KG.prev):be.stkRankList(pw).catch(()=>null)]);
   KG.L=(a||[]).filter(x=>x.base>=KG_MIN).sort((x,y)=>y.pct-x.pct);KG.prev=(b||[]).filter(x=>x.base>=KG_MIN).sort((x,y)=>y.pct-x.pct);KG.prevWk=pw;KG.wk=wk;KG.t=Date.now();KG.me=be.uid||''}catch(e){KG.L=KG.L||[]}finally{KG.busy=false;kgPaint()}}
@@ -752,7 +752,7 @@ function kgPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='king')return;let box=
   const wk=kgWk(),t0=kgStart(wk),d0=new Date(t0+9*3600e3),d1=new Date(t0+6*864e5+9*3600e3);const md=d=>`${d.getUTCMonth()+1}/${d.getUTCDate()}`;
   const m=kgMine();const me=KG.me;let L=KG.L;
   /* 내 줄은 서버 값 대신 지금 값으로(보유 종목 화면과 같은 숫자) */
-  if(L&&me&&m&&m.base>=KG_MIN){L=L.filter(x=>x.uid!==me).concat([{uid:me,nick:String(typeof NICK!=='undefined'&&NICK||'익명'),pct:m.pct,pl:m.pl,base:m.base}]).sort((x,y)=>y.pct-x.pct)}
+  if(L&&me&&m&&m.base>=KG_MIN){L=L.filter(x=>x.uid!==me).concat([{uid:me,nick:String(typeof NICK!=='undefined'&&NICK||'익명'),pct:m.pct,pl:m.pl,base:m.base,hold:Object.entries(sp().hold||{}).filter(([,h])=>h&&h.qty>0).map(([s,h])=>({s,q:h.qty,a:h.avg}))}]).sort((x,y)=>y.pct-x.pct)}
   const myIdx=L&&me?L.findIndex(x=>x.uid===me):-1;
   const medal=i=>i<3?`<i class="kg-md kg-md${i+1}">${pxi('crown')}</i>`:`<span class="kg-rn">${i+1}</span>`;
   const prevTop=(KG.prev||[]).slice(0,3);
@@ -760,8 +760,36 @@ function kgPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='king')return;let box=
     <div class="kg-h"><b>${pxi('crown')}이번 주 주식왕</b><span>${md(d0)}(월) ~ ${md(d1)}(일)</span></div>
     ${prevTop.length?`<div class="kg-prev"><span>지난주</span>${prevTop.map((x,i)=>`<em class="kg-pv${i===0?' first':''}">${i+1}위 ${esc(x.nick)} ${x.pct>0?'+':''}${x.pct.toFixed(1)}%</em>`).join('')}</div>`:''}
     <div class="kg-me">${m?(m.base<KG_MIN?`<p>주식을 사면 순위에 올라가요</p>`:`<div><span>내 순위</span><b>${myIdx>=0?myIdx+1+'위':'집계 중'}</b></div><div><span>수익률</span>${kgPct(m.pct)}</div><div><span>손익</span><b>${kgWon(m.pl)}</b></div>`):'<p>시세를 불러오는 중이에요…</p>'}</div>
-    ${L==null?'<p class="st-none">순위를 불러오는 중이에요…</p>':L.length?`<ol class="kg-list">${L.slice(0,50).map((x,i)=>`<li class="kg-row${x.uid===me?' me':''}">${medal(i)}<span class="kg-nm">${esc(x.nick)}${x.uid===me?' <em>나</em>':''}</span><span class="kg-v">${kgPct(x.pct)}<em>${kgWon(x.pl)}</em></span></li>`).join('')}</ol>`:'<p class="st-none">아직 이번 주 순위가 없어요</p>'}
+    ${L==null?'<p class="st-none">순위를 불러오는 중이에요…</p>':L.length?`<ol class="kg-list">${L.slice(0,50).map((x,i)=>`<li class="kg-row${x.uid===me?' me':''}" data-kgu="${esc(x.uid)}" role="button" tabindex="0">${medal(i)}<span class="kg-nm">${esc(x.nick)}${x.uid===me?' <em>나</em>':''}</span><span class="kg-v">${kgPct(x.pct)}<em>${kgWon(x.pl)}</em></span></li>`).join('')}</ol>`:'<p class="st-none">아직 이번 주 순위가 없어요</p>'}
     <p class="kg-note">보유 종목 수익률 기준 · 월요일 0시에 새로 시작 · 5분마다 갱신</p></div>`}
+/* v428 순위에서 이름을 누르면 그 사람 보유 종목(포트폴리오) 구경 */
+let KG_PF='';
+function kgPfPaint(){const uid=KG_PF;let ov=document.getElementById('kgPfOv');if(!uid){if(ov)ov.classList.remove('on');return}
+  const me=KG.me;let x=(KG.L||[]).find(y=>y.uid===uid);if(uid===me){const m=kgMine();x={uid,nick:String(typeof NICK!=='undefined'&&NICK||'나'),pct:m?m.pct:0,pl:m?m.pl:0,base:m?m.base:0,hold:Object.entries(sp().hold||{}).filter(([,h])=>h&&h.qty>0).map(([s,h])=>({s,q:h.qty,a:h.avg}))}}
+  if(!x)return;if(!ov){ov=document.createElement('div');ov.id='kgPfOv';ov.className='ov kg-ov';document.body.appendChild(ov)}
+  const H=Array.isArray(x.hold)?x.hold:null;let need=false;
+  const rows=(H||[]).map(h=>{const y=find(h.s);if(!y){need=true;return {h,nm:h.s,px:0}}return {h,nm:y.name||h.s,px:coinPx(y)||0,mkt:y.mkt}}).map(o=>{const ev=o.px*o.h.q,cost=o.h.a*o.h.q,r=cost&&o.px?(ev-cost)/cost*100:0;return {...o,ev,cost,r}}).sort((a,b)=>b.ev-a.ev);
+  if(need)Promise.all([dirLoad(),qLoad()]).then(()=>{if(KG_PF===uid)kgPfPaint()}).catch(()=>{});
+  const W=v=>Math.round(v).toLocaleString('ko-KR');
+  ov.innerHTML=`<div class="kg-pf" role="dialog" aria-label="${esc(x.nick)}님의 보유 종목"><div class="kg-pfh"><b>${pxi('crown')}${esc(x.nick)}${uid===me?' <em>나</em>':''}</b><button type="button" class="kg-x" data-kgpfx aria-label="닫기">✕</button></div>
+    <div class="kg-pfs"><div><span>수익률</span>${kgPct(x.pct)}</div><div><span>평가손익</span><b>${kgWon(x.pl)}</b></div><div><span>매입금액</span><b>${kgWon(x.base).replace('+','')}</b></div></div>
+    ${H==null?'<p class="st-none">이 사람이 새 버전으로 앱을 열면 보유 종목이 보여요</p>':H.length?`<div class="kg-pft"><div class="kg-pfr kg-pfhd"><span>종목</span><span>수량 · 평균가</span><span>현재가</span><span>수익률</span></div>${rows.map(o=>`<div class="kg-pfr"><span class="kg-pfn">${esc(o.nm)}</span><span>${o.h.q}주<em>${W(o.h.a)}</em></span><span>${o.px?W(o.px):'…'}</span><span>${o.px?kgPct(o.r):'…'}</span></div>`).join('')}</div>`:'<p class="st-none">지금 가진 종목이 없어요</p>'}
+  </div>`;requestAnimationFrame(()=>ov.classList.add('on'))}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#cfStk [data-kgu],[data-kgpfx],#kgPfOv');if(!t)return;
+  if(t.matches('[data-kgu]')){KG_PF=t.dataset.kgu;try{playSfx('tap')}catch(x){}kgPfPaint();return}
+  if(t.matches('[data-kgpfx]')||e.target===t&&t.id==='kgPfOv'){KG_PF='';kgPfPaint()}},true);
+{const st=document.createElement('style');st.textContent=`
+.kg-ov{position:fixed;inset:0;z-index:130;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.35)!important}.kg-ov.on{display:flex}
+html body .kg-ov,html body .kg-ov *{font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif!important}
+.kg-pf{width:100%;max-width:520px;max-height:80vh;overflow-y:auto;padding:16px 14px calc(18px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:#fff}
+.kg-pfh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.kg-pfh b{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:800}.kg-pfh .pxi{width:16px;height:16px;color:#E0A100}.kg-pfh em{font-style:normal;font-size:10px;padding:1px 6px;border-radius:999px;background:var(--accent-point);color:var(--on-accent)}
+html body .kg-x{width:30px;height:30px;min-height:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:#F2F2F2!important;color:#555!important;font-size:13px!important;box-shadow:none!important}
+.kg-pfs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px;border-radius:12px;background:#F7F7F7;margin-bottom:10px}.kg-pfs div{display:flex;flex-direction:column;gap:2px}.kg-pfs span{font-size:10px;color:#999}.kg-pfs b{font-size:14px;font-weight:800}
+.kg-pft{display:flex;flex-direction:column}.kg-pfr{display:grid;grid-template-columns:1.5fr 1.1fr 1fr .9fr;gap:4px;align-items:center;padding:9px 2px;border-bottom:1px solid #F2F2F2;font-size:11.5px;text-align:right}.kg-pfr>span:first-child{text-align:left}
+.kg-pfhd{padding:6px 2px;border-radius:8px;background:#F7F7F7;border:0;font-size:10px;color:#999}
+.kg-pfn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kg-pfr em{display:block;font-style:normal;font-size:9.5px;color:#AAA}.kg-pfr b{font-size:11.5px}
+.kg-up{color:#e5484d}.kg-dn{color:#3b82f6}
+#cfStk .kg-row{cursor:pointer}`;document.head.appendChild(st)}
 {const _spK=stPaint;stPaint=function(){const r=_spK.apply(this,arguments);try{if(ST_VIEW==='king'){kgPaint();if(!KG.t||Date.now()-KG.t>60000)kgPush(true).then(kgLoad)}}catch(e){}return r}}
 setTimeout(()=>kgPush(),8000);
 setInterval(()=>{try{if(ST_VIEW==='king'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!document.hidden)kgPaint()}catch(e){}},2000);setInterval(()=>{if(!document.hidden)kgPush()},300000);

@@ -651,8 +651,8 @@ async function fbBackend(){
     /* v331 자유시장 접속자: 시장을 보고 있는 동안만 mkhere/{uid} 에 있어요 (나가면 지워요) */
     /* v358 자유시장 가판대: mkstall/{uid} = {uid,nick,title,isOpen,soc,rcp,ts} (내 것만 써요 · 모두 볼 수 있어요) */
     /* v419 주간 주식왕: 한 주에 한 사람 한 장(문서 = uid_주시작일) */
-    stkRankPut:d=>F.setDoc(F.doc(db,'stkrank',uid+'_'+d.wk),{uid,nick:String(d.nick||'익명').slice(0,10),wk:String(d.wk),pct:Math.round((+d.pct||0)*100)/100,pl:Math.round(+d.pl||0),base:Math.max(0,Math.round(+d.base||0)),ts:F.serverTimestamp()}),
-    stkRankList:wk=>F.getDocs(F.query(F.collection(db,'stkrank'),F.where('wk','==',String(wk)),F.limit(300))).then(qs=>qs.docs.map(d=>{const v=d.data();return {uid:String(v.uid||''),nick:String(v.nick||'익명'),pct:+v.pct||0,pl:+v.pl||0,base:+v.base||0}})),
+    stkRankPut:d=>F.setDoc(F.doc(db,'stkrank',uid+'_'+d.wk),{uid,nick:String(d.nick||'익명').slice(0,10),wk:String(d.wk),pct:Math.round((+d.pct||0)*100)/100,pl:Math.round(+d.pl||0),base:Math.max(0,Math.round(+d.base||0)),...(Array.isArray(d.hold)?{hold:d.hold.slice(0,30).map(h=>({s:String(h.s||'').slice(0,20),q:Math.round((+h.q||0)*100)/100,a:Math.round((+h.a||0)*100)/100}))}:{}),ts:F.serverTimestamp()}),
+    stkRankList:wk=>F.getDocs(F.query(F.collection(db,'stkrank'),F.where('wk','==',String(wk)),F.limit(300))).then(qs=>qs.docs.map(d=>{const v=d.data();return {uid:String(v.uid||''),nick:String(v.nick||'익명'),pct:+v.pct||0,pl:+v.pl||0,base:+v.base||0,hold:Array.isArray(v.hold)?v.hold:null}})),
     mkStallPut:d=>F.setDoc(F.doc(db,'mkstall',uid),{uid,nick:String(d.nick||'').slice(0,10),title:String(d.title||'').slice(0,12),isOpen:!!d.isOpen,soc:Array.isArray(d.soc)?d.soc.slice(0,12):[],rcp:d.rcp&&typeof d.rcp==='object'?d.rcp:{},...(typeof d.ava==='string'&&d.ava.length<=90000&&/^data:image\//.test(d.ava)?{ava:d.ava}:{}),ts:F.serverTimestamp()}),
     mkStallWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'mkstall'),F.limit(200)),qs=>cb(qs.docs.map(d=>({id:d.id,...d.data()}))),err),
     mkHere:d=>F.setDoc(F.doc(db,'mkhere',uid),{uid,nick:String(d.nick||'').slice(0,10),ava:typeof d.ava==='string'&&d.ava.length<=80000?d.ava:'',ts:F.serverTimestamp()}),

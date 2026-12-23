@@ -316,7 +316,8 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null
         && rid == request.auth.uid + '_' + request.resource.data.wk
-        && request.resource.data.keys().hasOnly(['uid', 'nick', 'wk', 'pct', 'pl', 'base', 'ts'])
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'wk', 'pct', 'pl', 'base', 'hold', 'ts'])
+        && (!('hold' in request.resource.data) || (request.resource.data.hold is list && request.resource.data.hold.size() <= 30))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
         && request.resource.data.wk is string && request.resource.data.wk.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')

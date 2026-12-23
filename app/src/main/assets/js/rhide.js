@@ -23,7 +23,13 @@ function rhRemove(r){const o=rhGet();let msg='';const i=MY.findIndex(x=>x.id===r
   try{if(typeof FAV!=='undefined'&&FAV.has&&FAV.has(r.id)){FAV.delete(r.id);typeof saveFav==='function'&&saveFav()}}catch(e){}
   st.sel=null;playSfx('reject');toast(`'${String(r.name).slice(0,20)}' ${msg||'지웠어요'} · 설정 → 지운 레시피에서 되돌릴 수 있어요`);try{renderCats();render();if(TAB==='insta')igRender()}catch(e){}}
 /* 다시 들어오지 않게 */
-{const _mgH=igMerge;igMerge=function(h,items,first,via){try{if(Array.isArray(items)){const H=rhGet().p;if(Object.keys(H).length)items=items.filter(it=>{const u=it&&it.url;let k='';try{k=u?clKey(u):''}catch(e){}return !(k&&H[k])&&!H[h+':'+igHash(it.id||it.url||String(it.cap||'').slice(0,120))]&&!H['c:'+igHash(String(it.cap||'').slice(0,120))]})}}catch(e){}const A=[...arguments];A[1]=items;return _mgH.apply(this,A)}}
+/* v428 지운 글이라도 링크를 직접 다시 붙여 넣으면(via 'manual') 「다시 안 들어오게」 기억을 풀고 다시 가져와요 */
+function rhUnhide(h,items){try{const o=rhGet();let ch=0;for(const it of items){if(!it)continue;const ks=[];try{if(it.url)ks.push(clKey(it.url))}catch(e){}ks.push(h+':'+igHash(it.id||it.url||String(it.cap||'').slice(0,120)));if(it.cap&&String(it.cap).trim().length>=20)ks.push('c:'+igHash(String(it.cap).slice(0,120)));if(it.id)ks.push(String(it.id));
+    for(const k of ks)if(o.p[k]){delete o.p[k];ch++}
+    /* 예전 글 id(계정:해시)로 기억된 것도 같은 주소면 풀어요 */
+    if(it.url){let ck='';try{ck=clKey(it.url)}catch(e){}if(ck)for(const k of Object.keys(o.p))if(k.endsWith(':'+igHash(it.url))||k.endsWith(':'+igHash(ck))){delete o.p[k];ch++}}}
+  if(ch){rhSave(o);try{rhPaint()}catch(e){}}}catch(e){}}
+{const _mgH=igMerge;igMerge=function(h,items,first,via){try{if(via==='manual'&&Array.isArray(items))rhUnhide(h,items);if(Array.isArray(items)){const H=rhGet().p;if(Object.keys(H).length)items=items.filter(it=>{const u=it&&it.url;let k='';try{k=u?clKey(u):''}catch(e){}return !(k&&H[k])&&!H[h+':'+igHash(it.id||it.url||String(it.cap||'').slice(0,120))]&&!H['c:'+igHash(String(it.cap||'').slice(0,120))]})}}catch(e){}const A=[...arguments];A[1]=items;return _mgH.apply(this,A)}}
 {const _crH=igCardR;igCardR=function(p){if(rhPHid(p))return null;return _crH.apply(this,arguments)}}
 {const _plH=igPool;igPool=function(){const x=_plH.apply(this,arguments);try{const H=rhGet();if(Object.keys(H.p).length&&Array.isArray(IGR)){const P=new Map(igPosts().map(p=>[p.id,p]));const L=IGR.filter(r=>{const p=r&&r.igp&&P.get(r.igp);if(p&&rhPHid(p))return false;try{if(r.src&&H.p[clKey(r.src)])return false}catch(e){}return true});if(L.length!==IGR.length){IGR=L;ALLING=null}}}catch(e){}return x}}
 setInterval(()=>{try{if(document.hidden)return;const P=igPosts(),P2=P.filter(p=>!rhPHid(p));if(P2.length!==P.length){igW(IGK.p,P2);IG_POOLSIG='';igPool()}}catch(e){}},30000);
