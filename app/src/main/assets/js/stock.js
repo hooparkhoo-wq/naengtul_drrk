@@ -726,8 +726,7 @@ document.addEventListener('compositionend',e=>{if(!(e.target&&e.target.id==='stQ
 {const _spC=stPaint;stPaint=function(){if(ST_COMP&&document.activeElement&&document.activeElement.id==='stQ'){ST_COMP_P=true;return}return _spC.apply(this,arguments)}}
 /* ── v419 매주 주식왕 랭킹 ──────────────────────────────────────
    · 한 주 = 월요일 0시 ~ 일요일 24시(한국 시간)
-   · 이번 주 손익 = 지금 주식 평가액 + 이번 주 판 금액 − 이번 주 산 금액 − 월요일(이번 주 처음 연 때) 평가액
-   · 수익률 = 손익 ÷ (월요일 평가액 + 이번 주 산 금액) · 투자금이 1만 원 이상이어야 순위에 올라가요
+   · v422 수익률 = 보유 종목 화면과 같은 (평가금액 − 매입금액) ÷ 매입금액 · 매입금액이 1만 원 이상이어야 순위에 올라가요
    · 서버(stkrank)에 5분마다 올리고, 모두의 순위는 「주식왕」 탭에서 봐요 ── */
 try{Object.assign(PXM,{crown:['............','............','K....KK....K','KK..K..K..KK','K.KK....KK.K','K..........K','K..........K','K..........K','KKKKKKKKKKKK','K..........K','KKKKKKKKKKKK','............']})}catch(e){}
 (function(){const tabs=document.querySelector('#pgCoin .shop-tabs'),t=tabs&&tabs.querySelector('[data-shopt=stkt]');if(t&&!tabs.querySelector('[data-shopt=stkk]'))t.insertAdjacentHTML('afterend','<button type="button" class="chip" role="tab" data-shopt="stkk">주식왕</button>')})();
@@ -737,10 +736,8 @@ const kgStart=wk=>Date.parse(wk+'T00:00:00+09:00');
 function kgMine(){const P=sp(),wk=kgWk();if(!SD)return null;
   /* v421 인기 목록 밖 종목은 시세를 따로 받아야 해서, 받기 전엔 평가액이 0으로 잡혀 「−100%」가 됐어요 → 보유 종목 시세가 다 있을 때만 계산 */
   for(const [sy,h] of Object.entries(P.hold||{})){if(!h||!(h.qty>0))continue;const x=find(sy);if(!x||!(coinPx(x)>0)){try{Promise.all([dirLoad(),qLoad()]).then(()=>{if(ST_VIEW==='king')kgPaint()})}catch(e){}return null}}
-  const S=stSum();
-  if(!P.wk||P.wk.k!==wk||!P.wk.v){P.wk={k:wk,ev0:Math.round(S.ev),t:Date.now(),v:2};spSave()}   /* v:2 전에 잡은 기준은 시세가 빠졌을 수 있어서 다시 */
-  const t0=Math.max(kgStart(wk),+P.wk.t||0);   /* 기준을 잡은 뒤의 거래만 */let buy=0,sell=0;for(const h of P.hist||[]){if(!h||h.t<t0||h.id==='mig')continue;if(h.side==='buy')buy+=+h.coins||0;else if(h.side==='sell')sell+=+h.coins||0}
-  const base=(P.wk.ev0||0)+buy,pl=S.ev+sell-buy-(P.wk.ev0||0);return {wk,base,pl,pct:base>0?pl/base*100:0}}
+  /* v422 순위는 「보유 종목」 화면의 수익률과 똑같이: (평가금액 − 매입금액) ÷ 매입금액 */
+  const S=stSum();return {wk,base:S.cost,pl:S.pl,pct:S.cost>0?S.pl/S.cost*100:0}}
 let KG={wk:'',L:null,prev:null,t:0,sent:'',busy:false};
 async function kgPush(force){try{if(typeof VISIT!=='undefined'&&VISIT)return;const m=kgMine();if(!m||m.base<KG_MIN)return;const sig=m.wk+'|'+m.pct.toFixed(2)+'|'+Math.round(m.pl);if(!force&&sig===KG.sent)return;
   const be=await backend();if(!be||typeof be.stkRankPut!=='function')return;await be.stkRankPut({wk:m.wk,nick:String(typeof NICK!=='undefined'&&NICK||'익명'),pct:m.pct,pl:m.pl,base:m.base});KG.sent=sig}catch(e){}}
@@ -757,9 +754,9 @@ function kgPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='king')return;let box=
   box.innerHTML=`<div class="kg">
     <div class="kg-h"><b>${pxi('crown')}이번 주 주식왕</b><span>${md(d0)}(월) ~ ${md(d1)}(일)</span></div>
     ${prevTop.length?`<div class="kg-prev"><span>지난주</span>${prevTop.map((x,i)=>`<em class="kg-pv${i===0?' first':''}">${i+1}위 ${esc(x.nick)} ${x.pct>0?'+':''}${x.pct.toFixed(1)}%</em>`).join('')}</div>`:''}
-    <div class="kg-me">${m?(m.base<KG_MIN?`<p>이번 주 투자금이 ${KG_MIN.toLocaleString('ko-KR')}원 이상이면 순위에 올라가요</p>`:`<div><span>내 순위</span><b>${myIdx>=0?myIdx+1+'위':'집계 중'}</b></div><div><span>수익률</span>${kgPct(m.pct)}</div><div><span>손익</span><b>${kgWon(m.pl)}</b></div>`):'<p>시세를 불러오는 중이에요…</p>'}</div>
+    <div class="kg-me">${m?(m.base<KG_MIN?`<p>보유 종목 매입금액이 ${KG_MIN.toLocaleString('ko-KR')}원 이상이면 순위에 올라가요</p>`:`<div><span>내 순위</span><b>${myIdx>=0?myIdx+1+'위':'집계 중'}</b></div><div><span>수익률</span>${kgPct(m.pct)}</div><div><span>손익</span><b>${kgWon(m.pl)}</b></div>`):'<p>시세를 불러오는 중이에요…</p>'}</div>
     ${L==null?'<p class="st-none">순위를 불러오는 중이에요…</p>':L.length?`<ol class="kg-list">${L.slice(0,50).map((x,i)=>`<li class="kg-row${x.uid===me?' me':''}">${medal(i)}<span class="kg-nm">${esc(x.nick)}${x.uid===me?' <em>나</em>':''}</span><span class="kg-v">${kgPct(x.pct)}<em>${kgWon(x.pl)}</em></span></li>`).join('')}</ol>`:'<p class="st-none">아직 이번 주 순위가 없어요</p>'}
-    <p class="kg-note">월요일 0시에 새로 시작해요 · 5분마다 갱신</p></div>`}
+    <p class="kg-note">보유 종목 수익률 기준 · 월요일 0시에 새로 시작 · 5분마다 갱신</p></div>`}
 {const _spK=stPaint;stPaint=function(){const r=_spK.apply(this,arguments);try{if(ST_VIEW==='king'){kgPaint();if(!KG.t||Date.now()-KG.t>60000)kgLoad()}}catch(e){}return r}}
 setTimeout(()=>kgPush(),8000);setInterval(()=>{if(!document.hidden)kgPush()},300000);
 setInterval(()=>{try{if(ST_VIEW==='king'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!document.hidden){kgPush(true).then(kgLoad)}}catch(e){}},60000);
