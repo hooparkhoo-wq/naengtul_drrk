@@ -183,7 +183,8 @@ function dexHTML(){const s=wkOwn();let k=0;return `<section class="jb-dex"><h4>�
   ${WK_CATS.map(([n,c])=>{const ids=Array.from({length:c},(_,j)=>k+j);k+=c;const own=ids.filter(i=>s.owned.includes(i)),rest=ids.filter(i=>!s.owned.includes(i));
     return `<div class="jb-cat"><span>${n}</span></div><div class="jb-grid">${own.map(i=>`<button type="button" class="jb-slot is-own${i===s.job?' is-cur':''}" data-wkjob="${i}" aria-label="${esc(WK_JOBS[i][0])}${i===s.job?' · 지금 출근 중':''}" title="${esc(WK_JOBS[i][0])}">${jobIc(i)}${i===s.job?'<b class="jb-ck">✓</b>':''}</button>`).join('')}${rest.map(()=>'<span class="jb-slot" aria-hidden="true"></span>').join('')}</div>`}).join('')}</section>`}
 {const _sh=sheetHTML;sheetHTML=function(){const h=_sh.apply(this,arguments);return h.replace(/<\/div>$/,dexHTML()+'</div>')}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wkjob]');if(!b)return;e.preventDefault();e.stopPropagation();const i=+b.dataset.wkjob,s=wkOwn(),c=i===s.job?{years:s.years,level:s.level}:(s.car[i]||{years:1,level:1});try{playSfx('tap')}catch(x){}toast(`${WK_JOBS[i][0]} · ${rankOf(c.level||1)} ${c.years||1}년차${i===s.job?' (지금 출근 중)':''}`)},true);
+/* v420 도감에 모은 직업은 누르면 그 직업으로 돌아가요(직업마다 연차 · 레벨은 따로 기억) */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wkjob]');if(!b)return;e.preventDefault();e.stopPropagation();const i=+b.dataset.wkjob,s=wkOwn();if(typeof VISIT!=='undefined'&&VISIT)return;if(i!==s.job&&s.owned.includes(i)){wkSwitch(i);return}try{playSfx('tap')}catch(x){}toast(`${WK_JOBS[i][0]} · ${rankOf(s.level||1)} ${s.years||1}년차 (지금 출근 중)`)},true);
 /* 카드: 직업 아이콘 */
 {const _ch=cardHTML;cardHTML=function(){const s=ws();return _ch.apply(this,arguments).replace('<div class="wk-info"><b>',`<div class="wk-info"><b>${jobIc(s.job,'sm')}`)}}
 {const st=document.createElement('style');st.textContent=`

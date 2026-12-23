@@ -103,7 +103,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 {const _psC=prSection;prSection=function(r){let h=_psC.apply(this,arguments);try{if(h&&!coBig())h=h.replace('<section class="pair-sec','<section class="pair-sec co-why').replace(/(<h3 class="t-title">함께 먹으면 좋은 레시피<\/h3>)/,'<div class="co-ph">$1<button type="button" class="btn--text co-whyb" aria-expanded="false">이유 보기</button></div>')}catch(e){}return h}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.co-whyb');if(!b)return;e.preventDefault();e.stopPropagation();const s=b.closest('.pair-sec');const on=!s.classList.contains('is-why');s.classList.toggle('is-why',on);b.textContent=on?'이유 접기':'이유 보기';b.setAttribute('aria-expanded',String(on))},true);
 /* ── 시작 ── */
-setTimeout(()=>{try{if(!coVisit()){coEarn('start',30,'냉털셰프 코인 시작 선물');try{const b=catCfg().breed;if(b&&b!=='persian')CO.own.cat[b]=1;coSave()}catch(e){}coCollect();coWeekCheck()}coCatPaint()}catch(e){}},3500);
+setTimeout(()=>{try{if(!coVisit()){coEarn('start',30,'냉털셰프 코인 시작 선물');/* v420 초기자금 100만 원(처음 시작하는 사람 · 이미 쓰던 사람 모두 한 번) */coEarn('start1m',1000000-30,'초기자금 100만 원');try{const b=catCfg().breed;if(b&&b!=='persian')CO.own.cat[b]=1;coSave()}catch(e){}coCollect();coWeekCheck()}coCatPaint()}catch(e){}},3500);
 setInterval(()=>{try{coCollect()}catch(e){}},60000);
 (function(){const st=document.createElement('style');st.textContent=`
 .co-ic{image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:-2px;flex:none}

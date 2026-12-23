@@ -284,8 +284,8 @@ let ST_VIEW='order';
 (function(){const tabs=document.querySelector('#pgCoin .shop-tabs'),a=tabs&&tabs.querySelector('[data-shopt=stk]');if(a&&!tabs.querySelector('[data-shopt=stkh]'))a.insertAdjacentHTML('afterend','<button type="button" class="chip" role="tab" data-shopt="stkh">보유 종목</button>')})();
 function stViewSync(){const s=$('#cfStk');if(s){s.classList.toggle('v-hold',ST_VIEW==='hold');s.classList.toggle('v-order',ST_VIEW!=='hold')}
   const a=document.querySelector('#pgCoin [data-shopt=stk]'),b=document.querySelector('#pgCoin [data-shopt=stkh]'),on=typeof SHOP_T!=='undefined'&&SHOP_T==='stk';
-  const VK={order:'stk',hold:'stkh',rank:'stkr',fav:'stkf',theme:'stkt'};document.querySelectorAll('#pgCoin .cf-rail [data-shopt^=stk]').forEach(x=>{x.setAttribute('aria-selected',String(on&&VK[ST_VIEW]===x.dataset.shopt));if(x!==a&&a)x.hidden=a.hidden});if(s)s.classList.toggle('v-x',['rank','fav','theme'].includes(ST_VIEW))}
-{const _sv=shopTab;shopTab=function(t){const VM={stkh:'hold',stkr:'rank',stkf:'fav',stkt:'theme'};if(VM[t]){ST_VIEW=VM[t];t='stk'}else if(t==='stk')ST_VIEW='order';const r=_sv.call(this,t);try{stViewSync()}catch(e){}return r}}
+  const VK={order:'stk',hold:'stkh',rank:'stkr',fav:'stkf',theme:'stkt',king:'stkk'};document.querySelectorAll('#pgCoin .cf-rail [data-shopt^=stk]').forEach(x=>{x.setAttribute('aria-selected',String(on&&VK[ST_VIEW]===x.dataset.shopt));if(x!==a&&a)x.hidden=a.hidden});if(s)s.classList.toggle('v-x',['rank','fav','theme','king'].includes(ST_VIEW))}
+{const _sv=shopTab;shopTab=function(t){const VM={stkh:'hold',stkr:'rank',stkf:'fav',stkt:'theme',stkk:'king'};if(VM[t]){ST_VIEW=VM[t];t='stk'}else if(t==='stk')ST_VIEW='order';const r=_sv.call(this,t);try{stViewSync()}catch(e){}return r}}
 {const _tsh=stTabShow;stTabShow=function(){const r=_tsh.apply(this,arguments);try{stViewSync()}catch(e){}return r}}
 {const _sp3=stPaint;stPaint=function(){const r=_sp3.apply(this,arguments);try{stViewSync()}catch(e){}return r}}
 stViewSync();
@@ -721,6 +721,54 @@ let ST_COMP=false,ST_COMP_P=false;
 document.addEventListener('compositionstart',e=>{if(e.target&&e.target.id==='stQ')ST_COMP=true},true);
 document.addEventListener('compositionend',e=>{if(!(e.target&&e.target.id==='stQ'))return;ST_COMP=false;ST_COMP_P=false;ST_Q=e.target.value;const pos=e.target.selectionStart;stPaint();const n=$('#stQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},true);
 {const _spC=stPaint;stPaint=function(){if(ST_COMP&&document.activeElement&&document.activeElement.id==='stQ'){ST_COMP_P=true;return}return _spC.apply(this,arguments)}}
+/* ── v419 매주 주식왕 랭킹 ──────────────────────────────────────
+   · 한 주 = 월요일 0시 ~ 일요일 24시(한국 시간)
+   · 이번 주 손익 = 지금 주식 평가액 + 이번 주 판 금액 − 이번 주 산 금액 − 월요일(이번 주 처음 연 때) 평가액
+   · 수익률 = 손익 ÷ (월요일 평가액 + 이번 주 산 금액) · 투자금이 1만 원 이상이어야 순위에 올라가요
+   · 서버(stkrank)에 5분마다 올리고, 모두의 순위는 「주식왕」 탭에서 봐요 ── */
+try{Object.assign(PXM,{crown:['............','............','K....KK....K','KK..K..K..KK','K.KK....KK.K','K..........K','K..........K','K..........K','KKKKKKKKKKKK','K..........K','KKKKKKKKKKKK','............']})}catch(e){}
+(function(){const tabs=document.querySelector('#pgCoin .shop-tabs'),t=tabs&&tabs.querySelector('[data-shopt=stkt]');if(t&&!tabs.querySelector('[data-shopt=stkk]'))t.insertAdjacentHTML('afterend','<button type="button" class="chip" role="tab" data-shopt="stkk">주식왕</button>')})();
+const KG_MIN=10000;
+const kgWk=(off=0)=>{const d=new Date(Date.now()+9*3600e3-off*7*864e5);const w=(d.getUTCDay()+6)%7;const m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-w));return m.toISOString().slice(0,10)};
+const kgStart=wk=>Date.parse(wk+'T00:00:00+09:00');
+function kgMine(){const P=sp(),wk=kgWk();if(!SD)return null;const S=stSum();
+  if(!P.wk||P.wk.k!==wk){P.wk={k:wk,ev0:Math.round(S.ev),t:Date.now()};spSave()}
+  const t0=Math.max(kgStart(wk),+P.wk.t||0);   /* 기준을 잡은 뒤의 거래만 */let buy=0,sell=0;for(const h of P.hist||[]){if(!h||h.t<t0||h.id==='mig')continue;if(h.side==='buy')buy+=+h.coins||0;else if(h.side==='sell')sell+=+h.coins||0}
+  const base=(P.wk.ev0||0)+buy,pl=S.ev+sell-buy-(P.wk.ev0||0);return {wk,base,pl,pct:base>0?pl/base*100:0}}
+let KG={wk:'',L:null,prev:null,t:0,sent:'',busy:false};
+async function kgPush(force){try{if(typeof VISIT!=='undefined'&&VISIT)return;const m=kgMine();if(!m||m.base<KG_MIN)return;const sig=m.wk+'|'+m.pct.toFixed(2)+'|'+Math.round(m.pl);if(!force&&sig===KG.sent)return;
+  const be=await backend();if(!be||typeof be.stkRankPut!=='function')return;await be.stkRankPut({wk:m.wk,nick:String(typeof NICK!=='undefined'&&NICK||'익명'),pct:m.pct,pl:m.pl,base:m.base});KG.sent=sig}catch(e){}}
+async function kgLoad(){if(KG.busy)return;KG.busy=true;try{const be=await backend();if(!be||typeof be.stkRankList!=='function'){KG.L=KG.L||[];return}
+  const wk=kgWk(),pw=kgWk(1);const [a,b]=await Promise.all([be.stkRankList(wk).catch(()=>null),KG.prev&&KG.prevWk===pw?Promise.resolve(KG.prev):be.stkRankList(pw).catch(()=>null)]);
+  KG.L=(a||[]).filter(x=>x.base>=KG_MIN).sort((x,y)=>y.pct-x.pct);KG.prev=(b||[]).filter(x=>x.base>=KG_MIN).sort((x,y)=>y.pct-x.pct);KG.prevWk=pw;KG.wk=wk;KG.t=Date.now();KG.me=be.uid||''}catch(e){KG.L=KG.L||[]}finally{KG.busy=false;kgPaint()}}
+const kgPct=v=>`<b class="${v>0?'kg-up':v<0?'kg-dn':''}">${v>0?'+':''}${v.toFixed(2)}%</b>`;
+const kgWon=v=>{const a=Math.abs(Math.round(v)),s=v>0?'+':v<0?'−':'';return s+(a>=1e8?(Math.round(a/1e7)/10)+'억':a>=1e4?Math.round(a/1e4).toLocaleString('ko-KR')+'만':a.toLocaleString('ko-KR'))+'원'};
+function kgPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='king')return;let box=P0.querySelector(':scope>.stx');if(!box){box=document.createElement('div');box.className='stx';P0.appendChild(box)}
+  const wk=kgWk(),t0=kgStart(wk),d0=new Date(t0+9*3600e3),d1=new Date(t0+6*864e5+9*3600e3);const md=d=>`${d.getUTCMonth()+1}/${d.getUTCDate()}`;
+  const m=kgMine();const L=KG.L;const me=KG.me;const myIdx=L&&me?L.findIndex(x=>x.uid===me):-1;
+  const medal=i=>i<3?`<i class="kg-md kg-md${i+1}">${pxi('crown')}</i>`:`<span class="kg-rn">${i+1}</span>`;
+  const prevTop=(KG.prev||[]).slice(0,3);
+  box.innerHTML=`<div class="kg">
+    <div class="kg-h"><b>${pxi('crown')}이번 주 주식왕</b><span>${md(d0)}(월) ~ ${md(d1)}(일)</span></div>
+    ${prevTop.length?`<div class="kg-prev"><span>지난주</span>${prevTop.map((x,i)=>`<em class="kg-pv${i===0?' first':''}">${i+1}위 ${esc(x.nick)} ${x.pct>0?'+':''}${x.pct.toFixed(1)}%</em>`).join('')}</div>`:''}
+    <div class="kg-me">${m?(m.base<KG_MIN?`<p>이번 주 투자금이 ${KG_MIN.toLocaleString('ko-KR')}원 이상이면 순위에 올라가요</p>`:`<div><span>내 순위</span><b>${myIdx>=0?myIdx+1+'위':'집계 중'}</b></div><div><span>수익률</span>${kgPct(m.pct)}</div><div><span>손익</span><b>${kgWon(m.pl)}</b></div>`):'<p>시세를 불러오는 중이에요…</p>'}</div>
+    ${L==null?'<p class="st-none">순위를 불러오는 중이에요…</p>':L.length?`<ol class="kg-list">${L.slice(0,50).map((x,i)=>`<li class="kg-row${x.uid===me?' me':''}">${medal(i)}<span class="kg-nm">${esc(x.nick)}${x.uid===me?' <em>나</em>':''}</span><span class="kg-v">${kgPct(x.pct)}<em>${kgWon(x.pl)}</em></span></li>`).join('')}</ol>`:'<p class="st-none">아직 이번 주 순위가 없어요</p>'}
+    <p class="kg-note">월요일 0시에 새로 시작해요 · 5분마다 갱신</p></div>`}
+{const _spK=stPaint;stPaint=function(){const r=_spK.apply(this,arguments);try{if(ST_VIEW==='king'){kgPaint();if(!KG.t||Date.now()-KG.t>60000)kgLoad()}}catch(e){}return r}}
+setTimeout(()=>kgPush(),8000);setInterval(()=>{if(!document.hidden)kgPush()},300000);
+setInterval(()=>{try{if(ST_VIEW==='king'&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk'&&!document.hidden){kgPush(true).then(kgLoad)}}catch(e){}},60000);
+{const st=document.createElement('style');st.textContent=`
+#cfStk .kg{display:flex;flex-direction:column;gap:10px}
+#cfStk .kg-h{display:flex;align-items:center;justify-content:space-between}#cfStk .kg-h b{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:800}#cfStk .kg-h b .pxi{width:16px;height:16px;color:#E0A100}#cfStk .kg-h span{font-size:10.5px;color:#999}
+#cfStk .kg-prev{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 10px;border-radius:10px;background:#FFF8E1;font-size:10.5px}#cfStk .kg-prev>span{color:#B88600;font-weight:700;margin-right:2px}#cfStk .kg-pv{font-style:normal;color:#7A6A3A}#cfStk .kg-pv.first{font-weight:800;color:#5A4500}
+#cfStk .kg-me{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px;border-radius:12px;background:#F7F7F7}#cfStk .kg-me div{display:flex;flex-direction:column;gap:2px}#cfStk .kg-me span{font-size:10px;color:#999}#cfStk .kg-me b{font-size:14px;font-weight:800}#cfStk .kg-me p{grid-column:1/-1;margin:0;font-size:11px;color:#888;text-align:center}
+#cfStk .kg-list{list-style:none;margin:0;padding:0}#cfStk .kg-row{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #F2F2F2}#cfStk .kg-row.me{background:#FAFCEB;border-radius:8px}
+#cfStk .kg-md{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none}#cfStk .kg-md .pxi{width:14px;height:14px}#cfStk .kg-md1{background:#FFE58A;color:#9A6B00}#cfStk .kg-md2{background:#E5E7EB;color:#6B7280}#cfStk .kg-md3{background:#F6D3B5;color:#9A5A2A}
+#cfStk .kg-rn{width:24px;text-align:center;font-size:12px;font-weight:800;color:#AAA;flex:none}
+#cfStk .kg-nm{flex:1;min-width:0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cfStk .kg-nm em{font-style:normal;font-size:9.5px;padding:1px 5px;border-radius:999px;background:var(--accent-point);color:var(--on-accent);margin-left:3px}
+#cfStk .kg-v{display:flex;flex-direction:column;align-items:flex-end;gap:1px}#cfStk .kg-v b{font-size:13px;font-weight:800}#cfStk .kg-v em{font-style:normal;font-size:10px;color:#999}
+#cfStk .kg-up{color:#e5484d}#cfStk .kg-dn{color:#3b82f6}
+#cfStk .kg-note{margin:0;font-size:10px;color:#AAA;text-align:center}`;document.head.appendChild(st)}
 sdLoad();
 window.stSvg=stSvg;window.stPaint=stPaint;
 })();
@@ -753,7 +801,7 @@ window.stSvg=stSvg;window.stPaint=stPaint;
   const head=pg.querySelector('.shop-head');
   const pull=()=>{[...pg.children].forEach(c=>{if(c!==body&&c!==head&&c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')main.appendChild(c)})};pull();
   new MutationObserver(pull).observe(pg,{childList:true});
-  const IC={mkt:['tent','자유시장'],stk:['chartUp','주식주문'],stkh:['coin','보유 종목'],stkr:['trophy','순위'],stkf:['star','관심종목'],stkt:['spark','테마'],mis:['trophy','미션'],shop:['tShop','상점']};
+  const IC={mkt:['tent','자유시장'],stk:['chartUp','주식주문'],stkh:['coin','보유 종목'],stkr:['trophy','순위'],stkf:['star','관심종목'],stkt:['spark','테마'],stkk:['crown','주식왕'],mis:['trophy','미션'],shop:['tShop','상점']};
   const paint=()=>{tabs.querySelectorAll('[data-shopt]').forEach(b=>{const x=IC[b.dataset.shopt];if(!x||b.querySelector('.cf-rl'))return;b.innerHTML=`${pxi(x[0])}<span class="cf-rl">${x[1]}</span>`})};paint();
   new MutationObserver(paint).observe(tabs,{childList:true,subtree:true,characterData:true});
   const st=document.createElement('style');st.textContent=`

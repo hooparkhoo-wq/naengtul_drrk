@@ -311,6 +311,20 @@ service cloud.firestore {
         && (!('ava' in request.resource.data) || (request.resource.data.ava is string && request.resource.data.ava.size() <= 90000 && request.resource.data.ava.matches('data:image/(png|jpeg|webp);base64,.*')));
       allow delete: if request.auth != null && u == request.auth.uid;
     }
+    // v419 주간 주식왕 랭킹: 한 주에 한 사람 한 장(문서 이름 = uid_주시작일) · 로그인한 누구나 보고, 자기 것만 써요
+    match /stkrank/{rid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && rid == request.auth.uid + '_' + request.resource.data.wk
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'wk', 'pct', 'pl', 'base', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
+        && request.resource.data.wk is string && request.resource.data.wk.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.pct is number && request.resource.data.pct >= -100 && request.resource.data.pct <= 1000000
+        && request.resource.data.pl is int && request.resource.data.base is int && request.resource.data.base >= 0
+        && request.resource.data.ts == request.time;
+      allow delete: if request.auth != null && rid.matches('^' + request.auth.uid + '_.*');
+    }
     match /mkhere/{u} {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null && u == request.auth.uid
