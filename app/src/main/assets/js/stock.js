@@ -734,8 +734,11 @@ try{Object.assign(PXM,{crown:['............','............','K....KK....K','KK..
 const KG_MIN=10000;
 const kgWk=(off=0)=>{const d=new Date(Date.now()+9*3600e3-off*7*864e5);const w=(d.getUTCDay()+6)%7;const m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-w));return m.toISOString().slice(0,10)};
 const kgStart=wk=>Date.parse(wk+'T00:00:00+09:00');
-function kgMine(){const P=sp(),wk=kgWk();if(!SD)return null;const S=stSum();
-  if(!P.wk||P.wk.k!==wk){P.wk={k:wk,ev0:Math.round(S.ev),t:Date.now()};spSave()}
+function kgMine(){const P=sp(),wk=kgWk();if(!SD)return null;
+  /* v421 인기 목록 밖 종목은 시세를 따로 받아야 해서, 받기 전엔 평가액이 0으로 잡혀 「−100%」가 됐어요 → 보유 종목 시세가 다 있을 때만 계산 */
+  for(const [sy,h] of Object.entries(P.hold||{})){if(!h||!(h.qty>0))continue;const x=find(sy);if(!x||!(coinPx(x)>0)){try{Promise.all([dirLoad(),qLoad()]).then(()=>{if(ST_VIEW==='king')kgPaint()})}catch(e){}return null}}
+  const S=stSum();
+  if(!P.wk||P.wk.k!==wk||!P.wk.v){P.wk={k:wk,ev0:Math.round(S.ev),t:Date.now(),v:2};spSave()}   /* v:2 전에 잡은 기준은 시세가 빠졌을 수 있어서 다시 */
   const t0=Math.max(kgStart(wk),+P.wk.t||0);   /* 기준을 잡은 뒤의 거래만 */let buy=0,sell=0;for(const h of P.hist||[]){if(!h||h.t<t0||h.id==='mig')continue;if(h.side==='buy')buy+=+h.coins||0;else if(h.side==='sell')sell+=+h.coins||0}
   const base=(P.wk.ev0||0)+buy,pl=S.ev+sell-buy-(P.wk.ev0||0);return {wk,base,pl,pct:base>0?pl/base*100:0}}
 let KG={wk:'',L:null,prev:null,t:0,sent:'',busy:false};
