@@ -82,7 +82,6 @@ async function rtms(api, lawd, ym) {
       if (!xml && !protoTried) { protoTried = true; PROTO = PROTO === 'https' ? 'http' : 'https'; log('switch to', PROTO); xml = await fetchText(u.replace(/^https?/, PROTO), 1); if (!xml) { PROTO = PROTO === 'https' ? 'http' : 'https'; } }
       if (!xml) continue;
       const code = tag(xml, 'resultCode') || tag(xml, 'returnReasonCode');
-      if (/SERVICE_KEY_IS_NOT_REGISTERED/.test(xml) && SVC_ALT[api] && !SVC_USE[api]) { SVC_USE[api] = SVC_ALT[api]; ki--; log('try', SVC_ALT[api]); continue; }
       if (code && !/^0+$/.test(code)) {
         log('API', api, lawd, ym, 'code', code, (tag(xml, 'resultMsg') || tag(xml, 'returnAuthMsg') || xml.replace(/\s+/g, ' ').slice(0, 160)));
         xml = null; continue;
