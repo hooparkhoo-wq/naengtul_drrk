@@ -3,13 +3,12 @@
    · 없어진 기능의 자료: 캐릭터 부품(charparts), 공식시장(offi-own), 옛 실패 기록(hallimg)
    · 다시 받으면 되는 임시 저장: 주식 시세 묶음(stockdata), 다른 사람 캐릭터 그림 모음(mkava)
    · 놀러 간 친구 방의 음식 스티커 보드 사본(stk:room:… · stk-old:room:… · stkvc:…)
-   · 소셜 글 작은 사진은 최근 20장만 남겨요(ig-thumb)
+   · (v427) 소셜 글 작은 사진은 지우지 않아요 — 예전 글 사진이 그걸로 보여서
 ──────────────────────────────────────────────────────────────── */
 (function(){const V='v426';let ls;try{ls=window.localStorage;if(ls.getItem('fridge-chef-lsclean')===V)return}catch(e){return}
   const rm=k=>{try{ls.removeItem(k)}catch(e){}};
   ['fridge-chef-charparts','fridge-chef-charparts2','fridge-chef-offi-own','fridge-chef-stockdata','fridge-chef-mkava','fridge-chef-hallimg'].forEach(rm);
   const ks=[];try{for(let i=0;i<ls.length;i++){const k=ls.key(i);if(k)ks.push(k)}}catch(e){}
   ks.forEach(k=>{if(/^fridge-chef-(stk:room:|stk-old:room:|stkvc:)/.test(k))rm(k)});
-  try{const m=JSON.parse(ls.getItem('fridge-chef-ig-thumb')||'null');if(m&&typeof m==='object'){const e=Object.entries(m);if(e.length>20){const keep=Object.fromEntries(e.slice(-20));ls.setItem('fridge-chef-ig-thumb',JSON.stringify(keep))}}}catch(e){}
   try{ls.setItem('fridge-chef-lsclean',V)}catch(e){}
 })();
