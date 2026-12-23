@@ -633,6 +633,8 @@ async function fbBackend(){
     // v206 방장(가장 먼저 들어온 사람)이 파티원 내보내기 · 다시 들어올 수 있게 풀기
     kick:(pid,u,nm)=>F.updateDoc(ref(pid),{members:F.arrayRemove(u),['names.'+u]:F.deleteField(),['favs.'+u]:F.deleteField(),['avatars.'+u]:F.deleteField(),['status.'+u]:F.deleteField(),['today.'+u]:F.deleteField(),['bubble.'+u]:F.deleteField(),['wish.'+u]:F.deleteField(),['kicked.'+u]:String(nm||'멤버').slice(0,12),updatedBy:uid}),
     unkick:(pid,u)=>F.updateDoc(ref(pid),{['kicked.'+u]:F.deleteField(),updatedBy:uid}),
+    /* v424 파티 안에서 내 이름 바꾸기 */
+    setMyName:pid=>F.updateDoc(ref(pid),{['names.'+uid]:String(NICK||'멤버').slice(0,12)}),
     leave:pid=>F.updateDoc(ref(pid),{members:F.arrayRemove(uid),['names.'+uid]:F.deleteField(),['favs.'+uid]:F.deleteField(),['avatars.'+uid]:F.deleteField()}),
     /* v209: 폰에 아직 받아 둔 내용이 없을 때 오는 '빈 임시 결과'(fromCache)는 무시 — 진짜 서버 답을 기다려요(파티가 없어진 걸로 오해해 끊기던 문제) */
     watch:(pid,cb,err)=>F.onSnapshot(ref(pid),{includeMetadataChanges:false},sn=>{if(sn.metadata.hasPendingWrites)return;if(!sn.exists()&&sn.metadata.fromCache)return;window.__PSYNC=Date.now();cb(sn.exists()?sn.data():null)},e=>{window.__PERR=String(e&&(e.code||e.message)||'오류');err&&err(e)}),
@@ -799,6 +801,7 @@ function renderParty(){
     const me=BE&&BE.uid;const names=Object.entries(PARTY.names||{});
     b.innerHTML=`<h3>${esc(PARTY.name||'우리 냉장고')}</h3><div class="mem">${names.map(([u,n])=>`<button type="button" class="mm${u===me?' me':''}${pview===u?' on':''}" data-pview="${esc(u)}" aria-pressed="${pview===u}">${AVATAR.svg(u===me?MYAVA:(PARTY.avatars||{})[u],62,esc(String(n).slice(0,12))+' 캐릭터')}${esc(String(n).slice(0,12))}${u===me?' (나)':''}</button>`).join('')||'<span>연결 중…</span>'}</div>
       ${pview&&PARTY.names[pview]?viewCard(pview,me):''}
+      <div class="fldr pname"><input type="text" id="pnick2" maxlength="12" value="${esc(NICK)}" placeholder="내 이름" aria-label="내 이름"><button type="button" class="go" data-pname="1">이름 저장</button></div>
       ${msg}<div class="row"><button type="button" class="go2 kakao" data-pshare="1">카카오톡으로 초대</button><button type="button" class="ghost" data-pcopy="1">링크 복사</button><button type="button" class="ghost" data-pava="1">내 캐릭터 코디</button></div>
       <p class="small" style="margin:0">냉장고 재료·유통기한·일주일 식단을 함께 써요. 서로의 즐겨찾기도 ★ 즐겨찾기에서 볼 수 있어요. 내 레시피는 각자 따로예요.</p>
       <div class="row"><button type="button" class="btn2 del" data-pleave="1">${leaveArm?'한 번 더 누르면 나가요':'파티 나가기'}</button><button type="button" class="btn2" data-pclose="1">닫기</button></div>`;return}
@@ -814,6 +817,8 @@ function renderParty(){
 $('#partyBtn').onclick=()=>{partyUI=partyUI?'':'open';pmsg='';leaveArm=false;renderParty();if(partyUI)$('#party').scrollIntoView({block:'nearest'})};
 $('#party').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.pava){go('char');return}
+  if(t.dataset.pname){const v=($('#pnick2')&&$('#pnick2').value||'').trim().slice(0,12);if(!v){partyMsg('이름을 적어 주세요.');return}NICK=v;try{localStorage.setItem('fridge-chef-nick',NICK)}catch(x){}
+    (async()=>{try{await backend();if(PARTY.id){await BE.setMyName(PARTY.id);PARTY.names=PARTY.names||{};if(BE.uid)PARTY.names[BE.uid]=NICK}pmsg='이름을 바꿨어요.';}catch(x){pmsg='이름을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.'}renderParty();try{playSfx('success')}catch(x){}})();return}
   if(t.dataset.pview!==undefined){pview=pview===t.dataset.pview?'':t.dataset.pview;renderParty();return}
   if(t.dataset.pclose){partyUI='';joinPid='';pview='';renderParty();return}
   if(t.dataset.pcreate){createParty();return}

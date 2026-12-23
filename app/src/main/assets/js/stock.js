@@ -741,7 +741,7 @@ function kgMine(){const P=sp(),wk=kgWk();if(!SD)return null;
 let KG={wk:'',L:null,prev:null,t:0,sent:'',busy:false};
 async function kgPush(force){try{if(typeof VISIT!=='undefined'&&VISIT)return;if(!SD){try{await sdLoad()}catch(e){}}
   if(Object.entries(sp().hold||{}).some(([sy,h])=>h&&h.qty>0&&!find(sy))){try{await Promise.all([dirLoad(),qLoad()])}catch(e){}}
-  const m=kgMine();if(!m||m.base<KG_MIN)return;const sig=m.wk+'|'+m.pct.toFixed(2)+'|'+Math.round(m.pl);if(!force&&sig===KG.sent)return;
+  const m=kgMine();if(!m||m.base<KG_MIN)return;const sig=m.wk+'|'+m.pct.toFixed(2)+'|'+Math.round(m.pl)+'|'+(typeof NICK!=='undefined'?NICK:'');if(!force&&sig===KG.sent)return;
   const be=await backend();if(!be||typeof be.stkRankPut!=='function')return;await be.stkRankPut({wk:m.wk,nick:String(typeof NICK!=='undefined'&&NICK||'익명'),pct:m.pct,pl:m.pl,base:m.base});KG.sent=sig}catch(e){}}
 async function kgLoad(){if(KG.busy)return;KG.busy=true;try{const be=await backend();if(!be||typeof be.stkRankList!=='function'){KG.L=KG.L||[];return}
   const wk=kgWk(),pw=kgWk(1);const [a,b]=await Promise.all([be.stkRankList(wk).catch(()=>null),KG.prev&&KG.prevWk===pw?Promise.resolve(KG.prev):be.stkRankList(pw).catch(()=>null)]);
