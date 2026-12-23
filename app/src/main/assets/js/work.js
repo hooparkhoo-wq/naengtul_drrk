@@ -28,17 +28,23 @@ function wsSaveNow(){clearTimeout(WS_T);try{localStorage.setItem(WK_K,JSON.strin
 const WK_RANKS=[[1,'사원'],[3,'주임'],[5,'대리'],[8,'과장'],[12,'차장'],[16,'부장'],[21,'이사'],[26,'상무'],[30,'대표']];
 const rankOf=lv=>{let r='사원';for(const [m,n] of WK_RANKS)if(lv>=m)r=n;return r};
 const pay=(s,days)=>Math.round(WK_JOBS[s.job][1]*(1+0.08*(s.level-1))*Math.min(WK_DAYS,days)/WK_DAYS);
+/* v429 주급 → 일급: 출근할 때마다 바로 들어와요 · 금액은 예전 하루치(주급÷5)의 3배 */
+const dayPay=s=>Math.round(WK_JOBS[s.job][1]/WK_DAYS*3*(1+0.08*(s.level-1)));
 const need=s=>s.level*LV_STEP;/* 다음 승급까지 누적 출근 */
 /* 지난주 주급 정산: 한 번만 (정산 키를 먼저 저장하고 · 코인 지급도 키로 한 번만) */
-function wsSettle(){const s=ws(),cur=wKey();if(typeof VISIT!=='undefined'&&VISIT)return;const due=Object.keys(s.weeks).filter(k=>k<cur&&k>(s.lastSettledWeekKey||'')).sort();if(!due.length)return;
+function wsSettle(){const s=ws(),cur=wKey();if(typeof VISIT!=='undefined'&&VISIT)return;
+  /* 일급으로 바꾸는 날: 이번 주에 이미 출근한 날은 일급으로 바로 정산하고, 이번 주부터는 주급 정산을 하지 않아요 */
+  if(!s.dailyFrom){s.dailyFrom=cur;const d0=s.weeks[cur]|0;wsSaveNow();if(d0>0){const amt=dayPay(s)*d0;try{if(coEarn('workmig:'+cur,amt,`일급 · ${WK_JOBS[s.job][0]} (이번 주 ${d0}일 출근분)`))setTimeout(()=>{try{toast(`💼 이번 주 출근 ${d0}일분 일급 ${amt.toLocaleString('ko-KR')}원이 들어왔어요`)}catch(e){}},900)}catch(e){}}}
+  const due=Object.keys(s.weeks).filter(k=>k<cur&&k<s.dailyFrom&&k>(s.lastSettledWeekKey||'')).sort();if(!due.length)return;
   let sum=0,n=0;s.lastSettledWeekKey=due[due.length-1];wsSaveNow();
   for(const k of due){const d=s.weeks[k]|0;if(!d)continue;const amt=pay(s,d);try{if(coEarn('work:'+k,amt,`주급 · ${WK_JOBS[s.job][0]} (${Math.min(WK_DAYS,d)}일 출근)`)){sum+=amt;n++}}catch(e){}}
   /* 오래된 주 기록은 정리 */for(const k of Object.keys(s.weeks))if(k<s.lastSettledWeekKey)delete s.weeks[k];wsSave();
   if(sum>0)setTimeout(()=>{try{toast(`💼 지난주 주급 ${sum.toLocaleString('ko-KR')}원이 들어왔어요`)}catch(e){}},600)}
 function wkCheck(btn){const s=ws(),t=dKey(),w=wKey();if(typeof VISIT!=='undefined'&&VISIT){toast('내 홈피로 돌아와서 출근해 주세요');return}
   if(s.lastCheck===t){toast('오늘은 이미 출근했어요');return}if(btn)btn.disabled=true;
-  s.lastCheck=t;s.weeks[w]=(s.weeks[w]|0)+1;s.total++;wsSaveNow();try{playSfx('success')}catch(e){}
-  toast(`출근 완료! 이번 주 ${Math.min(WK_DAYS,s.weeks[w])}일째 · 예상 주급 ${pay(s,s.weeks[w]).toLocaleString('ko-KR')}원`);wkPaint()}
+  s.lastCheck=t;s.weeks[w]=(s.weeks[w]|0)+1;s.total++;if(!s.dailyFrom)s.dailyFrom=w;wsSaveNow();try{playSfx('success')}catch(e){}
+  const amt=dayPay(s);let ok=false;try{ok=coEarn('workd:'+t,amt,`일급 · ${WK_JOBS[s.job][0]}`)}catch(e){}
+  toast(ok?`출근 완료! 일급 ${amt.toLocaleString('ko-KR')}원이 들어왔어요`:'출근 완료!');wkPaint()}
 function prog(){const s=ws();if(s.lastCheck!==dKey())return {p:0,t:'출근 전'};const d=new Date(),m=d.getHours()*60+d.getMinutes();const p=Math.max(0,Math.min(100,Math.round((m-540)/540*100)));return {p,t:p>=100?'퇴근!':p<=0?'출근 준비 중':''}}
 function myAva(){return (typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'img/default-char.png'}
 function myCat(){try{const c=catCfg();if(!c.on)return '';if(c.breed==='custom')return c.small||c.custom||'';return `img/cats/${c.breed}-sit.png`}catch(e){return ''}}
@@ -60,7 +66,7 @@ function officeHTML(){const s=ws(),pg=prog(),nick=String(typeof NICK!=='undefine
     <div class="wk-say">${esc(say)}</div></div>`}
 function cardHTML(){const s=ws(),w=wKey(),d=Math.min(WK_DAYS,s.weeks[w]|0),pg=prog(),done=s.lastCheck===dKey();
   return `<div class="wk-card"><div class="wk-row"><span class="wk-thumb"><img src="${esc(myAva())}" alt=""></span><div class="wk-info"><b>${esc(WK_JOBS[s.job][0])} · ${rankOf(s.level)} <em>${s.years}년차</em></b>
-      <span class="wk-pay">이번 주 예상 주급 <b>${pay(s,d).toLocaleString('ko-KR')}원</b> <em>(${d}/${WK_DAYS}일)</em></span>
+      <span class="wk-pay">일급 <b>${dayPay(s).toLocaleString('ko-KR')}원</b> <em>(이번 주 ${d}일 출근)</em></span>
       <span class="wk-prog"><span>오늘 근무 진척도 ${pg.t||pg.p+'%'}</span><i><s style="width:${pg.p}%"></s></i></span></div></div>
     <div class="wk-btns"><button type="button" class="wk-b1" data-wk="check"${done?' disabled':''}>${pxi('tBag')} ${done?'오늘 출근 완료':'일일 출근 체크'}</button>${isBig()?'':`<button type="button" class="wk-b2" data-wk="more">연차 / 재뽑기</button>`}</div></div>`}
 function wkPaint(){const sec=$('#cfWork');if(!sec||sec.hidden)return;wsSettle();const h=officeHTML()+cardHTML();if(sec.dataset.h!==h){sec.dataset.h=h;sec.innerHTML=h}}
