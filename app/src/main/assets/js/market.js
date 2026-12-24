@@ -893,6 +893,12 @@ setTimeout(()=>{mksPush();mksWatch()},3000);setInterval(mksPush,60000);
 #mkSheet .mks-it .mks-in{font-size:10px!important;line-height:1.3!important;display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}
 #mkSheet .mks-it .mks-ip{font-size:10px!important}
 #mkSheet .mks-it .mks-buy{min-width:40px;padding:0 8px!important;font-size:10.5px!important}
+/* v448 글자 안 겹치게: 그림 왼쪽 · 오른쪽에 (이름) · 가격 · 버튼을 위아래로 */
+#mkSheet .mks-it{grid-template-columns:40px minmax(0,1fr)!important;grid-template-rows:none!important;grid-auto-rows:auto;row-gap:3px!important}
+#mkSheet .mks-it .mks-im{grid-row:1/span 3!important;width:40px!important;height:40px!important}
+#mkSheet .mks-it .mks-in,#mkSheet .mks-it .mks-ip,#mkSheet .mks-it .mks-buy{grid-column:2!important;grid-row:auto!important}
+#mkSheet .mks-it .mks-ip{white-space:nowrap}
+#mkSheet .mks-it .mks-buy{width:100%!important;min-width:0!important;min-height:24px!important;height:24px;padding:0 6px!important;font-size:10.5px!important}
 #mkShopOv .mko-card .mko-n,#mkShopOv .mko-card .mko-n b{display:block!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:unset!important;font-size:9.5px!important;line-height:1.25!important;word-break:keep-all;overflow-wrap:anywhere;text-align:center}`;document.head.appendChild(s22)}
 {const s23=document.createElement('style');s23.textContent=`
 /* v364 내 노점상 창: 간격 · 글자 더 작게 */

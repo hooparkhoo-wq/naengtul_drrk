@@ -74,10 +74,9 @@ function trialHTML(t){const now=Date.now(),me=myUid(),{g,n}=tally(t),open=now<t.
       ${open&&t.by===me?`<button type="button" class="jl-del" data-jldel="${esc(t.id)}">취소</button>`:''}</div></li>`}
 function jlPaint(soft){const sec=document.getElementById('cfJail');if(!sec||sec.hidden)return;const on=jailOn(),st=jailSt(),pid=(typeof PARTY!=='undefined'&&PARTY.id)||'';
   if(soft&&sec.querySelector('.jl-scene')){const tl=sec.querySelector('.jl-tl');if(tl)tl.innerHTML=trList();const pl=sec.querySelector('.jl-pl');if(pl&&!(document.activeElement&&pl.contains(document.activeElement)))pl.innerHTML=plList();sceneChars();return}
-  sec.innerHTML=`${on?`<div class="jl-card jl-me-card"><p class="jl-h">${pxi('tJail')}<b>수감 중</b><span>죄목: ${esc(st.reason||'없음')}</span></p><p class="jl-left"><b data-jlleft>${hms(jailLeft())}</b><small>남은 형기</small></p><p class="jl-note">수감 중에는 자유시장에 내 캐릭터가 안 보이고, 시장 채팅 · 가판대를 쓸 수 없어요</p></div>`:''}
-    <div class="jl-card jl-sq"><p class="jl-h">${pxi('tJail')}<b>감옥 광장</b></p>
-      <div class="jl-scene"><div class="jl-chars"></div><p class="jl-none">지금 갇힌 사람이 없어요</p></div>
+  sec.innerHTML=`<div class="jl-card jl-sq"><div class="jl-scene"><div class="jl-chars"></div><p class="jl-none">지금 갇힌 사람이 없어요</p></div>
       ${on?`<div class="jl-chat"><div class="jl-log" aria-live="polite">${logHTML()}</div><form class="jl-f" autocomplete="off"><input type="text" id="jlIn" maxlength="40" placeholder="감옥 채팅" enterkeyhint="send" aria-label="감옥 채팅"><button type="submit" class="jl-go">보내기</button></form></div>`:''}</div>
+    ${on?`<div class="jl-card jl-me-card"><p class="jl-h">${pxi('tJail')}<b>수감 중</b><span>죄목: ${esc(st.reason||'없음')}</span></p><p class="jl-left"><b data-jlleft>${hms(jailLeft())}</b><small>남은 형기</small></p><p class="jl-note">수감 중에는 자유시장에 내 캐릭터가 안 보이고, 시장 채팅 · 가판대를 쓸 수 없어요</p></div>`:''}
     <div class="jl-card"><p class="jl-h">${pxi('tJail')}<b>재판에 올리기</b></p>${on?'<p class="jl-note">수감 중에는 재판을 열 수 없어요</p>':`<ul class="jl-pl">${plList()}</ul>`}</div>
     <div class="jl-card"><p class="jl-h">${pxi('tJail')}<b>재판</b></p><ul class="jl-tl">${trList()}</ul></div>`;
   sceneChars()}
@@ -121,7 +120,7 @@ Object.assign(PXM,{tJail:['............','KKKKKKKKKKKK','K.K..K..K.KK','K.K..K..
 {const _st=shopTab;shopTab=function(t){const r=_st.apply(this,arguments);try{const sec=document.getElementById('cfJail');if(sec){sec.hidden=SHOP_T!=='jail';if(SHOP_T==='jail'){['#cfShop','#cfMis','#cfMkt','#cfStk','#cfWork','#cfLotto'].forEach(q=>{const x=document.querySelector(q);if(x)x.hidden=true});trialSync();jlPaint();setTimeout(()=>{hereSync();mkSync()},0)}}}catch(e){}return r}}
 window.jailOn=jailOn;window.jailLeft=jailLeft;window.jailSt=jailSt;window.jlPaint=jlPaint;window.jailHms=hms;
 const st=document.createElement('style');st.textContent=`
-#cfJail{display:flex;flex-direction:column;gap:12px}#cfJail[hidden]{display:none!important}
+#cfJail{display:flex;flex-direction:column;gap:12px}#cfJail .jl-sq{padding:8px!important}#cfJail[hidden]{display:none!important}
 html[data-ui=big] #pgCoin [data-shopt=jail],html[data-ui=big] #cfJail,html[data-ui=big] #mkJailBan{display:none!important}
 html body #cfJail,html body #cfJail *{font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif!important;letter-spacing:-.01em}
 .jl-card{background:#fff;border:1px solid #EDEDED;border-radius:16px;padding:14px 12px}
