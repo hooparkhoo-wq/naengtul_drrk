@@ -69,7 +69,7 @@ function miniStall(s,i,cls){const nm=String(s.mine&&myStall().title?myStall().ti
 function miniStallOld(s,i,cls){const k=(i<0?0:i);const c=MK_AWN[k%MK_AWN.length];return `<span class="mk-tent ${cls||''}${k%2?' is-r':''}" style="--awn:${c}"><i class="mk-flag">${pxi(MK_FLAG[k%MK_FLAG.length])}</i><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-crate"></i></span>`}
 function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' is-mine':''}${s.closed?' is-closed':''}${s.sample?' is-sample':''}${MK_SEL===s.id?' on':''}" data-mkst="${esc(s.id)}" data-i="${i}" aria-label="${esc(s.title)} 가판대">
   ${miniStall(s,i)}</button>`}
-function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll();const F=mkFilter(L);const show=MK_MORE?F:F.slice(0,8);
+function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll();const F=mkFilter(L);const show=F.slice(0,40);/* v442 가판대를 다 보여요(아래로 층이 늘어나요) */
   const rows=[];for(let i=0;i<show.length;i+=2)rows.push(show.slice(i,i+2));
   const cnt=$('#mkCnt');const ban=$('#mkBan');if(ban)ban.innerHTML=`${pxi('horn')}<span>현재 <b>${n}</b>개의 유저 가판대가 영업 중이에요!</span><img class="mk-bcat" src="img/cats/persian-sit.png" alt="">`;if(cnt){const hn=mkHereList().length;cnt.innerHTML=`${pxi('pMem')}<b>${hn}</b>`;cnt.setAttribute('aria-label',`지금 시장을 보고 있는 사람 ${hn}명`)}
   const pl=$('#mkPlaza');if(!pl)return;
@@ -77,7 +77,7 @@ function mkPaint(){const P=$('#cfMkt');if(!P||P.hidden)return;const {L,n}=mkAll(
   const scene=`<div class="mk-topwrap"><img class="mk-bgtop" src="img/market/top.jpg" alt="" aria-hidden="true">${slots.map((st,k)=>`<div class="mk-slot s${k}">${stallHTML(st,k)}</div>`).join('')}${slots.length?`<span class="mk-say mk-say-top" aria-hidden="true">${MK_SAY[0]}</span>`:''}</div>`;
   const floor=(inner,ri,last)=>`<div class="mk-row mk-imgrow">${inner}</div>`;
   pl.innerHTML=scene+(rows.length?rows.map((r,ri)=>floor(`${stallHTML(r[0],ri*2)}<span class="mk-mid" aria-hidden="true">${mkWalkers(ri,rows.length)}</span>${r[1]?stallHTML(r[1],ri*2+1):'<span class="mk-stall is-empty" aria-hidden="true"></span>'}`,ri,ri===rows.length-1)).join(''):'')+(show.length?'':floor(`<p class="mk-empty">${MK_Q.trim()?'찾는 가판대가 없어요':'아직 열린 가판대가 없어요'}</p><span class="mk-mid mk-mid-empty" aria-hidden="true">${mkWalkers(0,1)}</span>`,0,false))+'<img class="mk-bgbot" src="img/market/bottom.jpg" alt="" aria-hidden="true">'+`
-    ${F.length>8?`<button type="button" class="mk-more" data-mkmore>${MK_MORE?'접기':`가판대 더 보기 ${F.length-8}`}</button>`:''}`;
+    ${false?`<button type="button" class="mk-more" data-mkmore>${MK_MORE?'접기':`가판대 더 보기 ${F.length-8}`}</button>`:''}`;
   const fab=$('#mkFab');if(fab){fab.hidden=big();fab.disabled=vis();fab.innerHTML=`${pxi('tent')}<span>${myStall().isOpen?'내 가판대 관리':'내 노점상 열기'}</span>`}
   mkSheetPaint()}
 function mkFind(id){return mkAll().L.find(s=>s.id===id)}
@@ -780,33 +780,33 @@ function mkxBuild(){const pl=$('#mkPlaza');if(!pl||big()||!pl.offsetParent)retur
   const stalls=[...pl.querySelectorAll('.mk-stall:not(.is-empty)')];const empty=pl.querySelector('.mk-empty');const more=pl.querySelector('.mk-more');
   const V=pl.clientWidth||324;const r0=pl.querySelector('.mk-imgrow');const s0=stalls[0];
   const sW=s0?s0.getBoundingClientRect().width||124:Math.round(V*0.383);const rowH=Math.max(120,Math.round(V*138/324));const topH=Math.round(V*439/692),botH=Math.round(V*102/692);
-  const n=stalls.length,screens=Math.max(1,Math.ceil(n/4)),W=V*screens;MKX.V=V;MKX.W=W;
+  const n=stalls.length,NF=Math.max(2,Math.ceil(n/2)),W=V;MKX.V=V;MKX.W=W;MKX.NF=NF;MKX.topH=topH;MKX.rowH=rowH;/* v442 옆으로 넓어지지 않고 아래로 층이 늘어나요(한 층에 가판대 2개) */
   const sc0=pl.querySelector('.mkx-scroll');const keep=sc0?sc0.scrollLeft:0;
   const wrap=document.createElement('div');wrap.className='mkx-scroll';
   const map=document.createElement('div');map.className='mkx-map';map.style.width=W+'px';map.style.setProperty('--V',V+'px');
-  map.innerHTML=`<div class="mkx-top" style="height:${topH}px"></div><div class="mkx-floor" data-f="0" style="height:${rowH}px"></div><div class="mkx-floor" data-f="1" style="height:${rowH}px"></div><div class="mkx-bot" style="height:${botH}px"></div><div class="mkx-chars"></div>`;
+  map.innerHTML=`<div class="mkx-top" style="height:${topH}px"></div>${Array.from({length:NF},(_,k)=>`<div class="mkx-floor" data-f="${k}" style="height:${rowH}px"></div>`).join('')}<div class="mkx-bot" style="height:${botH}px"></div><div class="mkx-chars"></div>`;
   const floors=[...map.querySelectorAll('.mkx-floor')];
-  stalls.forEach((st,i)=>{const f=Math.floor(i/2)%2,c=Math.floor(i/4)*2+i%2;const x=c*(V/2)+(c%2===0?V*0.08:8);st.style.left=Math.round(x)+'px';st.style.width=Math.round(sW)+'px';st.classList.add('mkx-st');floors[f].appendChild(st)});
+  stalls.forEach((st,i)=>{const f=Math.floor(i/2),c=i%2;const x=c*(V/2)+(c===0?V*0.08:8);st.style.left=Math.round(x)+'px';st.style.width=Math.round(sW)+'px';st.classList.add('mkx-st');floors[f].appendChild(st)});
   if(empty&&!n){floors[0].appendChild(empty)}
   wrap.appendChild(map);pl.innerHTML='';pl.appendChild(wrap);if(more)pl.appendChild(more);
-  MKX.F=[topH+rowH-26,topH+rowH*2-26];/* 층마다 발 높이 */
+  MKX.F=Array.from({length:NF},(_,k)=>topH+rowH*(k+1)-26);/* 층마다 발 높이 */
   MKX.prog=true;wrap.scrollLeft=keep;wrap.addEventListener('scroll',()=>{if(MKX.prog){MKX.prog=false;return}MKX.follow=false;clearTimeout(MKX.ft);MKX.ft=setTimeout(()=>MKX.follow=true,2500)},{passive:true});
-  map.addEventListener('click',e=>{if(e.target.closest('.mk-stall,.mkx-c'))return;const r=map.getBoundingClientRect();const y=e.clientY-r.top,x=e.clientX-r.left;const f=y<topH+rowH?0:1;const me=mkxMe();if(f!==me.f){me.f=f;me.vy=-170;me.y=0}me.tx=Math.max(8,Math.min(W-38,x-15));MKX.follow=true});
+  map.addEventListener('click',e=>{if(e.target.closest('.mk-stall,.mkx-c'))return;const r=map.getBoundingClientRect();const y=e.clientY-r.top,x=e.clientX-r.left;const f=Math.max(0,Math.min(NF-1,Math.floor((y-topH)/rowH)));const me=mkxMe();if(f!==me.f){me.f=f;me.vy=-170;me.y=0}me.tx=Math.max(8,Math.min(W-38,x-15));MKX.follow=true});
   MKX.built=true;mkxSync();mkxDraw();mkxLoop()}
 function mkxMe(){if(!MKX.me){MKX.me={id:'me',x:MKX.V*0.5-15,f:1,y:0,vy:0,tx:null,face:1,me:true}}return MKX.me}
 function mkxSync(){const me=mkxMe();me.x=Math.max(8,Math.min(MKX.W-38,me.x));const L=mkHereList();const myId=typeof GAL_UID!=='undefined'?GAL_UID:'';const seen=new Set();
-  L.forEach(p=>{if(!p.uid||p.uid===myId)return;seen.add(p.uid);let o=MKX.others[p.uid];if(!o){o=MKX.others[p.uid]={id:p.uid,x:Math.random()*(MKX.W-40)+8,f:Math.random()<.5?0:1,y:0,vy:0,tx:null,wait:Math.random()*2,face:1}}o.nick=p.nick||'익명';o.ava=p.ava||'img/default-char.png'});
+  L.forEach(p=>{if(!p.uid||p.uid===myId)return;seen.add(p.uid);let o=MKX.others[p.uid];if(!o){o=MKX.others[p.uid]={id:p.uid,x:Math.random()*(MKX.W-40)+8,f:Math.floor(Math.random()*Math.max(1,(MKX.F||[]).length||2)),y:0,vy:0,tx:null,wait:Math.random()*2,face:1}}o.nick=p.nick||'익명';o.ava=p.ava||'img/default-char.png'});
   Object.keys(MKX.others).forEach(k=>{if(!seen.has(k))delete MKX.others[k]})}
 function mkxDraw(){const layer=document.querySelector('#mkPlaza .mkx-chars');if(!layer)return;const me=mkxMe(),mi=mkxMeInfo();const all=[{...me,nick:mi.nick,ava:mi.ava},...Object.values(MKX.others)];
   const have=new Set();all.forEach(c=>{have.add(c.id);let el=layer.querySelector(`[data-cid="${CSS.escape(c.id)}"]`);if(!el){el=document.createElement('span');el.className='mkx-c'+(c.me?' is-me':'');el.dataset.cid=c.id;el.innerHTML=`<span class="mkx-nm"></span><img alt="" draggable="false">`;layer.appendChild(el)}
     const nm=el.querySelector('.mkx-nm');if(nm.textContent!==c.nick)nm.textContent=c.nick;const im=el.querySelector('img');if(im.getAttribute('src')!==c.ava)im.setAttribute('src',c.ava)});
   [...layer.children].forEach(el=>{if(!have.has(el.dataset.cid))el.remove()});mkxPos()}
 function mkxPos(){const layer=document.querySelector('#mkPlaza .mkx-chars');if(!layer)return;const list=[mkxMe(),...Object.values(MKX.others)];
-  list.forEach(c=>{const el=layer.querySelector(`[data-cid="${CSS.escape(c.id)}"]`);if(!el)return;const fy=MKX.F[c.f]||0;el.style.transform=`translate(${Math.round(c.x)}px,${Math.round(fy-34+c.y)}px)`;el.style.zIndex=String(10+c.f*10+(c.me?5:0));el.classList.toggle('flip',c.face<0)})}
+  list.forEach(c=>{const el=layer.querySelector(`[data-cid="${CSS.escape(c.id)}"]`);if(!el)return;if(c.f>=(MKX.F||[]).length)c.f=Math.max(0,(MKX.F||[]).length-1);const fy=MKX.F[c.f]||0;el.style.transform=`translate(${Math.round(c.x)}px,${Math.round(fy-34+c.y)}px)`;el.style.zIndex=String(10+c.f*10+(c.me?5:0));el.classList.toggle('flip',c.face<0)})}
 function mkxStep(c,dt,ai){const sp=c.me||c.remote?110:45;let dir=0;
   if(c.me){if(MKX.keys.l)dir=-1;else if(MKX.keys.r)dir=1;else if(c.tx!=null){const d=c.tx-c.x;if(Math.abs(d)<3)c.tx=null;else dir=Math.sign(d)}}
   else if(c.remote){if(c.tx!=null){const d=c.tx-c.x;if(Math.abs(d)<3)c.tx=null;else dir=Math.sign(d)}}
-  else{if(c.tx==null){c.wait-=dt;if(c.wait<=0){c.tx=Math.random()*(MKX.W-46)+8;if(Math.random()<.25){c.f=c.f?0:1;c.vy=-170}}}else{const d=c.tx-c.x;if(Math.abs(d)<3){c.tx=null;c.wait=1+Math.random()*3;if(Math.random()<.3&&c.y===0)c.vy=-180}else dir=Math.sign(d)}}
+  else{if(c.tx==null){c.wait-=dt;if(c.wait<=0){c.tx=Math.random()*(MKX.W-46)+8;if(Math.random()<.25){const nf=Math.max(1,(MKX.F||[]).length);c.f=Math.max(0,Math.min(nf-1,c.f+(Math.random()<.5?-1:1)));c.vy=-170}}}else{const d=c.tx-c.x;if(Math.abs(d)<3){c.tx=null;c.wait=1+Math.random()*3;if(Math.random()<.3&&c.y===0)c.vy=-180}else dir=Math.sign(d)}}
   if(dir){c.x+=dir*sp*dt;c.face=dir}c.x=Math.max(8,Math.min(MKX.W-38,c.x));
   if(c.vy||c.y<0){c.vy+=620*dt;c.y+=c.vy*dt;if(c.y>=0){c.y=0;c.vy=0}}}
 function mkxLoop(){if(MKX.raf)return;MKX.last=performance.now();const tick=t=>{MKX.raf=0;const pl=$('#mkPlaza');if(!pl||!pl.offsetParent||document.hidden||!pl.querySelector('.mkx-chars'))return;
@@ -828,7 +828,7 @@ let MKX_DRAG=null;
 document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('#mkPlaza .mkx-c');if(!el||e.button>0)return;e.preventDefault();e.stopPropagation();const id=el.dataset.cid;const c=id==='me'?mkxMe():MKX.others[id];if(!c)return;
   MKX_DRAG={id,el,x0:e.clientX,y0:e.clientY,moved:false,pid:e.pointerId};try{el.setPointerCapture(e.pointerId)}catch(x){}},true);
 document.addEventListener('pointermove',e=>{const D=MKX_DRAG;if(!D||e.pointerId!==D.pid||D.id!=='me')return;const dx=e.clientX-D.x0,dy=e.clientY-D.y0;if(!D.moved&&Math.hypot(dx,dy)<6)return;D.moved=true;D.el.classList.add('drag');
-  const map=document.querySelector('#mkPlaza .mkx-map');if(!map)return;const r=map.getBoundingClientRect();const me=mkxMe();me.tx=null;me.x=Math.max(8,Math.min(MKX.W-38,e.clientX-r.left-15));const y=e.clientY-r.top;const f=y<(MKX.F[0]+20)?0:1;if(f!==me.f){me.f=f}me.face=dx<0?-1:1;MKX.follow=true;mkxPos()},true);
+  const map=document.querySelector('#mkPlaza .mkx-map');if(!map)return;const r=map.getBoundingClientRect();const me=mkxMe();me.tx=null;me.x=Math.max(8,Math.min(MKX.W-38,e.clientX-r.left-15));const y=e.clientY-r.top;const f=Math.max(0,Math.min((MKX.NF||2)-1,Math.floor((y-(MKX.topH||0))/(MKX.rowH||1))));if(f!==me.f){me.f=f}me.face=dx<0?-1:1;MKX.follow=true;mkxPos()},true);
 document.addEventListener('pointerup',e=>{const D=MKX_DRAG;if(!D||e.pointerId!==D.pid)return;MKX_DRAG=null;D.el.classList.remove('drag');const c=D.id==='me'?mkxMe():MKX.others[D.id];if(c&&!D.moved)mkxJump(c,D.el);else{try{playSfx('land')}catch(x){}}},true);
 document.addEventListener('pointercancel',()=>{if(MKX_DRAG){MKX_DRAG.el.classList.remove('drag');MKX_DRAG=null}},true);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mkPlaza .mkx-c')){e.preventDefault();e.stopPropagation()}},true);
@@ -934,14 +934,18 @@ const MKC={last:{px:null,pf:null},t:0,log:[],seen:{},open:(()=>{try{return local
 function mkcSend(d){try{const be=MKH.be;if(!be||typeof be.mkHereMove!=='function')return Promise.resolve();return be.mkHereMove(d).catch(()=>{})}catch(e){return Promise.resolve()}}
 setInterval(()=>{if(!MKH.on||!MKX.built||!MKX.W)return;const me=mkxMe();const dest=me.tx!=null?me.tx:me.x;const px=Math.round(dest/MKX.W*1000)/1000;
   if(MKC.last.px!=null&&Math.abs(px-MKC.last.px)<.008&&MKC.last.pf===me.f)return;MKC.last={px,pf:me.f};mkcSend({px,pf:me.f})},800);
-function mkcBubble(id,text){const el=document.querySelector(`#mkPlaza .mkx-c[data-cid="${CSS.escape(id)}"]`);if(!el)return;let b=el.querySelector('.mkx-bub');if(!b){b=document.createElement('span');b.className='mkx-bub';el.prepend(b)}
-  b.textContent=text;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),5000)}
+/* v442 말풍선: 캐릭터를 다시 그려도(가판대가 바뀌어도) 7초 동안 남아요 */
+const MKB={};
+function mkcBubble(id,text,keep){if(!keep)MKB[id]={text,until:Date.now()+7000};const el=document.querySelector(`#mkPlaza .mkx-c[data-cid="${CSS.escape(id)}"]`);if(!el)return;let b=el.querySelector('.mkx-bub');if(!b){b=document.createElement('span');b.className='mkx-bub';el.prepend(b)}
+  if(keep&&b.textContent===text&&b.classList.contains('on'))return;b.textContent=text;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(b._t);const left=Math.max(500,(MKB[id]?MKB[id].until:Date.now()+7000)-Date.now());b._t=setTimeout(()=>b.classList.remove('on'),left)}
+function mkcBubRe(){const now=Date.now();for(const [id,v] of Object.entries(MKB)){if(v.until<now){delete MKB[id];continue}mkcBubble(id,v.text,true)}}
 function mkcLog(nick,text,me){if(!me&&!MKC.open)MKC.unread=true;MKC.log.push({nick,text,me,t:Date.now()});MKC.log=MKC.log.slice(-40);mkcPaint()}
 function mkcApply(){const myId=typeof GAL_UID!=='undefined'?GAL_UID:'';mkHereList().forEach(p=>{if(!p.uid||p.uid===myId)return;const o=MKX.others[p.uid];
     if(o&&p.px!=null&&MKX.W){o.remote=true;const tx=Math.max(8,Math.min(MKX.W-38,p.px*MKX.W));if(p.pf!=null&&p.pf!==o.f){o.f=p.pf;o.vy=-170;o.y=0}if(Math.abs(tx-o.x)>2)o.tx=tx}
-    if(p.st&&MKC.seen[p.uid]!==p.st){const first=MKC.seen[p.uid]===undefined;MKC.seen[p.uid]=p.st;if(p.say&&Date.now()-p.st<20000){mkcBubble(p.uid,p.say);mkcLog(p.nick||'익명',p.say,false)}else if(!first&&p.say){mkcLog(p.nick||'익명',p.say,false)}}});mkxLoop()}
+    if(p.st&&MKC.seen[p.uid]!==p.st){const first=MKC.seen[p.uid]===undefined;MKC.seen[p.uid]=p.st;if(p.say&&Date.now()-p.st<60000){mkcBubble(p.uid,p.say);mkcLog(p.nick||'익명',p.say,false)}else if(!first&&p.say){mkcLog(p.nick||'익명',p.say,false)}}});mkxLoop()}
 {const _mhs=mkHereSoft;mkHereSoft=function(){const r=_mhs.apply(this,arguments);try{if(MKX.built){mkxSync();mkxDraw();mkcApply()}}catch(e){}return r}}
-{const _mxb=mkxBuild;mkxBuild=function(){const r=_mxb.apply(this,arguments);try{mkcMount();mkcApply()}catch(e){}return r}}
+{const _mxb=mkxBuild;mkxBuild=function(){const r=_mxb.apply(this,arguments);try{mkcMount();mkcApply();mkcBubRe()}catch(e){}return r}}
+{const _mxd=mkxDraw;mkxDraw=function(){const r=_mxd.apply(this,arguments);try{mkcBubRe()}catch(e){}return r}}
 function mkcPaint(){const L=document.querySelector('#mkChat .mkc-log');if(!L)return;L.innerHTML=MKC.log.map(m=>`<p class="${m.me?'me':''}"><b>${esc(m.nick)}</b>${esc(m.text)}</p>`).join('')||'<p class="mkc-empty">아직 조용해요</p>';L.scrollTop=L.scrollHeight;
   const c=document.getElementById('mkChat');if(c)c.classList.toggle('has-new',!!MKC.unread&&!MKC.open)}
 function mkcMount(){const pl=$('#mkPlaza');if(!pl||big()||document.getElementById('mkChat'))return;
