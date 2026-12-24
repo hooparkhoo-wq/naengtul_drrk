@@ -317,7 +317,7 @@ document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest
 /* v291: 음식 스티커를 한 번 톡 → 음식 이름 말풍선 (손가락을 뗄 때 바로 · 이름이 없으면 「이름 없는 요리」) · 말풍선이 잘리지 않게 위쪽에 */
 let STK_UP={x:0,y:0,t:0,id:''},STK_LAST=0;
 function stkShowNm(t){const id=t.dataset.stk;const s=stkList().find(x=>x.id===id);if(!s)return;let nm=String(s.name||'').trim();
-  if(!nm)nm=(typeof stkMineId==='function'&&stkMineId(id))?'꾹 눌러 이름 적기':'이름 없는 요리';
+  if(!nm)nm='이름 없는 요리';/* v438 「꾹 눌러 이름 적기」 대신 */
   let sp=t.querySelector(':scope>span');if(!sp){t.insertAdjacentHTML('beforeend','<span></span>');sp=t.querySelector(':scope>span')}sp.textContent=nm;
   document.querySelectorAll('#stkBoard .stk-t.nm-on').forEach(x=>{if(x!==t)x.classList.remove('nm-on')});t.classList.add('nm-on');
   clearTimeout(STK_NM.t);STK_NM={id,t:setTimeout(()=>{t.classList.remove('nm-on');STK_NM={id:'',t:0}},3000)}}

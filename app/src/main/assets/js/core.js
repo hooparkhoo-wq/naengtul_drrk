@@ -714,6 +714,7 @@ async function fbBackend(){
     stkPut:async(bid,s)=>{const d={img:s.img,name:String(s.name||'').slice(0,20),day:s.day,ts:Math.floor(+s.ts||Date.now()),uid};const pid=(window.STKP_MAP||{})[bid];
       if(pid&&!(window.STKP_BAD||{})[pid]){try{await F.setDoc(F.doc(db,'parties',pid,'stk',s.id),d);F.setDoc(F.doc(db,'boards',bid,'stk',s.id),d).catch(()=>{});return}catch(e){if(!/permission/i.test(String(e&&(e.code||e.message)||'')))throw e;(window.STKP_BAD=window.STKP_BAD||{})[pid]=1}}
       return F.setDoc(F.doc(db,'boards',bid,'stk',s.id),d)},
+    stkBoardList:bid=>F.getDocs(F.query(F.collection(db,'boards',bid,'stk'),F.orderBy('ts','desc'),F.limit(60))).then(qs=>qs.docs.map(d=>({id:d.id,name:String(d.data().name||'')}))),
     stkDel:async(bid,id)=>{const pid=(window.STKP_MAP||{})[bid];if(pid&&!(window.STKP_BAD||{})[pid]){await F.deleteDoc(F.doc(db,'parties',pid,'stk',id));F.deleteDoc(F.doc(db,'boards',bid,'stk',id)).catch(()=>{});return}
       return F.deleteDoc(F.doc(db,'boards',bid,'stk',id))},
     // 소셜 팔로우 레시피 함께 보기 (parties/{pid}/soc): 파티원만 보고 올리고 지워요
