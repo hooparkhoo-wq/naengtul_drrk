@@ -9,7 +9,7 @@ function spMigrate(){try{if(!PARTY.id||VISIT)return;const f='fridge-chef-stkmig:
     const L=[...cur,...add].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,STK_MAX);if(stkStore(L)){renderStk();toast(`혼자 쓸 때 붙인 스티커 ${add.length}개를 파티에도 붙였어요`)}}catch(e){}}
 function spNote(){try{const w=$('#stkWhere');if(!w||VISIT||!PARTY.id)return;let el=document.getElementById('stkSync');if(!el){w.insertAdjacentHTML('afterend','<p class="t-caption" id="stkSync"></p>');el=document.getElementById('stkSync')}
     const me=me_(),L=stkList();const mine=L.filter(x=>SP_UID[x.id]===me||!SP_UID[x.id]).length,oth=L.length-mine;
-    el.textContent=SP_ERR?`🔴 파티원에게 아직 안 보여요 · ${SP_ERR}`:SP_OK?`🟢 파티원과 같이 보는 중 · 스티커 ${L.length}개 (나 ${mine} · 파티원 ${oth})`:'⏳ 파티 스티커를 불러오는 중…'}catch(e){}}
+    el.classList.toggle('is-err',!!SP_ERR);el.textContent=SP_ERR?`🔴 파티원에게 아직 안 보여요 · ${SP_ERR}`:SP_OK?`🟢 파티원과 같이 보는 중 · 스티커 ${L.length}개 (나 ${mine} · 파티원 ${oth})`:'⏳ 파티 스티커를 불러오는 중…'}catch(e){}}
 {const _on=stkOnOwn;stkOnOwn=function(rkey,bid,list){try{if(STK_OWN.bid===bid&&PARTY.id&&rkey===PARTY.id){SP_OK=Date.now();SP_ERR='';const me=me_();
       for(const x of list||[])if(x&&x.id)SP_UID[x.id]=x.uid||'';
       const ids=new Set((list||[]).map(x=>x.id));if(SP_SEEN){const fresh=(list||[]).filter(x=>!SP_SEEN.has(x.id)&&x.uid&&x.uid!==me&&Date.now()-(+x.ts||0)<36e5);
@@ -49,3 +49,6 @@ function stkFit(img){return new Promise(ok=>{try{if(!img||img.length<=STK_LIM)re
 function stkFixLocal(id,img){try{for(const k of Object.keys(localStorage)){if(!/^fridge-chef-stk:/.test(k)||/^fridge-chef-stk:room:/.test(k))continue;const L=lsJ(k,[]);if(!Array.isArray(L))continue;let ch=false;for(const x of L)if(x&&x.id===id&&x.img!==img){x.img=img;ch=true}if(ch)stkLsSet(k,L)}}catch(e){}}
 const STK_FITW=new WeakSet();
 setInterval(()=>{try{if(BE&&typeof BE==='object'&&BE.stkPut&&!STK_FITW.has(BE)){STK_FITW.add(BE);const put=BE.stkPut;BE.stkPut=async(bid,s)=>{let x=s;if(s&&s.img&&s.img.length>STK_LIM){const img=await stkFit(s.img);if(img!==s.img){x={...s,img};stkFixLocal(s.id,img)}}return put(bid,x)}}}catch(e){}},300);
+
+/* v437 스티커가 파티원에게 안 올라갈 때만 이유를 한 줄로 보여 줘요(평소엔 숨김) */
+{const st=document.createElement('style');st.textContent='html body #stkSync.is-err{display:block!important;color:#C0392B}';document.head.appendChild(st)}

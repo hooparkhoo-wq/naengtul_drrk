@@ -702,9 +702,20 @@ async function fbBackend(){
     delGuest:(code,id)=>F.deleteDoc(F.doc(db,'rooms',code,'guest',id)),
     // 음식 스티커 보드 (boards/{id}/stk): 로그인한 누구나 보고, 파티원(혼자면 나)만 붙이고 지워요
     stkBoardMake:(bid,pid)=>F.setDoc(F.doc(db,'boards',bid),pid?{pid,owner:uid}:{owner:uid}),
-    stkWatch:(bid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'boards',bid,'stk'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,img:String(v.img||''),name:String(v.name||''),day:String(v.day||''),ts:+v.ts||0,uid:String(v.uid||'')}})),err),
-    stkPut:(bid,s)=>F.setDoc(F.doc(db,'boards',bid,'stk',s.id),{img:s.img,name:String(s.name||'').slice(0,20),day:s.day,ts:Math.floor(+s.ts||Date.now()),uid}),
-    stkDel:(bid,id)=>F.deleteDoc(F.doc(db,'boards',bid,'stk',id)),
+    /* v437 파티 스티커는 파티 문서 아래(parties/{파티}/stk)에 올려요 — 파티원이면 누구나 붙이고 보고 지울 수 있어요.
+       (예전 보드(boards)는 처음 만든 사람 기준이라, 파티원 한 명의 스티커가 서버에서 막혀 그 폰에만 보이는 일이 있었어요)
+       · 보드에도 같이 올려 둬서(실패해도 괜찮아요) 놀러 온 친구도 볼 수 있어요 · 규칙을 아직 안 올렸으면 예전 보드로 해요 */
+    stkWatch:(bid,cb,err)=>{const mapR=qs=>qs.docs.map(d=>{const v=d.data();return {id:d.id,img:String(v.img||''),name:String(v.name||''),day:String(v.day||''),ts:+v.ts||0,uid:String(v.uid||'')}});
+      const board=()=>F.onSnapshot(F.query(F.collection(db,'boards',bid,'stk'),F.orderBy('ts','desc'),F.limit(60)),qs=>cb(mapR(qs)),err);
+      const pid=(window.STKP_MAP||{})[bid];if(!pid||(window.STKP_BAD||{})[pid])return board();let un=null,alive=true;
+      un=F.onSnapshot(F.query(F.collection(db,'parties',pid,'stk'),F.orderBy('ts','desc'),F.limit(60)),qs=>{try{const f='fridge-chef-stkp1:'+pid;if(!localStorage.getItem(f)){localStorage.removeItem('fridge-chef-stksync:'+pid);localStorage.setItem(f,'1')}}catch(e){}cb(mapR(qs))},
+        e=>{if(/permission/i.test(String(e&&(e.code||e.message)||''))&&alive){(window.STKP_BAD=window.STKP_BAD||{})[pid]=1;try{un&&un()}catch(x){}un=board()}else err&&err(e)});
+      return ()=>{alive=false;try{un&&un()}catch(e){}}},
+    stkPut:async(bid,s)=>{const d={img:s.img,name:String(s.name||'').slice(0,20),day:s.day,ts:Math.floor(+s.ts||Date.now()),uid};const pid=(window.STKP_MAP||{})[bid];
+      if(pid&&!(window.STKP_BAD||{})[pid]){try{await F.setDoc(F.doc(db,'parties',pid,'stk',s.id),d);F.setDoc(F.doc(db,'boards',bid,'stk',s.id),d).catch(()=>{});return}catch(e){if(!/permission/i.test(String(e&&(e.code||e.message)||'')))throw e;(window.STKP_BAD=window.STKP_BAD||{})[pid]=1}}
+      return F.setDoc(F.doc(db,'boards',bid,'stk',s.id),d)},
+    stkDel:async(bid,id)=>{const pid=(window.STKP_MAP||{})[bid];if(pid&&!(window.STKP_BAD||{})[pid]){await F.deleteDoc(F.doc(db,'parties',pid,'stk',id));F.deleteDoc(F.doc(db,'boards',bid,'stk',id)).catch(()=>{});return}
+      return F.deleteDoc(F.doc(db,'boards',bid,'stk',id))},
     // 소셜 팔로우 레시피 함께 보기 (parties/{pid}/soc): 파티원만 보고 올리고 지워요
     socWatch:(pid,cb,err)=>F.onSnapshot(F.collection(db,'parties',pid,'soc'),{includeMetadataChanges:true},qs=>cb(qs.docs.map(d=>({...d.data(),id:d.id})),qs.metadata.fromCache),err),
     socPut:(pid,id,d)=>F.setDoc(F.doc(db,'parties',pid,'soc',id),{...d,uid,by:String(NICK||'멤버').slice(0,12),ts:Date.now()}),

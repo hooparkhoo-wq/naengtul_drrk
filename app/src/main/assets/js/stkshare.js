@@ -29,7 +29,7 @@ function stkOnVisit(code,bid,list){if(STK_V.bid!==bid||VISIT!==code)return;stkLs
 
 async function stkEnsure(){if(STK_LOCK)return;STK_LOCK=true;try{const be=await roomBE();if(!be||!be.stkWatch)return;
   if(!be.__stkWrap){const rp=be.roomPut;be.roomPut=async(code,d)=>{try{return await rp(code,d)}catch(e){if(d&&d.stkb){const o={...d};delete o.stkb;await rp(code,o);stkErr(e);return}throw e}};be.__stkWrap=1}/* 규칙을 아직 안 올렸으면 stkb 없이 올려요 */
-  const rkey=roomKey(),bid=(PARTY.id?'p':'u')+await stkHash(PARTY.id||be.uid);
+  const rkey=roomKey(),bid=(PARTY.id?'p':'u')+await stkHash(PARTY.id||be.uid);if(PARTY.id)(window.STKP_MAP=window.STKP_MAP||{})[bid]=PARTY.id;
   if(STK_OWN.bid!==bid){try{STK_OWN.un&&STK_OWN.un()}catch(e){}STK_OWN={bid,rkey,un:null};STK_BID=bid;
     try{await be.stkBoardMake(bid,PARTY.id||'')}catch(e){/* 이미 있으면 그대로 써요 */}
     STK_OWN.un=be.stkWatch(bid,L=>stkOnOwn(rkey,bid,L),stkErr);if(typeof publishMyRoom==='function')publishMyRoom()}

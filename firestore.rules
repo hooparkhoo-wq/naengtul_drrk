@@ -56,6 +56,22 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // v437 음식 스티커 (파티원만 보고 · 붙이고 · 지우기) — 예전 boards 보드는 처음 만든 사람 기준이라 파티원 스티커가 막히는 일이 있었어요
+      match /stk/{sid} {
+        allow read, delete: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members;
+        allow create, update: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members
+          && sid.matches('^[a-z0-9]{4,20}$')
+          && request.resource.data.keys().hasOnly(['img', 'name', 'day', 'ts', 'uid'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.img is string && request.resource.data.img.size() <= 300000
+          && request.resource.data.img.matches('^data:image/(png|webp);base64,.*')
+          && request.resource.data.name is string && request.resource.data.name.size() <= 20
+          && request.resource.data.day is string && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.ts is int;
+      }
+
       // 소셜 팔로우 레시피 함께 보기 (v99): 팔로우한 요리 계정(t:'a') · 가져온 레시피 글(t:'p')
       // 파티원만 보고 · 올리고 · 고치고 · 지울 수 있어요 (언팔로우하면 모두에게서 빠져요)
       match /soc/{sid} {
