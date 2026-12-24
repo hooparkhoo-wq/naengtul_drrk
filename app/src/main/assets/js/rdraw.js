@@ -124,7 +124,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#pDraw'))return;
   if(e.target.closest('#rdGo')){rdSpin();return}
   if(e.target.closest('[data-rdtake]')&&RD_PICK){const r=RD_PICK.r,have=rdHave(r);
     if(have){playSfx('select');if(typeof igOpenRecipe==='function')igOpenRecipe(have.id);return}
-    MY.unshift({...r,id:r.id||('my-sh-'+igHash(RD_PICK.rc))});saveMy();ALLING=null;try{renderCats();render()}catch(x){}
+    {const id='my-buy-'+igHash(RD_PICK.rc);if(!MY.some(m=>m.id===id))MY.unshift({...r,id})}saveMy();ALLING=null;try{renderCats();render()}catch(x){}
     playSfx('success');toast(`'${r.name}'을(를) 내 레시피에 저장했어요`);rdRender();const b=document.querySelector('#rdRes [data-rdtake]');b&&fxPop(b)}});
 {const _ss=setSub;setSub=function(k){if(k==='draw'&&(!rdVis()||rdBig()))k='home';const x=_ss.call(this,k);try{rdTabPaint();if(k==='draw')rdRender()}catch(e){}return x}}
 {const _rt=renderTown;renderTown=function(){const x=_rt.apply(this,arguments);try{rdTabPaint();if(typeof pSub!=='undefined'&&pSub==='draw'&&!RD_SPIN)rdRender()}catch(e){}return x}}

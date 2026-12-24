@@ -366,7 +366,7 @@ const IGUS_K='fridge-chef-my-unf';
 const iguOf=r=>{if(!r)return '';if(r.from&&/^[\w.]{1,30}$/.test(r.from))return String(r.from).toLowerCase();const m=String(r.point||'').match(/^@([\w.]{1,30}) 인스타 레시피/);if(m)return m[1].toLowerCase();
   try{if(r.src){const p=clFind(r.src);if(p&&p.a&&clKey(p.url||p.id)===clKey(r.src))return String(p.a).toLowerCase()}}catch(e){}return ''};
 function iguStash(){try{const M=iguMap();if(!Object.keys(M).length)return 0;const S=igJ(IGUS_K,{})||{};let n=0;const keep=[];
-  for(const r of MY){const h=iguOf(r);if(h&&M[h]&&!r.uname){(S[h]=S[h]||[]).push(r);n++}else keep.push(r)}
+  for(const r of MY){const h=iguOf(r);if(h&&M[h]&&!r.uname&&!/^my-buy-/.test(r.id||'')){(S[h]=S[h]||[]).push(r);n++}else keep.push(r)}
   if(n){MY=keep;saveMy();ALLING=null;try{localStorage.setItem(IGUS_K,JSON.stringify(S))}catch(e){}IG_POOLSIG='';try{igPool();render();if(TAB==='insta')igRender()}catch(e){}}return n}catch(e){return 0}}
 function iguRestore(h){try{h=String(h).toLowerCase();const S=igJ(IGUS_K,{})||{};const L=S[h];if(!Array.isArray(L)||!L.length)return 0;const have=new Set(MY.map(r=>r.id));const add=L.filter(r=>r&&!have.has(r.id)).map(r=>{try{return norm(r)}catch(e){return r}}).filter(Boolean);
   MY.unshift(...add);delete S[h];saveMy();ALLING=null;try{localStorage.setItem(IGUS_K,JSON.stringify(S))}catch(e){}return add.length}catch(e){return 0}}

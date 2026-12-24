@@ -30,7 +30,9 @@ function dlLayout(){const D=$('#detail');if(!D||document.documentElement.dataset
     if(b.classList.contains('favbig')){ic=pxi(b.classList.contains('on')||b.getAttribute('aria-pressed')==='true'?'dlStarOn':'dlStar');lb=lb||'즐겨찾기'}
     else if(/식단/.test(t))ic=pxi('cal');else if(/위시/.test(t))ic=pxi(/담김|빼기/.test(t)?'dlHeartOn':'dlHeart');else if(/지우|삭제/.test(t))ic=pxi('dlTrash');
     if(ic){b.innerHTML=`<span class="dl-ic" aria-hidden="true">${ic}</span><span class="dl-lb">${esc(lb)}</span>`}});
-  if(btns.length>=2){const bar=document.createElement('div');bar.className='dl-acts';btns[0].before(bar);btns.forEach(b=>bar.appendChild(b));const ra=q('.rt-acts',dh);if(ra&&!ra.children.length)ra.remove();bar.style.setProperty('--n',bar.children.length)}
+  if(btns.length>=2){const bar=document.createElement('div');bar.className='dl-acts';btns[0].before(bar);btns.forEach(b=>bar.appendChild(b));const ra=q('.rt-acts',dh);if(ra&&!ra.children.length)ra.remove();/* v434 버튼 줄에 「게시물 올리기」(내 홈피 게시물로 · 원래 아래 작은 글자 「파티 게시물에 공유」와 같아요) */
+    const shb=q('.sh-share',db);if(shb&&shb.dataset.shrid){bar.insertAdjacentHTML('beforeend',`<button type="button" class="dl-post" data-shrid="${esc(shb.dataset.shrid)}"><span class="dl-ic" aria-hidden="true">${pxi('post')}</span><span class="dl-lb">게시물 올리기</span></button>`);shb.remove()}
+    bar.style.setProperty('--n',bar.children.length)}
   /* ⑤ 작은 글자 줄 */
   const links=[q('.ig-keep',db),q('.sh-share',db),q('.ig-src',db),...(q('.ig-dacts',dh)?[...q('.ig-dacts',dh).querySelectorAll('button')]:[])].filter(x=>x&&getComputedStyle(x).display!=='none');
   const acts=q('.dl-acts',dh);if(links.length){const ln=document.createElement('div');ln.className='dl-links';(acts||dh.lastElementChild).after(ln);links.forEach(x=>{x.classList.add('dl-link');ln.appendChild(x)})}
@@ -59,6 +61,7 @@ html:not([data-ui=big]) #detail .rph-detail{position:relative;border-radius:14px
 #detail .dl-srcrow{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0!important}
 #detail .dl-who{font-size:13px;margin-right:2px}
 #detail .dl-srcrow .btn2{padding:4px 10px!important;min-height:0!important;font-size:11.5px!important;border:1px solid #E3E3E3!important;border-radius:999px!important;background:#fff!important;box-shadow:none!important}
+html body #detail .dl-acts .dl-post .dl-lb{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:keep-all;line-height:1.15;text-align:center}
 #detail .dl-acts{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));margin:10px 0 6px;border:1px solid #E3E3E3;border-radius:10px;overflow:hidden;background:#fff}
 #detail .dl-acts>button{margin:0!important;min-height:40px!important;padding:6px 2px!important;border:0!important;border-radius:0!important;border-left:1px solid #EDEDED!important;background:none!important;box-shadow:none!important;font-size:12px!important;display:flex!important;align-items:center;justify-content:center;gap:4px;white-space:nowrap;color:#222!important}
 #detail .dl-acts>button:first-child{border-left:0!important}
