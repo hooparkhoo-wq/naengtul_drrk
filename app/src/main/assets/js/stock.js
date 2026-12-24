@@ -639,8 +639,10 @@ function ordKeypadHTML(x){const keys=['1','2','3','C','4','5','6','가능','7','
   <div class="so-kr"><span>수량</span><div class="so-kv on"><b>${ORD.kbuf||'0'}</b><small>주</small></div></div><div class="so-kr"><span>단가</span><div class="so-kv"><b>${oFmt(x,ORD.px)}</b><small>${oCur(x)}</small></div></div><div class="so-kr"><span>금액</span><div class="so-kv"><b>${x.mkt==='US'?((+ORD.kbuf||0)*ORD.px).toFixed(2):fmtC((+ORD.kbuf||0)*oCoins(x,ORD.px))}</b><small>${oCur(x)}</small></div></div>
   <div class="so-keys">${keys.map(k=>`<button type="button" data-sok="${k}">${k}</button>`).join('')}</div><div class="so-cfb"><button type="button" data-sokno>취소</button><button type="button" class="ok" data-sokok>확인</button></div></div></div>`}
 function ordPlace(){const x=find(ORD.sym);if(!x)return;const P=sp(),d=today();if(P.day.d!==d)P.day={d,n:0};if(P.day.n>=ST_DAY_MAX){toast(`오늘은 ${ST_DAY_MAX}번까지 주문할 수 있어요`);return false}
-  const side=ORD.tab,qty=ORD.qty,px=ORD.px;if(!(qty>0))return false;if(qty>canQty(x,side,px)){toast(side==='buy'?'원이 모자라요':'팔 수 있는 수량보다 많아요');return false}
-  const o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),sym:x.sym,mkt:x.mkt,side,px,qty,t:Date.now(),res:0};
+  const side=ORD.tab,qty=ORD.qty,px=ORD.px;if(!(qty>0))return false;
+  /* v430 실제 거래소처럼 가격 제한폭(현재가 ±30%) 밖의 주문은 받지 않아요 */
+  {const cur=oNative(x);if(!(cur>0)){toast('시세를 불러오는 중이에요 · 잠시 뒤에 주문해 주세요');return false}if(!(px>0)||px<cur*.7||px>cur*1.3){toast('주문 가격은 현재가의 ±30% 안에서만 낼 수 있어요');try{playSfx('error')}catch(e){}return false}}if(qty>canQty(x,side,px)){toast(side==='buy'?'원이 모자라요':'팔 수 있는 수량보다 많아요');return false}
+  const o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),sym:x.sym,mkt:x.mkt,side,px,qty,t:Date.now(),res:0,ref:oNative(x)};
   if(side==='buy'){const res=oCoins(x,px)*qty;if(!coSpend(res,`주식 매수 주문 · ${x.name} ${qty}주`)){toast('원이 모자라요');return false}o.res=res}
   ords().push(o);P.day.n++;spSave();try{playSfx('tap')}catch(e){}toast(`${side==='buy'?'매수':'매도'} 주문이 접수됐어요 · 체결되면 알려 드려요`);return true}
 function ordFill(o,x){const P=sp(),qty=o.qty,now=oNative(x),coins=oCoins(x,now)*qty,id='t'+Date.now().toString(36);
@@ -649,6 +651,8 @@ function ordFill(o,x){const P=sp(),qty=o.qty,now=oNative(x),coins=oCoins(x,now)*
   const rec={id,t:Date.now(),sym:x.sym,side:o.side,qty,px:oCoins(x,now),won:Math.round(wonOf(x)*1)||0,coins};P.hist.unshift(rec);P.hist=P.hist.slice(0,100);spSave();stDone(rec);try{stPaint();stDetailPaint()}catch(e){}}
 function ordTick(){const L=ords();if(!L.length)return;const now=Date.now();let ch=false;
   for(const o of L.slice()){if(now-o.t<3000)continue;const x=find(o.sym);if(!x||!isFinite(+x.price))continue;const p=oNative(x);
+    /* v430 시세가 아직 안 왔거나(0원) 이상한 값이면 체결하지 않아요(예전엔 0원으로 잡혀 아무리 낮은 매수가도 바로 체결됐어요) */
+    if(!(p>0)||(o.ref>0&&(p<o.ref*.5||p>o.ref*2)))continue;
     if((o.side==='buy'&&p<=o.px+1e-9)||(o.side==='sell'&&p>=o.px-1e-9)){sp().ord=ords().filter(v=>v!==o);ch=true;ordFill(o,x)}}
   if(ch)spSave();ordPaint()}
 setInterval(()=>{try{ordTick()}catch(e){}},2000);
