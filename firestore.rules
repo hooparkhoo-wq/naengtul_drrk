@@ -384,6 +384,31 @@ service cloud.firestore {
         && request.resource.data.ts == request.time;
       allow delete: if request.auth != null && u == request.auth.uid;
     }
+    // v444 감옥 재판 (모두) — 시장에 있는 사람을 올리고 · 누구나 기한 안에 유죄/무죄 한 표(내 표만 · 피고는 못 해요) · 다수결
+    match /trials/{tid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['by', 'byNick', 'who', 'whoNick', 'reason', 't', 'end', 'votes'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.who is string && request.resource.data.who.size() > 0 && request.resource.data.who.size() <= 128
+        && request.resource.data.who != request.auth.uid
+        && request.resource.data.byNick is string && request.resource.data.byNick.size() <= 10
+        && request.resource.data.whoNick is string && request.resource.data.whoNick.size() <= 10
+        && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 30
+        && request.resource.data.t is int && request.resource.data.end is int
+        && request.resource.data.t > request.time.toMillis() - 300000 && request.resource.data.t < request.time.toMillis() + 300000
+        && request.resource.data.end > request.resource.data.t
+        && request.resource.data.end - request.resource.data.t <= 3600000
+        && request.resource.data.votes is map && request.resource.data.votes.size() == 0;
+      allow update: if request.auth != null
+        && request.auth.uid != resource.data.who
+        && request.time.toMillis() < resource.data.end
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        && request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.votes[request.auth.uid] in ['g', 'n'];
+      allow delete: if request.auth != null && resource.data.by == request.auth.uid
+        && request.time.toMillis() < resource.data.end;
+    }
     // v443 감옥 광장 (수감 중인 사람이 있다고 알리고 · 말풍선)
     match /jailhere/{u} {
       allow read: if request.auth != null;

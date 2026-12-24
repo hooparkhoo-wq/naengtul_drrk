@@ -659,11 +659,11 @@ async function fbBackend(){
     mkHereBeat:()=>F.setDoc(F.doc(db,'mkhere',uid),{ts:F.serverTimestamp()},{merge:true}),
     mkHereMove:d=>F.setDoc(F.doc(db,'mkhere',uid),{...(Number.isFinite(d.px)?{px:Math.max(0,Math.min(1,Math.round(d.px*1000)/1000))}:{}),...(Number.isInteger(d.pf)&&d.pf>=0&&d.pf<40?{pf:d.pf}:{}),...(typeof d.say==='string'?{say:d.say.slice(0,40),st:Date.now()}:{}),ts:F.serverTimestamp()},{merge:true}),
     mkHereDel:()=>F.deleteDoc(F.doc(db,'mkhere',uid)),
-    /* v443 감옥: 파티 재판(parties/{파티}/trials) · 감옥 광장(jailhere/{uid}) */
-    trialAdd:(pid,d)=>F.addDoc(F.collection(db,'parties',pid,'trials'),{by:uid,byNick:String(d.byNick||'').slice(0,10),who:String(d.who||''),whoNick:String(d.whoNick||'').slice(0,10),reason:String(d.reason||'').slice(0,30),t:Math.floor(+d.t||Date.now()),end:Math.floor(+d.end),votes:{}}),
-    trialVote:(pid,tid,v)=>F.updateDoc(F.doc(db,'parties',pid,'trials',tid),{['votes.'+uid]:v==='g'?'g':'n'}),
-    trialDel:(pid,tid)=>F.deleteDoc(F.doc(db,'parties',pid,'trials',tid)),
-    trialWatch:(pid,cb,err)=>F.onSnapshot(F.query(F.collection(db,'parties',pid,'trials'),F.orderBy('t','desc'),F.limit(30)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,by:String(v.by||''),byNick:String(v.byNick||''),who:String(v.who||''),whoNick:String(v.whoNick||''),reason:String(v.reason||''),t:+v.t||0,end:+v.end||0,votes:v.votes&&typeof v.votes==='object'?v.votes:{}}})),err),
+    /* v444 감옥: 재판은 모두에게(trials) · 시장에 있는 사람을 올려요 · 감옥 광장(jailhere/{uid}) */
+    trialAdd:d=>F.addDoc(F.collection(db,'trials'),{by:uid,byNick:String(d.byNick||'').slice(0,10),who:String(d.who||''),whoNick:String(d.whoNick||'').slice(0,10),reason:String(d.reason||'').slice(0,30),t:Math.floor(+d.t||Date.now()),end:Math.floor(+d.end),votes:{}}),
+    trialVote:(tid,v)=>F.updateDoc(F.doc(db,'trials',tid),{['votes.'+uid]:v==='g'?'g':'n'}),
+    trialDel:tid=>F.deleteDoc(F.doc(db,'trials',tid)),
+    trialWatch:(cb,err)=>F.onSnapshot(F.query(F.collection(db,'trials'),F.orderBy('t','desc'),F.limit(30)),qs=>cb(qs.docs.map(d=>{const v=d.data();return {id:d.id,by:String(v.by||''),byNick:String(v.byNick||''),who:String(v.who||''),whoNick:String(v.whoNick||''),reason:String(v.reason||''),t:+v.t||0,end:+v.end||0,votes:v.votes&&typeof v.votes==='object'?v.votes:{}}})),err),
     jailHere:d=>F.setDoc(F.doc(db,'jailhere',uid),{uid,nick:String(d.nick||'').slice(0,10),ava:typeof d.ava==='string'&&d.ava.length<=80000?d.ava:'',until:Math.floor(+d.until||0),ts:F.serverTimestamp()}),
     jailHereSay:t=>F.setDoc(F.doc(db,'jailhere',uid),{say:String(t||'').slice(0,40),st:Date.now(),ts:F.serverTimestamp()},{merge:true}),
     jailHereBeat:()=>F.setDoc(F.doc(db,'jailhere',uid),{ts:F.serverTimestamp()},{merge:true}),
