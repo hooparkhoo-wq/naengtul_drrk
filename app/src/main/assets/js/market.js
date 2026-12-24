@@ -187,7 +187,7 @@ function mkmPaint(){const ov=$('#mkMyOv');if(!ov)return;const body=ov.querySelec
   ov.classList.toggle('mkm-editing',!!MKM.edit);
   if(MKM.edit){const i=body.querySelector('.mkm-pe input');if(i){const row=i.closest('.mkm-row');const sc3=body.querySelector('.mkm-scroll');if(row&&sc3){const rt=row.offsetTop-sc3.offsetTop;if(rt<sc3.scrollTop||rt+row.offsetHeight>sc3.scrollTop+sc3.clientHeight)sc3.scrollTop=Math.max(0,rt-8)}i.focus({preventScroll:true});try{i.select()}catch(e){}}}
   else if(fid){const f=document.getElementById(fid);if(f){f.focus({preventScroll:true});try{ss!=null&&f.setSelectionRange(ss,ss)}catch(e){}}}}
-function mkMyOpen(){if(vis()){toast('내 홈피로 돌아와서 가판대를 열어 주세요');return}if(big())return;const ov=$('#mkMyOv');const was=ov.classList.contains('on');
+function mkMyOpen(){if(vis()){toast('내 홈피로 돌아와서 가판대를 열어 주세요');return}if(typeof window.jailOn==='function'&&window.jailOn()){toast('수감자는 가판대를 열 수 없어요');return}if(big())return;const ov=$('#mkMyOv');const was=ov.classList.contains('on');
   if(!was){Object.assign(MKM,{openAt:Date.now(),edit:'',menu:'',arm:'',draft:null,ttMsg:'',ttErr:false,upPr:null});try{typeof galStart==='function'&&galStart()}catch(e){}setTimeout(()=>{if(mkmOn()&&!mkmTyping())mkmPaint()},6100)}
   mkmPaint();ov.classList.add('on');if(!was)mkSfx('select')}
 function mkmTyping(){const a=document.activeElement;return !!(a&&a.closest&&a.closest('#mkMyOv')&&/INPUT|SELECT/.test(a.tagName))}
@@ -710,8 +710,8 @@ function mkHereList(){const now=Date.now(),seen=new Set();return MKH.L.filter(p=
 function mkWalkers(ri,nRows){const L=mkHereList(),k=Math.max(1,nRows);return L.filter((p,j)=>j%k===ri).slice(0,3).map(p=>`<span class="mk-who"><span class="mk-say">${esc(p.nick||'익명')}</span><img class="mk-walker" src="${esc(p.ava||'img/default-char.png')}" alt=""></span>`).join('')}
 function mkHereSoft(){const sig=mkHereList().map(p=>p.uid+(p.ava||'').length).join(',');if(sig===MKH.sig)return;MKH.sig=sig;mkPaint()}
 async function mkHereStart(){if(MKH.on)return;MKH.on=true;try{const be=await backend();if(!MKH.on||!be||typeof be.mkHere!=='function'){return}MKH.be=be;
-  const ava=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'';be.mkHere({nick:String(typeof NICK!=='undefined'&&NICK||'나'),ava}).catch(()=>{});
-  MKH.beat=setInterval(()=>{be.mkHereBeat().catch(()=>{})},45000);
+  const ava=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'';/* v443 수감 중이면 시장에 내 캐릭터를 안 올려요 */const jl=()=>typeof window.jailOn==='function'&&window.jailOn();if(!jl())be.mkHere({nick:String(typeof NICK!=='undefined'&&NICK||'나'),ava}).catch(()=>{});
+  MKH.beat=setInterval(()=>{if(!jl())be.mkHereBeat().catch(()=>{})},45000);
   const sub=()=>{try{MKH.un&&MKH.un()}catch(e){}try{MKH.un=be.mkHereWatch(L=>{MKH.L=L||[];mkHereSoft()},()=>{MKH.L=[];mkHereSoft()})}catch(e){MKH.un=null}};
   sub();MKH.re=setInterval(()=>{sub();mkHereSoft()},60000)}catch(e){}}
 function mkHereStop(){if(!MKH.on)return;MKH.on=false;clearInterval(MKH.beat);clearInterval(MKH.re);try{MKH.un&&MKH.un()}catch(e){}MKH.un=null;MKH.L=[];MKH.sig='';try{MKH.be&&MKH.be.mkHereDel().catch(()=>{})}catch(e){}}
@@ -797,7 +797,7 @@ function mkxMe(){if(!MKX.me){MKX.me={id:'me',x:MKX.V*0.5-15,f:1,y:0,vy:0,tx:null
 function mkxSync(){const me=mkxMe();me.x=Math.max(8,Math.min(MKX.W-38,me.x));const L=mkHereList();const myId=typeof GAL_UID!=='undefined'?GAL_UID:'';const seen=new Set();
   L.forEach(p=>{if(!p.uid||p.uid===myId)return;seen.add(p.uid);let o=MKX.others[p.uid];if(!o){o=MKX.others[p.uid]={id:p.uid,x:Math.random()*(MKX.W-40)+8,f:Math.floor(Math.random()*Math.max(1,(MKX.F||[]).length||2)),y:0,vy:0,tx:null,wait:Math.random()*2,face:1}}o.nick=p.nick||'익명';o.ava=p.ava||'img/default-char.png'});
   Object.keys(MKX.others).forEach(k=>{if(!seen.has(k))delete MKX.others[k]})}
-function mkxDraw(){const layer=document.querySelector('#mkPlaza .mkx-chars');if(!layer)return;const me=mkxMe(),mi=mkxMeInfo();const all=[{...me,nick:mi.nick,ava:mi.ava},...Object.values(MKX.others)];
+function mkxDraw(){const layer=document.querySelector('#mkPlaza .mkx-chars');if(!layer)return;const me=mkxMe(),mi=mkxMeInfo();const jl=typeof window.jailOn==='function'&&window.jailOn();const all=[...(jl?[]:[{...me,nick:mi.nick,ava:mi.ava}]),...Object.values(MKX.others)];
   const have=new Set();all.forEach(c=>{have.add(c.id);let el=layer.querySelector(`[data-cid="${CSS.escape(c.id)}"]`);if(!el){el=document.createElement('span');el.className='mkx-c'+(c.me?' is-me':'');el.dataset.cid=c.id;el.innerHTML=`<span class="mkx-nm"></span><img alt="" draggable="false">`;layer.appendChild(el)}
     const nm=el.querySelector('.mkx-nm');if(nm.textContent!==c.nick)nm.textContent=c.nick;const im=el.querySelector('img');if(im.getAttribute('src')!==c.ava)im.setAttribute('src',c.ava)});
   [...layer.children].forEach(el=>{if(!have.has(el.dataset.cid))el.remove()});mkxPos()}
@@ -931,7 +931,7 @@ let MK_AVA_AT=0;async function mkAvaLoad(){if(Date.now()-MK_AVA_AT<60000)return;
    · 내 자리(가로 비율 px · 층 pf)는 움직일 때만 0.8초에 한 번 mkhere/{내 uid}에 올려요
    · 채팅: 40자까지 · 말풍선은 5초 · 아래 「채팅」 창에 이번에 본 말들이 쌓여요(이 폰에만, 최근 40개) */
 const MKC={last:{px:null,pf:null},t:0,log:[],seen:{},open:(()=>{try{return localStorage.getItem('mkcOpen')!=='0'}catch(e){return true}})()};
-function mkcSend(d){try{const be=MKH.be;if(!be||typeof be.mkHereMove!=='function')return Promise.resolve();return be.mkHereMove(d).catch(()=>{})}catch(e){return Promise.resolve()}}
+function mkcSend(d){try{if(typeof window.jailOn==='function'&&window.jailOn())return Promise.resolve();const be=MKH.be;if(!be||typeof be.mkHereMove!=='function')return Promise.resolve();return be.mkHereMove(d).catch(()=>{})}catch(e){return Promise.resolve()}}
 setInterval(()=>{if(!MKH.on||!MKX.built||!MKX.W)return;const me=mkxMe();const dest=me.tx!=null?me.tx:me.x;const px=Math.round(dest/MKX.W*1000)/1000;
   if(MKC.last.px!=null&&Math.abs(px-MKC.last.px)<.008&&MKC.last.pf===me.f)return;MKC.last={px,pf:me.f};mkcSend({px,pf:me.f})},800);
 /* v442 말풍선: 캐릭터를 다시 그려도(가판대가 바뀌어도) 7초 동안 남아요 */
@@ -944,7 +944,12 @@ function mkcApply(){const myId=typeof GAL_UID!=='undefined'?GAL_UID:'';mkHereLis
     if(o&&p.px!=null&&MKX.W){o.remote=true;const tx=Math.max(8,Math.min(MKX.W-38,p.px*MKX.W));if(p.pf!=null&&p.pf!==o.f){o.f=p.pf;o.vy=-170;o.y=0}if(Math.abs(tx-o.x)>2)o.tx=tx}
     if(p.st&&MKC.seen[p.uid]!==p.st){const first=MKC.seen[p.uid]===undefined;MKC.seen[p.uid]=p.st;if(p.say&&Date.now()-p.st<60000){mkcBubble(p.uid,p.say);mkcLog(p.nick||'익명',p.say,false)}else if(!first&&p.say){mkcLog(p.nick||'익명',p.say,false)}}});mkxLoop()}
 {const _mhs=mkHereSoft;mkHereSoft=function(){const r=_mhs.apply(this,arguments);try{if(MKX.built){mkxSync();mkxDraw();mkcApply()}}catch(e){}return r}}
-{const _mxb=mkxBuild;mkxBuild=function(){const r=_mxb.apply(this,arguments);try{mkcMount();mkcApply();mkcBubRe()}catch(e){}return r}}
+{const _mxb=mkxBuild;mkxBuild=function(){const r=_mxb.apply(this,arguments);try{mkcMount();mkcApply();mkcBubRe()}catch(e){}try{mkJailBan()}catch(e){}return r}}
+/* v443 수감 중 안내 · 시장 채팅 막기 */
+function mkJailBan(){const P=$('#cfMkt');if(!P)return;const jl=typeof window.jailOn==='function'&&window.jailOn();let b=document.getElementById('mkJailBan');
+  if(!jl){if(b)b.remove();const i=document.getElementById('mkcIn');if(i&&i.disabled){i.disabled=false;i.placeholder='채팅'}return}
+  if(!b){P.insertAdjacentHTML('afterbegin',`<div id="mkJailBan">${pxi('tJail')}<span>수감 중이에요 · 남은 형기 <u>${window.jailHms(window.jailLeft())}</u></span><button type="button" data-jlgo>감옥 가기</button></div>`)}
+  const i=document.getElementById('mkcIn');if(i){i.disabled=true;i.placeholder='수감 중에는 시장 채팅을 이용할 수 없어요'}}
 {const _mxd=mkxDraw;mkxDraw=function(){const r=_mxd.apply(this,arguments);try{mkcBubRe()}catch(e){}return r}}
 function mkcPaint(){const L=document.querySelector('#mkChat .mkc-log');if(!L)return;L.innerHTML=MKC.log.map(m=>`<p class="${m.me?'me':''}"><b>${esc(m.nick)}</b>${esc(m.text)}</p>`).join('')||'<p class="mkc-empty">아직 조용해요</p>';L.scrollTop=L.scrollHeight;
   const c=document.getElementById('mkChat');if(c)c.classList.toggle('has-new',!!MKC.unread&&!MKC.open)}
@@ -952,7 +957,7 @@ function mkcMount(){const pl=$('#mkPlaza');if(!pl||big()||document.getElementByI
   pl.insertAdjacentHTML('afterend',`<div id="mkChat" class="mkc${MKC.open?' open':''}"><div class="mkc-log" aria-live="polite"></div><form class="mkc-f" autocomplete="off"><button type="button" class="mkc-tg" aria-label="채팅 기록 열기·닫기"><svg class="mkc-ic" viewBox="0 0 13 12" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 1h9v1h1v6h-1v1H7l-3 2v-2H2v-1H1V2h1z" fill="#fff"/><path d="M4 4h1v1H4zM6 4h1v1H6zM8 4h1v1H8z" fill="#2A2D36"/></svg><svg class="mkc-cv" viewBox="0 0 8 5" aria-hidden="true"><path d="M0 5L4 1L8 5z" fill="#fff"/></svg><i class="mkc-n"></i></button><input type="text" id="mkcIn" maxlength="40" placeholder="채팅" enterkeyhint="send" aria-label="채팅"><button type="submit" class="mkc-go">보내기</button></form></div>`);const i=document.getElementById('mkcIn');if(i){i.value=MKC.draft||'';i.oninput=()=>{MKC.draft=i.value};if(MKC.focus){i.focus();MKC.focus=false}}mkcPaint()}
 document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='mkcIn'&&!document.contains(e.target))MKC.focus=true},true);
 document.addEventListener('submit',e=>{if(!(e.target.closest&&e.target.closest('#mkChat .mkc-f')))return;e.preventDefault();const i=document.getElementById('mkcIn');const t=(i&&i.value||'').replace(/\s+/g,' ').trim().slice(0,40);if(!t)return;
-  if(vis()){toast('내 홈피로 돌아와서 말해 주세요');return}i.value='';MKC.draft='';mkcBubble('me',t);mkcLog(String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10),t,true);try{playSfx('tap')}catch(x){}mkcSend({say:t})},true);
+  if(vis()){toast('내 홈피로 돌아와서 말해 주세요');return}if(typeof window.jailOn==='function'&&window.jailOn()){toast('수감 중에는 시장 채팅을 이용할 수 없어요');return}i.value='';MKC.draft='';mkcBubble('me',t);mkcLog(String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10),t,true);try{playSfx('tap')}catch(x){}mkcSend({say:t})},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mkChat .mkc-tg');if(!b)return;e.preventDefault();MKC.open=!MKC.open;if(MKC.open)MKC.unread=false;try{localStorage.setItem('mkcOpen',MKC.open?'1':'0')}catch(x){}document.getElementById('mkChat').classList.toggle('open',MKC.open);mkcPaint()},true);
 {const st=document.createElement('style');st.textContent=`
 #mkPlaza .mkx-c{overflow:visible}

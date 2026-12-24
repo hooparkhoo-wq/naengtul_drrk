@@ -56,6 +56,34 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // v443 감옥 재판 — 파티원이 열고 · 파티원이 기한 안에 유죄/무죄 투표(내 표만 · 피고는 못 해요) · 다수결
+      match /trials/{tid} {
+        allow read: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members;
+        allow create: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members
+          && request.resource.data.keys().hasOnly(['by', 'byNick', 'who', 'whoNick', 'reason', 't', 'end', 'votes'])
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.who is string && request.resource.data.who != request.auth.uid
+          && request.resource.data.who in get(/databases/$(database)/documents/parties/$(pid)).data.members
+          && request.resource.data.byNick is string && request.resource.data.byNick.size() <= 10
+          && request.resource.data.whoNick is string && request.resource.data.whoNick.size() <= 10
+          && request.resource.data.reason is string && request.resource.data.reason.size() <= 30
+          && request.resource.data.t is int && request.resource.data.end is int
+          && request.resource.data.end > request.resource.data.t
+          && request.resource.data.end - request.resource.data.t <= 3600000
+          && request.resource.data.votes is map && request.resource.data.votes.size() == 0;
+        allow update: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/parties/$(pid)).data.members
+          && request.auth.uid != resource.data.who
+          && request.time.toMillis() < resource.data.end
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+          && request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.votes[request.auth.uid] in ['g', 'n'];
+        allow delete: if request.auth != null && resource.data.by == request.auth.uid
+          && request.time.toMillis() < resource.data.end;
+      }
+
       // v437 음식 스티커 (파티원만 보고 · 붙이고 · 지우기) — 예전 boards 보드는 처음 만든 사람 기준이라 파티원 스티커가 막히는 일이 있었어요
       match /stk/{sid} {
         allow read, delete: if request.auth != null
@@ -351,6 +379,20 @@ service cloud.firestore {
         && request.resource.data.ava is string && request.resource.data.ava.size() <= 80000
         && (!('px' in request.resource.data) || (request.resource.data.px is number && request.resource.data.px >= 0 && request.resource.data.px <= 1))
         && (!('pf' in request.resource.data) || (request.resource.data.pf is int && request.resource.data.pf >= 0 && request.resource.data.pf < 40))
+        && (!('say' in request.resource.data) || (request.resource.data.say is string && request.resource.data.say.size() <= 40))
+        && (!('st' in request.resource.data) || request.resource.data.st is int)
+        && request.resource.data.ts == request.time;
+      allow delete: if request.auth != null && u == request.auth.uid;
+    }
+    // v443 감옥 광장 (수감 중인 사람이 있다고 알리고 · 말풍선)
+    match /jailhere/{u} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && u == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'ava', 'until', 'say', 'st', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
+        && request.resource.data.ava is string && request.resource.data.ava.size() <= 80000
+        && (!('until' in request.resource.data) || request.resource.data.until is int)
         && (!('say' in request.resource.data) || (request.resource.data.say is string && request.resource.data.say.size() <= 40))
         && (!('st' in request.resource.data) || request.resource.data.st is int)
         && request.resource.data.ts == request.time;
