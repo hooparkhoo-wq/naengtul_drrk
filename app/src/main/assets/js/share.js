@@ -110,9 +110,14 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='mhPostForm'||mhKi
   if(vid){const b=e.submitter||$('#mhPostForm .chat-send');btnLoading(b,true);try{yt=await ytVideoInfo(vid)}catch(x){}btnLoading(b,false);
     if(yt&&(yt.title||yt.desc))cap=((yt.title||'')+'\n'+(yt.desc||'')+(cap?'\n'+cap:'')).trim();
     else if(cap.length<10){fxShake(ta);playSfx('error');toast('영상 내용을 읽지 못했어요. 영상 설명란을 복사해서 주소와 함께 붙여 넣어 주세요');return}}
+  /* v433 인스타 게시물 · 릴스 주소만 붙여 넣어도: 이미 가져온 글이면 그 캡션을, 아니면 게시물을 읽어서 캡션 · 사진을 가져와요 */
+  let igImg='',igH='';if(!vid&&cap.length<10&&url&&typeof igPostCode==='function'){const sc=igPostCode(url);if(sc){
+    try{const ex=(typeof igPosts==='function'?igPosts():[]).find(p=>p&&p.url&&igPostCode(p.url)===sc&&String(p.cap||'').length>=10);if(ex){cap=String(ex.cap);igImg=ex.img||'';igH=ex.a||''}}catch(x){}
+    if(cap.length<10&&typeof igPostFetch==='function'){const b=e.submitter||$('#mhPostForm .chat-send');btnLoading(b,true);try{const o=await igPostFetch(sc);if(o&&o.cap){cap=o.cap;igImg=o.img||'';igH=o.h||''}}catch(x){}btnLoading(b,false)}
+    if(cap.length<10){fxShake(ta);playSfx('error');toast('게시물을 읽지 못했어요(비공개 계정이거나 인스타가 잠시 막았어요) · 캡션을 복사해서 주소와 함께 붙여 넣어 주세요');return}}}
   if(cap.length<10){fxShake(ta);playSfx('error');toast('유튜브 영상 주소나 인스타 게시물 캡션을 붙여 넣어 주세요');return}
-  const h=(!vid&&typeof igFeedHandle==='function'&&igFeedHandle(cap))||'me';
-  const {r}=igRecipe({id:'mh'+Date.now(),a:h,cap,url:vid?`https://www.youtube.com/watch?v=${vid}`:igHttps(url.replace(/^http:/i,'https:')),img:vid?`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`:''});
+  const h=(igH&&typeof IG_NOT_HANDLE!=='undefined'&&!IG_NOT_HANDLE.test(igH)?igH:'')||(!vid&&typeof igFeedHandle==='function'&&igFeedHandle(cap))||'me';
+  const {r}=igRecipe({id:'mh'+Date.now(),a:h,cap,url:vid?`https://www.youtube.com/watch?v=${vid}`:igHttps(url.replace(/^http:/i,'https:')),img:vid?`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`:igImg});
   if(r&&vid){r.from=yt&&yt.name?'▶ '+yt.name:'';r.point=yt&&yt.name?`▶ ${yt.name} 유튜브 레시피`:'유튜브에서 가져온 레시피'}
   if(!r){fxShake(ta);playSfx('error');toast('재료와 만드는 법을 찾지 못했어요. 「재료:」, 「1.」처럼 적힌 캡션을 붙여 넣어 주세요');return}
   const b=e.submitter||$('#mhPostForm .chat-send');btnLoading(b,true);await shShare(r,say||`🍳 ${r.name} 레시피 올려요! 가져가세요`);btnLoading(b,false);ta.value='';$('#mhPostTx').value='';if(typeof publishMyRoom==='function')publishMyRoom()},true);
