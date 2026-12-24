@@ -75,19 +75,21 @@ function trialHTML(t){const now=Date.now(),me=myUid(),{g,n}=tally(t),open=now<t.
 function jlPaint(soft){const sec=document.getElementById('cfJail');if(!sec||sec.hidden)return;const on=jailOn(),st=jailSt(),pid=(typeof PARTY!=='undefined'&&PARTY.id)||'';
   if(soft&&sec.querySelector('.jl-scene')){const tl=sec.querySelector('.jl-tl');if(tl)tl.innerHTML=trList();const pl=sec.querySelector('.jl-pl');if(pl&&!(document.activeElement&&pl.contains(document.activeElement)))pl.innerHTML=plList();sceneChars();return}
   sec.innerHTML=`${on?`<div class="jl-card jl-me-card"><p class="jl-h">${pxi('tJail')}<b>수감 중</b><span>죄목: ${esc(st.reason||'없음')}</span></p><p class="jl-left"><b data-jlleft>${hms(jailLeft())}</b><small>남은 형기</small></p><p class="jl-note">수감 중에는 자유시장에 내 캐릭터가 안 보이고, 시장 채팅 · 가판대를 쓸 수 없어요</p></div>`:''}
-    <div class="jl-card jl-sq"><p class="jl-h">${pxi('tJail')}<b>감옥 광장</b><span>수감자끼리만 말할 수 있어요</span></p>
+    <div class="jl-card jl-sq"><p class="jl-h">${pxi('tJail')}<b>감옥 광장</b></p>
       <div class="jl-scene"><div class="jl-chars"></div><p class="jl-none">지금 갇힌 사람이 없어요</p></div>
       ${on?`<div class="jl-chat"><div class="jl-log" aria-live="polite">${logHTML()}</div><form class="jl-f" autocomplete="off"><input type="text" id="jlIn" maxlength="40" placeholder="감옥 채팅" enterkeyhint="send" aria-label="감옥 채팅"><button type="submit" class="jl-go">보내기</button></form></div>`:''}</div>
-    <div class="jl-card"><p class="jl-h">${pxi('tJail')}<b>재판에 올리기</b><span>지금 시장 · 가판대 연 사람</span></p>${on?'<p class="jl-note">수감 중에는 재판을 열 수 없어요</p>':`<ul class="jl-pl">${plList()}</ul>`}</div>
-    <div class="jl-card"><p class="jl-h">${pxi('tJail')}<b>재판</b><span>누구나 한 표 · 다수결 · 유죄면 1시간</span></p><ul class="jl-tl">${trList()}</ul></div>`;
+    <div class="jl-card"><p class="jl-h">${pxi('tJail')}<b>재판에 올리기</b></p>${on?'<p class="jl-note">수감 중에는 재판을 열 수 없어요</p>':`<ul class="jl-pl">${plList()}</ul>`}</div>
+    <div class="jl-card"><p class="jl-h">${pxi('tJail')}<b>재판</b></p><ul class="jl-tl">${trList()}</ul></div>`;
   sceneChars()}
-function plList(){const P=people();if(!P.length)return '<li class="jl-note">지금 자유시장에 아무도 없어요</li>';const now=Date.now();
-  return P.slice(0,80).map(p=>{const busy=J.trials.some(t=>t.who===p.uid&&now<t.end),op=J.form.who===p.uid;
-    return `<li class="jl-p${op?' is-op':''}"><div class="jl-pr"><span class="jl-pa">${p.ava?`<img src="${esc(p.ava)}" alt="" loading="lazy">`:''}</span><b>${esc(p.nick)}</b><span class="jl-ptag">${p.here?'<i class="h">지금 시장</i>':''}${p.stall?`<i>${p.sname?esc(p.sname):'가판대'}</i>`:''}</span>
-      ${busy?'<span class="jl-pb">재판 중</span>':`<button type="button" data-jlpick="${esc(p.uid)}" data-jlnick="${esc(p.nick)}">${op?'닫기':'재판'}</button>`}</div>
-      ${op?`<form class="jl-new" autocomplete="off"><div class="jl-row"><span>죄목</span><input type="text" id="jlWhy" maxlength="30" placeholder="예: 가판대 가격 폭리" value="${esc(J.form.reason)}"></div>
+/* v446 사람 고르기: 접었다 펴는 목록 · 고르면 접히고 죄목 칸이 나와요 */
+function plList(){const P=people(),now=Date.now(),sel=P.find(p=>p.uid===J.form.who)||null;if(J.form.who&&!sel&&!J.form.whoNick)J.form.who='';
+  const row=(p,btn)=>`<span class="jl-pa">${p.ava?`<img src="${esc(p.ava)}" alt="" loading="lazy">`:''}</span><b>${esc(p.nick)}</b><span class="jl-ptag">${p.here?'<i class="h">지금 시장</i>':''}${p.stall?`<i>${p.sname?esc(p.sname):'가판대'}</i>`:''}</span>${btn||''}`;
+  const head=`<li class="jl-sel"><button type="button" class="jl-selb${J.plOpen?' on':''}" data-jlopen aria-expanded="${!!J.plOpen}">${sel?row(sel):J.form.who?`<b>${esc(J.form.whoNick||'익명')}</b>`:`<span class="jl-ph">재판에 올릴 사람 고르기 (${P.length}명)</span>`}<span class="jl-cv" aria-hidden="true">▾</span></button></li>`;
+  const list=J.plOpen?(P.length?P.slice(0,80).map(p=>{const busy=J.trials.some(t=>t.who===p.uid&&now<t.end);return `<li class="jl-p"><button type="button" class="jl-pr${p.uid===J.form.who?' on':''}"${busy?' disabled':` data-jlpick="${esc(p.uid)}" data-jlnick="${esc(p.nick)}"`}>${row(p,busy?'<span class="jl-pb">재판 중</span>':'')}</button></li>`}).join(''):'<li class="jl-note">지금 자유시장에 아무도 없어요</li>'):'';
+  const form=!J.plOpen&&J.form.who?`<li><form class="jl-new" autocomplete="off"><div class="jl-row"><span>죄목</span><input type="text" id="jlWhy" maxlength="30" placeholder="예: 가판대 가격 폭리" value="${esc(J.form.reason)}"></div>
         <div class="jl-row"><span>투표 기한</span><span class="jl-dur">${[[10,'10분'],[30,'30분'],[60,'1시간']].map(([v,l])=>`<button type="button" data-jldur="${v}" class="${J.form.dur===v?'on':''}">${l}</button>`).join('')}</span></div>
-        <button type="submit" class="jl-open"${J.busy?' disabled':''}>${esc(p.nick)} 재판 열기</button></form>`:''}</li>`}).join('')}
+        <button type="submit" class="jl-open"${J.busy?' disabled':''}>재판 열기</button></form></li>`:'';
+  return head+(J.plOpen?`<li class="jl-drop"><ul>${list}</ul></li>`:'')+form}
 function trList(){const L=J.trials.slice(0,15);return L.length?L.map(trialHTML).join(''):`<li class="jl-note">${J.err?'재판을 불러오지 못했어요 · Firebase 규칙을 새로 게시해 주세요':'아직 열린 재판이 없어요'}</li>`}
 /* 1초마다: 남은 시간 · 기한 끝난 재판 결과 */
 setInterval(()=>{const sec=document.getElementById('cfJail');if(sec&&!sec.hidden&&!document.hidden){const b=sec.querySelector('[data-jlleft]');if(b){const l=jailLeft();if(l<=0){jlPaint()}else b.textContent=hms(l)}
@@ -96,9 +98,10 @@ setInterval(()=>{const sec=document.getElementById('cfJail');if(sec&&!sec.hidden
   try{const ban=document.getElementById('mkJailBan');if(ban){const l=jailLeft();if(l>0){const u=ban.querySelector('u');if(u)u.textContent=hms(l)}else ban.remove()}}catch(e){}},1000);
 setInterval(()=>{trialSync();hereSync();mkSync();if(J.trials.length)jailCheck()},3000);document.addEventListener('visibilitychange',()=>{hereSync();mkSync()});
 /* 누르기 */
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#cfJail [data-jlv],#cfJail [data-jldur],#cfJail [data-jldel],#cfJail [data-jlpick],[data-jlgo]');if(!t)return;e.preventDefault();
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#cfJail [data-jlv],#cfJail [data-jldur],#cfJail [data-jldel],#cfJail [data-jlpick],#cfJail [data-jlopen],[data-jlgo]');if(!t)return;e.preventDefault();
   if(t.dataset.jlgo!==undefined){try{shopTab('jail')}catch(x){}return}
-  if(t.dataset.jlpick){const w=document.getElementById('jlWhy');if(w)J.form.reason=w.value;J.form.who=J.form.who===t.dataset.jlpick?'':t.dataset.jlpick;J.form.whoNick=t.dataset.jlnick||'';try{playSfx('tap')}catch(x){}jlPaint();if(J.form.who)setTimeout(()=>{const i=document.getElementById('jlWhy');i&&i.focus()},50);return}
+  if(t.dataset.jlopen!==undefined){const w=document.getElementById('jlWhy');if(w)J.form.reason=w.value;J.plOpen=!J.plOpen;try{playSfx('tap')}catch(x){}jlPaint();return}
+  if(t.dataset.jlpick){const w=document.getElementById('jlWhy');if(w)J.form.reason=w.value;J.form.who=t.dataset.jlpick;J.form.whoNick=t.dataset.jlnick||'';J.plOpen=false;try{playSfx('tap')}catch(x){}jlPaint();if(J.form.who)setTimeout(()=>{const i=document.getElementById('jlWhy');i&&i.focus()},50);return}
   if(t.dataset.jldur){J.form.dur=+t.dataset.jldur;const w=document.getElementById('jlWhy');if(w)J.form.reason=w.value;try{playSfx('tap')}catch(x){}jlPaint();return}
   if(t.dataset.jlv){const tid=t.dataset.jlt;try{const be=await backend();await be.trialVote(tid,t.dataset.jlv);try{playSfx('select')}catch(x){}}catch(x){toast('투표하지 못했어요 · 기한이 지났거나 Firebase 규칙을 확인해 주세요')}return}
   if(t.dataset.jldel){try{const be=await backend();await be.trialDel(t.dataset.jldel);toast('재판을 취소했어요')}catch(x){toast('취소하지 못했어요')}return}},true);
@@ -155,12 +158,16 @@ html body .jl-row select,html body .jl-row input{flex:1;min-width:0;height:34px!
 .jl-vb button[data-jlv=g].on{background:#E5484D!important;border-color:#E5484D!important;color:#fff!important}.jl-vb button[data-jlv=n].on{background:#1A5FD0!important;border-color:#1A5FD0!important;color:#fff!important}
 .jl-del{margin-left:4px;color:#999}.jl-me{margin-left:auto;font-size:11px;color:#999}
 html body #cfJail .jl-pl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.jl-p{border:1px solid #F0F0F0;border-radius:12px;padding:6px 8px;background:#fff}.jl-p.is-op{border-color:#2A2D36}
-.jl-pr{display:flex;align-items:center;gap:8px}.jl-pa{flex:0 0 34px;width:34px;height:34px;border-radius:8px;background:#F3F3F3;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}.jl-pa img{width:34px;height:auto;image-rendering:pixelated}
+html body #cfJail .jl-selb{display:flex;align-items:center;gap:8px;width:100%;min-height:0!important;height:46px;padding:0 10px!important;border:1px solid #E5E5E5!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;text-align:left;color:#111}
+html body #cfJail .jl-selb.on{border-color:#2A2D36!important}.jl-ph{font-size:13px;color:#888}.jl-cv{margin-left:auto;font-size:12px;color:#888;transition:transform .2s}.jl-selb.on .jl-cv{transform:rotate(180deg)}
+.jl-drop ul{list-style:none;margin:0;padding:4px;max-height:260px;overflow:auto;border:1px solid #EDEDED;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:2px}
+.jl-p{border:0;padding:0;background:none}
+html body #cfJail .jl-pr{display:flex;align-items:center;gap:8px;width:100%;min-height:0!important;padding:5px 6px!important;border:0!important;border-radius:9px!important;background:none!important;box-shadow:none!important;text-align:left;color:#111}
+html body #cfJail .jl-pr.on,html body #cfJail .jl-pr:active{background:#F3F3F3!important}html body #cfJail .jl-pr:disabled{opacity:.55}.jl-pa{flex:0 0 34px;width:34px;height:34px;border-radius:8px;background:#F3F3F3;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}.jl-pa img{width:34px;height:auto;image-rendering:pixelated}
 .jl-pr>b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
 .jl-ptag{display:flex;gap:3px}.jl-ptag i{font-style:normal;padding:1px 5px;border-radius:5px;background:#F3F3F3;color:#888;font-size:10px!important;font-weight:600}.jl-ptag i.h{background:#EAF7EE;color:#1E8E4E}
-html body #cfJail .jl-pr>button{margin-left:auto;min-height:0!important;height:28px;padding:0 12px!important;border:0!important;border-radius:8px!important;background:#2A2D36!important;color:#fff!important;box-shadow:none!important;font-size:12px!important;font-weight:700}
-.jl-pb{margin-left:auto;font-size:11px;color:#E5484D;font-weight:700}.jl-p .jl-new{margin-top:8px;padding-top:8px;border-top:1px dashed #E5E5E5}
+.jl-pb{margin-left:auto;font-size:11px;color:#E5484D;font-weight:700}#cfJail .jl-pl .jl-new{margin-top:2px}
+.jl-selb>b,.jl-pr>b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 #mkJailBan{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#2A2D36;color:#fff;font-size:12px}
 #mkJailBan u{text-decoration:none;color:#FFD84D;font-weight:700;font-variant-numeric:tabular-nums}#mkJailBan button{margin-left:auto;min-height:0!important;height:26px;padding:0 10px!important;border:0!important;border-radius:7px!important;background:#FFD84D!important;color:#111!important;font-size:11.5px!important;font-weight:700}`;document.head.appendChild(st);
 })();
