@@ -357,7 +357,7 @@ function gsCard(g){const mine=g.uid===GAL_UID,own=galOwned(g),room=g.kind==='roo
     <button type="button" class="gs-im" data-gal="${esc(g.id)}" aria-label="${esc(g.nick||'익명')}님의 ${room?'미니룸':'캐릭터'} 크게 보기"><img src="${g.img}" alt="" loading="lazy">${hot?'<i class="gs-tag hot">HOT</i>':isNew?'<i class="gs-tag new">NEW</i>':''}</button>
     <div class="gs-info"><b class="gs-nm">${esc(String(g.nick||'익명').slice(0,10))}</b>
       <span class="gs-pr">${own&&!mine?'보유':price?`${coImg()} ${price}`:'무료'}</span>
-      <span class="gs-bt"><button type="button" class="gs-b gs-buy" data-gsbuy="${esc(g.id)}">${mine||own?'쓰기':'사기'}</button><button type="button" class="gs-b gs-gift" data-gsgift="${esc(g.id)}">선물</button><button type="button" class="gs-b gs-like${liked?' on':''}" data-gslike="${esc(g.id)}" aria-pressed="${liked}">찜${(g.likes||[]).length?' '+(g.likes||[]).length:''}</button></span></div></div>`}
+      <span class="gs-bt"><button type="button" class="gs-b gs-buy" data-gsbuy="${esc(g.id)}">${mine||own?'쓰기':(g.buys||[]).some(u=>u&&u!==g.uid)?'판매 완료':'사기'}</button><button type="button" class="gs-b gs-gift" data-gsgift="${esc(g.id)}">선물</button><button type="button" class="gs-b gs-like${liked?' on':''}" data-gslike="${esc(g.id)}" aria-pressed="${liked}">찜${(g.likes||[]).length?' '+(g.likes||[]).length:''}</button></span></div></div>`}
 {const _grG=galRender;galRender=function(){const r=_grG.apply(this,arguments);try{const G=$('#galGrid');if(!G||(typeof coBig==='function'&&coBig())||G.classList.contains('is-empty'))return r;
     const ids=[...G.querySelectorAll('.gal-t[data-gal]')].map(t=>t.dataset.gal);const L=ids.map(id=>GAL.find(x=>x.id===id)).filter(Boolean);if(!L.length)return r;
     const k=GAL_K,pages=Math.ceil(L.length/GS_N);let p=Math.min(GS_PG[k]||0,pages-1);GS_PG[k]=p;
@@ -369,9 +369,16 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.gslike){const on=!(g.likes||[]).includes(GAL_UID);try{const be=await backend();await be.galLike(g.id,on);g.likes=on?[...new Set([...(g.likes||[]),GAL_UID])]:(g.likes||[]).filter(u=>u!==GAL_UID);playSfx(on?'success':'tap');galRender()}catch(x){toast('찜하지 못했어요')}return}
   /* v277: 올린 사람이 정한 가격으로 사요 */
   const price=galPrice(g),have=g.uid===GAL_UID||CO.own.gal[g.id];
-  const use=()=>{if(g.kind==='room'){coUseRoom(g)}else if(['furn','wall','floor'].includes(g.kind)){if(window.RPX&&RPX.take)RPX.take(g)}else{t.dataset.gal=g.id;try{galApply(t)}finally{delete t.dataset.gal}}setTimeout(()=>{try{galRender()}catch(x){}},400)};
+  const use=()=>{if(g.kind==='room'){coUseRoom(g)}else if(g.kind==='pet'){typeof petTake==='function'&&petTake(g)}else if(['furn','wall','floor'].includes(g.kind)){if(window.RPX&&RPX.take)RPX.take(g)}else{t.dataset.gal=g.id;try{galApply(t)}finally{delete t.dataset.gal}}setTimeout(()=>{try{galRender()}catch(x){}},400)};
   if(have){use();return}
-  coAsk(t,`${String(g.nick||'익명').slice(0,10)}님의 ${g.kind==='room'?'미니룸':'캐릭터'}`,price,()=>{CO.own.gal[g.id]=1;coSave();use()});},true);
+  /* v440 한 사람만 살 수 있어요 · 서버에 「샀어요」를 먼저 남기고(먼저 산 사람이 있으면 막혀요) · 판 사람에게 바로 원이 가요 */
+  if((g.buys||[]).some(u=>u&&u!==g.uid)){try{playSfx('error')}catch(x){}toast('이미 팔린 물건이에요');return}
+  const KN={room:'미니룸',pet:'펫',furn:'가구',wall:'벽지',floor:'바닥'}[g.kind]||'캐릭터';
+  coAsk(t,`${String(g.nick||'익명').slice(0,10)}님의 ${KN}`,price,async()=>{try{const be=await backend();if(be&&be.galBuy)await be.galBuy(g.id)}
+    catch(err){try{coEarn(null,price,'구매 취소 · 돌려받음')}catch(x){}try{playSfx('error')}catch(x){}toast('방금 다른 사람이 먼저 샀어요 · 원은 돌려드렸어요');try{g.buys=[...(g.buys||[]),'?'];galRender();typeof mkPaint==='function'&&mkPaint()}catch(x){}return}
+    g.buys=[...(g.buys||[]),GAL_UID];CO.own.gal[g.id]=1;try{const sent=gbJ(GB_SENT,{});sent[g.id]=1;localStorage.setItem(GB_SENT,JSON.stringify(sent))}catch(x){}coSave();
+    if(price>0&&g.uid&&typeof ibSend==='function'){try{ibSend(g.uid,{kind:'sale',gk:g.kind,gid:String(g.id).slice(0,40),amt:price,code:''}).catch(()=>{})}catch(x){}}
+    use();try{typeof mkPaint==='function'&&mkPaint()}catch(x){}});},true);
 try{galRender()}catch(e){}
 (function(){const st=document.createElement('style');st.textContent=`
 #galSec #galGrid.gs-shop{display:block!important}

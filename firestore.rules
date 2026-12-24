@@ -309,7 +309,7 @@ service cloud.firestore {
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
         && request.resource.data.code is string && request.resource.data.code.size() <= 16
         && request.resource.data.gid is string && request.resource.data.gid.size() <= 40
-        && request.resource.data.gk in ['char', 'room', 'rc', '']
+        && request.resource.data.gk in ['char', 'room', 'rc', 'pet', 'furn', 'wall', 'floor', '']
         && request.resource.data.ts == request.time;
       allow update: if false;
     }
@@ -362,7 +362,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'nick', 'kind', 'img', 'code', 'likes', 'price', 'ts'])
         && (!('price' in request.resource.data) || (request.resource.data.price is int && request.resource.data.price >= 0))
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.kind in ['char', 'room', 'furn', 'wall', 'floor']
+        && request.resource.data.kind in ['char', 'room', 'furn', 'wall', 'floor', 'pet']
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 10
         && request.resource.data.code is string && request.resource.data.code.size() <= 12
         && request.resource.data.img is string && request.resource.data.img.size() <= 200000
@@ -370,12 +370,14 @@ service cloud.firestore {
         && request.resource.data.likes == []
         && request.resource.data.ts == request.time;
       // v269: 'buys' = 코인으로 산 사람 목록 (본인 아이디만 더할 수 있어요 · 올린 사람이 판 만큼 코인을 받아요)
+      // v440: 한 사람만 살 수 있어요 — 아직 아무도 안 샀을 때만 더할 수 있어요
       allow update: if request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'buys'])
         && request.resource.data.likes is list && request.resource.data.likes.size() <= 1000
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['buys'])
             || (request.resource.data.buys is list && request.resource.data.buys.size() <= 1000
                 && resource.data.uid != request.auth.uid
+                && resource.data.get('buys', []).size() == 0
                 && request.resource.data.buys.toSet().difference(resource.data.get('buys', []).toSet()) == [request.auth.uid].toSet()
                 && resource.data.get('buys', []).toSet().difference(request.resource.data.buys.toSet()).size() == 0));
       // v330: 올린 사람은 자기 물건의 가격(price)만 바꿀 수 있어요 (0 이상 정수)

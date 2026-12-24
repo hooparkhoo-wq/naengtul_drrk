@@ -56,8 +56,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const price=typeof galPrice==='function'?galPrice(g):(g.kind==='room'?CO_PRICE.room:CO_PRICE.char);
   coAsk(b,`${p.name}님에게 선물`,price,async()=>{try{const be=await backend();let to=p.uid;if(!to&&p.code&&be.roomGet){const d=await be.roomGet(p.code);to=d&&d.owner}
       if(!to)throw new Error('no owner');if(to===ibMe())throw new Error('me');
+      /* v440 한 사람만 살 수 있어요: 선물도 서버에 먼저 「샀어요」를 남기고 보내요 · 판 사람에게 원 */if((g.buys||[]).some(u=>u&&u!==g.uid))throw new Error('sold');if(g.uid!==ibMe()&&be.galBuy){await be.galBuy(g.id);g.buys=[...(g.buys||[]),ibMe()];if(price>0)ibSend(g.uid,{kind:'sale',gk:g.kind,gid:String(g.id).slice(0,40),amt:price,code:''}).catch(()=>{})}
       await be.inboxSend(to,{kind:'gift',nick:String(NICK||'익명').slice(0,10),code:typeof myCode==='function'?myCode():'',gid:g.id,gk:g.kind});
-      try{if(g.uid!==ibMe()&&be.galBuy)be.galBuy(g.id).catch(()=>{})}catch(x){}
       $('#giftOv').classList.remove('on');try{playSfx('success')}catch(x){}toast(`${p.name}님에게 선물을 보냈어요 🎁`)}
     catch(err){CO.b+=price;coSave();try{coPaint()}catch(x){}toast('선물을 보내지 못했어요 · 코인은 돌려드렸어요')}})},true);
 setTimeout(ibStart,3500);

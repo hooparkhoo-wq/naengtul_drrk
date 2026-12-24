@@ -34,7 +34,9 @@ let MK_Q='',MK_SEL='',MK_MORE=false;const MK_BUSY=new Set();
 const vis=()=>typeof VISIT!=='undefined'&&!!VISIT;
 const big=()=>typeof coBig==='function'&&coBig();
 const kindNm={char:'캐릭터',room:'미니룸',rc:'레시피',skin:'스킨',pet:'펫',furn:'가구',wall:'벽지',floor:'바닥'};
-const GK3=['furn','wall','floor'],gType=k=>k==='room'||GK3.includes(k)?k:'char';
+const GK3=['furn','wall','floor'],gType=k=>k==='room'||k==='pet'||GK3.includes(k)?k:'char';
+/* v440 한 사람만 살 수 있어요: 올린 사람 말고 누가 한 번 사면 「판매 완료」 */
+const mkSoldG=g=>!!g&&(g.buys||[]).some(u=>u&&u!==g.uid);
 const kindIc={char:'tChar',room:'house',rc:'tRecipe',skin:'spark',pet:'heart',furn:'bench',wall:'house',floor:'house'};
 let MY_ST=null,MK_SAVET=0;
 function myStall(){if(MY_ST)return MY_ST;try{const o=JSON.parse(localStorage.getItem(MK_K)||'null');MY_ST=o&&typeof o==='object'?{isOpen:!!o.isOpen,title:String(o.title||'').slice(0,20),items:Array.isArray(o.items)?o.items:[],t:+o.t||0}:{isOpen:false,title:'',items:[]}}catch(e){MY_ST={isOpen:false,title:'',items:[]}}return MY_ST}
@@ -87,10 +89,10 @@ function mkSheetPaint(){const sh=$('#mkSheet');if(!sh)return;const s=MK_SEL&&mkF
     <div class="mks-items">${s.items.map(i=>mkBuyCard(s,i)).join('')}</div></div></div>
   ${s.mine||s.sample||!s.uid?'':`<div class="mks-acts"><button type="button" class="mks-b" data-mkchat="${esc(s.id)}">${pxi('chat')} 대화/교환</button></div>`}`}
 /* v330 가판대 카드에서 바로 사요 (상점 들어가기 · 가판대 관리 없음) */
-function mkBuyCard(s,i){const g=i.type==='char'||i.type==='room'||GK3.includes(i.type)?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
+function mkBuyCard(s,i){const g=(i.type==='char'||i.type==='room'||i.type==='pet'||GK3.includes(i.type))?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
   const btn=s.sample?'<button type="button" class="mks-buy" disabled>예시</button>':s.mine?''
     :i.type==='rc'?`<button type="button" class="mks-buy is-buy" data-mkrcbuy="${esc(i.tradeId)}">${typeof rdHave==='function'&&i.r&&rdHave(i.r)?'보기':'구매'}</button>`
-    :`<button type="button" class="mks-buy${own?'':' is-buy'}" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매'}</button>`;
+    :!own&&mkSoldG(g)?'<button type="button" class="mks-buy" disabled>판매 완료</button>':`<button type="button" class="mks-buy${own?'':' is-buy'}" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매'}</button>`;
   return `<span class="mks-it"><span class="mks-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span><span class="mks-in">${esc(i.type==='rc'?i.name:kindNm[i.type]||i.name)}</span><span class="mks-ip">${coImg()}${Number(i.price).toLocaleString('ko-KR')}</span>${btn}</span>`}
 /* 가판대 안 */
 let MKO_TAB='items',MKO_ID='';
@@ -100,9 +102,9 @@ function mkShopOpen(id,tab){const s=mkFind(id);if(!s)return;MKO_ID=id;if(tab)MKO
   ov.querySelector('.mko-body').innerHTML=`<div class="mko-top">${miniStall(s,mkIdx(s.id),'is-big')}<div class="mko-r"><div class="mko-h"><b>${esc(mkStNm(s))} ${pxi('star')}</b><button type="button" class="mko-x" data-mkclose aria-label="닫기">✕</button></div>
       <p class="mks-who">판매자 : ${esc(s.nick)}${s.mine?' (나)':''}${il?` <span class="mks-sep">|</span> 일촌`:''}</p><p class="mko-say">${esc(s.title)}</p></div></div>
     <p class="mko-sec">판매 상품 (${s.items.length})</p>
-    ${true?`<ul class="mko-l mko-grid">${s.items.map(i=>{const g=i.type==='char'||i.type==='room'||GK3.includes(i.type)?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
+    ${true?`<ul class="mko-l mko-grid">${s.items.map(i=>{const g=(i.type==='char'||i.type==='room'||i.type==='pet'||GK3.includes(i.type))?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
       return `<li class="mko-card"><span class="mko-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span><span class="mko-n"><b>${esc(i.name)}</b><span class="mko-p">${coImg()}${Number(i.price).toLocaleString('ko-KR')}</span></span>
-      ${s.sample?'<button type="button" class="mko-b" disabled>예시</button>':s.mine?'':i.type==='rc'?`<button type="button" class="mko-b is-buy" data-mkrcbuy="${esc(i.tradeId)}">${typeof rdHave==='function'&&i.r&&rdHave(i.r)?'보기':'구매하기'}</button>`:`<button type="button" class="mko-b is-buy" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매하기'}</button>`}</li>`}).join('')}</ul>`
+      ${s.sample?'<button type="button" class="mko-b" disabled>예시</button>':s.mine?'':i.type==='rc'?`<button type="button" class="mko-b is-buy" data-mkrcbuy="${esc(i.tradeId)}">${typeof rdHave==='function'&&i.r&&rdHave(i.r)?'보기':'구매하기'}</button>`:!own&&mkSoldG(g)?'<button type="button" class="mko-b" disabled>판매 완료</button>':`<button type="button" class="mko-b is-buy" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매하기'}</button>`}</li>`}).join('')}</ul>`
     :`<dl class="mko-info"><div><dt>판매자</dt><dd>${esc(s.nick)}${il?' (일촌)':''}</dd></div><div><dt>파는 물건</dt><dd>${s.items.length}개</dd></div>${s.sample?'':`<div><dt>팔린 횟수</dt><dd>${sold}번</dd></div><div><dt>처음 올린 날</dt><dd>${first&&isFinite(first)?new Date(first).toLocaleDateString('ko-KR'):'-'}</dd></div>`}</dl>`}
     ${s.sample?'<p class="mko-foot">예시 가판대예요 · 살 수 없어요</p>':`<p class="mko-foot">${pxi('clock')||''} 영업 중${last?` · 마지막 올림 ${mkAgo(last)}`:''}</p>`}`;
   ov.classList.add('on');try{playSfx('select')}catch(e){}}
@@ -130,7 +132,7 @@ function mkRows(){const S=myStall(),by={char:0,room:0};
   return [...g,...mkRcMine()].map(i=>({...i,on:!S.items.some(x=>x.type===i.type&&x.ref===i.ref&&x.on===false)}))}
 const mkMd=ts=>{const d=new Date(ts);return `${d.getMonth()+1}.${d.getDate()}`};
 const rowName=i=>i.type==='rc'?i.name:`${kindNm[i.type]} #${i.no}`;
-function rowSub(i){if(i.type==='rc')return '소셜 레시피';const a=[];if(i.ts)a.push(mkMd(i.ts));a.push(i.buys?`${i.buys}명 구매`:'안 팔림');return a.join(' · ')}
+function rowSub(i){if(i.type==='rc')return '소셜 레시피';const a=[];if(i.ts)a.push(mkMd(i.ts));a.push(i.buys?'판매 완료':'안 팔림');return a.join(' · ')}
 function mkGalLoading(){const G=typeof GAL!=='undefined'&&Array.isArray(GAL)?GAL:[];const err=typeof GAL_ERR!=='undefined'&&GAL_ERR;return !G.length&&!err&&Date.now()-MKM.openAt<6000}
 
 function PriceEditControl(i){const k=rowKey(i),busy=!!MKM.busy[k];
@@ -150,16 +152,16 @@ const SkelRow=()=>`<li class="mkm-row is-skel" aria-hidden="true"><span class="m
 
 /* v399 스킨은 빼고 미니룸은 벽 · 바닥 · 가구로 나눠 팔아요(제작소 미니룸 보관함에서) */
 const UP_CATS=[['char','캐릭터','tChar'],['wall','벽','house'],['floor','바닥','house'],['furn','가구','bench'],['rc','레시피','tRecipe'],['pet','펫','heart']];
-const INVK=k=>['char','room','wall','floor','furn'].includes(k),RPK=k=>['wall','floor','furn'].includes(k),RPNM={wall:'벽을',floor:'바닥을',furn:'가구를',room:'미니룸을',char:'캐릭터를'};
-function UploadActionBar(){if(!UP_CATS.some(x=>x[0]===MKM.cat))MKM.cat='char';const c=MKM.cat,busy=MKM.upBusy,soon=c==='pet';
+const INVK=k=>['char','room','wall','floor','furn','pet'].includes(k),RPK=k=>['wall','floor','furn'].includes(k),RPNM={wall:'벽을',floor:'바닥을',furn:'가구를',room:'미니룸을',char:'캐릭터를',pet:'펫을'};
+function UploadActionBar(){if(!UP_CATS.some(x=>x[0]===MKM.cat))MKM.cat='char';const c=MKM.cat,busy=MKM.upBusy,soon=false;
   const full=c==='rc'&&Object.keys(rcsGet()).length>=RC_MAX,cand=c==='rc'?mkRcCand():[];
   const def=c==='furn'?3000:(c==='wall'||c==='floor')?2000:c==='room'?CO_PRICE.room:c==='rc'?CO_PRICE.rc:CO_PRICE.char,pv=MKM.upPr!=null?MKM.upPr:def;
-  const inv=INVK(c)?mkInv(c):[];const curImg=RPK(c)?'':c==='room'?((typeof PARTY!=='undefined'&&PARTY.id)?PARTY.room:ls('fridge-chef-room')):((typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'');
+  const inv=INVK(c)?mkInv(c):[];const curImg=RPK(c)||c==='pet'?'':c==='room'?((typeof PARTY!=='undefined'&&PARTY.id)?PARTY.room:ls('fridge-chef-room')):((typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'');
   const okInv=inv.filter(g=>g.img!==curImg);const src=MKM.src&&okInv.some(g=>g.id===MKM.src)?MKM.src:(okInv[0]?okInv[0].id:'');MKM.src=src;
   const dis=busy||soon||(c==='rc'&&(full||!cand.length))||(INVK(c)&&!src)||!prOk(pv);
-  const what=INVK(c)?(src?`보관함에서 고른 ${RPNM[c]} 팔아요 · 올리면 보관함에서 빠져요`:RPK(c)?`보관함에 ${kindNm[c]}가 없어요 · 제작소 › 미니룸에서 만들어 주세요`:`보관함에 팔 수 있는 ${c==='room'?'미니룸이':'캐릭터가'} 없어요 · 지금 쓰는 건 팔 수 없어요`):c==='rc'?(full?'레시피는 12개까지 올릴 수 있어요':!cand.length?'올릴 소셜 레시피가 없어요 · 인스타·유튜브에서 가져온 레시피만 팔 수 있어요':''):soon?'펫 판매는 곧 열려요':c==='room'?'지금 내 미니룸 배경을 올려요 · 모두에게 공개돼요':'지금 내 캐릭터를 올려요 · 모두에게 공개돼요';
+  const what=INVK(c)?(src?`보관함에서 고른 ${RPNM[c]} 팔아요 · 올리면 보관함에서 빠져요`:RPK(c)?`보관함에 ${kindNm[c]}가 없어요 · 제작소 › 미니룸에서 만들어 주세요`:c==='pet'?'팔 수 있는 펫이 없어요 · 꾸미기 › 펫에서 「내 펫」을 만들어 주세요':`보관함에 팔 수 있는 ${c==='room'?'미니룸이':'캐릭터가'} 없어요 · 지금 쓰는 건 팔 수 없어요`):c==='rc'?(full?'레시피는 12개까지 올릴 수 있어요':!cand.length?'올릴 소셜 레시피가 없어요 · 인스타·유튜브에서 가져온 레시피만 팔 수 있어요':''):soon?'펫 판매는 곧 열려요':c==='room'?'지금 내 미니룸 배경을 올려요 · 모두에게 공개돼요':'지금 내 캐릭터를 올려요 · 모두에게 공개돼요';
   return `<div class="mkm-bar">
-    <div class="mkm-cats" role="radiogroup" aria-label="올릴 종류">${UP_CATS.map(([k,n,ic])=>{const s=k==='pet';return `<button type="button" role="radio" aria-checked="${c===k}" class="mkm-cat${c===k?' on':''}${s?' is-soon':''}" data-mkcat="${k}"${s?' aria-disabled="true"':''}>${pxi(ic)}<span>${n}</span></button>`}).join('')}</div>
+    <div class="mkm-cats" role="radiogroup" aria-label="올릴 종류">${UP_CATS.map(([k,n,ic])=>{const s=false;return `<button type="button" role="radio" aria-checked="${c===k}" class="mkm-cat${c===k?' on':''}${s?' is-soon':''}" data-mkcat="${k}"${s?' aria-disabled="true"':''}>${pxi(ic)}<span>${n}</span></button>`}).join('')}</div>
     ${c==='rc'&&cand.length&&!full?`<select id="mkUpRc" class="mkm-sel" aria-label="올릴 레시피">${cand.map(x=>`<option value="${esc(x.k)}">${esc(x.name)}</option>`).join('')}</select>`:`<p class="mkm-what">${esc(what)}</p>`}
     ${inv.length?`<div class="mkm-src" role="radiogroup" aria-label="무엇을 올릴까요">${inv.map(g=>{const used=g.img===curImg;return `<button type="button" role="radio" class="mkm-srcb${src===g.id?' on':''}${used?' is-used':''}" aria-checked="${src===g.id}" data-mksrc="${esc(g.id)}"${used?' aria-disabled="true"':''}>${used?'<i class="mkm-used">사용 중</i>':''}<img src="${esc(g.img)}" alt="" loading="lazy"><span>${esc(g.made?'내가 만든':String(g.nick||'익명').slice(0,6))}</span></button>`}).join('')}</div>`:''}
     <div class="mkm-go"><label class="mkm-pr mkm-pr-up"><span>가격</span>${coImg()}<input id="mkUpPr" type="number" inputmode="numeric" pattern="[0-9]*" min="${PR_MIN}" step="1" value="${esc(pv)}" enterkeyhint="done" aria-label="올릴 가격" aria-describedby="mkUpErr"${soon?' disabled':''}></label>
@@ -225,7 +227,7 @@ async function mkUpGo(){if(MKM.upBusy||vis()||big())return;const c=MKM.cat,pi=$(
     if(GAL.some(x=>x.uid===me&&x.img===g.img)){toast('이미 가판대에 올린 그림이에요');return}
     MKM.upBusy=true;mkmPaint();
     try{const be=await backend();if(typeof be.galAdd!=='function')throw new Error('no');const ref=await be.galAdd({nick:String(typeof NICK!=='undefined'&&NICK||'익명').slice(0,10),kind:c,img:g.img,code:'',price:v});
-      if(g.rp){try{window.RPX&&RPX.remove&&RPX.remove(c,g.rp.id)}catch(x){}}else if(g.made){try{madeDel(c,g.made.id)}catch(x){}const R=mkRs();if(ref&&ref.id)R[ref.id]={m:c,img:g.img};mkRsSave(R)}else{try{delete CO.own.gal[g.id];coSave()}catch(x){}const R=mkRs();if(ref&&ref.id)R[ref.id]=g.id;mkRsSave(R)}MKM.src='';mkSfx('success');toast(`보관함의 ${RPNM[c]} ${v}원에 올렸어요 · 보관함에서 빠졌어요`);try{galStart();galRender()}catch(x){}}
+      if(g.petc){try{const cc=catCfg();cc.custom='';cc.small='';if(cc.breed==='custom')cc.breed='persian';catSave(cc);typeof catDraw==='function'&&catDraw()}catch(x){}}else if(g.rp){try{window.RPX&&RPX.remove&&RPX.remove(c,g.rp.id)}catch(x){}}else if(g.made){try{madeDel(c,g.made.id)}catch(x){}const R=mkRs();if(ref&&ref.id)R[ref.id]={m:c,img:g.img};mkRsSave(R)}else{try{delete CO.own.gal[g.id];coSave()}catch(x){}const R=mkRs();if(ref&&ref.id)R[ref.id]=g.id;mkRsSave(R)}MKM.src='';mkSfx('success');toast(`보관함의 ${RPNM[c]} ${v}원에 올렸어요 · 보관함에서 빠졌어요`);try{galStart();galRender()}catch(x){}}
     catch(e){mkSfx('error');toast('올리지 못했어요 · 인터넷 연결이나 Firebase 규칙을 확인해 주세요')}
     MKM.upBusy=false;MKM.upPr=null;if(mkmOn())mkmPaint();mkPaint();return}
   const t=$(c==='room'?'#galUpRoom':'#galUpChar');if(!t||typeof galUp!=='function'){toast('잠시 후 다시 눌러 주세요');return}
@@ -755,7 +757,7 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
 const MK_RS_K='fridge-chef-resell';
 function mkRs(){try{const o=JSON.parse(localStorage.getItem(MK_RS_K)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
 function mkRsSave(o){try{localStorage.setItem(MK_RS_K,JSON.stringify(o))}catch(e){}}
-function mkInv(kind){if(RPK(kind)){try{return ((window.RPX&&RPX.inv&&RPX.inv()[kind])||[]).map(x=>({id:'r:'+x.id,img:x.src,nick:'제작',made:null,rp:x}))}catch(e){return []}}let M=[],B=[];try{M=(typeof madeGet==='function'?madeGet()[kind]:[]).map(x=>({id:'m:'+x.id,img:x.img,nick:'제작',made:x}))}catch(e){}try{B=(typeof invItems==='function'?invItems()[kind]:[])||[]}catch(e){}return [...M,...B]}
+function mkInv(kind){if(kind==='pet'){try{const cc=catCfg();return cc.custom?[{id:'p:custom',img:cc.custom,nick:'내 펫',made:null,petc:true}]:[]}catch(e){return []}}if(RPK(kind)){try{return ((window.RPX&&RPX.inv&&RPX.inv()[kind])||[]).map(x=>({id:'r:'+x.id,img:x.src,nick:'제작',made:null,rp:x}))}catch(e){return []}}let M=[],B=[];try{M=(typeof madeGet==='function'?madeGet()[kind]:[]).map(x=>({id:'m:'+x.id,img:x.img,nick:'제작',made:x}))}catch(e){}try{B=(typeof invItems==='function'?invItems()[kind]:[])||[]}catch(e){}return [...M,...B]}
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mkMyOv [data-mksrc]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.getAttribute('aria-disabled')==='true'){mkSfx('error');toast('지금 쓰고 있는 건 팔 수 없어요');return}MKM.src=b.dataset.mksrc;mkSfx('tap');mkmPaint()},true);
 {const s19=document.createElement('style');s19.textContent=`
 /* v337 올릴 것 고르기 (지금 내 것 / 보관함) */
