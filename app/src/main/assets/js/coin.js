@@ -84,7 +84,7 @@ function coCatPaint(){try{const box=$('#catSet');if(!box)return;box.querySelecto
 {const _csp=catSetPaint;catSetPaint=function(){const r=_csp.apply(this,arguments);coCatPaint();return r}}
 /* ── 모두의 갤러리: 다른 사람 캐릭터 30 · 미니룸 50 ── */
 {const _ga=galApply;galApply=function(t){try{const g=(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===t.dataset.gal);
-    if(g&&!coBig()&&g.uid!==GAL_UID&&!CO.own.gal[g.id]){coAsk(t,`${String(g.nick||'익명').slice(0,10)}님의 캐릭터 가져오기`,CO_PRICE.char,()=>{CO.own.gal[g.id]=1;coSave();_ga.call(this,t)});return}}catch(e){}return _ga.apply(this,arguments)}}
+    /* v449 「캐릭터 가져오기」(30코인) 없앴어요 · 남의 캐릭터는 자유시장 가판대에서 사요 */if(g&&!coBig()&&g.uid!==GAL_UID&&!CO.own.gal[g.id]){toast('자유시장 가판대에서 살 수 있어요');return}}catch(e){}return _ga.apply(this,arguments)}}
 function coGalRoomBtn(){try{const g=GAL.find(x=>x.id===GAL_VID);const row=$('#galVisit')&&$('#galVisit').parentElement;if(!row)return;let b=document.getElementById('coRoomUse');
     const show=g&&g.kind==='room'&&!coBig();if(!show){b&&(b.hidden=true);return}const mine=g.uid===GAL_UID,own=mine||CO.own.gal[g.id];
     if(!b){row.insertAdjacentHTML('afterbegin','<button type="button" class="btn" id="coRoomUse"></button>');b=document.getElementById('coRoomUse')}b.hidden=false;b.innerHTML=own?'이 배경 쓰기':`이 배경 쓰기 ${coBadge(CO_PRICE.room)}`}catch(e){}}
@@ -135,11 +135,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const have=rdHave(x.r);if(have){try{playSfx('select')}catch(z){}if(typeof igOpenRecipe==='function')igOpenRecipe(have.id);return}
   const key='rc:'+igHash(x.rc);if(CO.own.gal[key]){coRcTake(x);return}
   const pr=typeof coRcPrice==='function'?coRcPrice(x):CO_PRICE.rc;coAsk(b,`'${String(x.r.name).slice(0,20)}' 가져오기`,pr,()=>{CO.own.gal[key]=1;coSave();coRcTake(x);try{typeof coRcSold==='function'&&coRcSold(x,pr)}catch(z){}})},true);
-/* ── v240 다른 사람 캐릭터: 미니룸에서 친구 · 파티원 캐릭터를 누르면 30코인으로 내 캐릭터로 ── */
-document.addEventListener('click',e=>{const sl=e.target.closest&&e.target.closest('#townRows .mroom .slot');if(!sl||coBig())return;const u=sl.dataset.pview;const me=coVisit()?'':(typeof myKey==='function'?myKey():'me');if(!u||u===me)return;
-  let p=null;try{p=people_().find(x=>x.u===u)}catch(x){}if(!p||!p.a||!p.a.img)return;const img=p.a.img;let key='';try{key='av:'+igHash(img)}catch(x){key='av:'+img.length}
-  setTimeout(()=>{coAsk(sl,`${String(p.n||'친구').slice(0,10)}님의 캐릭터 가져오기`,CO.own.gal[key]?0:CO_PRICE.char,()=>{CO.own.gal[key]=1;coSave();const c=AVATAR.clean({img});if(!c||!c.img){toast('이 그림은 캐릭터로 쓸 수 없어요');return}
-    try{localStorage.setItem('fridge-chef-avatar-prev',JSON.stringify(MYAVA))}catch(x){}MYAVA=c;saveAva();try{typeof renderChar==='function'&&renderChar();renderParty()}catch(x){}toast(`${String(p.n||'친구').slice(0,10)}님의 캐릭터를 내 캐릭터로 바꿨어요`)})},0)},true);
+/* v449 미니룸에서 친구 캐릭터를 눌러 「캐릭터 가져오기」 하던 것은 없앴어요 */
 (function(){const st=document.createElement('style');st.textContent=`
 .co-ic{image-rendering:auto}
 .co-rcl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px}
