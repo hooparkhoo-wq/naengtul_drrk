@@ -61,6 +61,8 @@ function ava(s){return `<img src="${esc(s.ava||'img/default-char.png')}" alt="" 
 const MK_CATS=typeof CAT_BREEDS!=='undefined'?CAT_BREEDS.map(x=>x[0]):['persian'];
 function mkPet(s){const h=[...String(s.id)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);return `<img class="mk-pet" src="img/cats/${MK_CATS[h%MK_CATS.length]}-sit.png" alt="" loading="lazy">`}
 const MK_FLAG=['fcat','ffork','fchef','fpaw'];
+/* v439 가판대 이름: 이용자가 정한 간판 이름(없으면 「○○네 가판대」) */
+function mkStNm(s){const t=s.mine&&myStall().title?myStall().title:s.sign;return t?String(t):`${s.nick||''}네 가판대`}
 function miniStall(s,i,cls){const nm=String(s.mine&&myStall().title?myStall().title:(s.sign||`${s.nick||''}네`));return `<span class="mk-st2 ${cls||''}"><span class="mk-st2-own">${ava(s)}</span><img class="mk-st2-img" src="img/market/stall.png" alt="" draggable="false"><span class="mk-st2-nm${nm.length>6?' is-long':''}">${esc(nm)}</span></span>`}
 function miniStallOld(s,i,cls){const k=(i<0?0:i);const c=MK_AWN[k%MK_AWN.length];return `<span class="mk-tent ${cls||''}${k%2?' is-r':''}" style="--awn:${c}"><i class="mk-flag">${pxi(MK_FLAG[k%MK_FLAG.length])}</i><i class="mk-awn"></i><span class="mk-own">${ava(s)}</span>${mkPet(s)}<i class="mk-cnt"></i><i class="mk-crate"></i></span>`}
 function stallHTML(s,i){return `<button type="button" class="mk-stall${s.mine?' is-mine':''}${s.closed?' is-closed':''}${s.sample?' is-sample':''}${MK_SEL===s.id?' on':''}" data-mkst="${esc(s.id)}" data-i="${i}" aria-label="${esc(s.title)} 가판대">
@@ -80,7 +82,7 @@ function mkFind(id){return mkAll().L.find(s=>s.id===id)}
 function mkIl(s){return !!(s.code&&typeof friends==='function'&&friends().some(f=>f.code===s.code))}
 function mkIdx(id){const {L}=mkAll();return Math.max(0,mkFilter(L).findIndex(s=>s.id===id))}
 function mkSheetPaint(){const sh=$('#mkSheet');if(!sh)return;const s=MK_SEL&&mkFind(MK_SEL);if(!s){sh.hidden=true;return}sh.hidden=false;const il=mkIl(s);
-  sh.innerHTML=`<div class="mks-top">${miniStall(s,mkIdx(s.id),'is-big')}<div class="mks-r"><div class="mks-h"><b>${pxi('star')} ${esc(s.nick)}네 가판대</b><button type="button" class="mks-x" data-mkx aria-label="닫기">✕</button></div>
+  sh.innerHTML=`<div class="mks-top">${miniStall(s,mkIdx(s.id),'is-big')}<div class="mks-r"><div class="mks-h"><b>${pxi('star')} ${esc(mkStNm(s))}</b><button type="button" class="mks-x" data-mkx aria-label="닫기">✕</button></div>
     <p class="mks-who">판매자 : ${esc(s.nick)}${s.mine?' (나)':''}${il?` <span class="mks-sep">|</span> ${pxi('pMem')} 일촌`:''}${s.sample?' <span class="mks-sep">|</span> 예시':''}</p>
     <div class="mks-items">${s.items.map(i=>mkBuyCard(s,i)).join('')}</div></div></div>
   ${s.mine||s.sample||!s.uid?'':`<div class="mks-acts"><button type="button" class="mks-b" data-mkchat="${esc(s.id)}">${pxi('chat')} 대화/교환</button></div>`}`}
@@ -95,7 +97,7 @@ let MKO_TAB='items',MKO_ID='';
 function mkAgo(t){if(!t)return '';const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`}
 function mkShopOpen(id,tab){const s=mkFind(id);if(!s)return;MKO_ID=id;if(tab)MKO_TAB=tab;else if(!$('#mkShopOv').classList.contains('on'))MKO_TAB='items';const ov=$('#mkShopOv');const il=mkIl(s);
   const last=Math.max(0,...s.items.map(i=>i.ts||0)),first=Math.min(...s.items.map(i=>i.ts||Date.now())),sold=s.items.reduce((a,i)=>a+(i.buys||0),0);
-  ov.querySelector('.mko-body').innerHTML=`<div class="mko-top">${miniStall(s,mkIdx(s.id),'is-big')}<div class="mko-r"><div class="mko-h"><b>${esc(s.nick)}네 가판대 ${pxi('star')}</b><button type="button" class="mko-x" data-mkclose aria-label="닫기">✕</button></div>
+  ov.querySelector('.mko-body').innerHTML=`<div class="mko-top">${miniStall(s,mkIdx(s.id),'is-big')}<div class="mko-r"><div class="mko-h"><b>${esc(mkStNm(s))} ${pxi('star')}</b><button type="button" class="mko-x" data-mkclose aria-label="닫기">✕</button></div>
       <p class="mks-who">판매자 : ${esc(s.nick)}${s.mine?' (나)':''}${il?` <span class="mks-sep">|</span> 일촌`:''}</p><p class="mko-say">${esc(s.title)}</p></div></div>
     <p class="mko-sec">판매 상품 (${s.items.length})</p>
     ${true?`<ul class="mko-l mko-grid">${s.items.map(i=>{const g=i.type==='char'||i.type==='room'||GK3.includes(i.type)?(typeof GAL!=='undefined'?GAL:[]).find(x=>x.id===i.ref):null;const own=g&&typeof galOwned==='function'&&galOwned(g);
