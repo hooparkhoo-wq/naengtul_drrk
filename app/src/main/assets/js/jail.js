@@ -83,7 +83,7 @@ function jlPaint(soft){const sec=document.getElementById('cfJail');if(!sec||sec.
   sceneChars()}
 /* v446 사람 고르기: 접었다 펴는 목록 · 고르면 접히고 죄목 칸이 나와요 */
 function plList(){const P=people(),now=Date.now(),sel=P.find(p=>p.uid===J.form.who)||null;if(J.form.who&&!sel&&!J.form.whoNick)J.form.who='';
-  const row=(p,btn)=>`<span class="jl-pa">${p.ava?`<img src="${esc(p.ava)}" alt="" loading="lazy">`:''}</span><b>${esc(p.nick)}</b><span class="jl-ptag">${p.here?'<i class="h">지금 시장</i>':''}${p.stall?`<i>${p.sname?esc(p.sname):'가판대'}</i>`:''}</span>${btn||''}`;
+  const row=(p,btn)=>`<b>${esc(p.nick)}</b><span class="jl-ptag">${p.here?'<i class="h">지금 시장</i>':''}${p.stall?`<i>${p.sname?esc(p.sname):'가판대'}</i>`:''}</span>${btn||''}`;
   const head=`<li class="jl-sel"><button type="button" class="jl-selb${J.plOpen?' on':''}" data-jlopen aria-expanded="${!!J.plOpen}">${sel?row(sel):J.form.who?`<b>${esc(J.form.whoNick||'익명')}</b>`:`<span class="jl-ph">재판에 올릴 사람 고르기 (${P.length}명)</span>`}<span class="jl-cv" aria-hidden="true">▾</span></button></li>`;
   const list=J.plOpen?(P.length?P.slice(0,80).map(p=>{const busy=J.trials.some(t=>t.who===p.uid&&now<t.end);return `<li class="jl-p"><button type="button" class="jl-pr${p.uid===J.form.who?' on':''}"${busy?' disabled':` data-jlpick="${esc(p.uid)}" data-jlnick="${esc(p.nick)}"`}>${row(p,busy?'<span class="jl-pb">재판 중</span>':'')}</button></li>`}).join(''):'<li class="jl-note">지금 자유시장에 아무도 없어요</li>'):'';
   const form=!J.plOpen&&J.form.who?`<li><form class="jl-new" autocomplete="off"><div class="jl-row"><span>죄목</span><input type="text" id="jlWhy" maxlength="30" placeholder="예: 가판대 가격 폭리" value="${esc(J.form.reason)}"></div>
@@ -158,16 +158,16 @@ html body .jl-row select,html body .jl-row input{flex:1;min-width:0;height:34px!
 .jl-vb button[data-jlv=g].on{background:#E5484D!important;border-color:#E5484D!important;color:#fff!important}.jl-vb button[data-jlv=n].on{background:#1A5FD0!important;border-color:#1A5FD0!important;color:#fff!important}
 .jl-del{margin-left:4px;color:#999}.jl-me{margin-left:auto;font-size:11px;color:#999}
 html body #cfJail .jl-pl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-html body #cfJail .jl-selb{display:flex;align-items:center;gap:8px;width:100%;min-height:0!important;height:46px;padding:0 10px!important;border:1px solid #E5E5E5!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;text-align:left;color:#111}
-html body #cfJail .jl-selb.on{border-color:#2A2D36!important}.jl-ph{font-size:13px;color:#888}.jl-cv{margin-left:auto;font-size:12px;color:#888;transition:transform .2s}.jl-selb.on .jl-cv{transform:rotate(180deg)}
-.jl-drop ul{list-style:none;margin:0;padding:4px;max-height:260px;overflow:auto;border:1px solid #EDEDED;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:2px}
+html body #cfJail .jl-selb{display:flex;align-items:center;gap:6px;width:100%;min-height:0!important;height:28px;padding:0 9px!important;border:1px solid #E5E5E5!important;border-radius:8px!important;background:#fff!important;box-shadow:none!important;text-align:left;color:#111}
+html body #cfJail .jl-selb.on{border-color:#2A2D36!important}.jl-ph{font-size:11px!important;color:#888}.jl-cv{margin-left:auto;font-size:9px!important;color:#888;transition:transform .2s}.jl-selb.on .jl-cv{transform:rotate(180deg)}
+.jl-drop ul{list-style:none;margin:0;padding:2px;max-height:200px;overflow:auto;border:1px solid #EDEDED;border-radius:8px;background:#fff;display:flex;flex-direction:column;gap:2px}
 .jl-p{border:0;padding:0;background:none}
-html body #cfJail .jl-pr{display:flex;align-items:center;gap:8px;width:100%;min-height:0!important;padding:5px 6px!important;border:0!important;border-radius:9px!important;background:none!important;box-shadow:none!important;text-align:left;color:#111}
+html body #cfJail .jl-pr{display:flex;align-items:center;gap:6px;width:100%;min-height:0!important;height:26px;padding:0 8px!important;border:0!important;border-radius:9px!important;background:none!important;box-shadow:none!important;text-align:left;color:#111}
 html body #cfJail .jl-pr.on,html body #cfJail .jl-pr:active{background:#F3F3F3!important}html body #cfJail .jl-pr:disabled{opacity:.55}.jl-pa{flex:0 0 34px;width:34px;height:34px;border-radius:8px;background:#F3F3F3;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}.jl-pa img{width:34px;height:auto;image-rendering:pixelated}
 .jl-pr>b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
-.jl-ptag{display:flex;gap:3px}.jl-ptag i{font-style:normal;padding:1px 5px;border-radius:5px;background:#F3F3F3;color:#888;font-size:10px!important;font-weight:600}.jl-ptag i.h{background:#EAF7EE;color:#1E8E4E}
+.jl-ptag{display:flex;gap:3px}.jl-ptag i{font-style:normal;padding:0 4px;border-radius:4px;background:#F3F3F3;color:#888;font-size:9.5px!important;font-weight:600;line-height:1.5}.jl-ptag i.h{background:#EAF7EE;color:#1E8E4E}
 .jl-pb{margin-left:auto;font-size:11px;color:#E5484D;font-weight:700}#cfJail .jl-pl .jl-new{margin-top:2px}
-.jl-selb>b,.jl-pr>b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.jl-selb>b,.jl-pr>b{font-size:11px!important;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 #mkJailBan{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#2A2D36;color:#fff;font-size:12px}
 #mkJailBan u{text-decoration:none;color:#FFD84D;font-weight:700;font-variant-numeric:tabular-nums}#mkJailBan button{margin-left:auto;min-height:0!important;height:26px;padding:0 10px!important;border:0!important;border-radius:7px!important;background:#FFD84D!important;color:#111!important;font-size:11.5px!important;font-weight:700}`;document.head.appendChild(st);
 })();
