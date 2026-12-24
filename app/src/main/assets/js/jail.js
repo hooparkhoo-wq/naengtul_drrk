@@ -8,7 +8,7 @@
 (function(){
 const JL_K='fridge-chef-jail',JL_SEEN='fridge-chef-jailseen',JAIL_MS=3600000;
 const big=()=>document.documentElement.dataset.ui==='big';
-const J={trials:[],un:null,pid:'',mk:[],mkUn:null,mkOn:false,hereUn:null,hereOn:false,here:[],log:[],seen:{},beat:0,form:{who:'',reason:'',dur:30},busy:false,chars:{},raf:0};
+const J={trials:[],un:null,pid:'',mk:[],mkUn:null,mkOn:false,st:[],stUn:null,hereUn:null,hereOn:false,here:[],log:[],seen:{},beat:0,form:{who:'',reason:'',dur:30},busy:false,chars:{},raf:0};
 const jlJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
 const myUid=()=>(typeof BE!=='undefined'&&BE&&BE.uid)||(typeof GAL_UID!=='undefined'?GAL_UID:'')||'';
 const myNick=()=>String(typeof NICK!=='undefined'&&NICK||'나').slice(0,10);
@@ -30,11 +30,12 @@ function jailCheck(){const me=myUid();if(!me)return;const now=Date.now(),seen=jl
 async function trialSync(){if(J.un||J.unBusy)return;J.unBusy=true;try{const be=await backend();if(!be||typeof be.trialWatch!=='function')return;J.un=be.trialWatch(L=>{J.trials=L||[];J.err=0;jailCheck();jlPaint(true)},()=>{J.err=1;J.un=null;jlPaint(true)})}catch(e){}finally{J.unBusy=false}}
 /* 재판에 올릴 사람: 지금 자유시장에 있는 사람 + 가판대 주인 */
 async function mkSync(){const sec=document.getElementById('cfJail');const show=!!(sec&&!sec.hidden&&sec.offsetParent!==null&&document.visibilityState==='visible');
-  if(show&&!J.mkOn){J.mkOn=true;try{const be=await backend();if(!J.mkOn||!be||typeof be.mkHereWatch!=='function')return;J.mkUn=be.mkHereWatch(L=>{J.mk=L||[];jlPaint(true)},()=>{J.mk=[]})}catch(e){}}
-  else if(!show&&J.mkOn){J.mkOn=false;try{J.mkUn&&J.mkUn()}catch(e){}J.mkUn=null}}
+  if(show&&!J.mkOn){J.mkOn=true;try{const be=await backend();if(!J.mkOn||!be||typeof be.mkHereWatch!=='function')return;J.mkUn=be.mkHereWatch(L=>{J.mk=L||[];jlPaint(true)},()=>{J.mk=[]});/* v445 가판대를 연 사람 모두 */if(typeof be.mkStallWatch==='function')J.stUn=be.mkStallWatch(L=>{J.st=(L||[]).filter(d=>d&&d.isOpen&&d.uid);jlPaint(true)},()=>{J.st=[]})}catch(e){}}
+  else if(!show&&J.mkOn){J.mkOn=false;try{J.mkUn&&J.mkUn()}catch(e){}try{J.stUn&&J.stUn()}catch(e){}J.mkUn=null;J.stUn=null}}
 function people(){const me=myUid(),by=new Map();for(const p of J.mk){if(!p||!p.uid||p.uid===me)continue;by.set(p.uid,{uid:p.uid,nick:p.nick||'익명',ava:p.ava||'',here:true})}
+  for(const d of J.st){if(d.uid===me)continue;const o=by.get(d.uid);const sn=String(d.title||'').slice(0,12);if(o){o.stall=true;o.sname=o.sname||sn;if(!o.ava&&d.ava)o.ava=d.ava}else by.set(d.uid,{uid:d.uid,nick:String(d.nick||'익명').slice(0,10),ava:d.ava||'',stall:true,sname:sn})}
   try{for(const g of (typeof GAL!=='undefined'?GAL:[])){if(!g||!g.uid||g.uid===me)continue;const o=by.get(g.uid);if(o){o.stall=true;if(!o.ava&&g.kind==='char')o.ava=g.img}else by.set(g.uid,{uid:g.uid,nick:String(g.nick||'익명').slice(0,10),ava:g.kind==='char'?g.img:'',stall:true})}}catch(e){}
-  return [...by.values()].sort((a,b)=>(b.here?1:0)-(a.here?1:0))}
+  return [...by.values()].sort((a,b)=>(b.here?2:0)+(b.stall?1:0)-(a.here?2:0)-(a.stall?1:0))}
 /* 감옥 광장(수감자 표시 · 감옥 채팅) */
 async function hereSync(){const sec=document.getElementById('cfJail');const show=!!(sec&&!sec.hidden&&sec.offsetParent!==null&&document.visibilityState==='visible');
   if(show&&!J.hereOn){J.hereOn=true;try{const be=await backend();if(!J.hereOn||!be||typeof be.jailHereWatch!=='function')return;J.be=be;if(jailOn())be.jailHere({nick:myNick(),ava:myAva(),until:jailSt().until}).catch(()=>{});
@@ -77,12 +78,12 @@ function jlPaint(soft){const sec=document.getElementById('cfJail');if(!sec||sec.
     <div class="jl-card jl-sq"><p class="jl-h">${pxi('tJail')}<b>감옥 광장</b><span>수감자끼리만 말할 수 있어요</span></p>
       <div class="jl-scene"><div class="jl-chars"></div><p class="jl-none">지금 갇힌 사람이 없어요</p></div>
       ${on?`<div class="jl-chat"><div class="jl-log" aria-live="polite">${logHTML()}</div><form class="jl-f" autocomplete="off"><input type="text" id="jlIn" maxlength="40" placeholder="감옥 채팅" enterkeyhint="send" aria-label="감옥 채팅"><button type="submit" class="jl-go">보내기</button></form></div>`:''}</div>
-    <div class="jl-card"><p class="jl-h">${pxi('tJail')}<b>재판에 올리기</b><span>자유시장에 있는 사람</span></p>${on?'<p class="jl-note">수감 중에는 재판을 열 수 없어요</p>':`<ul class="jl-pl">${plList()}</ul>`}</div>
+    <div class="jl-card"><p class="jl-h">${pxi('tJail')}<b>재판에 올리기</b><span>지금 시장 · 가판대 연 사람</span></p>${on?'<p class="jl-note">수감 중에는 재판을 열 수 없어요</p>':`<ul class="jl-pl">${plList()}</ul>`}</div>
     <div class="jl-card"><p class="jl-h">${pxi('tJail')}<b>재판</b><span>누구나 한 표 · 다수결 · 유죄면 1시간</span></p><ul class="jl-tl">${trList()}</ul></div>`;
   sceneChars()}
 function plList(){const P=people();if(!P.length)return '<li class="jl-note">지금 자유시장에 아무도 없어요</li>';const now=Date.now();
-  return P.slice(0,30).map(p=>{const busy=J.trials.some(t=>t.who===p.uid&&now<t.end),op=J.form.who===p.uid;
-    return `<li class="jl-p${op?' is-op':''}"><div class="jl-pr"><span class="jl-pa">${p.ava?`<img src="${esc(p.ava)}" alt="" loading="lazy">`:''}</span><b>${esc(p.nick)}</b><span class="jl-ptag">${p.here?'<i class="h">지금 시장</i>':''}${p.stall?'<i>가판대</i>':''}</span>
+  return P.slice(0,80).map(p=>{const busy=J.trials.some(t=>t.who===p.uid&&now<t.end),op=J.form.who===p.uid;
+    return `<li class="jl-p${op?' is-op':''}"><div class="jl-pr"><span class="jl-pa">${p.ava?`<img src="${esc(p.ava)}" alt="" loading="lazy">`:''}</span><b>${esc(p.nick)}</b><span class="jl-ptag">${p.here?'<i class="h">지금 시장</i>':''}${p.stall?`<i>${p.sname?esc(p.sname):'가판대'}</i>`:''}</span>
       ${busy?'<span class="jl-pb">재판 중</span>':`<button type="button" data-jlpick="${esc(p.uid)}" data-jlnick="${esc(p.nick)}">${op?'닫기':'재판'}</button>`}</div>
       ${op?`<form class="jl-new" autocomplete="off"><div class="jl-row"><span>죄목</span><input type="text" id="jlWhy" maxlength="30" placeholder="예: 가판대 가격 폭리" value="${esc(J.form.reason)}"></div>
         <div class="jl-row"><span>투표 기한</span><span class="jl-dur">${[[10,'10분'],[30,'30분'],[60,'1시간']].map(([v,l])=>`<button type="button" data-jldur="${v}" class="${J.form.dur===v?'on':''}">${l}</button>`).join('')}</span></div>
