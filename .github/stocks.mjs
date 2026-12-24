@@ -75,11 +75,13 @@ async function pool(items, n, fn) { let k = 0; await Promise.all(Array.from({ le
 /* ── 1. 인기 종목: 기간별 캔들 ── */
 async function chart(sym, range, interval, pp) {
   for (const host of ['query1', 'query2']) {
-    const j = await get(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&includePrePost=${pp ? 'true' : 'false'}`, 'json', 1);
+    const j = await get(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${pp && range === '1d' ? '2d' : range}&interval=${interval}&includePrePost=${pp ? 'true' : 'false'}`, 'json', 1);
     const R = j && j.chart && j.chart.result && j.chart.result[0]; if (R) return R; await sleep(400);
   }
   return null;
 }
+/* 프리 · 애프터마켓: 2일치를 받아 마지막 거래일(새벽 4시~저녁 8시, 16시간)만 남겨요 */
+function trimDay(o) { if (!o || !o.t.length) return o; const t0 = o.t[o.t.length - 1] - 16 * 3600, out = { t: [], o: [], h: [], l: [], c: [], v: [] }; o.t.forEach((t, i) => { if (t >= t0) for (const k of Object.keys(out)) out[k].push(o[k][i]); }); return out; }
 function pack(R, dp) {
   const ts = R.timestamp || [], q = (R.indicators && R.indicators.quote && R.indicators.quote[0]) || {};
   const out = { t: [], o: [], h: [], l: [], c: [], v: [] };
@@ -97,12 +99,13 @@ for (const [sym, name, code, mkt, alias] of TOP) {
     /* 실시간 반복(LIVE) 중에는 오늘(5분) 캔들만 새로 받고, 일·주·월은 FULL 때만 */
     if (LIVE && !FULL && k !== 'd' && prevTop[sym] && prevTop[sym].s && prevTop[sym].s[k]) { row.s[k] = prevTop[sym].s[k]; continue; }
     const R = await chart(sym, range, interval, EXTH && mkt === 'US' && k === 'd');
-    if (R) { row.s[k] = pack(R, dp); if (k === 'd') meta = R.meta; } else if (prevTop[sym] && prevTop[sym].s && prevTop[sym].s[k]) row.s[k] = prevTop[sym].s[k];
+    if (R) { row.s[k] = pack(R, dp); if (k === 'd') { meta = R.meta; if (EXTH && mkt === 'US') row.s[k] = trimDay(row.s[k]); } } else if (prevTop[sym] && prevTop[sym].s && prevTop[sym].s[k]) row.s[k] = prevTop[sym].s[k];
     await sleep(200);
   }
   if (!meta) { if (prevTop[sym]) top.push({ ...prevTop[sym], stale: true }); continue; }
-  let price = meta.regularMarketPrice; const pc = meta.chartPreviousClose ?? meta.previousClose, d = row.s.d || { h: [], l: [], v: [] };
-  if (EXTH && mkt === 'US' && d.c && d.c.length) { const lc = d.c[d.c.length - 1]; if (isFinite(lc) && lc > 0) price = lc; }
+  let price = meta.regularMarketPrice, pcX = null; const pc0 = meta.chartPreviousClose ?? meta.previousClose, d = row.s.d || { h: [], l: [], v: [] };
+  if (EXTH && mkt === 'US' && d.c && d.c.length) { const lc = d.c[d.c.length - 1]; if (isFinite(lc) && lc > 0) { pcX = meta.regularMarketPrice; price = lc; } }
+  const pc = pcX ?? pc0;
   Object.assign(row, { price: r2(price, dp), prev: r2(pc, dp), chg: r2(price - pc, dp), chgPct: r2((price - pc) / pc * 100, 2), vol: meta.regularMarketVolume ?? d.v.reduce((a, b) => a + b, 0),
     high: r2(meta.regularMarketDayHigh ?? Math.max(...d.h), dp), low: r2(meta.regularMarketDayLow ?? Math.min(...d.l), dp),
     h52: r2(meta.fiftyTwoWeekHigh ?? Math.max(...(row.s.W ? row.s.W.h.slice(-52) : [price])), dp), l52: r2(meta.fiftyTwoWeekLow ?? Math.min(...(row.s.W ? row.s.W.l.slice(-52) : [price])), dp), mt: meta.regularMarketTime || 0 });
@@ -191,7 +194,7 @@ log('dir', dir.list.length);
 
 /* ── 3. 전체 현재가 + 오늘 선 차트 (15분마다) · 1달/1년 (하루 한 번) ── */
 async function spark(syms, range, interval, pp) {
-  const qs = `symbols=${syms.map(encodeURIComponent).join(',')}&range=${range}&interval=${interval}${pp ? '&includePrePost=true' : ''}`;
+  const qs = `symbols=${syms.map(encodeURIComponent).join(',')}&range=${pp && range === '1d' ? '2d' : range}&interval=${interval}${pp ? '&includePrePost=true' : ''}`;
   let j = await get(`https://query1.finance.yahoo.com/v8/finance/spark?${qs}`, 'json', 2);
   if (!j) j = await get(`https://query2.finance.yahoo.com/v7/finance/spark?${qs}`, 'json', 1);
   const out = {};
@@ -214,8 +217,10 @@ await pool(chunks.map((c, i) => [c, i]), 4, async ([c, i]) => {
   for (const x of c) {
     const s = x[0], r = R[s], dp = x[3] === 'KR' ? 0 : 2;
     if (r && r.c && r.c.length) {
-      const t = [], cc = []; r.c.forEach((v, k) => { if (v != null) { t.push(r.t[k]); cc.push(r2(v, dp)); } });
-      if (cc.length) { const price = (EXTH && x[3] !== 'KR') ? cc[cc.length - 1] : (r.p ?? cc[cc.length - 1]); I[s] = { t, c: cc }; q[s] = [r2(price, dp), r2(r.pc, dp), r2(Math.max(...cc), dp), r2(Math.min(...cc), dp), r.v != null && isFinite(r.v) ? Math.round(r.v) : null]; okI++; continue; }
+      let t = [], cc = []; r.c.forEach((v, k) => { if (v != null) { t.push(r.t[k]); cc.push(r2(v, dp)); } });
+      const ex = EXTH && usC && x[3] !== 'KR';
+      if (ex && t.length) { const t0 = t[t.length - 1] - 16 * 3600, k0 = t.findIndex(v => v >= t0); if (k0 > 0) { t = t.slice(k0); cc = cc.slice(k0); } }
+      if (cc.length) { const price = ex ? cc[cc.length - 1] : (r.p ?? cc[cc.length - 1]); const pcS = ex && r.p ? r.p : r.pc; I[s] = { t, c: cc }; q[s] = [r2(price, dp), r2(pcS, dp), r2(Math.max(...cc), dp), r2(Math.min(...cc), dp), r.v != null && isFinite(r.v) ? Math.round(r.v) : null]; okI++; continue; }
     }
     if (prevI[s]) I[s] = prevI[s];
   }
