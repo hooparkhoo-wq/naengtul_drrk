@@ -22,3 +22,8 @@ if(FT)FT.addEventListener('click',e=>{if(e.target.closest('.fname'))editFname(FT
 // 파티 화면을 다시 그릴 때 이름도 같이
 const _rtF=renderTown;renderTown=function(){_rtF.apply(this,arguments);renderFname()};
 renderFname();
+/* v431 내 이름을 바꾸면, 냉장고 이름이 예전 이름으로 자동으로 만든 「○○네 냉장고」일 때 같이 바꿔요
+   (직접 지은 냉장고 이름은 그대로) · 구경 오는 사람에게 보이는 방 이름도 다시 올려요 */
+function fnameFollowNick(oldNick){try{const o=String(oldNick||'').trim(),def=o+'네 냉장고',nv=(String(NICK||'').trim()+'네 냉장고').slice(0,20);if(!o||o===NICK)return;
+  if(PARTY.id){if(PARTY.name===def)setFridgeName(nv)}else if(fridgeLocalName()===def)setFridgeName(nv);
+  setTimeout(()=>{try{typeof publishMyRoom==='function'&&publishMyRoom()}catch(e){}},300)}catch(e){}}

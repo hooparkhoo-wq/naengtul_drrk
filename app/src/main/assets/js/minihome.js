@@ -430,7 +430,7 @@ let MH_NM=false;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mhProf [data-mhname]');if(!b)return;e.preventDefault();e.stopPropagation();MH_NM=!MH_NM;try{playSfx('tap')}catch(x){}renderProfile()},true);
 document.addEventListener('submit',async e=>{const f=e.target.closest&&e.target.closest('[data-mhnm]');if(!f)return;e.preventDefault();e.stopPropagation();
   const v=(f.querySelector('input').value||'').replace(/\s+/g,' ').trim().slice(0,12);if(!v){try{fxShake(f.querySelector('input'))}catch(x){}return}
-  NICK=v;try{localStorage.setItem('fridge-chef-nick',NICK)}catch(x){}MH_NM=false;
+  const oldN=NICK;NICK=v;try{localStorage.setItem('fridge-chef-nick',NICK)}catch(x){}MH_NM=false;
   try{if(PARTY.id){await backend();if(BE&&typeof BE.setMyName==='function'){await BE.setMyName(PARTY.id);PARTY.names=PARTY.names||{};if(BE.uid)PARTY.names[BE.uid]=NICK}}}catch(x){try{toast('이름을 서버에 저장하지 못했어요 · 인터넷 연결을 확인해 주세요')}catch(y){}}
-  try{playSfx('success')}catch(x){}try{toast('이름을 바꿨어요')}catch(x){}try{renderTown&&renderTown()}catch(x){}renderProfile();try{renderParty()}catch(x){}},true);
+  try{playSfx('success')}catch(x){}try{toast('이름을 바꿨어요')}catch(x){}try{fnameFollowNick(oldN)}catch(x){}try{renderTown&&renderTown()}catch(x){}renderProfile();try{renderParty()}catch(x){}},true);
 {const st=document.createElement('style');st.textContent=`#mhProf .mh-nmed{display:inline-grid;place-items:center;width:20px;height:20px;min-height:0!important;margin-left:4px;padding:0!important;border:0!important;border-radius:6px!important;background:#F1F1F1!important;color:#888!important;box-shadow:none!important;vertical-align:2px;cursor:pointer}#mhProf .mh-nmed svg{display:block}#mhProf [data-mhnm]{margin-top:6px}`;document.head.appendChild(st)}

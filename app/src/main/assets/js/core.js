@@ -817,7 +817,7 @@ function renderParty(){
 $('#partyBtn').onclick=()=>{partyUI=partyUI?'':'open';pmsg='';leaveArm=false;renderParty();if(partyUI)$('#party').scrollIntoView({block:'nearest'})};
 $('#party').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.pava){go('char');return}
-  if(t.dataset.pname){const v=($('#pnick2')&&$('#pnick2').value||'').trim().slice(0,12);if(!v){partyMsg('이름을 적어 주세요.');return}NICK=v;try{localStorage.setItem('fridge-chef-nick',NICK)}catch(x){}
+  if(t.dataset.pname){const v=($('#pnick2')&&$('#pnick2').value||'').trim().slice(0,12);if(!v){partyMsg('이름을 적어 주세요.');return}const oldN=NICK;NICK=v;try{localStorage.setItem('fridge-chef-nick',NICK)}catch(x){}try{typeof fnameFollowNick==='function'&&fnameFollowNick(oldN)}catch(x){}
     (async()=>{try{await backend();if(PARTY.id){await BE.setMyName(PARTY.id);PARTY.names=PARTY.names||{};if(BE.uid)PARTY.names[BE.uid]=NICK}pmsg='이름을 바꿨어요.';}catch(x){pmsg='이름을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.'}renderParty();try{playSfx('success')}catch(x){}})();return}
   if(t.dataset.pview!==undefined){pview=pview===t.dataset.pview?'':t.dataset.pview;renderParty();return}
   if(t.dataset.pclose){partyUI='';joinPid='';pview='';renderParty();return}
