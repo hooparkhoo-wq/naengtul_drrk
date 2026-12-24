@@ -279,7 +279,7 @@ const myUid=()=>{try{return BE&&BE.uid||''}catch(e){return ''}};
     i.value='';goRoom(c===myCode()?'':c)})})();
 function renderVisitBar(){const bar=$('#mhVisit');if(!bar)return;const F=friends();const V=visitRoom();
   bar.innerHTML=`<p class="mh-sh"><b>파티룸 구경</b>${VISIT?`<button type="button" class="btn--text" data-visit="">← 내 파티룸</button>`:''}</p>
-    ${VISIT?`<p class="mv-now"><span class="mv-tag">${roomBusy?'여는 중':'구경 중'}</span><b>${esc(V?(V.name||V.nick+'네 파티룸'):VISIT)}</b><span class="t-caption">코드 ${esc(VISIT)}</span>${V?(isFriend(VISIT)?'<button type="button" class="btn--text" id="friendDel">일촌 ✓ (끊기)</button>':'<button type="button" class="chip mv-add" id="friendAdd">+ 일촌 맺기</button>'):''}</p>`:''}
+    ${VISIT?`<p class="mv-now"><span class="mv-tag">${roomBusy?'여는 중':'구경 중'}</span><span class="t-caption">코드 ${esc(VISIT)}</span>${V?(isFriend(VISIT)?'<button type="button" class="btn--text" id="friendDel">일촌 ✓ (끊기)</button>':'<button type="button" class="chip mv-add" id="friendAdd">+ 일촌 맺기</button>'):''}</p>`:''}
     <div class="mv-surf">
       <button type="button" class="chip mv-rand" id="randRoom">랜덤 미니홈피</button></div>
     <div class="mv-code"><span class="t-caption">내 접속코드</span><b class="mv-my">${esc(myCode())}</b><button type="button" class="btn" id="codeCopy">복사</button></div>

@@ -5,7 +5,8 @@
 const HH=document.querySelector('#pgParty>.phead');
 function headPaint(){if(HH){const h=HH.querySelector('h2');if(h&&!h.querySelector('input')){const v=typeof VISIT!=='undefined'&&VISIT;
     const name=v?((typeof VROOM!=='undefined'&&VROOM&&VROOM.name)||'친구 미니홈피'):fridgeName();
-    h.innerHTML=v?esc(name):`<button type="button" class="fname" aria-label="미니홈피 이름 바꾸기">${esc(name)}<span class="fname-ed" aria-hidden="true">✎</span></button>`}
+    /* v432 친구 방 구경 중에는 큰 제목(방 이름)을 빼요 */
+    h.hidden=!!v;h.innerHTML=v?'':`<button type="button" class="fname" aria-label="미니홈피 이름 바꾸기">${esc(name)}<span class="fname-ed" aria-hidden="true">✎</span></button>`}
     const p=HH.querySelector('p');if(p)p.hidden=true}
   const ft=document.querySelector('.side>h2');if(ft&&!ft.querySelector('input'))ft.textContent='냉장고 채우기'}
 {const _rf=renderFname;renderFname=function(){const x=_rf.apply(this,arguments);try{headPaint()}catch(e){}return x}}
