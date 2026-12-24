@@ -36,10 +36,13 @@ jobs:
             kr=$(TZ=Asia/Seoul date +%u%H%M); d=${kr:0:1}; hm=$((10#${kr:1}))
             if [ "$d" -le 5 ] && [ "$hm" -ge 855 ] && [ "$hm" -le 1545 ]; then OPEN="$OPEN KR"; fi
             us=$(TZ=America/New_York date +%u%H%M); d=${us:0:1}; hm=$((10#${us:1}))
-            if [ "$d" -le 5 ] && [ "$hm" -ge 925 ] && [ "$hm" -le 1615 ]; then OPEN="$OPEN US"; fi
+            EXTH=""
+            if [ "$d" -le 5 ] && [ "$hm" -ge 925 ] && [ "$hm" -le 1615 ]; then OPEN="$OPEN US";
+            # 미국 프리마켓(04:00~) · 애프터마켓(~20:00)도 자주 받아요(그때 가격 그대로)
+            elif [ "$d" -le 5 ] && [ "$hm" -ge 400 ] && [ "$hm" -le 2005 ]; then OPEN="$OPEN US"; EXTH=1; fi
             FULL=""; if [ $((n % 10)) -eq 0 ] || [ -z "$OPEN" ]; then FULL=1; fi
             rm -rf out && mkdir -p out
-            if LIVE=1 FULL="$FULL" OPEN="$OPEN" timeout 900 node .github/stocks.mjs; then
+            if LIVE=1 FULL="$FULL" OPEN="$OPEN" EXTH="$EXTH" timeout 900 node .github/stocks.mjs; then
               ( cd out && git init -q && git checkout -q -b stock-data && git add -A \
                 && git -c user.name=stock-bot -c user.email=stock-bot@users.noreply.github.com commit -qm "stocks $(date -u +%FT%TZ)" \
                 && git push -qf "$PUSH_URL" stock-data ) || echo "push failed"
@@ -48,8 +51,8 @@ jobs:
               echo "run failed (keep previous)"
             fi
             n=$((n+1))
-            # 실제 시세: 장이 열려 있으면 최대한 자주(받기 끝나고 바로 · 최소 75초 간격), 닫혀 있으면 15분마다
-            if [ -n "$OPEN" ]; then gap=75; else gap=900; fi
+            # 실제 시세: 장이 열려 있으면 최대한 자주(받기 끝나고 바로 · 최소 45초 간격), 닫혀 있으면 15분마다
+            if [ -n "$OPEN" ]; then gap=45; else gap=900; fi
             now=$(date +%s); [ $((now + gap)) -ge $end ] && break
             wait=$(( gap - (now - t0) )); [ $wait -gt 0 ] && sleep $wait
           done

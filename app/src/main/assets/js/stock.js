@@ -128,7 +128,7 @@ function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.inne
     <ul class="st-mine">${ST_TAB==='hold'?(Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>{const x=find(s);if(!x)return '';const now=coinPx(x),pct=h.avg?(now-h.avg)/h.avg*100:0;
         return `<li><button type="button" class="st-row" data-stsym="${esc(s)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}</b><em>${qF(x,h.qty)} · 평단 ${coImg()}${fmtC(h.avg)}</em></span><span class="st-pr"><b>${coImg()}${fmtC(now)}</b><em class="${upCls(pct)}">${arrow(pct)}${pct>0?'+':''}${pct.toFixed(1)}%</em></span></button></li>`}).join('')||'<li class="st-none">아직 가진 주식이 없어요</li>')
       :(P.hist.slice(0,30).filter(h=>h.id!=='mig').map(h=>{const x=find(h.sym);const d=new Date(h.t);return `<li class="st-hi"><span class="st-side ${h.side}">${h.side==='buy'?'매수':'매도'}</span><span class="st-nm"><b>${esc(x?x.name:h.sym)}</b><em>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${fmtC(h.qty)}주 · ${fmtC(h.px)}원</em></span><b class="st-hc ${h.side==='buy'?'dn':'up'}">${h.side==='buy'?'-':'+'}${fmtC(h.coins)}원</b></li>`}).join('')||'<li class="st-none">거래 내역이 없어요</li>')}</ul>
-    <p class="st-note">${pxi('chartUp')} 실제 현금이 아닌 냉털셰프 코인으로 하는 모의투자예요 · 1코인 = 1원 (주가 그대로)<br><span>시세 ${updTxt()} 기준 · 15~20분 늦을 수 있어요</span></p>`}
+    <p class="st-note">${pxi('chartUp')} 실제 현금이 아닌 냉털셰프 코인으로 하는 모의투자예요 · 1코인 = 1원 (주가 그대로)<br><span>시세 ${updTxt()} 기준 · 미국은 프리 · 애프터마켓 포함 1분 안팎, 국내는 약 20분 늦어요</span></p>`}
 /* 상세 */
 function stOpen(sym){const x=find(sym);if(!x)return;ST_SEL=sym;ST_QTY=1;$('#stOv').classList.add('on');try{playSfx('select')}catch(e){}stDetailPaint();if(x.lite)chkLoad(x.ch).then(()=>{delete EXT[sym];if(ST_SEL===sym)stDetailPaint()});else tLoad(sym).then(()=>{if(ST_SEL===sym)stDetailPaint()})}
 function stMaxQty(x){const p=coinPx(x);if(!p)return 0;return Math.floor(((typeof CO==='object'&&CO.b)||0)/p*100)/100}
@@ -453,7 +453,7 @@ const krTick=p=>p<2000?1:p<5000?5:p<20000?10:p<50000?50:p<200000?100:p<500000?50
 function vNoise(k,x){const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return (sNoise(k,i)*(1-u)+sNoise(k,i+1)*u)-.5}
 function simD(k,T){return .4*vNoise(k,T/1500)+.27*vNoise(k+7,T/420)+.17*vNoise(k+13,T/110)+.1*vNoise(k+19,T/26)+.06*vNoise(k+23,T/8)}
 function simPct(sym,t,t0){const k=sHash(sym)*1000;/* v403 실제 값을 받은 순간(t0)에 정확히 그 값이 되도록 차이만 써요 → 지난 1분봉도 자연스러운 흐름 */
-  const A=.011+sHash(sym+'a')*.008;const d=A*2*(simD(k,t/1000)-simD(k,t0/1000));return Math.max(-.015,Math.min(.015,d))}
+  const A=.011+sHash(sym+'a')*.008;const d=A*2*(simD(k,t/1000)-simD(k,t0/1000));return Math.max(-.006,Math.min(.006,d))}/* v451 실제 시세에서 0.6% 넘게 벗어나지 않게 */
 /* 한 시점의 모의 가격 (2초 단위로 같은 값) */
 function simAt(x,t){const KR=x.mkt!=='US',tk=KR?krTick(x._a):0;
   /* v420 국내는 호가 칸(예: 2만~5만 원대는 50원)이 커서 움직임이 몇 칸뿐이면 1분봉이 바코드처럼 보였어요
@@ -461,7 +461,7 @@ function simAt(x,t){const KR=x.mkt!=='US',tk=KR?krTick(x._a):0;
   const mul=KR?Math.max(1,10*tk/(x._a*.012)):1;let p=x._a*(1+simPct(x.sym,t,x._t0)*mul);
   if(KR){const nz=vNoise(sHash(x.sym)*977,t/30000)-vNoise(sHash(x.sym)*977,x._t0/30000);p=p+Math.round(nz*.8)*tk}
   else{const nz=vNoise(sHash(x.sym)*977,t/6000)-vNoise(sHash(x.sym)*977,x._t0/6000);p=p*(1+nz*.002)}
-  const lim=KR?Math.max(.018,14*tk/x._a):.018;p=Math.max(x._a*(1-lim),Math.min(x._a*(1+lim),p));return x.mkt==='US'?Math.round(p*10000)/10000:Math.max(1,Math.round(p/krTick(p))*krTick(p))}
+  const lim=KR?Math.max(.006,4*tk/x._a):.006;p=Math.max(x._a*(1-lim),Math.min(x._a*(1+lim),p));return x.mkt==='US'?Math.round(p*10000)/10000:Math.max(1,Math.round(p/krTick(p))*krTick(p))}
 /* v397 1분봉: 최근 60분을 모의 가격으로 만든 캔들 · 마지막 봉은 2초마다 자라요 (실제와 다를 수 있어요) */
 function simCandles(x){if(isCR(x)){crCandNeed(x,'m1');return x.s&&x.s.m1||null}if(!x||!isFinite(+x.price))return null;if(x._a==null){x._a=+x.price;x._c=+x.chg||0;x._cp=+x.chgPct||0;x._h=+x.high||x._a;x._l=+x.low||x._a;x._t0=((x.mt||(QQ&&QQ.ts)||0)*1000)||Date.now()}const now=Date.now(),m0=Math.floor(now/60000)*60000,N=60,o={t:[],o:[],h:[],l:[],c:[],v:[]};const k=sHash(x.sym)*1000;
   for(let i=N-1;i>=0;i--){const ms=m0-i*60000,end=i===0?now:ms+59999;let op=null,hi=-Infinity,lo=Infinity,cl=null;
