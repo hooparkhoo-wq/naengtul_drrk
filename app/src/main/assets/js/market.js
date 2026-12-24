@@ -93,7 +93,7 @@ function mkBuyCard(s,i){const g=(i.type==='char'||i.type==='room'||i.type==='pet
   const btn=s.sample?'<button type="button" class="mks-buy" disabled>예시</button>':s.mine?''
     :i.type==='rc'?`<button type="button" class="mks-buy is-buy" data-mkrcbuy="${esc(i.tradeId)}">${typeof rdHave==='function'&&i.r&&rdHave(i.r)?'보기':'구매'}</button>`
     :!own&&mkSoldG(g)?'<button type="button" class="mks-buy" disabled>판매 완료</button>':`<button type="button" class="mks-buy${own?'':' is-buy'}" data-mkbuy="${esc(i.ref)}" data-mktid="${esc(i.tradeId)}">${own?'쓰기':'구매'}</button>`;
-  return `<span class="mks-it"><span class="mks-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span><span class="mks-in">${esc(i.type==='rc'?i.name:kindNm[i.type]||i.name)}</span><span class="mks-ip">${coImg()}${Number(i.price).toLocaleString('ko-KR')}</span>${btn}</span>`}
+  return `<span class="mks-it"><span class="mks-im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:pxi(kindIc[i.type]||'spark')}</span>${i.type==='rc'?`<span class="mks-in">${esc(i.name)}</span>`:''}<span class="mks-ip">${coImg()}${Number(i.price).toLocaleString('ko-KR')}</span>${btn}</span>`}
 /* 가판대 안 */
 let MKO_TAB='items',MKO_ID='';
 function mkAgo(t){if(!t)return '';const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`}
