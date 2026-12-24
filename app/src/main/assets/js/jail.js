@@ -142,11 +142,11 @@ html body #cfJail .jl-h{display:flex!important;align-items:center;justify-conten
 .jl-f{display:flex;gap:4px;padding:4px;background:rgba(0,0,0,.3)}
 html body #cfJail .jl-f input{flex:1;min-width:0;height:28px!important;min-height:0!important;padding:2px 8px!important;border-radius:6px!important;border:0!important;box-shadow:none!important;background:rgba(255,255,255,.92)!important;color:#111!important;font-size:12px!important}
 html body #cfJail .jl-go{height:28px;min-height:0!important;padding:0 10px!important;border:0!important;border-radius:6px!important;background:#FFD84D!important;color:#111!important;box-shadow:none!important;font-size:12px!important;font-weight:700}
-.jl-new{display:flex;flex-direction:column;gap:8px}.jl-row{display:flex;align-items:center;gap:8px}.jl-row>span:first-child{flex:0 0 58px;font-size:12px;color:#666}
-html body .jl-row select,html body .jl-row input{flex:1;min-width:0;height:34px!important;min-height:0!important;padding:4px 10px!important;border:1px solid #E5E5E5!important;border-radius:8px!important;background:#fff!important;font-size:13px!important}
-.jl-dur{display:flex;gap:4px;flex:1}.jl-dur button{flex:1;min-height:0!important;height:30px;padding:0!important;border:1px solid #E5E5E5!important;border-radius:8px!important;background:#fff!important;box-shadow:none!important;font-size:12px!important;color:#666}
-.jl-dur button.on{border-color:#2A2D36!important;background:#2A2D36!important;color:#fff!important;font-weight:700}
-.jl-open{height:38px;min-height:0!important;border:0!important;border-radius:10px!important;background:#2A2D36!important;color:#fff!important;font-size:13px!important;font-weight:700}
+.jl-new{display:flex;flex-direction:column;gap:6px}.jl-row{display:flex;align-items:center;gap:6px}.jl-row>span:first-child{flex:0 0 50px;font-size:11px!important;color:#666}
+html body #cfJail .jl-row select,html body #cfJail .jl-row input{flex:1;min-width:0;height:28px!important;min-height:0!important;padding:2px 8px!important;border:1px solid #E5E5E5!important;border-radius:7px!important;background:#fff!important;box-shadow:none!important;font-size:12px!important}
+.jl-dur{display:flex;gap:4px;flex:1}html body #cfJail .jl-dur button{flex:1;min-height:0!important;height:26px;padding:0!important;border:1px solid #E5E5E5!important;border-radius:7px!important;background:#fff!important;box-shadow:none!important;font-size:11px!important;color:#666}
+html body #cfJail .jl-dur button.on{border-color:#2A2D36!important;background:#2A2D36!important;color:#fff!important;font-weight:700}
+html body #cfJail .jl-open{height:30px;min-height:0!important;border:0!important;border-radius:8px!important;background:#2A2D36!important;color:#fff!important;box-shadow:none!important;font-size:12px!important;font-weight:700}
 .jl-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .jl-t{padding:10px;border:1px solid #F0F0F0;border-radius:12px;background:#FAFAFA}.jl-t.is-open{background:#fff;border-color:#E5E5E5}
 .jl-tt{display:flex;align-items:baseline;gap:6px}.jl-tt b{font-size:13px;font-weight:800}.jl-tt span{font-size:12px;color:#444;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
