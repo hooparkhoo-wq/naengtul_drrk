@@ -721,7 +721,7 @@ async function fbBackend(){
       un=F.onSnapshot(F.query(F.collection(db,'parties',pid,'stk'),F.orderBy('ts','desc'),F.limit(60)),qs=>{try{const f='fridge-chef-stkp1:'+pid;if(!localStorage.getItem(f)){localStorage.removeItem('fridge-chef-stksync:'+pid);localStorage.setItem(f,'1')}}catch(e){}cb(mapR(qs))},
         e=>{if(/permission/i.test(String(e&&(e.code||e.message)||''))&&alive){(window.STKP_BAD=window.STKP_BAD||{})[pid]=1;try{un&&un()}catch(x){}un=board()}else err&&err(e)});
       return ()=>{alive=false;try{un&&un()}catch(e){}}},
-    stkPut:async(bid,s)=>{const d={img:s.img,name:String(s.name||'').slice(0,20),day:s.day,ts:Math.floor(+s.ts||Date.now()),uid};const pid=(window.STKP_MAP||{})[bid];
+    stkPut:async(bid,s)=>{if(!s||!s.img||s.img===window.STK_PH)return;const d={img:s.img,name:String(s.name||'').slice(0,20),day:s.day,ts:Math.floor(+s.ts||Date.now()),uid};const pid=(window.STKP_MAP||{})[bid];
       if(pid&&!(window.STKP_BAD||{})[pid]){try{await F.setDoc(F.doc(db,'parties',pid,'stk',s.id),d);F.setDoc(F.doc(db,'boards',bid,'stk',s.id),d).catch(()=>{});return}catch(e){if(!/permission/i.test(String(e&&(e.code||e.message)||'')))throw e;(window.STKP_BAD=window.STKP_BAD||{})[pid]=1}}
       return F.setDoc(F.doc(db,'boards',bid,'stk',s.id),d)},
     stkBoardList:bid=>F.getDocs(F.query(F.collection(db,'boards',bid,'stk'),F.orderBy('ts','desc'),F.limit(60))).then(qs=>qs.docs.map(d=>({id:d.id,name:String(d.data().name||'')}))),
