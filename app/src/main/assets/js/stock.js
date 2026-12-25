@@ -123,7 +123,7 @@ function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.inne
       <div><span>예수금</span><b>${coImg()}${fmtC(S.cash)}</b></div></div><span class="st-sum-go">›</span></section>
     <label class="st-q">${pxi('search')}<input id="stQ" type="search" value="${esc(ST_Q)}" placeholder="종목명 또는 코드 검색..." aria-label="종목 검색"></label>
     <ul class="st-list">${L.map(x=>`<li><button type="button" class="st-row" data-stsym="${esc(x.sym)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}${favs.has(x.sym)?' <i class="st-fav">★</i>':''}</b><em>${esc(x.code)}</em></span>
-      <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${isCR(x)?'':arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(isCR(x)?2:1)}%</em></span>${spark(x)}<span class="st-go">보기 ›</span></button></li>`).join('')||(loading?'<li class="st-none">전체 종목에서 찾는 중이에요…</li>':`<li class="st-none">찾는 종목이 없어요<br><span>한국 · 미국 상장 주식만 있어요 · 상장 안 된 회사는 시세가 없어요</span><br><button type="button" class="st-all" data-stall>전체 종목 보기</button></li>`)}</ul>
+      <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(isCR(x)?2:1)}%</em></span>${spark(x)}<span class="st-go">보기 ›</span></button></li>`).join('')||(loading?'<li class="st-none">전체 종목에서 찾는 중이에요…</li>':`<li class="st-none">찾는 종목이 없어요<br><span>한국 · 미국 상장 주식만 있어요 · 상장 안 된 회사는 시세가 없어요</span><br><button type="button" class="st-all" data-stall>전체 종목 보기</button></li>`)}</ul>
     <div class="st-tabs" role="tablist"><button type="button" role="tab" data-sttab="hold" aria-selected="${ST_TAB==='hold'}">보유 종목</button><button type="button" role="tab" data-sttab="hist" aria-selected="${ST_TAB==='hist'}">거래 내역</button></div>
     <ul class="st-mine">${ST_TAB==='hold'?(Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>{const x=find(s);if(!x)return '';const now=coinPx(x),pct=h.avg?(now-h.avg)/h.avg*100:0;
         return `<li><button type="button" class="st-row" data-stsym="${esc(s)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}</b><em>${qF(x,h.qty)} · 평단 ${coImg()}${fmtC(h.avg)}</em></span><span class="st-pr"><b>${coImg()}${fmtC(now)}</b><em class="${upCls(pct)}">${arrow(pct)}${pct>0?'+':''}${pct.toFixed(1)}%</em></span></button></li>`}).join('')||'<li class="st-none">아직 가진 주식이 없어요</li>')
@@ -885,7 +885,7 @@ function crUi(){if(document.hidden)return;const ov=document.querySelector('#stOv
       if(em){const et=`${arrow(x.chg)} ${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(2)}% (${x.chg>0?'+':''}${pF(x,x.chg)})`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chg)}}}}}
   document.querySelectorAll('#cfStk .st-row[data-stsym^="KRW-"]').forEach(r=>{if(r.closest('.st-mine'))return;const x=CRX[r.dataset.stsym];if(!x||!(x.price>0))return;const b=r.querySelector('.st-pr b'),em=r.querySelector('.st-pr em');if(!b||!em)return;
     const bt=fmtP(x);if(b.textContent!==bt){b.textContent=bt;if(x._dir){b.classList.remove('cr-up','cr-dn');void b.offsetWidth;b.classList.add(x._dir>0?'cr-up':'cr-dn')}}
-    const et=`${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(2)}%`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chgPct)}});
+    const et=`${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(2)}%`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chgPct)}});
   const so=document.getElementById('stOrd');if(so&&so.classList.contains('on')&&isCR(find(ORD.sym))){try{ordPaint()}catch(e){}}}
 setInterval(()=>{CR_N++;let fast=false,mid=false;try{const so=document.getElementById('stOrd');fast=!document.hidden&&((typeof TAB!=='undefined'&&(TAB==='coin'||TAB==='invest')&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk')||(so&&so.classList.contains('on')));
     const P=sp();mid=Object.keys(P.hold||{}).some(k=>/^KRW-/.test(k))||ords().some(o=>o.mkt==='CR')}catch(e){}
@@ -948,11 +948,16 @@ function crFill(o,x){const P=sp(),q=o.qty,now=o.mk?o.px:oNative(x),id='t'+Date.n
         if(k==='거래량'){dt.textContent='거래대금';dd.textContent=ek(x.vol)}else if(k==='고가')dd.textContent=x.high==null?'-':crF(x.high);else if(k==='저가')dd.textContent=x.low==null?'-':crF(x.low);
         else if(k==='52주 최고')dd.textContent=x.h52==null?'-':crF(x.h52);else if(k==='52주 최저')dd.textContent=x.l52==null?'-':crF(x.l52)});const lim=document.querySelector('#stOv .st-lim');if(lim)lim.textContent='금액으로 쪼개 사요(0.0001개도 OK) · 수수료 0.05% · 실제 돈이 아닌 모의투자예요'}}catch(e){}return r}}
 setTimeout(()=>{try{crPoll()}catch(e){}},800);
+let CR_SPB=false;async function crSpark(){if(CR_SPB||document.hidden)return;const L=document.querySelectorAll('#cfStk .st-row[data-stsym^="KRW-"]');if(!L.length)return;CR_SPB=true;let n=0;
+  try{for(const r of L){const x=CRX[r.dataset.stsym];if(!x)continue;if(x.s.d&&x._spT&&Date.now()-x._spT<3e5)continue;const j=await crGet(`candles/minutes/5?market=${x.sym}&count=72`);if(!Array.isArray(j)||!j.length)continue;
+      if(!(x._ca&&x._ca.d&&x._ca.d!=='busy'&&Date.now()-x._ca.d<6e4)){const S={t:[],o:[],h:[],l:[],c:[],v:[]};j.slice().reverse().forEach(k=>{S.t.push(Math.floor(Date.parse(k.candle_date_time_utc+'Z')/1000));S.o.push(+k.opening_price);S.h.push(+k.high_price);S.l.push(+k.low_price);S.c.push(+k.trade_price);S.v.push(+k.candle_acc_trade_volume||0)});x.s.d=S;if(x.price>0)crLive(x,x.price,0)}
+      x._spT=Date.now();n++;const sp0=r.querySelector('.st-spark,svg.st-sp,.st-sp');const h=spark(x);if(h){if(sp0)sp0.outerHTML=h;else{const go=r.querySelector('.st-go');go&&go.insertAdjacentHTML("beforebegin",h)}}await new Promise(z=>setTimeout(z,120))}}catch(e){}finally{CR_SPB=false}}
+setInterval(()=>{try{if(typeof SHOP_T!=='undefined'&&SHOP_T==='stk')crSpark()}catch(e){}},4000);
 {const st=document.createElement('style');st.textContent=`
 #stOv .st-body.is-cr .st-tr{display:none!important}
-#cfStk .st-row[data-stsym^="KRW-"] .st-pr em{display:inline-block;min-width:58px;margin-top:2px;padding:2px 6px;border-radius:6px;background:#F1F1F1;color:#666;font-size:12px!important;font-weight:800;text-align:center;font-style:normal;font-variant-numeric:tabular-nums}
-#cfStk .st-row[data-stsym^="KRW-"] .st-pr em.up{background:#E0261B!important;color:#fff!important;opacity:1!important}#cfStk .st-row[data-stsym^="KRW-"] .st-pr em.dn{background:#1A5FD0!important;color:#fff!important;opacity:1!important}
-#cfStk .st-row[data-stsym^="KRW-"] .st-go{display:none}#cfStk .st-row[data-stsym^="KRW-"] .st-pr b{font-variant-numeric:tabular-nums;border-radius:4px;padding:0 2px}
+/* v454 코인 목록도 주식과 같은 모양(▲+0.66% · 작은 차트 · 보기) */
+#cfStk .st-row[data-stsym^="KRW-"] .st-nm{min-width:0!important}html body #pgCoin #cfStk .st-row[data-stsym^="KRW-"] .st-pr b{letter-spacing:-.03em;white-space:nowrap;font-size:13px!important}html body #cfStk .st-row[data-stsym^="KRW-"] .st-nm b{white-space:nowrap}#cfStk .st-row[data-stsym^="KRW-"] .st-spark{width:48px}
+#cfStk .st-row[data-stsym^="KRW-"] .st-pr b{font-variant-numeric:tabular-nums;border-radius:4px;padding:0 2px}
 #cfStk .st-row .st-pr b.cr-up{animation:crUp .6s ease-out}#cfStk .st-row .st-pr b.cr-dn{animation:crDn .6s ease-out}
 #stOv .st-body.is-cr .st-coin{display:none!important}#stOv .st-body.is-cr .st-pm>em{font-size:14px!important;margin-top:2px}#stOrd.is-cr .so-p b{font-size:12px!important;letter-spacing:-.3px}#stOrd.is-cr .so-p{padding:5px 4px}
 #stOv .st-body.is-cr .st-pm>b{font-size:19px!important;white-space:nowrap;padding:0 2px}#stOv .st-body.is-cr .st-hl dt{white-space:nowrap}
