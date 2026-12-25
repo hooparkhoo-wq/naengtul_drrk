@@ -123,7 +123,7 @@ function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.inne
       <div><span>예수금</span><b>${coImg()}${fmtC(S.cash)}</b></div></div><span class="st-sum-go">›</span></section>
     <label class="st-q">${pxi('search')}<input id="stQ" type="search" value="${esc(ST_Q)}" placeholder="종목명 또는 코드 검색..." aria-label="종목 검색"></label>
     <ul class="st-list">${L.map(x=>`<li><button type="button" class="st-row" data-stsym="${esc(x.sym)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}${favs.has(x.sym)?' <i class="st-fav">★</i>':''}</b><em>${esc(x.code)}</em></span>
-      <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(1)}%</em></span>${spark(x)}<span class="st-go">보기 ›</span></button></li>`).join('')||(loading?'<li class="st-none">전체 종목에서 찾는 중이에요…</li>':`<li class="st-none">찾는 종목이 없어요<br><span>한국 · 미국 상장 주식만 있어요 · 상장 안 된 회사는 시세가 없어요</span><br><button type="button" class="st-all" data-stall>전체 종목 보기</button></li>`)}</ul>
+      <span class="st-pr"><b>${fmtP(x)}</b><em class="${upCls(x.chgPct)}">${isCR(x)?'':arrow(x.chgPct)}${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(isCR(x)?2:1)}%</em></span>${spark(x)}<span class="st-go">보기 ›</span></button></li>`).join('')||(loading?'<li class="st-none">전체 종목에서 찾는 중이에요…</li>':`<li class="st-none">찾는 종목이 없어요<br><span>한국 · 미국 상장 주식만 있어요 · 상장 안 된 회사는 시세가 없어요</span><br><button type="button" class="st-all" data-stall>전체 종목 보기</button></li>`)}</ul>
     <div class="st-tabs" role="tablist"><button type="button" role="tab" data-sttab="hold" aria-selected="${ST_TAB==='hold'}">보유 종목</button><button type="button" role="tab" data-sttab="hist" aria-selected="${ST_TAB==='hist'}">거래 내역</button></div>
     <ul class="st-mine">${ST_TAB==='hold'?(Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>{const x=find(s);if(!x)return '';const now=coinPx(x),pct=h.avg?(now-h.avg)/h.avg*100:0;
         return `<li><button type="button" class="st-row" data-stsym="${esc(s)}">${tile(x)}<span class="st-nm"><b>${esc(x.name)}</b><em>${qF(x,h.qty)} · 평단 ${coImg()}${fmtC(h.avg)}</em></span><span class="st-pr"><b>${coImg()}${fmtC(now)}</b><em class="${upCls(pct)}">${arrow(pct)}${pct>0?'+':''}${pct.toFixed(1)}%</em></span></button></li>`}).join('')||'<li class="st-none">아직 가진 주식이 없어요</li>')
@@ -627,7 +627,7 @@ function ordPaint(){const ov=document.getElementById('stOrd');if(!ov||!ov.classL
   const book=bookRows(x);const qmax=Math.max(...book.map(r=>r.q));
   ov.classList.toggle('is-cr',CR);ov.innerHTML=`<div class="so-sheet" role="dialog" aria-modal="true" aria-label="${esc(x.name)} 주문">
   <div class="so-hd"><button type="button" class="so-x" data-socl aria-label="닫기">‹</button><b>${esc(x.name)}</b></div>
-  <div class="so-meta"><span class="so-tag">정규</span><span>${esc(x.mkt==='US'?x.sym:x.code)} | ${CR?'코인 · 빗썸 실시간':x.mkt==='US'?'미국':'국내'}</span></div>
+  <div class="so-meta"><span class="so-tag">정규</span><span>${esc(x.mkt==='US'?x.sym:x.code)} | ${CR?`코인 · ${crSrcNm()} 실시간`:x.mkt==='US'?'미국':'국내'}</span></div>
   <div class="so-pr"><div><b class="${cls}">${oFmt(x,cur)}</b>${x.mkt==='US'?`<em class="${cls}">₩${fmtC(oCoins(x,cur))}</em>`:''}</div><div class="so-ch ${cls}"><span>${arrow(chg)} ${x.mkt==='US'?Math.abs(chg).toFixed(2):CR?crF(Math.abs(chg)):fmtC(Math.abs(chg))}</span><span>${Math.abs(pct).toFixed(2)}%</span></div><div class="so-vol"><span>${CR?fmtV(Math.round((x.vol||0)/1e8))+'억':fmtV(x.vol)}</span><span>${CR?'24시간 거래대금':'모의시간'}</span></div></div>
   <div class="so-tabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-sotab="${k}" aria-selected="${ORD.tab===k}">${l}</button>`).join('')}</div>
   ${ORD.tab==='pend'?`<ul class="so-pend">${pend.length?pend.map(o=>{const y=find(o.sym)||{name:o.sym,mkt:o.mkt||'KR'};return `<li><div><b>${esc(y.name)}</b><em class="${o.side==='buy'?'up':'dn'}">${o.side==='buy'?'매수':'매도'}</em></div><div><span>${oFmt(y,o.px)} ${oCur(y)} · ${qF(y,o.qty)}</span><span class="so-wait">미체결</span></div><button type="button" class="so-cxl" data-socxl="${esc(o.id)}">취소</button></li>`}).join(''):'<li class="so-none">미체결 주문이 없어요</li>'}</ul>`:`
@@ -856,12 +856,16 @@ function crApply(t){const x=CRX[t&&t.market];if(!x)return;const p=+t.trade_price
   x.chg=p-x.prev;x.chgPct=x.prev?(p-x.prev)/x.prev*100:0;x._dir=old&&p!==old?(p>old?1:-1):0;crLive(x,p,dv)}
 /* 실시간 연결(빗썸 웹소켓 · 체결될 때마다 시세가 와요) */
 let CR_WS=null,CR_WSOK=0,CR_UIT=0,CR_WSNEXT=0;
-function crWsOpen(){if(CR_WS||Date.now()<CR_WSNEXT||!CR_OK||!CR_OK.length||typeof WebSocket==='undefined')return;try{const w=new WebSocket('wss://ws-api.bithumb.com/websocket/v1');w.binaryType='arraybuffer';CR_WS=w;
+/* v453 시세는 업비트 실시간(가장 많이 보는 거래소)을 먼저 써요 · 업비트 연결이 두 번 안 되면 빗썸으로(6시간 동안) */
+let CR_SRC=(()=>{try{const v=JSON.parse(localStorage.getItem('fridge-chef-crsrc')||'null');if(v&&v.s==='bithumb'&&Date.now()-v.t<216e5)return 'bithumb'}catch(e){}return 'upbit'})(),CR_UPF=0;
+const CR_WSU={upbit:'wss://api.upbit.com/websocket/v1',bithumb:'wss://ws-api.bithumb.com/websocket/v1'};
+const crSrcNm=()=>CR_WS&&CR_WS._src==='upbit'&&Date.now()-CR_WSOK<8000?'업비트':'빗썸';
+function crWsOpen(){if(CR_WS||Date.now()<CR_WSNEXT||!CR_OK||!CR_OK.length||typeof WebSocket==='undefined')return;try{const src=CR_SRC,w=new WebSocket(CR_WSU[src]);w.binaryType='arraybuffer';CR_WS=w;w._src=src;w._got=0;
   w.onopen=()=>{try{w.send(JSON.stringify([{ticket:'nt'+Date.now().toString(36)},{type:'ticker',codes:CR_OK.map(([k])=>'KRW-'+k)},{format:'SIMPLE'}]))}catch(e){}};
-  w.onmessage=e=>{let t=null;try{t=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(x){return}if(!t||!t.cd)return;CR_WSOK=Date.now();const had=!!(CRX[t.cd]&&CRX[t.cd].price>0);
+  w.onmessage=e=>{let t=null;try{t=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(x){return}if(!t||!t.cd)return;CR_WSOK=Date.now();w._got++;const had=!!(CRX[t.cd]&&CRX[t.cd].price>0);
     crApply({market:t.cd,trade_price:t.tp,prev_closing_price:t.pcp,high_price:t.hp,low_price:t.lp,acc_trade_price_24h:t.atp24h,acc_trade_volume_24h:t.atv24h,highest_52_week_price:t.h52wp,lowest_52_week_price:t.l52wp});
     if(!had)crInject();if(!CR_UIT)CR_UIT=setTimeout(()=>{CR_UIT=0;crUi()},400)};
-  w.onclose=w.onerror=()=>{if(CR_WS===w){CR_WS=null;CR_WSNEXT=Date.now()+(Date.now()-CR_WSOK<15000?2000:15000)}}}catch(e){CR_WS=null}}
+  w.onclose=w.onerror=()=>{if(CR_WS===w){CR_WS=null;if(w._src==='upbit'&&!w._got){CR_UPF++;if(CR_UPF>=2){CR_SRC='bithumb';try{localStorage.setItem('fridge-chef-crsrc',JSON.stringify({s:'bithumb',t:Date.now()}))}catch(e){}}}CR_WSNEXT=Date.now()+(w._got?2000:CR_SRC!==w._src?0:5000)}}}catch(e){CR_WS=null}}
 function crWsClose(){if(CR_WS){const w=CR_WS;CR_WS=null;try{w.close()}catch(e){}}}
 async function crPoll(){if(CR_BUSY)return;CR_BUSY=true;try{const M=await crMarkets();if(!M||!M.length)return;const j=await crGet('ticker?markets='+M.map(([k])=>'KRW-'+k).join(','));if(!Array.isArray(j))return;
     const first=!Object.values(CRX).some(x=>x.price>0);CR_LAST=Date.now();
@@ -870,7 +874,8 @@ async function crPoll(){if(CR_BUSY)return;CR_BUSY=true;try{const M=await crMarke
 /* 캔들 받기 */
 const CR_CP={m1:['candles/minutes/1',150,25e3],d:['candles/minutes/5',150,6e4],D:['candles/days',150,3e5],W:['candles/weeks',104,6e5],M:['candles/months',60,6e5]};
 async function crCandNeed(x,per){const c=CR_CP[per];if(!c||!isCR(x))return;x._ca=x._ca||{};if(x._ca[per]&&(x._ca[per]==='busy'||Date.now()-x._ca[per]<c[2]))return;x._ca[per]='busy';
-  const j=await crGet(`${c[0]}?market=${x.sym}&count=${c[1]}`);if(!Array.isArray(j)||!j.length){x._ca[per]=Date.now()-c[2]+4000;return}
+  let j=null;if(CR_SRC==='upbit'){try{const r=await fetch(`https://api.upbit.com/v1/${c[0]}?market=${x.sym}&count=${c[1]}`,{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}}
+  if(!Array.isArray(j)||!j.length)j=await crGet(`${c[0]}?market=${x.sym}&count=${c[1]}`);if(!Array.isArray(j)||!j.length){x._ca[per]=Date.now()-c[2]+4000;return}
   const S={t:[],o:[],h:[],l:[],c:[],v:[]};j.slice().reverse().forEach(k=>{S.t.push(Math.floor(Date.parse(k.candle_date_time_utc+'Z')/1000));S.o.push(+k.opening_price);S.h.push(+k.high_price);S.l.push(+k.low_price);S.c.push(+k.trade_price);S.v.push(+k.candle_acc_trade_volume||0)});
   x.s[per]=S;x._ca[per]=Date.now();if(x.price>0)crLive(x,x.price,0);crUi(true)}
 /* 화면: 차트 · 가격(1초마다) */
@@ -878,10 +883,13 @@ function crUi(){if(document.hidden)return;const ov=document.querySelector('#stOv
     const cb=ov.querySelector('.st-cbox'),S=x.s&&x.s[ST_PER];if(cb&&S&&S.c.length>1){try{cb.innerHTML=stSvg(S,ST_TYPE,x)}catch(e){}}
     const pm=ov.querySelector('.st-pm');if(pm){const b=pm.querySelector('b'),em=pm.querySelector('em');if(b){const bt=fmtP(x);if(b.textContent!==bt){b.textContent=bt;if(x._dir){b.classList.remove('cr-up','cr-dn');void b.offsetWidth;b.classList.add(x._dir>0?'cr-up':'cr-dn')}}}
       if(em){const et=`${arrow(x.chg)} ${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(2)}% (${x.chg>0?'+':''}${pF(x,x.chg)})`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chg)}}}}}
+  document.querySelectorAll('#cfStk .st-row[data-stsym^="KRW-"]').forEach(r=>{if(r.closest('.st-mine'))return;const x=CRX[r.dataset.stsym];if(!x||!(x.price>0))return;const b=r.querySelector('.st-pr b'),em=r.querySelector('.st-pr em');if(!b||!em)return;
+    const bt=fmtP(x);if(b.textContent!==bt){b.textContent=bt;if(x._dir){b.classList.remove('cr-up','cr-dn');void b.offsetWidth;b.classList.add(x._dir>0?'cr-up':'cr-dn')}}
+    const et=`${x.chgPct>0?'+':''}${(+x.chgPct||0).toFixed(2)}%`;if(em.textContent!==et){em.textContent=et;em.className=upCls(x.chgPct)}});
   const so=document.getElementById('stOrd');if(so&&so.classList.contains('on')&&isCR(find(ORD.sym))){try{ordPaint()}catch(e){}}}
 setInterval(()=>{CR_N++;let fast=false,mid=false;try{const so=document.getElementById('stOrd');fast=!document.hidden&&((typeof TAB!=='undefined'&&(TAB==='coin'||TAB==='invest')&&typeof SHOP_T!=='undefined'&&SHOP_T==='stk')||(so&&so.classList.contains('on')));
     const P=sp();mid=Object.keys(P.hold||{}).some(k=>/^KRW-/.test(k))||ords().some(o=>o.mkt==='CR')}catch(e){}
-  if(fast){crWsOpen();const live=CR_WS&&Date.now()-CR_WSOK<5000;if(!live||CR_N%30===0||!CR_LAST)crPoll()}
+  if(fast){crWsOpen();const live=CR_WS&&Date.now()-CR_WSOK<8000;if(!live&&(CR_SRC==='bithumb'||CR_N%3===0)||!CR_LAST)crPoll()}
   else{crWsClose();if((mid&&CR_N%10===0)||CR_N%60===0||!CR_LAST)crPoll()}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)crWsClose()});
 /* 주문 화면(코인) */
@@ -935,14 +943,18 @@ function crFill(o,x){const P=sp(),q=o.qty,now=o.mk?o.px:oNative(x),id='t'+Date.n
   const rec={id,t:Date.now(),sym:x.sym,side:o.side,qty:q,px:now,won:now,coins};P.hist.unshift(rec);P.hist=P.hist.slice(0,100);spSave();stDone(rec);try{stPaint();stDetailPaint()}catch(e){}}
 /* 코인 상세: 캔들 받기 · 「빗썸 실시간」 · 쪼개 사는 안내 */
 {const _dpC=stDetailPaint;stDetailPaint=function(){const r=_dpC.apply(this,arguments);try{const x=find(ST_SEL),B=$('#stOv .st-body');if(B)B.classList.toggle('is-cr',isCR(x));if(isCR(x)){crCandNeed(x,ST_PER);
-      const em=document.querySelector('#stOv .st-dt em');if(em)em.textContent=`${x.code} · 빗썸 실시간`;const ek=v=>v==null?'-':v>=1e8?Math.round(v/1e8).toLocaleString('ko-KR')+'억':fmtV(v);
+      const em=document.querySelector('#stOv .st-dt em');if(em)em.textContent=`${x.code} · ${crSrcNm()} 실시간`;const ek=v=>v==null?'-':v>=1e8?Math.round(v/1e8).toLocaleString('ko-KR')+'억':fmtV(v);
       B.querySelectorAll('.st-hl>div,.st-info dl>div').forEach(d=>{const dt=d.querySelector('dt'),dd=d.querySelector('dd');if(!dt||!dd)return;const k=dt.textContent;
         if(k==='거래량'){dt.textContent='거래대금';dd.textContent=ek(x.vol)}else if(k==='고가')dd.textContent=x.high==null?'-':crF(x.high);else if(k==='저가')dd.textContent=x.low==null?'-':crF(x.low);
         else if(k==='52주 최고')dd.textContent=x.h52==null?'-':crF(x.h52);else if(k==='52주 최저')dd.textContent=x.l52==null?'-':crF(x.l52)});const lim=document.querySelector('#stOv .st-lim');if(lim)lim.textContent='금액으로 쪼개 사요(0.0001개도 OK) · 수수료 0.05% · 실제 돈이 아닌 모의투자예요'}}catch(e){}return r}}
 setTimeout(()=>{try{crPoll()}catch(e){}},800);
 {const st=document.createElement('style');st.textContent=`
 #stOv .st-body.is-cr .st-tr{display:none!important}
-#stOv .st-body.is-cr .st-coin{display:none!important}#stOrd.is-cr .so-p b{font-size:12px!important;letter-spacing:-.3px}#stOrd.is-cr .so-p{padding:5px 4px}
+#cfStk .st-row[data-stsym^="KRW-"] .st-pr em{display:inline-block;min-width:58px;margin-top:2px;padding:2px 6px;border-radius:6px;background:#F1F1F1;color:#666;font-size:12px!important;font-weight:800;text-align:center;font-style:normal;font-variant-numeric:tabular-nums}
+#cfStk .st-row[data-stsym^="KRW-"] .st-pr em.up{background:#E0261B!important;color:#fff!important;opacity:1!important}#cfStk .st-row[data-stsym^="KRW-"] .st-pr em.dn{background:#1A5FD0!important;color:#fff!important;opacity:1!important}
+#cfStk .st-row[data-stsym^="KRW-"] .st-go{display:none}#cfStk .st-row[data-stsym^="KRW-"] .st-pr b{font-variant-numeric:tabular-nums;border-radius:4px;padding:0 2px}
+#cfStk .st-row .st-pr b.cr-up{animation:crUp .6s ease-out}#cfStk .st-row .st-pr b.cr-dn{animation:crDn .6s ease-out}
+#stOv .st-body.is-cr .st-coin{display:none!important}#stOv .st-body.is-cr .st-pm>em{font-size:14px!important;margin-top:2px}#stOrd.is-cr .so-p b{font-size:12px!important;letter-spacing:-.3px}#stOrd.is-cr .so-p{padding:5px 4px}
 #stOv .st-body.is-cr .st-pm>b{font-size:19px!important;white-space:nowrap;padding:0 2px}#stOv .st-body.is-cr .st-hl dt{white-space:nowrap}
 #stOrd .cr-ty{display:grid;grid-template-columns:1fr 1fr}
 #stOrd .cr-ty button{min-height:0!important;padding:6px 0!important;border:0!important;border-radius:8px!important;background:none!important;box-shadow:none!important;font-size:13px!important;color:#999!important}
