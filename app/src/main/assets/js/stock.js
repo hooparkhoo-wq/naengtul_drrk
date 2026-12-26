@@ -463,9 +463,10 @@ function simAt(x,t){const KR=x.mkt!=='US',tk=KR?krTick(x._a):0;
   else{const nz=vNoise(sHash(x.sym)*977,t/6000)-vNoise(sHash(x.sym)*977,x._t0/6000);p=p*(1+nz*.002)}
   const lim=KR?Math.max(.006,4*tk/x._a):.006;p=Math.max(x._a*(1-lim),Math.min(x._a*(1+lim),p));return x.mkt==='US'?Math.round(p*10000)/10000:Math.max(1,Math.round(p/krTick(p))*krTick(p))}
 /* v397 1분봉: 최근 60분을 모의 가격으로 만든 캔들 · 마지막 봉은 2초마다 자라요 (실제와 다를 수 있어요) */
-function simCandles(x){if(isCR(x)){crCandNeed(x,'m1');return x.s&&x.s.m1||null}if(!x||!isFinite(+x.price))return null;if(x._a==null){x._a=+x.price;x._c=+x.chg||0;x._cp=+x.chgPct||0;x._h=+x.high||x._a;x._l=+x.low||x._a;x._t0=((x.mt||(QQ&&QQ.ts)||0)*1000)||Date.now()}const now=Date.now(),m0=Math.floor(now/60000)*60000,N=60,o={t:[],o:[],h:[],l:[],c:[],v:[]};const k=sHash(x.sym)*1000;
-  for(let i=N-1;i>=0;i--){const ms=m0-i*60000,end=i===0?now:ms+59999;let op=null,hi=-Infinity,lo=Infinity,cl=null;
-    for(let t=ms;t<=end;t+=2000){const p=simAt(x,t);if(op==null)op=p;if(p>hi)hi=p;if(p<lo)lo=p;cl=p}
+function simCandles(x){if(isCR(x)){crCandNeed(x,'m1');return x.s&&x.s.m1||null}if(!x||!isFinite(+x.price))return null;if(x._a==null){x._a=+x.price;x._c=+x.chg||0;x._cp=+x.chgPct||0;x._h=+x.high||x._a;x._l=+x.low||x._a;x._t0=((x.mt||(QQ&&QQ.ts)||0)*1000)||Date.now()}const now=Date.now(),m0=Math.floor(now/60000)*60000,N=60,WU=60,o={t:[],o:[],h:[],l:[],c:[],v:[],w:WU};const k=sHash(x.sym)*1000;
+  /* v456 앞에 1시간을 더 만들어 두고(그리진 않아요) 이평선 · 볼린저가 처음부터 자연스럽게 이어지게 */
+  for(let i=N+WU-1;i>=0;i--){const ms=m0-i*60000,end=i===0?now:ms+59999;let op=null,hi=-Infinity,lo=Infinity,cl=null;
+    for(let t=ms;t<=end;t+=(i>=N?10000:2000)){const p=simAt(x,t);if(op==null)op=p;if(p>hi)hi=p;if(p<lo)lo=p;cl=p}
     if(op==null)continue;o.t.push(Math.floor(ms/1000));o.o.push(op);o.h.push(hi);o.l.push(lo);o.c.push(cl);o.v.push(Math.round((200+sNoise(k,ms/60000)*1800)*(1+Math.abs(cl-op)/(x._a*.001))))}
   return o}
 function simTick(){if(!SIM_ON)return;const t=Date.now();const L=[];if(SD&&SD.list)L.push(...SD.list);for(const k in EXT){const x=EXT[k];if(x&&x.lite&&QQ&&x.mt!==QQ.ts){delete EXT[k];continue}L.push(x)}
@@ -492,6 +493,8 @@ setInterval(()=>{try{simTick()}catch(e){}},2000);
 const C2={up:'#E0261B',dn:'#1A5FD0',g:'#E9E9E9',ax:'#555',tag:'#1E7A4A'};
 const MA2=[[5,'#2E7D32'],[20,'#E53935'],[60,'#C026D3'],[120,'#F59E0B']];
 function ema(c,n){const o=new Array(c.length).fill(null);const k=2/(n+1);let e=null;for(let i=0;i<c.length;i++){const v=c[i];if(v==null)continue;e=e==null?v:v*k+e*(1-k);if(i>=n-1)o[i]=e}return o}
+/* v456 차트 앞부분(워밍업)은 계산에만 쓰고 안 그려요: S.w 개만큼 앞을 잘라서 그리되, 이평선 · 볼린저 · RSI · MACD는 전체로 계산 */
+let ST_CROP=null;const stCropWrap=f=>function(a,...r){if(ST_CROP&&a===ST_CROP.c2){const full=f.call(this,ST_CROP.c,...r);const cut=v=>Array.isArray(v)?v.slice(ST_CROP.w):v;return Array.isArray(full)?cut(full):full&&typeof full==='object'?Object.fromEntries(Object.entries(full).map(([kk,v])=>[kk,cut(v)])):full}return f.call(this,a,...r)};
 function bband(c,n=20,m=2){const mid=sma(c,n),u=[],l=[];for(let i=0;i<c.length;i++){if(mid[i]==null){u.push(null);l.push(null);continue}let s2=0;for(let j=i-n+1;j<=i;j++)s2+=(c[j]-mid[i])**2;const sd=Math.sqrt(s2/n);u.push(mid[i]+m*sd);l.push(mid[i]-m*sd)}return {u,mid,l}}
 const stInd0=stInd;stInd=function(){const I=stInd0();if(I.bb==null)I.bb=true;if(I.macd==null)I.macd=true;return I};
 stSvg=function(S,type,x){if(!S||!S.c||S.c.length<2)return '<p class="st-nochart">차트 정보가 아직 없어요</p>';const ind=stInd();
@@ -828,6 +831,8 @@ setInterval(()=>{try{if(ST_VIEW==='king'&&typeof SHOP_T!=='undefined'&&SHOP_T===
 #cfStk .kg-up{color:#e5484d}#cfStk .kg-dn{color:#3b82f6}
 #cfStk .kg-note{margin:0;font-size:10px;color:#AAA;text-align:center}`;document.head.appendChild(st)}
 sdLoad();
+{sma=stCropWrap(sma);ema=stCropWrap(ema);rsi=stCropWrap(rsi);bband=stCropWrap(bband);const _sv=stSvg;stSvg=function(S,type,x){if(!S||!Array.isArray(S.c))return _sv.call(this,S,type,x);let w=S.w|0;if(!w&&isCR(x)&&S.c.length>110)w=S.c.length-90;if(!w||S.c.length<=w+2)return _sv.call(this,S,type,x);
+  const S2={};for(const k of ['t','o','h','l','c','v'])if(Array.isArray(S[k]))S2[k]=S[k].slice(w);ST_CROP={c:S.c,c2:S2.c,w};try{return _sv.call(this,S2,type,x)}finally{ST_CROP=null}}}
 /* ── v435 코인: 원화 코인 시세를 앱에서 바로 받아요(실제 가격 그대로 · 모의로 움직이지 않아요) ──
    v436 업비트는 앱(웹)에서 부르면 10초에 한 번만 받아 줘서(나머지는 막힘) → 빗썸 원화 시세로 바꿨어요
         · 화면을 보고 있을 땐 실시간 연결(웹소켓)로 체결될 때마다 바로 · 연결이 안 되면 1초마다 받아요

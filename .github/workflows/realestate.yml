@@ -2,7 +2,7 @@ name: Real estate (부동산 실거래가)
 # 하루 한 번 서울 아파트·빌라·오피스텔·상가 실거래가를 받아서 좌표를 붙여 re-data 가지에 올려요.
 on:
   schedule:
-    - cron: '41 19 * * *'
+    - cron: '41 8 * * *'
   workflow_dispatch:
     inputs:
       only_gu: { description: '구 코드만(시험용, 예 11680)', required: false, default: '' }
