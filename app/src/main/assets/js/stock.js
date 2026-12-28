@@ -108,7 +108,10 @@ function stSvg(S,type,x){if(!S||!S.c||S.c.length<2)return '<p class="st-nochart"
   let xl='';[0,Math.floor(n/3),Math.floor(n*2/3),n-1].forEach((i,j)=>{xl+=`<text x="${X(i).toFixed(1)}" y="${H-3}" class="lx" text-anchor="${j===0?'start':j===3?'end':'middle'}">${tl(S.t[i])}</text>`});
   return `<svg class="st-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x?x.name:'')} 차트">${leg}${g}${body}${vp}${rp}${xl}</svg>`}
 /* 투자 현황 */
-function stSum(){const P=sp();let ev=0,cost=0;for(const [s,h] of Object.entries(P.hold)){const x=find(s);if(!x||!h.qty)continue;ev+=coinPx(x)*h.qty;cost+=h.avg*h.qty}const cash=(typeof CO==='object'&&CO.b)||0;return {ev,cost,pl:ev-cost,pct:cost?(ev-cost)/cost*100:0,cash,total:cash+ev}}
+/* v468 보유자산이 왔다갔다 하지 않게: 시세를 아직 못 불러온 종목은 마지막으로 본 값(없으면 평균 단가)으로 세요 */
+let ST_LP=(()=>{try{return JSON.parse(localStorage.getItem('fridge-chef-lp')||'{}')||{}}catch(e){return {}}})(),ST_LPT=0;
+function stLp(s,h){const x=find(s);let px=x?coinPx(x):0;if(px>0&&isFinite(px)){if(ST_LP[s]!==px){ST_LP[s]=px;clearTimeout(ST_LPT);ST_LPT=setTimeout(()=>{try{localStorage.setItem('fridge-chef-lp',JSON.stringify(ST_LP))}catch(e){}},3000)}return px}return ST_LP[s]||h.avg||0}
+function stSum(){const P=sp();let ev=0,cost=0;for(const [s,h] of Object.entries(P.hold)){if(!h.qty)continue;ev+=stLp(s,h)*h.qty;cost+=h.avg*h.qty}const cash=(typeof CO==='object'&&CO.b)||0;return {ev,cost,pl:ev-cost,pct:cost?(ev-cost)/cost*100:0,cash,total:cash+ev}}
 function updTxt(){if(!SD||!SD.ts)return '';const d=new Date(SD.ts*1000);const h=d.getHours();return `${d.getMonth()+1}/${d.getDate()} ${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`}
 function stPaint(){const P0=$('#cfStk');if(!P0||P0.hidden)return;if(!SD){P0.innerHTML='<p class="st-nochart">시세를 불러오는 중이에요</p>';sdLoad(true);return}try{spMigrate()}catch(e){}
   const S=stSum(),q=ST_Q.trim().toLowerCase(),L0=SD.list.filter(x=>!q||(x.name+' '+x.code+' '+x.sym+' '+(x.alias||'')).toLowerCase().replace(/\s+/g,'').includes(q.replace(/\s+/g,'')));const P=sp();

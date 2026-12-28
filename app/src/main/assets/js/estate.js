@@ -96,7 +96,7 @@ function rentOf(det,area,priceMan){const r=det&&det.rent||{};let best=null,bd=1e
   return priceMan*1e4*0.03/12}
 
 /* ── 내 부동산 계산 ── */
-function ownVal(o){const det=(D.d[o.gu]||{})[o.id];const t=lastOf(det,o.area);return t?t[3]*1e4:o.buy}
+function ownVal(o){const det=(D.d[o.gu]||{})[o.id];const t=lastOf(det,o.area);if(t){o.v=t[3]*1e4;return o.v}return o.v||o.buy}   /* 상세 자료를 아직 못 불러왔으면 마지막으로 본 시세 */
 function ownRentW(o){if(o.mode!=='rent'||o.broken)return 0;if(o.rentM)return o.rentM*12/52;const det=(D.d[o.gu]||{})[o.id];return rentOf(det,o.area,o.buy/1e4)*12/52}
 function esSumAll(){const S={val:0,buy:0,loan:0,dep:0,rent:0,n:0};for(const o of Object.values(es().own)){S.val+=ownVal(o);S.buy+=o.buy;S.loan+=o.loan||0;S.dep+=o.dep||0;S.rent+=ownRentW(o);S.n++}return S}
 /* 전세 시세(원): 그 평형 전세 평균 → 없으면 지도 핀의 전세가 */
@@ -543,6 +543,8 @@ function brTick(){if(typeof VISIT!=='undefined'&&VISIT)return;const s=es();{cons
   if(Date.now()>=b.next){b.next=Date.now()+(3+Math.random()*5)*60e3;if(b.ten.length<4){Promise.all([...new Set(Object.values(s.own).map(o=>o.gu))].map(loadD)).then(()=>brSpawn(null,null))}else esSaveNow()}
   else if(b.ten.length!==n0){esSaveNow();if(es().view==='agent')esPaint()}}
 setInterval(()=>{try{brTick()}catch(e){}},20000);
+/* 앱을 열면 가진 집 시세를 한 번 불러와 기억해요(보유자산이 왔다갔다 하지 않게) */
+setTimeout(()=>{try{if(big())return;const gs=[...new Set(Object.values(es().own).map(o=>o.gu))];if(!gs.length)return;Promise.all(gs.map(loadD)).then(()=>{Object.values(es().own).forEach(ownVal);esSaveNow()})}catch(e){}},4000);
 function brStart(tid,key){const b=brDay(),s=es();const t=b.ten.find(x=>x.id===tid),o=s.own[key];if(!t||!o)return;if(b.mc>=MC_MAX){toast(`오늘 계약은 ${MC_MAX}건까지예요`);return}if(!fits(t,o)){toast('조건이 안 맞아요');return}ovHide('esTenOv');
   const jd=t.demand==='jeonse';ctStart({role:'landlord',kind:jd?'jeon':'wol',tname:t.name,addr:`${GU[o.gu]} ${o.dong} ${o.name}`,dep:jd?Math.min(t.dep,jW(o)):t.dep,mon:jd?0:Math.min(t.mon,rW(o)),val:ownVal(o),mort:o.loan||0},()=>brMatch(tid,key))}
 function brMatch(tid,key){const s=es(),b=brDay();const t=b.ten.find(x=>x.id===tid),o=s.own[key];if(!t||!o)return;
