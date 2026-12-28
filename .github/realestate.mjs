@@ -10,7 +10,9 @@ import fs from 'fs';
 import path from 'path';
 
 const OUT = 'out', PREV = 'prev';
-const KEY = process.env.DATA_GO_KR_KEY || '';
+const KEY = (process.env.DATA_GO_KR_KEY || '').trim().replace(/^["']|["']$/g, '');
+/* 키 모양만 알려 줘요(값은 안 보여요) */
+console.log('KEY shape', JSON.stringify({ len: KEY.length, pct: /%[0-9A-Fa-f]{2}/.test(KEY), eq: /=+$/.test(KEY), plus: KEY.includes('+'), slash: KEY.includes('/'), space: /\s/.test(KEY), hex64: /^[0-9a-f]{64}$/i.test(KEY) }));
 const VW = process.env.VWORLD_KEY || '';
 const VW_DOMAIN = 'https://hooparkhoo-wq.github.io';
 const TRADE_MONTHS = +(process.env.TRADE_MONTHS || 36);
