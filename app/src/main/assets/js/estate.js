@@ -43,7 +43,7 @@ const wKey=(d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getD
 let E=null,E_T=0;
 function es(){if(E)return E;let o=null;try{o=JSON.parse(localStorage.getItem(ES_K)||'null')}catch(e){}
   if(!o||typeof o!=='object')o={};
-  E={v:1,own:o.own&&typeof o.own==='object'?o.own:{},fav:Array.isArray(o.fav)?o.fav:[],view:['map','list','agent','mine','mkt'].includes(o.view)?o.view:'map',sub:o.sub==='bank'?'bank':'broker',br:brNorm(o.br),home:o.home&&o.home.id?o.home:null,type:TY[o.type]?o.type:'apt',gu:GU[o.gu]?String(o.gu):'11680',sort:o.sort||'new',per:['6m','1y','3y'].includes(o.per)?o.per:'1y',mg:o.mg||'',settled:o.settled||wKey(),f:fNorm(o.f)};
+  E={v:1,own:o.own&&typeof o.own==='object'?o.own:{},fav:Array.isArray(o.fav)?o.fav:[],view:['map','list','agent','mine','mkt'].includes(o.view)?o.view:'map',sub:o.sub==='bank'?'bank':'broker',br:brNorm(o.br),home:o.home&&o.home.id?o.home:null,cred:o.cred|0,badge:o.badge|0,ctl:Array.isArray(o.ctl)?o.ctl.slice(0,20):[],type:TY[o.type]?o.type:'apt',gu:GU[o.gu]?String(o.gu):'11680',sort:o.sort||'new',per:['6m','1y','3y'].includes(o.per)?o.per:'1y',mg:o.mg||'',settled:o.settled||wKey(),f:fNorm(o.f)};
   return E}
 function brNorm(b){b=b&&typeof b==='object'?b:{};return {ten:Array.isArray(b.ten)?b.ten.filter(t=>t&&t.id&&t.exp>Date.now()).slice(0,4):[],day:b.day||'',mc:b.mc|0,income:+b.income||0,next:+b.next||0,agent:b.agent||null,bank:b.bank||null}}
 /* 지도 · 매물 필터: 거래(매매/전세) · 종류(여러 개) · 가격 · 평형 · 준공 */
@@ -116,10 +116,14 @@ const liveOwn=()=>Object.values(es().own).find(o=>o.mode==='live')||null;
 const hasHome=()=>!!(liveOwn()||es().home);
 function homeLeave(){const s=es(),h=s.home;if(!h)return;if(h.dep)try{coEarn(null,h.dep,`보증금 돌려받음 · ${h.name}`)}catch(e){}s.home=null}
 /* 남의 집에 세 들어가기 */
-function homeRent(gu,id,area,kind){const s=es();const p=findP(gu,id),det=(D.d[gu]||{})[id];if(!p||!det)return false;
+function homeQuote(gu,id,area,kind){const p=findP(gu,id),det=(D.d[gu]||{})[id];if(!p||!det)return null;
+  const r=det.rent||{};let best=null,bd=1e9;for(const [a,x] of Object.entries(r)){const d=Math.abs(+a-area);if(d<bd&&(kind==='jeon'?x[0]>0:x[2]>0)){bd=d;best=x}}
+  let dep,mon=0;if(best&&bd<8){if(kind==='jeon')dep=best[0]*1e4;else{dep=best[1]*1e4;mon=best[2]*1e4}}else if(kind==='jeon'&&p.jeon)dep=p.jeon*1e4;else return null;
+  return {p,dep,mon,val:ownVal({gu,id,area,buy:p.price*1e4})}}
+function homeRent(gu,id,area,kind,depOv){const s=es();const p=findP(gu,id),det=(D.d[gu]||{})[id];if(!p||!det)return false;
   const r=det.rent||{};let best=null,bd=1e9;for(const [a,x] of Object.entries(r)){const d=Math.abs(+a-area);if(d<bd&&(kind==='jeon'?x[0]>0:x[2]>0)){bd=d;best=x}}
   let dep,mon=0;if(best&&bd<8){if(kind==='jeon')dep=best[0]*1e4;else{dep=best[1]*1e4;mon=best[2]*1e4}}else if(kind==='jeon'&&p.jeon)dep=p.jeon*1e4;else{toast('이 집은 전월세 시세가 없어요');return false}
-  const back=(s.home&&s.home.dep)||0;if(cash()+back<dep){toast(`보증금 ${won(dep)}이 모자라요`);return false}
+  if(depOv)dep=depOv;const back=(s.home&&s.home.dep)||0;if(cash()+back<dep){toast(`보증금 ${won(dep)}이 모자라요`);return false}
   homeLeave();for(const o of Object.values(s.own))if(o.mode==='live')o.mode='vac';
   if(dep>0&&!coSpend(dep,`${kind==='jeon'?'전세':'월세'} 보증금 · ${p.name||TY[p.type][0]}`)){toast('현금이 모자라요');return false}
   s.home={gu,id,area,kind,name:p.name||TY[p.type][0],dong:p.dong,type:p.type,dep,mon,t:Date.now()};esSaveNow();return true}
@@ -141,6 +145,82 @@ async function homeEnsure(){if(typeof VISIT!=='undefined'&&VISIT)return;if(big()
 function homeLine(){const L=liveOwn(),h=es().home;if(L)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(L.name)} · 내 집</span></div>`;
   if(h)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(h.name)} · ${h.kind==='jeon'?`전세 ${won(h.dep)}`:`월세 ${won(h.mon)} · 보증금 ${won(h.dep)}`}</span></div>`;
   return `<div class="es-home es-home-no">${pxi('esKey')}<span><b>살 집이 없어요</b> 전세나 월세라도 구해야 해요</span></div>`}
+
+/* ── 계약서 시뮬레이션 & 전세사기 예방 ──────────────────────────
+ *  세입자를 들이거나(임대인) · 전월세로 들어가거나(임차인) · 집을 살 때(매수인) 4단계를 직접 거쳐요
+ *  1 등기부등본 확인 → 2 계약서 검토(특약) → 3 예방 체크리스트 → 4 도장
+ *  임차인 전세 계약은 2.5% 확률로 사기 위험 사건: kkang(깡통전세 · 바지 집주인) / loan(계약 당일 몰래 대출)
+ *  전세보증보험(HUG)에 들어 있으면 피해가 나도 보증금 100% 보호 */
+const OWNERS=['김중개','이건물','박집주','최부자','정임대','한소유','윤다가'];
+const SCAM_P=0.025,LAWSUIT=3e6;
+const hugFee=dep=>Math.max(5e4,Math.round(dep*0.0015/1e3)*1e3);
+let CT=null;
+function ctStart(ctx,done){const nk=String(typeof NICK!=='undefined'&&NICK||'나').slice(0,8);
+  const c=Object.assign({step:1,a1:null,a2:null,clause:false,chk:[0,0,0,0],hug:false,warn:''},ctx);c.done=done;c.nick=nk;
+  if(c.role==='landlord'){c.owner=nk;c.party=nk}
+  else{c.owner=c.owner||OWNERS[Math.floor(Math.random()*OWNERS.length)];c.party=c.owner}
+  if(c.role==='tenant'&&c.kind==='jeon'&&!c.noScam&&Math.random()<SCAM_P)c.scam=Math.random()<.5?'kkang':'loan';if(c.role==='tenant'&&c.kind==='jeon'&&window.__ES_SCAM)c.scam=window.__ES_SCAM;
+  if(c.scam==='kkang'){c.party='대리인 정바지';c.mort=Math.round(c.val*(.78+Math.random()*.12));c.dep=Math.round(c.dep*1.18/1e6)*1e6}
+  else if(c.mort==null)c.mort=Math.round(c.val*(Math.random()<.5?0:Math.random()*.4)/1e6)*1e6;
+  CT=c;if(c.scam==='kkang'){scamPop();return}ctPaint()}
+function scamPop(){const c=CT;ovShow('esCtOv',`<div class="es-pop es-ct" role="dialog" aria-label="주의"><div class="es-ct-alert"><b>⚠ 수상한 제안</b><p>시세보다 높은 전세 보증금 <b>${won(c.dep)}</b>로 지금 바로 계약하자는 중개인과 집주인이 나타났어요</p></div>
+  <button type="button" class="es-b es-b-full es-b-risk" data-esct="rush">① 등기부등본 확인 없이 바로 계약</button><button type="button" class="es-b es-b-go es-b-full" data-esct="check">② 등기부 · 선순위 채권부터 확인</button></div>`)}
+const STEPS=['등기부등본','계약서','체크리스트','날인'];
+function ctPaint(){const c=CT;if(!c)return;const ratio=c.val?c.mort/c.val:0;const truth1=c.owner===c.party,truth2=ratio>.7;
+  const hd=`<div class="es-dh"><div class="es-dn"><b>${c.role==='buyer'?'매매 계약':c.kind==='jeon'?'전세 계약':'월세 계약'}</b><em>${esc(c.addr)}</em></div><button type="button" class="es-x" data-esct="close" aria-label="닫기">✕</button></div>
+    <ol class="es-steps">${STEPS.map((n,i)=>`<li class="${c.step===i+1?'on':c.step>i+1?'ok':''}"><i>${c.step>i+1?'✓':i+1}</i>${n}</li>`).join('')}</ol>`;
+  let body='',foot='';
+  if(c.step===1){const ans=(k,v,lab)=>`<button type="button" class="es-ab${c[k]===v?' on':''}${c[k]===v&&((k==='a1'&&v!==truth1)||(k==='a2'&&v!==truth2))?' bad':''}" data-esct="${k}:${v?1:0}">${lab}</button>`;
+    body=`<div class="es-doc"><div class="es-doc-t">등기사항전부증명서 <em>(가상)</em></div>
+      <div class="es-doc-s"><b>표제부</b><span>${esc(c.addr)}</span></div>
+      <div class="es-doc-s"><b>갑구 · 소유권</b><span>소유자 <u>${esc(c.owner)}</u></span></div>
+      <div class="es-doc-s"><b>을구 · 근저당</b><span>${c.mort?`채권최고액 <u>${won(c.mort)}</u> (시세의 ${Math.round(ratio*100)}%)`:'설정된 근저당 없음'}</span></div>
+      <div class="es-doc-s"><b>계약하러 온 사람</b><span>${esc(c.party)}</span></div></div>
+      <p class="es-q">소유자와 계약하는 사람 이름이 같나요?</p><div class="es-abs">${ans('a1',true,'일치')}${ans('a1',false,'불일치')}</div>
+      <p class="es-q">근저당이 시세의 70%를 넘나요? <em>깡통전세 위험</em></p><div class="es-abs">${ans('a2',true,'넘어요')}${ans('a2',false,'안 넘어요')}</div>
+      ${(c.a1!=null&&c.a1!==truth1)||(c.a2!=null&&c.a2!==truth2)?'<p class="es-hint">다시 확인해 보세요 · 갑구 소유자와 을구 금액을 봐요</p>':''}`;
+    const okAns=c.a1===truth1&&c.a2===truth2;const risky=!truth1||truth2;
+    if(okAns&&risky&&c.role!=='landlord')foot=`<div class="es-ct-alert sm"><b>위험한 집이에요</b><p>${!truth1?'집주인이 아닌 사람과 계약하면 보증금을 못 돌려받을 수 있어요':'빚이 많아서 경매로 넘어가면 보증금을 다 못 받아요'}</p></div><button type="button" class="es-b es-b-go es-b-full" data-esct="refuse">계약 안 하기</button><button type="button" class="es-b es-b-full" data-esct="next">그래도 계속</button>`;
+    else foot=`<button type="button" class="es-b es-b-go es-b-full" data-esct="next"${okAns?'':' disabled'}>다음</button>`}
+  else if(c.step===2){const B=c.role==='buyer';
+    body=`<div class="es-doc"><div class="es-doc-t">${B?'부동산 매매 계약서':'주택임대차 표준계약서'} <em>(가상)</em></div>
+      <div class="es-doc-s"><b>소재지</b><span>${esc(c.addr)}</span></div>
+      <div class="es-doc-s"><b>${B?'매도인':'임대인'}</b><span>${esc(c.party)}</span></div>
+      <div class="es-doc-s"><b>${B?'매수인':'임차인'}</b><span>${esc(c.role==='landlord'?c.tname:c.nick)}</span></div>
+      ${B?`<div class="es-doc-s"><b>매매대금</b><span>${won(c.price)}</span></div><div class="es-doc-s"><b>계약금 10%</b><span>${won(c.price*.1)}</span></div>`:`<div class="es-doc-s"><b>보증금</b><span>${won(c.dep)}</span></div>${c.mon?`<div class="es-doc-s"><b>월세</b><span>${won(c.mon)}</span></div>`:''}<div class="es-doc-s"><b>기간</b><span>2년</span></div>`}
+      <div class="es-doc-s es-doc-tk"><b>특약</b><label class="es-tk"><input type="checkbox" data-esct="clause"${c.clause?' checked':''}><span>${B?'매도인은 잔금일까지 모든 근저당을 말소한다.':'임차인이 전입신고 및 확정일자를 마친 다음 날까지 임대인은 근저당 등 담보권을 설정하지 않는다.'}</span></label></div></div>
+      <p class="es-note">특약은 계약서에 직접 적어야 지켜져요</p>`;
+    foot=`<button type="button" class="es-b es-b-go es-b-full" data-esct="next">다음</button>`}
+  else if(c.step===3){const B=c.role==='buyer';
+    const items=B?['등기부 갑구 · 을구 확인 완료','매도인 신분증과 등기 명의 대조 완료','특약에 \'잔금일까지 근저당 말소\' 명시 완료','계약 후 30일 안에 실거래 신고하기']:['을구 근저당 채권최고액 확인 완료','소유자 신분증과 계약자 대조 완료','특약에 \'대항력 전 담보 설정 금지\' 명시 완료','전세보증금 반환보증(HUG) 가입 확인'];
+    const dis=i=>(i===2&&!c.clause)||(i===0&&c.a2==null)||(i===1&&c.a1==null);
+    body=`<p class="es-q">계약 전에 꼭 확인해요</p><ul class="es-chk">${items.map((t,i)=>`<li><label class="es-tk${dis(i)?' dis':''}"><input type="checkbox" data-esct="chk:${i}"${c.chk[i]?' checked':''}${dis(i)?' disabled':''}><span>${t}</span></label></li>`).join('')}</ul>
+      ${!B&&c.role==='tenant'&&c.kind==='jeon'?`<label class="es-tk es-hug"><input type="checkbox" data-esct="hug"${c.hug?' checked':''}><span>전세보증보험도 같이 가입 · 수수료 ${won(hugFee(c.dep))} <em>사기를 당해도 보증금 100% 보호</em></span></label>`:''}
+      ${c.chk.filter(Boolean).length<4?`<p class="es-hint">안 한 확인 ${4-c.chk.filter(Boolean).length}개 · 그냥 찍으면 위험할 수 있어요</p>`:''}`;
+    foot=`<button type="button" class="es-b es-b-go es-b-full" data-esct="next">날인하러 가기</button>`}
+  else {body=`<div class="es-stampbox"><div class="es-doc-t">${c.role==='buyer'?'매매 계약서':'임대차 계약서'}</div><p>${esc(c.addr)}</p><p>${c.role==='buyer'?won(c.price):`보증금 ${won(c.dep)}${c.mon?` · 월 ${won(c.mon)}`:''}`}</p><span class="es-stamp${c.stamped?' on':''}">${esc((c.role==='landlord'?c.nick:c.nick).slice(0,3))}</span></div>`;
+    foot=`<button type="button" class="es-b es-b-go es-b-full" data-esct="stamp"${c.stamped?' disabled':''}>계약서 날인하기</button>`}
+  ovShow('esCtOv',`<div class="es-pop es-ct" role="dialog" aria-label="계약서">${hd}${body}<div class="es-ct-foot">${foot}</div></div>`)}
+function ctLog(c,res){const s=es();s.ctl.unshift({id:'c'+Date.now().toString(36),prop:c.addr,tenant:c.role==='landlord'?c.tname:c.nick,dep:c.dep||0,mon:c.mon||0,type:c.role==='buyer'?'sale':c.kind==='jeon'?'jeonse':'monthly',clause:c.clause,deed:c.a1!=null&&c.a2!=null,scam:c.scam||'',res,t:Date.now()});s.ctl=s.ctl.slice(0,20)}
+function ctAct(v){const c=CT;if(!c)return;const s=es();
+  if(v==='close'){ovHide('esCtOv');CT=null;return}
+  if(v==='rush'){/* 확인 없이 계약 → 피해 */c.stepSkip=1;ovHide('esCtOv');const r=c.done({ok:true,hug:false,clause:false});if(r!==false)setTimeout(()=>scamHit(c),700);CT=null;return}
+  if(v==='check'){c.step=1;ctPaint();return}
+  if(v.startsWith('a1:')||v.startsWith('a2:')){c[v.slice(0,2)]=v.endsWith('1');ctPaint();return}
+  if(v==='refuse'){ovHide('esCtOv');if(c.scam){s.badge++;s.cred+=10;esSaveNow();ctLog(c,'refused');ovShow('esNpcOv',`<div class="es-pop es-npcpop">${npcImg('agent','es-npcpop-img')}<p class="es-say"><b>현명한 판단!</b><br>깡통전세 사기를 막았어요<br><em>전세사기 예방 뱃지 +1 · 신용 +10</em></p><div class="es-btns"><button type="button" class="es-b es-b-go" data-esclose>확인</button></div></div>`)}else{ctLog(c,'refused');toast('계약을 그만뒀어요')}CT=null;esPaint();return}
+  if(v==='next'){if(c.step<4){c.step++;ctPaint()}return}
+  if(v==='stamp'){c.stamped=true;ctPaint();try{playSfx('success')}catch(e){}
+    setTimeout(()=>{ovHide('esCtOv');if(c.hug){const f=hugFee(c.dep);if(!coSpend(f,'전세보증보험 수수료'))c.hug=false}
+      const r=c.done({ok:true,hug:c.hug,clause:c.clause});ctLog(c,'signed');esSaveNow();
+      if(r!==false&&c.role==='tenant'&&c.scam)setTimeout(()=>scamHit(c),800);CT=null},900);return}}
+/* 사기 피해 (보증보험 있으면 100% 보호) */
+function scamHit(c){const s=es(),h=s.home;const insured=h&&h.hug;let msg;
+  if(c.scam==='loan'&&c.clause){msg=`계약 당일 집주인이 몰래 대출을 받으려 했지만<br><b>특약 덕분에 피해를 완벽히 막았어요</b>`;s.badge++;s.cred+=5}
+  else if(insured){msg=`${c.scam==='loan'?'집주인이 계약 당일 몰래 대출을 받아 보증금 순위가 밀렸어요':'깡통전세 사기였어요'}<br><b>전세보증보험으로 보증금 100% 보호!</b>`}
+  else{const loss=Math.round(c.dep*.5);if(h&&h.id===c.id){h.dep=Math.max(0,h.dep-loss)}try{coSpend(Math.min(LAWSUIT,cash()),'소송비 · 전세 보증금')}catch(e){}s.cred=Math.max(-50,s.cred-10);
+    msg=`${c.scam==='loan'?'계약 당일 근저당이 먼저 잡혀 보증금 순위가 밀렸어요':'깡통전세 사기였어요'}<br><b class="dn">보증금 ${won(loss)} 손실 · 소송비 ${won(LAWSUIT)}</b><br><em>등기부 · 특약 · 보증보험을 꼭 확인해요</em>`;
+    if(c.scam==='kkang'&&h&&h.id===c.id){homeLeave();setTimeout(homeEnsure,2500)}}
+  esSaveNow();ovShow('esNpcOv',`<div class="es-pop es-npcpop">${npcImg('agent','es-npcpop-img')}<p class="es-say">${msg}</p><div class="es-btns"><button type="button" class="es-b es-b-go" data-esclose>확인</button></div></div>`);esPaint()}
 
 /* ── 내놓은 집에 세입자 오기 (내놓고 몇 분 안에) ── */
 function lsStart(o,k){o.ls={k,t:Date.now(),due:Date.now()+(2+Math.random()*8)*60e3};o.mode='vac'}
@@ -438,6 +518,8 @@ function brTick(){if(typeof VISIT!=='undefined'&&VISIT)return;const s=es();if(!O
   if(Date.now()>=b.next){b.next=Date.now()+(3+Math.random()*5)*60e3;if(b.ten.length<4){Promise.all([...new Set(Object.values(s.own).map(o=>o.gu))].map(loadD)).then(()=>brSpawn(null,null))}else esSaveNow()}
   else if(b.ten.length!==n0){esSaveNow();if(es().view==='agent')esPaint()}}
 setInterval(()=>{try{brTick()}catch(e){}},20000);
+function brStart(tid,key){const b=brDay(),s=es();const t=b.ten.find(x=>x.id===tid),o=s.own[key];if(!t||!o)return;if(b.mc>=MC_MAX){toast(`오늘 계약은 ${MC_MAX}건까지예요`);return}if(!fits(t,o)){toast('조건이 안 맞아요');return}ovHide('esTenOv');
+  const jd=t.demand==='jeonse';ctStart({role:'landlord',kind:jd?'jeon':'wol',tname:t.name,addr:`${GU[o.gu]} ${o.dong} ${o.name}`,dep:jd?Math.min(t.dep,jW(o)):t.dep,mon:jd?0:Math.min(t.mon,rW(o)),val:ownVal(o),mort:o.loan||0},()=>brMatch(tid,key))}
 function brMatch(tid,key){const s=es(),b=brDay();const t=b.ten.find(x=>x.id===tid),o=s.own[key];if(!t||!o)return;
   if(b.mc>=MC_MAX){toast(`오늘 계약은 ${MC_MAX}건까지예요`);return}if(!fits(t,o)){toast('조건이 안 맞아요');return}
   let dep,amt;if(t.demand==='jeonse'){dep=Math.min(t.dep,jW(o),Math.max(0,Math.round(ownVal(o)*.9-(o.loan||0)-(o.dep||0))));if(dep<=0){toast('대출이 많아서 전세를 놓을 수 없어요');return}o.mode='gap';amt=dep}
@@ -470,13 +552,16 @@ function brokerHTML(){const b=brDay();const own=Object.values(es().own);const V=
   if(!own.length)h=`<p class="es-empty sm">${pxi('esKey')}<span>집을 사면 여기서 내놓을 수 있어요</span></p>`;
   return room+card+`<div class="es-mylist">${h}</div>`}
 const nextMon=()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));return `${d.getMonth()+1}.${d.getDate()} (월)`};
-function bankHTML(){const b=brDay(),S=esSumAll();const lim=Math.round(S.val*LTV),left=Math.max(0,lim-S.loan),wi=Math.round(S.loan*LOAN_RATE/52);
-  const credit=Math.min(5e7,Math.max(0,Math.round((typeof stTotal==='function'?stTotal():cash())*.1/1e6)*1e6));
+function bankHTML(){const b=brDay(),S=esSumAll();const own=Object.values(es().own),hm=es().home;const lim=Math.round(S.val*LTV),left=Math.max(0,lim-S.loan),wi=Math.round(S.loan*LOAN_RATE/52);
+  const cr=es().cred||0;const credit=Math.min(5e7+cr*1e6,Math.max(0,Math.round(((typeof stTotal==='function'?stTotal():cash())*.1+cr*1e6)/1e6)*1e6));
   const logs=((typeof CO==='object'&&CO.log)||[]).filter(l=>/대출 이자/.test(l[2]||'')).slice(0,3);
   const room=`<div class="es-room es-room-bank" aria-label="냉털은행">${meHTML()}</div>`;
   return room+`<div class="es-bcard"><div class="es-lh"><b>${pxi('esBank')}주택담보대출 · LTV 60%</b></div>
     <div class="es-bstats"><div><span>담보 평가액</span><b>${won(S.val)}</b></div><div><span>대출 한도</span><b>${won(lim)}</b></div><div><span>쓰는 중</span><b>${won(S.loan)}</b></div><div><span>남은 한도</span><b>${won(left)}</b></div></div>
-    <div class="es-lh"><b>${pxi('esKey')}신용대출 한도 조회</b></div><div class="es-bstats es-b2"><div><span>한도</span><b>${won(credit)}</b></div><div><span>금리</span><b>연 ${(LOAN_RATE*100+1.5).toFixed(1)}%</b></div></div>
+    ${own.filter(o=>o.loan||loanMax(o)>0).length?`<ul class="es-ag es-bk-loans">${own.map(o=>`<li class="es-ag-row">${ico(o.type)}<span class="es-nm"><b>${esc(o.name)}</b><em>대출 ${won(o.loan||0)} · 더 빌릴 수 있는 돈 ${won(loanMax(o))}</em></span><button type="button" class="es-chip sm" data-esloanop="${esc(o.key)}">${o.loan?'상환 · 대출':'대출 신청'}</button></li>`).join('')}</ul>`:''}
+    <div class="es-lh"><b>${pxi('esKey')}전세보증보험 가입 창구</b></div>
+    ${hm&&hm.kind==='jeon'?`<div class="es-hugrow"><span>${esc(hm.name)} · 보증금 ${won(hm.dep)}</span>${hm.hug?'<i class="es-bd-g">가입됨 · 100% 보호</i>':`<button type="button" class="es-chip sm on" data-eshug>가입 · ${won(hugFee(hm.dep))}</button>`}</div>`:'<p class="es-empty sm">전세로 살 때 가입할 수 있어요 · 사기를 당해도 보증금을 100% 돌려받아요</p>'}
+    <div class="es-lh"><b>${pxi('esKey')}신용대출 한도 조회</b></div><div class="es-bstats es-b2"><div><span>한도</span><b>${won(credit)}</b></div><div><span>금리</span><b>연 ${(LOAN_RATE*100+1.5-Math.min(1,cr/100)).toFixed(1)}%</b></div><div><span>신용 점수</span><b>${cr>0?'+':''}${cr}</b></div><div><span>예방 뱃지</span><b>${es().badge||0}개</b></div></div>
     <div class="es-lh"><b>${pxi('esBar')}이자 납부 현황</b></div><div class="es-bstats es-b2"><div><span>매주 이자 (연 ${(LOAN_RATE*100).toFixed(1)}%)</span><b>${won(wi)}</b></div><div><span>다음 납부일</span><b>${nextMon()}</b></div></div>
     ${logs.length?`<ul class="es-deals">${logs.map(l=>{const d=new Date(l[0]);return `<li><span>${d.getMonth()+1}.${d.getDate()}</span><span>${esc(String(l[2]).replace(/^대출 이자 · /,''))}</span><b class="dn">${won(l[1])}</b></li>`}).join('')}</ul>`:'<p class="es-empty sm">아직 낸 이자가 없어요</p>'}
     <p class="es-note">은행은 이자 납부와 담보대출 한도 조회 창구예요 · 대출은 집 상세의 「대출」에서</p></div>`}
@@ -493,7 +578,7 @@ function doSell(key){const s=es(),o=s.own[key];if(!o)return;const get=Math.round
   delete s.own[key];esSaveNow();ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('매도 완료');esPaint();setTimeout(homeEnsure,1500)}
 
 /* ── 이벤트 ── */
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esfreset],[data-esres],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esfreset],[data-esres],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug]');if(!t)return;
   const d=t.dataset;const tap=()=>{try{playSfx('tap')}catch(x){}};
   if(d.espickx!==undefined){MAP.pick=null;tap();esPaint();return}
   if(d.esfo){FOPEN=FOPEN===d.esfo?'':d.esfo;tap();esPaint();return}
@@ -520,17 +605,20 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(d.esbuy2!==undefined){tap();buyOpen();return}
   if(d.essell!==undefined){if(t.disabled)return;tap();const det=(D.d[DET.gu]||{})[DET.id];const lt=lastOf(det,DET.area);slOpen(`${DET.id}|${Math.round(lt[1])}`);return}
   if(d.essl){tap();slOpen(d.essl);return}
-  if(d.eshome){if(t.disabled)return;tap();if(homeRent(DET.gu,DET.id,DET.area,d.eshome)){try{playSfx('success')}catch(x){}doneShow(d.eshome==='jeon'?'전세 계약 완료':'월세 계약 완료');detPaint();esPaint()}return}
+  if(d.eshome){if(t.disabled)return;tap();const {gu,id,area}=DET;const q=homeQuote(gu,id,area,d.eshome);if(!q){toast('이 집은 전월세 시세가 없어요');return}const back=(es().home&&es().home.dep)||0;if(cash()+back<q.dep){toast(`보증금 ${won(q.dep)}이 모자라요`);return}
+    const kind=d.eshome;ctStart({role:'tenant',kind,id,addr:`${GU[gu]} ${q.p.dong} ${q.p.name||TY[q.p.type][0]}`,dep:q.dep,mon:q.mon,val:q.val},res=>{if(CT&&CT.dep!==q.dep){/* 사기 제안은 더 비싼 보증금 */}const ok=homeRent(gu,id,area,kind,CT?CT.dep:q.dep);if(!ok)return false;const h=es().home;if(res.hug)h.hug=1;esSaveNow();doneShow(kind==='jeon'?'전세 계약 완료':'월세 계약 완료');if(DET)detPaint();esPaint()});return}
+  if(d.eshug!==undefined){const h=es().home;if(!h||h.kind!=='jeon'||h.hug)return;const f=hugFee(h.dep);if(!coSpend(f,'전세보증보험 가입')){toast('현금이 모자라요');return}h.hug=1;esSaveNow();try{playSfx('success')}catch(x){}toast('전세보증보험에 가입했어요 · 보증금 100% 보호');esPaint();return}
   if(d.essub){es().sub=d.essub;esSave();tap();esPaint();return}
   if(d.esten||d.estenopen!==undefined){tap();await Promise.all([...new Set(Object.values(es().own).map(o=>o.gu))].map(loadD));tenOpen(d.esten||'');return}
-  if(d.esmatch){tap();brMatch(d.esmatch,d.eskey);return}
-  if(d.esmatchbest!==undefined){if(t.disabled)return;tap();const P=pairs();if(!P.length){toast('조건이 맞는 세입자가 없어요');return}brMatch(P[0][0].id,P[0][1].key);return}
+  if(d.esmatch){tap();brStart(d.esmatch,d.eskey);return}
+  if(d.esmatchbest!==undefined){if(t.disabled)return;tap();const P=pairs();if(!P.length){toast('조건이 맞는 세입자가 없어요');return}brStart(P[0][0].id,P[0][1].key);return}
   if(d.esslp){SLO.pct=+d.esslp;tap();slPaint();return}
   if(d.esslgo!==undefined){if(t.disabled)return;slGo();return}
   if(d.esslx){const o=es().own[d.esslx];if(!o)return;o.sl=null;esSaveNow();tap();toast('매물을 내렸어요');if(DET)detPaint();esPaint();return}
   if(d.esloan){BUY.loan=+d.esloan;tap();buyPaint();return}
   if(d.esbmode){if(t.disabled)return;BUY.mode=d.esbmode;tap();buyPaint();return}
-  if(d.esdobuy!==undefined){if(t.disabled)return;doBuy();return}
+  if(d.esdobuy!==undefined){if(t.disabled)return;const B=BUY;ovHide('esBuyOv');ctStart({role:'buyer',kind:'sale',addr:`${GU[B.gu]} ${B.dong} ${B.name}`,price:B.price,val:B.price},()=>{doBuy()});return}
+  if(d.esct!==undefined&&t.type!=='checkbox'){ctAct(d.esct);return}
   if(d.esdosell){doSell(d.esdosell);return}
   if(d.esls){const o=es().own[d.eslsk];if(!o)return;o.sl=null;lsStart(o,d.esls);esSaveNow();tap();toast(d.esls==='jeon'?'전세로 내놨어요 · 세입자가 곧 연락해요':'월세로 내놨어요 · 세입자가 곧 연락해요');detPaint();esPaint();return}
   if(d.eslsx){const o=es().own[d.eslsx];if(!o)return;o.ls=null;esSaveNow();tap();detPaint();esPaint();return}
@@ -540,8 +628,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(d.esfix){const o=es().own[d.esfix];if(!o)return;if(!coSpend(FIX_COST,`보일러 수리 · ${o.name}`)){toast('현금이 모자라요');return}o.broken=0;esSaveNow();t.closest('.ov')?.classList.remove('on');try{playSfx('success')}catch(x){}toast('수리했어요 · 다음 주부터 월세가 다시 들어와요');if(DET)detPaint();esPaint();return}
   if(d.esmode){const s=es(),o=s.own[d.esmode];if(!o)return;if(o.mode!=='live'){for(const x of Object.values(s.own))if(x.mode==='live')x.mode='vac';o.mode='live';o.ls=null;homeLeave()}else{if(!s.home){toast('살 집이 있어야 해요 · 먼저 다른 집에 들어가세요');return}o.mode='vac'}esSaveNow();tap();detPaint();esPaint();return}
 },true);
-document.addEventListener('change',async e=>{const t=e.target;if(!t.closest||!t.closest('#pgEstate'))return;
+document.addEventListener('change',async e=>{const t=e.target;if(!t.closest||!(t.closest('#pgEstate')||t.closest('#esCtOv')))return;
   if(t.matches('[data-esgu]')){es().gu=t.value;SEL=null;MAP.pick=null;MAP.vis=null;LIST_N=40;esSave();esPaint();await loadG(t.value);esPaint();flyGu();return}
+  if(t.matches('[data-esct]')&&CT){const v=t.dataset.esct;if(v==='clause'){CT.clause=t.checked;if(!t.checked)CT.chk[2]=0}else if(v==='hug')CT.hug=t.checked;else if(v.startsWith('chk:'))CT.chk[+v.slice(4)]=t.checked?1:0;ctPaint();return}
   if(t.matches('[data-esmg]')){es().mg=t.value;esSave();esPaint();return}
   if(t.matches('[data-essort]')){es().sort=t.value;esSave();esPaint()}});
 
@@ -674,7 +763,7 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 .es-kvs{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:10px 0;border-top:1px solid #F2F2F2;border-bottom:1px solid #F2F2F2}
 .es-kvs div{display:flex;flex-direction:column;gap:2px}.es-kvs span{font-size:10px;color:#999}.es-kvs b{font-size:13px;font-weight:600;color:#222}
 .es-kvs .es-kv-w{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
-#esDoneOv,#esNpcOv{align-items:center;z-index:130}
+#esDoneOv,#esNpcOv{align-items:center;z-index:130}#esCtOv{z-index:128}
 .es-done{width:min(280px,84vw);border-radius:18px;padding:22px 18px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
 .es-done .pxi{width:56px;height:56px}.es-done b{font-size:15px;font-weight:600}
 .es-npcpop{width:min(320px,88vw);border-radius:18px;padding:16px;display:grid;grid-template-columns:60px 1fr;gap:10px;align-items:center}
@@ -771,6 +860,33 @@ html body .es-seg button.on{background:#fff!important;color:#111!important;font-
 .es-dtop{display:flex;flex-direction:column;gap:2px;margin:2px 0 10px;padding:0 0 10px;border-bottom:1px solid #F0F1F3}
 .es-dbig{display:flex;align-items:baseline;gap:6px}.es-dbig b{font-size:20px;font-weight:800}.es-dpp{font-size:10.5px;color:#8A9099}
 .es-kv2{margin:0 0 12px}.es-kv2 div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #F3F4F6;font-size:11.5px}.es-kv2 dt{color:#6B7280}.es-kv2 dd{margin:0;font-weight:600;text-align:right}
+.es-ct{max-height:calc(100dvh - 90px);overflow:auto;font-size:11px}
+.es-ct .es-dn b{font-size:13px}.es-ct .es-dn em{font-size:9.5px}
+.es-steps{display:flex;gap:4px;list-style:none;margin:4px 0 10px;padding:0}.es-steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:#9AA0A6}
+.es-steps i{display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#EEF0F2;font-style:normal;font-size:9.5px;font-weight:700}
+.es-steps li.on{color:#111;font-weight:700}.es-steps li.on i{background:var(--accent-point);color:var(--on-accent)}.es-steps li.ok i{background:#E8F7EE;color:#15803D}
+.es-doc{padding:10px;border-radius:10px;background:#FFFDF6;box-shadow:0 0 0 1px #EDE6D3;margin:0 0 10px}
+.es-doc-t{font-size:12px;font-weight:700;text-align:center;margin:0 0 8px}.es-doc-t em{font-style:normal;font-weight:400;font-size:9px;color:#9AA0A6}
+.es-doc-s{display:flex;gap:8px;padding:5px 0;border-top:1px dashed #E8E1CC;font-size:11px}.es-doc-s b{flex:0 0 74px;color:#6B7280;font-weight:600}.es-doc-s span{flex:1;min-width:0}.es-doc-s u{text-decoration:none;font-weight:700;background:linear-gradient(transparent 60%,#FFF1A8 60%)}
+.es-q{margin:8px 0 5px;font-size:11px;font-weight:700}.es-q em{font-style:normal;font-weight:400;font-size:9px;color:#C2410C;margin-left:4px}
+.es-abs{display:flex;gap:6px}
+html body .es-ab{flex:1;min-height:30px!important;border:1px solid #DDE0E4!important;border-radius:8px!important;background:#fff!important;box-shadow:none!important;font-size:11px!important;color:#333!important}
+html body .es-ab.on{border-color:#16A34A!important;background:#E8F7EE!important;color:#15803D!important;font-weight:700}html body .es-ab.on.bad{border-color:#E5484D!important;background:#FDECEC!important;color:#C2410C!important}
+.es-hint{margin:6px 0 0;font-size:9.5px;color:#C2410C}
+.es-tk{display:flex;gap:7px;align-items:flex-start;font-size:11px;line-height:1.45;cursor:pointer}.es-tk input{flex:0 0 auto;width:15px!important;height:15px!important;min-height:0!important;margin:1px 0 0!important;accent-color:#16A34A}
+.es-tk.dis{opacity:.45}.es-tk em{display:block;font-style:normal;font-size:9px;color:#15803D}
+.es-doc-tk span{flex:1}
+.es-chk{list-style:none;margin:0 0 8px;padding:0}.es-chk li{padding:7px 0;border-bottom:1px solid #F3F4F6}
+.es-hug{padding:8px;border-radius:9px;background:#EEF6FF}
+.es-ct-foot{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.es-ct-alert{padding:12px;border-radius:10px;background:#FFF4E5;margin:0 0 10px}.es-ct-alert b{font-size:12.5px;color:#B45309}.es-ct-alert p{margin:5px 0 0;font-size:11px;line-height:1.5}.es-ct-alert.sm{padding:9px;margin:0}
+html body .es-b-risk{background:#FDECEC!important;color:#B42318!important}
+.es-ct .es-b-full+.es-b-full{margin-top:6px}
+.es-stampbox{position:relative;padding:18px 12px 26px;border-radius:10px;background:#FFFDF6;box-shadow:0 0 0 1px #EDE6D3;text-align:center}.es-stampbox p{margin:4px 0;font-size:11px}
+.es-stamp{position:absolute;right:18px;bottom:12px;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;border:3px solid #D92D20;color:#D92D20;font-size:12px;font-weight:800;opacity:0;transform:scale(2.2) rotate(-18deg)}
+.es-stamp.on{animation:esStamp .35s ease-out forwards}@keyframes esStamp{to{opacity:.9;transform:scale(1) rotate(-12deg)}}
+.es-hugrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:11px}
+.es-bk-loans{margin:0 0 8px}
 .es-aghead{display:flex;align-items:center;gap:10px;margin:0 0 12px}.es-aghead .es-npc{flex:0 0 auto;width:44px;height:44px}.es-aghead .es-npc svg{width:100%;height:100%}
 .es-aghead .es-say{flex:1;background:#F4F6F8;border-radius:12px;padding:10px 12px;font-size:12px;color:#333}
 .es-ag{list-style:none;margin:0 0 12px;padding:0}.es-ag-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #F0F1F3}
