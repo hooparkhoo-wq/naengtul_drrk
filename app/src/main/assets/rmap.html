@@ -69,6 +69,18 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
         DS.entities.add({ id: 'p_' + p.id, position: Cesium.Cartesian3.fromDegrees(p.lng, p.lat, 30), billboard: { image: p.l1 ? card(p) : pill(p.label, p.color), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY, scale: .5 }, properties: { esId: p.id } });
       });
       DS.entities.resumeEvents(); V.scene.requestRender && V.scene.requestRender();
+      sendView();
+    },
+    /* 지금 화면에 보이는 핀 id 들 */
+    visible: function () {
+      if (!V || !PINS.length) return [];
+      var sc = V.scene, cv = sc.canvas, W = cv.clientWidth, H = cv.clientHeight, out = [];
+      var tw = Cesium.SceneTransforms.worldToWindowCoordinates || Cesium.SceneTransforms.wgs84ToWindowCoordinates;
+      for (var i = 0; i < PINS.length; i++) {
+        var p = PINS[i]; var w = tw(sc, Cesium.Cartesian3.fromDegrees(p.lng, p.lat, 30));
+        if (w && w.x >= -10 && w.y >= -10 && w.x <= W + 10 && w.y <= H + 10) out.push(p.id);
+      }
+      return out;
     },
     select: function (id) { PINS.forEach(function (p) { p.sel = p.id === id; }); API.setPins(PINS); },
     fly: function (lng, lat, h, pitch) { if (!V) return; CUR.pitch = pitch; LAST = [lng, lat, h, pitch]; try { V.camera.cancelFlight(); } catch (e) {} V.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat - south(h, pitch), h), orientation: { heading: 0, pitch: Cesium.Math.toRadians(pitch), roll: 0 }, duration: 1.2 }); },
@@ -84,6 +96,13 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
     }
   };
   window.esMap = API;
+  var VT = 0;
+  function sendView() { clearTimeout(VT); VT = setTimeout(function () { try { tell('esMapView', API.visible()); } catch (e) {} }, 250); }
+  function nearPins(pos) {
+    var sc = V.scene, out = [], tw = Cesium.SceneTransforms.worldToWindowCoordinates || Cesium.SceneTransforms.wgs84ToWindowCoordinates;
+    PINS.forEach(function (p) { var w = tw(sc, Cesium.Cartesian3.fromDegrees(p.lng, p.lat, 30)); if (!w) return; var dx = w.x - pos.x, dy = (w.y - 12) - pos.y; if (dx * dx + dy * dy < 40 * 40) out.push(p.id); });
+    return out;
+  }
 
   function init() {
     if (V) return; V = ws3d.viewer; if (!V) return;
@@ -92,15 +111,18 @@ html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#E9EE
     DS.clustering.clusterEvent.addEventListener(function (ents, cl) {
       cl.label.show = false; cl.billboard.show = true; cl.billboard.image = pill(ents.length + '곳', '#222'); cl.billboard.verticalOrigin = Cesium.VerticalOrigin.BOTTOM; cl.billboard.scale = .5; cl.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY;
     });
+    V.camera.moveEnd.addEventListener(sendView);
     var hd = new Cesium.ScreenSpaceEventHandler(V.scene.canvas);
     hd.setInputAction(function (m) {
       var pk = V.scene.pick(m.position); if (!pk) return;
       var id = pk.id;
-      if (Array.isArray(id) && id.length) { /* 묶음 핀 → 가까이 */
-        var lo = 0, la = 0, n = 0; id.forEach(function (e) { var c = Cesium.Cartographic.fromCartesian(e.position.getValue(Cesium.JulianDate.now())); lo += c.longitude; la += c.latitude; n++; });
-        var hh = Math.max(400, V.camera.positionCartographic.height * .45); API.fly(Cesium.Math.toDegrees(lo / n), Cesium.Math.toDegrees(la / n), hh, CUR.pitch < -80 ? -89 : -40); return;
+      if (Array.isArray(id) && id.length) { /* 묶음 핀 → 목록으로 */
+        var ids = []; id.forEach(function (e) { if (e && e.properties && e.properties.esId) ids.push(e.properties.esId.getValue()); });
+        if (ids.length) { tell('esMapList', ids); return; }
       }
-      if (id && id.properties && id.properties.esId) tell('esMapPick', id.properties.esId.getValue());
+      if (id && id.properties && id.properties.esId) { tell('esMapPick', id.properties.esId.getValue()); return; }
+      /* 묶음 핀이 잘 안 잡힐 때: 누른 자리 가까운 핀들 */
+      var near = nearPins(m.position); if (near.length > 1) tell('esMapList', near); else if (near.length === 1) tell('esMapPick', near[0]);
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
     if (PINS.length) API.setPins(PINS);
     /* 브이월드가 시작할 때 카메라를 처음 위치로 옮겨서, 조금 기다렸다가 알려요(그 뒤 이동이 덮이지 않게) */
