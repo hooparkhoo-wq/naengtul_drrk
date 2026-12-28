@@ -34,8 +34,24 @@
   /* 언팔로우 보관(iguStash)은 일부러 빼는 거라 되돌리지 않아요(다시 팔로우하면 돌아와요) */
   /* 자동 저장: 정리로 지워진 레시피는 다시 넣지 않아요 · 직접 저장은 지켜요 */
   if(typeof igSave==='function'){const _s=igSave;igSave=window.igSave=function(p,quiet){
-    try{const o=igRecipe(p),r=o&&o.r;if(r&&quiet&&TOMB[r.id])return false;
-      const res=_s.apply(this,arguments);if(res&&!quiet&&r){keep(r.id);if(TOMB[r.id]){delete TOMB[r.id];svT()}}return res}catch(e){return _s.apply(this,arguments)}}}
+    try{const man=Date.now()-(window.__MYMAN||0)<180e3;const o=igRecipe(p),r=o&&o.r;if(r&&quiet&&TOMB[r.id]&&!man)return false;
+      const res=_s.apply(this,arguments);if(res&&r&&(!quiet||man)){keep(r.id);if(TOMB[r.id]){delete TOMB[r.id];svT()}}return res}catch(e){return _s.apply(this,arguments)}}}
+  /* v469 내가 직접 넣은 소셜 글(주소 · 캡션 붙여넣기)은 자동 검사(레시피 같지 않으면 숨김)를 건너뛰고 꼭 보이게 · 내 레시피에도 저장 */
+  if(typeof gateApply==='function'){const _g=gateApply;gateApply=window.gateApply=function(o,p){if(p&&p.force)return o;return _g.apply(this,arguments)}}
+  if(typeof igSmart==='function'){const _sm=igSmart;igSmart=window.igSmart=async function(raw){const t=String(raw||'');window.__MYMAN=Date.now();
+    let before=new Set();try{before=new Set(igPosts().map(p=>p.id))}catch(e){}
+    const urls=t.match(/https?:\/\/[^\s<>"']+/g)||[];const codes=urls.map(u=>{try{return (typeof igPostCode==='function'&&igPostCode(u))||''}catch(e){return ''}}).concat(urls.map(u=>(u.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/)||[])[1]||'')).filter(Boolean);
+    const out=await _sm.apply(this,arguments);
+    try{const P=igPosts();let ch=false;const hit=P.filter(p=>!before.has(p.id)||urls.includes(p.url)||urls.includes(p.id)||codes.some(c=>String(p.url||p.id).includes(c)));
+      for(const p of hit){if(!p.force){p.force=1;ch=true}if(p.via!=='manual'){p.via='manual';ch=true}}
+      if(ch){igW(IGK.p,P)}
+      /* 숨겨 둔 글이면 숨김도 풀어요 */
+      try{const RH=JSON.parse(localStorage.getItem('fridge-chef-rhide')||'{}');let rc=false;for(const p of hit){for(const k of Object.keys(RH.p||{}))if(k===String(p.id)||(p.url&&String(p.url).includes(k))||(p.url&&k.includes(String(p.url).replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')))){delete RH.p[k];rc=true}}if(rc)localStorage.setItem('fridge-chef-rhide',JSON.stringify(RH))}catch(e){}
+      if(hit.length){try{IG_POOLSIG='';for(const p of igPosts())try{delete p.__r}catch(e){}}catch(e){}
+        const P2=igPosts();let k=0;for(const h of hit){const p=P2.find(x=>x.id===h.id);if(!p)continue;const o=igRecipe(p);if(o&&o.r&&!igIsSaved(p)){if(igSave(p,true))k++}else if(o&&o.r)keep(o.r.id)}
+        try{igPool();renderCats();render();if(typeof igRender==='function')igRender()}catch(e){}}
+    }catch(e){}
+    return out}}
   /* 산 레시피 · 공유로 가져온 레시피 · 즐겨찾기한 레시피는 지켜요 */
   const markNew=()=>{try{for(const r of MY)if(r&&r.id&&(/^my-buy-/.test(r.id)||(typeof FAV!=='undefined'&&FAV.has(r.id))))keep(r.id)}catch(e){}};
   setTimeout(markNew,1500);setInterval(markNew,20000);
