@@ -69,7 +69,7 @@ const KEYS = /%[0-9A-Fa-f]{2}/.test(KEY) ? [KEY, encodeURIComponent(decodeURICom
 let keyIdx = 0;
 let PROTO = 'https', protoTried = false;   // https 연결이 안 되면 http 로도 시도
 const SVC_USE = {};   // 「상세 자료」(…Dev)로 신청했으면 그 주소로
-const SVC_ALT = { apt_t: 'RTMSDataSvcAptTradeDev' };
+const SVC_ALT = { apt_t: 'RTMSDataSvcAptTradeDev', rh_t: 'RTMSDataSvcRHTrade2' };
 const stat = {};
 const shown = {};
 async function rtms(api, lawd, ym) {
@@ -225,7 +225,52 @@ if (VW && need.length) {
   });
 }
 log('geo ok', gOk, 'notfound', gFail, 'err', gErr);
+
+/* ── 3-2. 브이월드가 안 닿을 때(해외 서버) → 오픈스트리트맵(Nominatim)으로 동 중심 · 단지 이름 찾기
+ *  · 정책대로 1초에 1번 · 한 번 찾은 건 geo.json 에 저장 · 한 번에 NOM_MAX 개까지만 */
+const NOM_MAX = +(process.env.NOM_MAX || 1500);
+const NOM_UA = 'NaengteolChef-realestate/1.0 (+https://github.com/hooparkhoo-wq/naengtul_drrk)';
+const vwDown = !VW || (gOk === 0 && gErr > 0);
+const dKey = (lawd, umd) => `d:${lawd}:${umd}`;
+const nKey = c => `n:${c.lawd}|${c.type}|${c.umd}|${c.jibun}`;
+const dist = (a, b) => Math.hypot((a[0] - b[0]) * 88, (a[1] - b[1]) * 111);   // km(대충)
+let nOk = 0, nMiss = 0, nErr = 0, nCalls = 0;
+async function nom(q) {
+  if (nCalls >= NOM_MAX || nErr > 15 || Date.now() - T0 > BUDGET + 20 * 60e3) return undefined;
+  nCalls++;
+  await sleep(1100);
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`, { headers: { 'User-Agent': NOM_UA, 'Accept-Language': 'ko' }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) { nErr++; if (nErr < 4) log('NOM HTTP', r.status); return undefined; }
+    const j = await r.json();
+    if (!j[0]) return null;
+    return [Math.round(+j[0].lon * 1e6) / 1e6, Math.round(+j[0].lat * 1e6) / 1e6];
+  } catch (e) { nErr++; if (nErr < 4) log('NOM ERR', String(e).slice(0, 80)); return undefined; }
+}
+{
+  /* 동 중심 (서울 전체 400여 개 · 한 번만) */
+  const dongs = new Map();
+  for (const c of C.values()) if (c.umd && !(dKey(c.lawd, c.umd) in geo)) dongs.set(dKey(c.lawd, c.umd), c);
+  for (const [k, c] of dongs) {
+    const g = await nom(`${c.umd}, ${GU[c.lawd]}, 서울특별시`);
+    if (g === undefined) break;
+    geo[k] = g && g[1] > 37.4 && g[1] < 37.72 && g[0] > 126.76 && g[0] < 127.19 ? g : 0;
+  }
+  /* 단지 이름으로 (브이월드가 안 될 때만) */
+  if (vwDown) {
+    const list = [...C.values()].filter(c => c.type !== 'sg' && c.name && !geo[addrOf(c)] && !(nKey(c) in geo) && geo[dKey(c.lawd, c.umd)])
+      .sort((a, b) => b.tr.length - a.tr.length);   // 거래 많은 곳부터
+    for (const c of list) {
+      const g = await nom(`${c.name}, ${c.umd}, ${GU[c.lawd]}, 서울특별시`);
+      if (g === undefined) break;
+      const ctr = geo[dKey(c.lawd, c.umd)];
+      if (g && dist(g, ctr) < 2.5) { geo[nKey(c)] = g; nOk++; } else { geo[nKey(c)] = 0; nMiss++; }
+    }
+  }
+  log('nominatim', { vwDown, calls: nCalls, ok: nOk, miss: nMiss, err: nErr, dongs: Object.keys(geo).filter(k => k.startsWith('d:') && geo[k]).length });
+}
 wr('geo.json', geo);
+const geoOf = c => geo[addrOf(c)] || geo[nKey(c)] || null;
 
 /* ── 4. 결과 파일 ── */
 const hid = k => { let h = 0x811c9dc5; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
@@ -238,7 +283,8 @@ for (const lawd of gus) {
   const list = [...C.values()].filter(c => c.lawd === lawd);
   /* 동 중심(그 동의 좌표 평균) → 상가·좌표 못 찾은 곳에 씀 */
   const dc = {};
-  for (const c of list) { const g = geo[addrOf(c)]; if (g) { const d = dc[c.umd] = dc[c.umd] || [0, 0, 0]; d[0] += g[0]; d[1] += g[1]; d[2]++; } }
+  for (const c of list) { const g = geoOf(c); if (g) { const d = dc[c.umd] = dc[c.umd] || [0, 0, 0]; d[0] += g[0]; d[1] += g[1]; d[2]++; } }
+  for (const c of list) { const g = geo[dKey(lawd, c.umd)]; if (!dc[c.umd] && g) dc[c.umd] = [g[0], g[1], 1]; }   // 좌표 하나도 없는 동은 동 중심
   let gx = 0, gy = 0, gn = 0;
   for (const d of Object.values(dc)) { gx += d[0]; gy += d[1]; gn += d[2]; }
   const pins = [], det = {};
@@ -249,7 +295,7 @@ for (const lawd of gus) {
   for (const c of list) {
     c.tr.sort((a, b) => a[0] - b[0]);
     const last = c.tr[c.tr.length - 1];
-    let g = geo[addrOf(c)] || null, approx = 0;
+    let g = geoOf(c), approx = 0;
     if (!g && dc[c.umd]) {
       const d = dc[c.umd];
       /* 같은 동 안에서 살짝 흩어 놓기(핀 겹침 방지) */
