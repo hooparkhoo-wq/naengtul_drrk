@@ -16,7 +16,7 @@ console.log('KEY shape', JSON.stringify({ len: KEY.length, pct: /%[0-9A-Fa-f]{2}
 const VW = process.env.VWORLD_KEY || '';
 const VW_DOMAIN = 'https://hooparkhoo-wq.github.io';
 const TRADE_MONTHS = +(process.env.TRADE_MONTHS || 36);
-const RENT_MONTHS = +(process.env.RENT_MONTHS || 6);
+const RENT_MONTHS = +(process.env.RENT_MONTHS || 36);   // 전세가 흐름(차트)용 · 단지별 월세 수준은 최근 6달만
 const FRESH_MONTHS = 3;            // 최근 3달은 매번 다시 받기(신고가 늦게 올라와서)
 const GEO_MAX = +(process.env.GEO_MAX || 30000);
 const T0 = Date.now(), BUDGET = +(process.env.BUDGET_MIN || 300) * 60e3;   // 시간이 모자라면 받은 데까지만 저장(다음 실행이 이어서)
@@ -187,10 +187,18 @@ for (const [k, byGu] of Object.entries(raw)) {
     c.tr.push([day, area, floor, price]);
   }
 }
+const RCUT = +months(6).sort()[0] * 100;   // 최근 6달(yyyymm00)
+const serJAll = {}, gserJ = {};   // 전세 평당가: type → ym → [..] · 구별
 for (const [k, byGu] of Object.entries(raw)) {
   if (!k.includes('_r_')) continue;
   for (const [lawd, rows] of Object.entries(byGu)) for (const r of rows) {
     const [type, umd, jibun, day, area, dep, mon] = r;
+    if (!(mon > 0) && dep > 0 && area > 0) {
+      const ym = String(day).slice(0, 6), v = dep / area * 3.3058;
+      const S = serJAll[type] = serJAll[type] || {}; (S[ym] = S[ym] || []).push(v);
+      const G = (gserJ[lawd] = gserJ[lawd] || {}); const GT = G[type] = G[type] || {}; (GT[ym] = GT[ym] || []).push(v);
+    }
+    if (day < RCUT) continue;
     const c = C.get(keyOf(lawd, type, umd, jibun, ''));
     if (!c) continue;
     const a = String(Math.round(area));
@@ -325,9 +333,14 @@ for (const lawd of gus) {
     const chg = a3.length && b3.length ? Math.round((median(a3) / median(b3) - 1) * 1000) / 10 : 0;
     return [t, [a.length, Math.round(median(a)), chg]];
   })) };
+  /* 구별 월별 평당가(매매 · 전세) → 차트 */
+  const toSer = O => Object.fromEntries(Object.entries(O || {}).map(([t, S]) => [t, Object.keys(S).sort().map(ym => [+ym, Math.round(median(S[ym])), S[ym].length])]));
+  sum.gu[lawd].s = toSer(gser); sum.gu[lawd].j = toSer(gserJ[lawd]);
   wr(`re/g/${lawd}.json`, { ts: sum.ts, f: ['id', 'type', 'name', 'dong', 'lng', 'lat', 'price', 'date', 'area', 'prev', 'n', 'approx', 'jeon', 'by'], p: pins });
   wr(`re/d/${lawd}.json`, det);
 }
+sum.serJ = {};
+for (const [t, S] of Object.entries(serJAll)) sum.serJ[t] = Object.keys(S).sort().map(ym => [+ym, Math.round(median(S[ym])), S[ym].length]);
 for (const [t, S] of Object.entries(serAll)) sum.ser[t] = Object.keys(S).sort().map(ym => [+ym, Math.round(median(S[ym])), S[ym].length]);
 wr('re/sum.json', sum);
 wr('re/idx.json', IDX);

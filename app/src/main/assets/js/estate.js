@@ -43,7 +43,7 @@ const wKey=(d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getD
 let E=null,E_T=0;
 function es(){if(E)return E;let o=null;try{o=JSON.parse(localStorage.getItem(ES_K)||'null')}catch(e){}
   if(!o||typeof o!=='object')o={};
-  E={v:1,own:o.own&&typeof o.own==='object'?o.own:{},fav:Array.isArray(o.fav)?o.fav:[],view:['map','list','agent','mine','mkt'].includes(o.view)?o.view:'map',sub:o.sub==='bank'?'bank':'broker',br:brNorm(o.br),type:TY[o.type]?o.type:'apt',gu:GU[o.gu]?String(o.gu):'11680',sort:o.sort||'new',per:o.per||'1y',settled:o.settled||wKey(),f:fNorm(o.f)};
+  E={v:1,own:o.own&&typeof o.own==='object'?o.own:{},fav:Array.isArray(o.fav)?o.fav:[],view:['map','list','agent','mine','mkt'].includes(o.view)?o.view:'map',sub:o.sub==='bank'?'bank':'broker',br:brNorm(o.br),home:o.home&&o.home.id?o.home:null,type:TY[o.type]?o.type:'apt',gu:GU[o.gu]?String(o.gu):'11680',sort:o.sort||'new',per:['6m','1y','3y'].includes(o.per)?o.per:'1y',mg:o.mg||'',settled:o.settled||wKey(),f:fNorm(o.f)};
   return E}
 function brNorm(b){b=b&&typeof b==='object'?b:{};return {ten:Array.isArray(b.ten)?b.ten.filter(t=>t&&t.id&&t.exp>Date.now()).slice(0,4):[],day:b.day||'',mc:b.mc|0,income:+b.income||0,next:+b.next||0,agent:b.agent||null,bank:b.bank||null}}
 /* 지도 · 매물 필터: 거래(매매/전세) · 종류(여러 개) · 가격 · 평형 · 준공 */
@@ -92,14 +92,15 @@ function jeonOf(det,area,p){const r=det&&det.rent||{};let best=null,bd=1e9;for(c
 const MODE_NM={live:'입주 중',rent:'월세 받는 중',gap:'전세 준 집',vac:'빈 집'};
 const modeNm=o=>o.sl?'팔려고 내놓음':o.ls?'세입자 구하는 중':MODE_NM[o.mode]||'';
 /* 보유자산에 부동산(평가액 − 대출) 더하기 */
-{const _t=window.stTotal;window.stTotal=function(){let v=0;try{v=_t?_t():cash()}catch(e){v=cash()}try{const S=esSumAll();v+=S.val-S.loan-S.dep}catch(e){}return v}}
+{const _t=window.stTotal;window.stTotal=function(){let v=0;try{v=_t?_t():cash()}catch(e){v=cash()}try{const S=esSumAll();v+=S.val-S.loan-S.dep+((es().home&&es().home.dep)||0)}catch(e){}return v}}
 
 /* ── 주간 정산 (월요일마다) ── */
 async function esSettle(){if(typeof VISIT!=='undefined'&&VISIT)return;const s=es(),cur=wKey();if(s.settled>=cur)return;
   const own=Object.values(s.own);await Promise.all([...new Set(own.map(o=>o.gu))].map(loadD));
   const weeks=[];{const d=new Date(s.settled+'T00:00:00');for(let i=0;i<8;i++){d.setDate(d.getDate()+7);const k=dKey(d);if(k>cur)break;weeks.push(k)}}
-  s.settled=cur;esSaveNow();if(!own.length||!weeks.length)return;
+  s.settled=cur;esSaveNow();if(!weeks.length)return;
   let rent=0,intr=0;for(const o of own){rent+=ownRentW(o);intr+=(o.loan||0)*LOAN_RATE/52}
+  const hm=s.home&&s.home.mon?Math.round(s.home.mon*12/52*weeks.length):0;if(hm>0)try{coSpend(Math.min(hm,cash()),`내 집 월세 · ${weeks.length}주`)}catch(e){}
   rent=Math.round(rent*weeks.length);intr=Math.round(intr*weeks.length);
   if(rent>0){try{coEarn('es:'+cur,rent,`부동산 월세 · ${weeks.length}주`)}catch(e){}s.br.income+=rent}
   if(intr>0)try{coSpend(Math.min(intr,cash()),`대출 이자 · ${weeks.length}주`)}catch(e){}
@@ -109,6 +110,30 @@ async function esSettle(){if(typeof VISIT!=='undefined'&&VISIT)return;const s=es
   else if(rent>0)ev={k:'rent',amt:rent};
   else if(intr>0)ev={k:'intr',amt:intr};
   if(ev)setTimeout(()=>npcPop(ev),600);esPaint()}
+
+/* ── 사는 집: 캐릭터는 꼭 살 집이 하나 있어야 해요(내 집에 입주 · 아니면 전세/월세) ── */
+const liveOwn=()=>Object.values(es().own).find(o=>o.mode==='live')||null;
+const hasHome=()=>!!(liveOwn()||es().home);
+function homeLeave(){const s=es(),h=s.home;if(!h)return;if(h.dep)try{coEarn(null,h.dep,`보증금 돌려받음 · ${h.name}`)}catch(e){}s.home=null}
+/* 남의 집에 세 들어가기 */
+function homeRent(gu,id,area,kind){const s=es();const p=findP(gu,id),det=(D.d[gu]||{})[id];if(!p||!det)return false;
+  const r=det.rent||{};let best=null,bd=1e9;for(const [a,x] of Object.entries(r)){const d=Math.abs(+a-area);if(d<bd&&(kind==='jeon'?x[0]>0:x[2]>0)){bd=d;best=x}}
+  let dep,mon=0;if(best&&bd<8){if(kind==='jeon')dep=best[0]*1e4;else{dep=best[1]*1e4;mon=best[2]*1e4}}else if(kind==='jeon'&&p.jeon)dep=p.jeon*1e4;else{toast('이 집은 전월세 시세가 없어요');return false}
+  const back=(s.home&&s.home.dep)||0;if(cash()+back<dep){toast(`보증금 ${won(dep)}이 모자라요`);return false}
+  homeLeave();for(const o of Object.values(s.own))if(o.mode==='live')o.mode='vac';
+  if(dep>0&&!coSpend(dep,`${kind==='jeon'?'전세':'월세'} 보증금 · ${p.name||TY[p.type][0]}`)){toast('현금이 모자라요');return false}
+  s.home={gu,id,area,kind,name:p.name||TY[p.type][0],dong:p.dong,type:p.type,dep,mon,t:Date.now()};esSaveNow();return true}
+/* 살 집이 없으면 중개사가 그 구에서 가장 싼 원룸 월세를 구해 줘요 */
+async function homeEnsure(){if(typeof VISIT!=='undefined'&&VISIT)return;if(big()||hasHome())return;const s=es();const gu=s.gu;await Promise.all([loadG(gu),loadD(gu)]);if(hasHome())return;
+  const G=D.g[gu]||[],Dd=D.d[gu]||{};let best=null;
+  for(const p of G){if(p.type==='sg')continue;const r=(Dd[p.id]||{}).rent||{};for(const [a,x] of Object.entries(r)){if(x[2]>0&&+a<=45&&(!best||x[2]<best.m))best={p,a:+a,m:x[2],dep:x[1]}}}
+  if(!best)return;const dep=Math.min(best.dep*1e4,Math.max(0,Math.floor(cash()/1e6)*1e6));
+  if(dep>0&&!coSpend(dep,`월세 보증금 · ${best.p.name||TY[best.p.type][0]}`))return;
+  s.home={gu,id:best.p.id,area:best.a,kind:'wol',name:best.p.name||TY[best.p.type][0],dong:best.p.dong,type:best.p.type,dep,mon:best.m*1e4,t:Date.now(),auto:1};esSaveNow();
+  ovShow('esNpcOv',`<div class="es-pop es-npcpop">${npcImg('agent','es-npcpop-img')}<p class="es-say">살 집이 없어서 월세방을 구해 드렸어요<br><b>${esc(s.home.name)}</b> · ${esc(s.home.dong)}<br><em>보증금 ${won(dep)} · 월 ${won(s.home.mon)}</em></p><div class="es-btns"><button type="button" class="es-b es-b-go" data-esclose>확인</button></div></div>`);esPaint()}
+function homeLine(){const L=liveOwn(),h=es().home;if(L)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(L.name)} · 내 집</span></div>`;
+  if(h)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(h.name)} · ${h.kind==='jeon'?`전세 ${won(h.dep)}`:`월세 ${won(h.mon)} · 보증금 ${won(h.dep)}`}</span></div>`;
+  return `<div class="es-home es-home-no">${pxi('esKey')}<span><b>살 집이 없어요</b> 전세나 월세라도 구해야 해요</span></div>`}
 
 /* ── 내놓은 집에 세입자 오기 (내놓고 몇 분 안에) ── */
 function lsStart(o,k){o.ls={k,t:Date.now(),due:Date.now()+(2+Math.random()*8)*60e3};o.mode='vac'}
@@ -152,7 +177,11 @@ function fPopHTML(k){const f=es().f;let opts='';
   return `<div class="es-fpop">${opts}</div>`}
 function guSel(){return `<label class="es-gu">${pxi('esMap')}<select data-esgu aria-label="구">${Object.entries(GU).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,n])=>`<option value="${k}"${es().gu===k?' selected':''}>${n}</option>`).join('')}</select></label>`}
 function sortSel(){const o=[['new','최신순'],['hi','비싼순'],['lo','싼순'],['up','오른순']];return `<label class="es-sort"><select data-essort aria-label="정렬">${o.map(([k,n])=>`<option value="${k}"${es().sort===k?' selected':''}>${n}</option>`).join('')}</select></label>`}
-function rows(list){const J=es().f.deal==='jeon';return list.map(p=>{const c=p.prev?pct(p.price,p.prev):0;return `<li><button type="button" class="es-row${SEL===p.id?' sel':''}" data-esid="${esc(p.id)}" data-esg="${p.gu}">${ico(p.type)}<span class="es-nm"><b>${esc(p.name||TY[p.type][0])}</b><em>${esc(p.dong)} · ${py(p.area)}평${p.by?' · '+p.by+'년':''} · ${dt(p.date)}</em></span><span class="es-pr">${J?`<b>전 ${eok(p.jeon)}</b><em class="fl">매 ${eok(p.price)}</em>`:`<b>${eok(p.price)}</b>${p.jeon?`<em class="fl">전 ${eok(p.jeon)}</em>`:chg(c)}`}</span></button></li>`}).join('')}
+function rows(list){const J=es().f.deal==='jeon';const yr=new Date().getFullYear();return list.map(p=>{const c=p.prev?pct(p.price,p.prev):0;const age=p.by?`${p.by}년(${yr-p.by+1}년차)`:'';
+  return `<li><button type="button" class="es-row es-card2${SEL===p.id?' sel':''}" data-esid="${esc(p.id)}" data-esg="${p.gu}"><span class="es-c2-t">${esc(p.dong)} ${esc(TY[p.type][0])}</span><b class="es-c2-nm">${esc(p.name||TY[p.type][0])}</b>
+    <span class="es-c2-pr">${J?`전세 ${eok(p.jeon)}`:`매매 ${eok(p.price)}`}${!J&&c?chg(c):''}</span>
+    <span class="es-c2-m">${TY[p.type][0]}${age?' | '+age:''}</span><span class="es-c2-m">${py(p.area)}평 (전용 ${Math.round(p.area*10)/10}㎡)${J?` | 매매 ${eok(p.price)}`:p.jeon?` | 전세 ${eok(p.jeon)}`:''}</span>
+    <span class="es-c2-b"><i class="es-bd-g">실거래 ${dt(p.date)}</i>${p.n>1?`<i class="es-bd-r">거래 ${p.n}건</i>`:''}</span></button></li>`}).join('')}
 function sorted(list){const s=es().sort;const a=[...list];const V=p=>es().f.deal==='jeon'?p.jeon:p.price;if(s==='hi')a.sort((x,y)=>V(y)-V(x));else if(s==='lo')a.sort((x,y)=>V(x)-V(y));else if(s==='up')a.sort((x,y)=>(y.prev?pct(y.price,y.prev):-99)-(x.prev?pct(x.price,x.prev):-99));else a.sort((x,y)=>y.date-x.date);return a}
 const curList=()=>(D.g[es().gu]||[]).filter(fPass);
 function emptyHTML(){return D.fail.sum||D.fail['g'+es().gu]?`<p class="es-empty">${pxi('esHouse')}<span>실거래가 준비 중</span></p>`:`<p class="es-empty es-loadtxt">${pxi('esHouse')}<span>불러오는 중</span></p>`}
@@ -195,7 +224,7 @@ function listHTML(){const list=sorted(curList());
   return `<div class="ek-card">${fBarHTML()}<div class="es-lh">${guSel().replace('es-gu','es-gu es-gu-in')}${sortSel()}</div>${list.length?`<ul class="es-list">${rows(list.slice(0,LIST_N))}</ul>${list.length>LIST_N?'<button type="button" class="es-more" data-esmore>더 보기</button>':''}`:emptyHTML()}</div>`}
 
 function mineHTML(){const own=Object.values(es().own);const S=esSumAll();const pl=S.val-S.buy;
-  const top=`<div class="ek-card"><div class="es-sum"><div><span>총 평가액</span><b>${won(S.val)}</b></div><div><span>평가손익</span><b class="${pl>0?'up':pl<0?'dn':''}">${pl>0?'+':''}${won(pl)}</b></div><div><span>수익률</span><b class="${pl>0?'up':pl<0?'dn':''}">${S.buy?(pl/S.buy*100>0?'+':'')+(pl/S.buy*100).toFixed(1)+'%':'0.0%'}</b></div><div><span>이번 주 월세</span><b>${won(S.rent)}</b></div><div${S.dep?'':' class="es-sum-w"'}><span>대출 잔액</span><b>${won(S.loan)}</b></div>${S.dep?`<div><span>전세 보증금</span><b>${won(S.dep)}</b></div>`:''}</div></div>`;
+  const top=`<div class="ek-card">${homeLine()}<div class="es-sum"><div><span>총 평가액</span><b>${won(S.val)}</b></div><div><span>평가손익</span><b class="${pl>0?'up':pl<0?'dn':''}">${pl>0?'+':''}${won(pl)}</b></div><div><span>수익률</span><b class="${pl>0?'up':pl<0?'dn':''}">${S.buy?(pl/S.buy*100>0?'+':'')+(pl/S.buy*100).toFixed(1)+'%':'0.0%'}</b></div><div><span>이번 주 월세</span><b>${won(S.rent)}</b></div><div${S.dep?'':' class="es-sum-w"'}><span>대출 잔액</span><b>${won(S.loan)}</b></div>${S.dep?`<div><span>전세 보증금</span><b>${won(S.dep)}</b></div>`:''}</div></div>`;
   if(!own.length)return top+`<div class="ek-card"><p class="es-empty">${pxi('esKey')}<span>아직 산 집이 없어요</span></p></div>`;
   return top+`<div class="ek-card"><div class="es-lh"><b>${pxi('esKey')}보유 부동산</b></div><div class="es-tbl"><div class="es-th"><span>이름</span><span>산 가격 → 지금</span><span>수익률</span><span>상태</span></div>${own.sort((a,b)=>b.t-a.t).map(o=>{const v=ownVal(o),r=pct(v,o.buy);return `<button type="button" class="es-tr" data-esid="${esc(o.id)}" data-esg="${o.gu}" data-esarea="${o.area}"><span class="es-tn">${ico(o.type)}<b>${esc(o.name)}</b><em>${py(o.area)}평</em></span><span>${won(o.buy)}<br>→ ${won(v)}</span><span class="${r>0?'up':r<0?'dn':''}">${r>0?'+':''}${r.toFixed(1)}%</span><span><i class="es-st${o.mode==='live'?' live':''}${o.mode==='gap'?' gap':''}${o.mode==='vac'||o.ls?' vac':''}${o.broken?' broken':''}">${o.broken?'고장':modeNm(o)}</i></span></button>`}).join('')}</div></div>`}
 
@@ -207,18 +236,51 @@ function lineSVG(pts,w,h,opt={}){if(pts.length<1)return '';const xs=pts.map(p=>p
   let lab='';if(opt.labels){const n=Math.min(4,pts.length);for(let i=0;i<n;i++){const p=pts[Math.round(i*(pts.length-1)/Math.max(1,n-1))];lab+=`<text x="${X(p[0])}" y="${h-4}" font-size="9" fill="#999" text-anchor="middle">${opt.labels(p[0])}</text>`}}
   const dots=opt.dots?pts.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#fff" stroke="${col}" stroke-width="1.4"/>`).join(''):'';
   return `<svg class="es-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${g}<path d="${path}" fill="none" stroke="${col}" stroke-width="1.6"/>${dots}${lab}</svg>`}
+/* ── 동향 차트(매매 초록 · 전세 파랑 · 해마다 옅은 띠 · 누르면 그 달 값) ──
+ *  series: [{name,col,pts:[[x,y]]}] · x = 월 번호(ymNum) 또는 날짜(dayNum) */
+const C_SALE='#16A34A',C_JEON='#3B82F6';
+function trendSVG(series,opt={}){const all=series.flatMap(s=>s.pts);if(!all.length)return '<p class="es-empty sm">이 기간 거래 없음</p>';
+  const w=320,h=150,L=42,R=8,T=10,B=20;let x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));
+  if(x1===x0){x0-=1;x1+=1}const pad_=(y1-y0)*.15||y1*.05||1;y0=Math.max(0,y0-pad_);y1+=pad_;
+  const X=v=>L+(v-x0)/(x1-x0)*(w-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(h-T-B);
+  const day=opt.kind==='day';const toYM=v=>{if(day){const d=new Date(v*864e5);return [d.getUTCFullYear(),d.getUTCMonth()+1]}return [Math.floor(v/12),v%12+1]};
+  /* 해마다 띠 · 연말 눈금 */
+  let bg='',xl='';const [ya]=toYM(x0),[yb]=toYM(x1);
+  for(let y=ya;y<=yb;y++){const s0=day?Date.UTC(y,0,1)/864e5:y*12,s1=day?Date.UTC(y+1,0,1)/864e5:y*12+12;const a=Math.max(x0,s0),b=Math.min(x1,s1);if(b<=a)continue;
+    if(y%2)bg+=`<rect x="${X(a).toFixed(1)}" y="${T}" width="${(X(b)-X(a)).toFixed(1)}" height="${h-T-B}" fill="#F4F5F7"/>`;
+    const lx=X((a+b)/2);if(b-a>(x1-x0)/14)xl+=`<text x="${lx.toFixed(1)}" y="${h-6}" font-size="8.5" fill="#9AA0A6" text-anchor="middle">${String(y).slice(2)}년</text>`}
+  let g='';for(let i=0;i<=3;i++){const v=y0+(y1-y0)*(1-i/3);const yy=T+(h-T-B)*i/3;g+=`<line x1="${L}" x2="${w-R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="#ECEDEF" stroke-width=".8"/><text x="${L-5}" y="${(yy+3).toFixed(1)}" font-size="8.5" fill="#9AA0A6" text-anchor="end">${opt.fmt?opt.fmt(v):Math.round(v)}</text>`}
+  const lines=series.map(s=>s.pts.length?`<path d="${s.pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('')}" fill="none" stroke="${s.col}" stroke-width="1.7" stroke-linejoin="round"/>${opt.dots?s.pts.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.2" fill="#fff" stroke="${s.col}" stroke-width="1.2"/>`).join(''):''}`:'').join('');
+  /* 누르면 보이는 값: 화면 좌표로 바꿔서 넣어 둬요 */
+  const dat=series.map(s=>({n:s.name,c:s.col,p:s.pts.map(p=>[+X(p[0]).toFixed(1),+Y(p[1]).toFixed(1),p[0],p[1]])}));
+  return `<div class="es-trend" data-tr='${esc(JSON.stringify({w,h,T,B,day,d:dat}))}'><svg class="es-svg" viewBox="0 0 ${w} ${h}">${bg}${g}${xl}${lines}<g class="es-tr-hl"></g></svg><div class="es-tr-tip" hidden></div></div>`}
+function trTip(el,clientX){let o;try{o=JSON.parse(el.dataset.tr)}catch(e){return}const svg=el.querySelector('svg'),r=svg.getBoundingClientRect();const x=(clientX-r.left)/r.width*o.w;
+  let best=null;for(const s of o.d)for(const p of s.p){const dx=Math.abs(p[0]-x);if(!best||dx<best.dx)best={dx,p}}if(!best)return;const X0=best.p[0];
+  const vals=o.d.map(s=>{let b=null;for(const p of s.p){const dx=Math.abs(p[0]-X0);if(!b||dx<b.dx)b={dx,p}}return b&&b.dx<6?{n:s.n,c:s.c,p:b.p}:null}).filter(Boolean);
+  el.querySelector('.es-tr-hl').innerHTML=`<line x1="${X0}" x2="${X0}" y1="${o.T}" y2="${o.h-o.B}" stroke="#555" stroke-width=".7"/>`+vals.map(v=>`<circle cx="${v.p[0]}" cy="${v.p[1]}" r="3.2" fill="#fff" stroke="${v.c}" stroke-width="1.6"/>`).join('');
+  const t=el.querySelector('.es-tr-tip');const v0=best.p[2];let lab;if(o.day){const d=new Date(v0*864e5);lab=`${d.getUTCFullYear()}.${pad(d.getUTCMonth()+1)}.${pad(d.getUTCDate())}`}else lab=`${Math.floor(v0/12)}년 ${v0%12+1}월`;
+  t.innerHTML=`<b>${lab}</b>${vals.map(v=>`<span><i style="color:${v.c}">${esc(v.n)}</i> ${eok(v.p[3])}</span>`).join('')}`;t.hidden=false;
+  const left=X0/o.w*r.width;t.style.left=Math.max(0,Math.min(r.width-t.offsetWidth,left-t.offsetWidth/2))+'px'}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.es-trend');if(!el)return;trTip(el,e.clientX);const mv=ev=>trTip(el,ev.clientX);const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up)};document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)},true);
 const ymNum=ym=>{const y=Math.floor(ym/100),m=ym%100;return y*12+m-1};
 const dayNum=d=>{const s=String(d);return Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))/864e5};
 
 function mktHTML(){const S=D.sum;const t=es().type;
   if(!S)return `<div class="ek-card">${chipsHTML()}${emptyHTML()}</div>`;
-  const ser=(S.ser&&S.ser[t]||[]);const n=es().per==='3y'?36:12;const pts=ser.slice(-n).map(a=>[ymNum(a[0]),a[1]]);
-  const last=ser.length?ser[ser.length-1][1]:0;const prev=ser.length>12?ser[ser.length-13][1]:0;
+  const mg=es().mg&&S.gu[es().mg]?es().mg:'';const G=mg?S.gu[mg]:null;
+  const ss=(G?(G.s||{})[t]:(S.ser||{})[t])||[],sj=(G?(G.j||{})[t]:(S.serJ||{})[t])||[];
+  const n=es().per==='6m'?6:es().per==='3y'?36:12;
+  const ps=ss.slice(-n).map(a=>[ymNum(a[0]),a[1]]),pj=sj.slice(-n).map(a=>[ymNum(a[0]),a[1]]);
+  const last=ss.length?ss[ss.length-1][1]:0,base=ss.length>n?ss[ss.length-1-n][1]:(ss[0]||[])[1]||0;
   const rank=Object.entries(S.gu).filter(([k,g])=>g.ty&&g.ty[t]).map(([k,g])=>[k,g.n,g.ty[t][1],g.ty[t][2]||0]).sort((a,b)=>b[2]-a[2]);
-  return `<div class="ek-card">${chipsHTML()}
-    <div class="es-mh"><span>서울 평균 평당가</span><b>${last?eok(last):'-'}</b>${prev?chg(pct(last,prev)):''}</div>
-    <div class="es-pers">${[['1y','1년'],['3y','3년']].map(([k,nm])=>`<button type="button" class="es-chip sm${es().per===k?' on':''}" data-esper="${k}">${nm}</button>`).join('')}</div>
-    <div class="es-chart">${lineSVG(pts,300,140,{axis:true,fmt:v=>eok(v),labels:v=>{const y=Math.floor(v/12),m=v%12+1;return `${String(y).slice(2)}.${pad(m)}`}})}</div></div>
+  const perNm={'6m':'6개월','1y':'1년','3y':'3년'};
+  return `<div class="ek-card es-tcard"><div class="es-tt"><b>${TY[t][0]} 실거래 동향</b></div>
+    <div class="es-fch"><label class="es-fc"><select data-esmg aria-label="지역"><option value="">서울 전체</option>${Object.entries(GU).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,nm])=>`<option value="${k}"${mg===k?' selected':''}>${nm}</option>`).join('')}</select></label>${TYK.map(k=>`<button type="button" class="es-fc${t===k?' on':''}" data-estype="${k}">${TY[k][0]}</button>`).join('')}</div>
+    <div class="es-tv"><span>평당가</span><div><b>${last?eok(last):'-'}</b><em>${perNm[es().per]||'1년'} 전 대비 ${base?chg(pct(last,base)):'-'}</em></div></div>
+    <div class="es-seg">${Object.entries(perNm).map(([k,nm])=>`<button type="button" class="${es().per===k?'on':''}" data-esper="${k}">${nm}</button>`).join('')}</div>
+    <div class="es-leg"><span><i style="background:${C_SALE}"></i>매매 평당가</span><span><i style="background:${C_JEON}"></i>전세 평당가</span></div>
+    ${trendSVG([{name:'매매',col:C_SALE,pts:ps},{name:'전세',col:C_JEON,pts:pj}],{fmt:v=>eok(v)})}
+    <p class="es-src">국토교통부 실거래가 · 전용면적 기준 · 달마다 중간값</p></div>
   <div class="ek-card"><div class="es-lh"><b>${pxi('esBar')}구별 평당가</b></div><ol class="es-rank">${rank.map((r,i)=>`<li><button type="button" class="es-rk" data-esgoto="${r[0]}"><span class="es-rn">${i+1}</span><b>${r[1]}</b><span class="es-rv">${eok(r[2])}</span>${chg(r[3])}</button></li>`).join('')}</ol></div>`}
 
 function esPaint(){const pg=page();if(!pg)return;if(big()){pg.innerHTML='';return}
@@ -258,15 +320,22 @@ function detPaint(){if(!DET)return;const {gu,id}=DET;const p=findP(gu,id),det=(D
   const fav=es().fav.includes(gu+':'+id);const okey=`${id}|${Math.round(last[1])}`;const mine=es().own[okey];
   ovShow('esDet',`<div class="es-det" role="dialog" aria-label="${esc(p.name)}">
     <div class="es-dh"><button type="button" class="es-x" data-esclose aria-label="닫기">‹</button>${ico(p.type)}<div class="es-dn"><b>${esc(p.name||TY[p.type][0])}</b><em>${GU[gu]} ${esc(p.dong)}${p.approx?'':' '+esc(det.j)}</em></div><button type="button" class="es-fav${fav?' on':''}" data-esfav aria-label="즐겨찾기">★</button></div>
-    <div class="es-big"><b>${eok(last[3])}</b>${chg(prv?pct(last[3],prv[3]):0)}</div>
+    <div class="es-dtop"><span class="es-c2-t">${esc(p.dong)} ${TY[p.type][0]}</span>
+      <div class="es-dbig"><b>매매 ${eok(last[3])}</b>${chg(prv?pct(last[3],prv[3]):0)}</div>
+      <span class="es-dpp">${Math.round(last[3]/Math.max(1,last[1])*3.3058).toLocaleString('ko-KR')}만원/3.3㎡</span>
+      <span class="es-c2-m"><b>${TY[p.type][0]}</b>${det.by?` | ${det.by}년(${new Date().getFullYear()-det.by+1}년차)`:''}</span>
+      <span class="es-c2-m">${selPy}평 (전용 ${Math.round(last[1]*10)/10}㎡) | ${last[2]?last[2]+'층':'-'}</span>
+      <span class="es-c2-b"><i class="es-bd-g">실거래 ${dt(last[0])}</i>${rb&&rb[0]?`<i class="es-bd-b">전세 ${eok(rb[0])}</i>`:''}</span></div>
     <div class="es-areas">${areas.map(a=>`<button type="button" class="es-chip sm${a===selPy?' on':''}" data-esarea="${a}">${a}평</button>`).join('')}</div>
-    <div class="es-pers">${[['1y','1년'],['3y','3년'],['all','전체']].map(([k,n])=>`<button type="button" class="es-chip sm${DET.per===k?' on':''}" data-esdper="${k}">${n}</button>`).join('')}</div>
-    <div class="es-chart">${pts.length?lineSVG(pts,300,150,{axis:true,dots:true,fmt:v=>eok(v),labels:v=>{const d=new Date(v*864e5);return `${String(d.getUTCFullYear()).slice(2)}.${pad(d.getUTCMonth()+1)}`}}):'<p class="es-empty sm">이 기간 거래 없음</p>'}</div>
+    <div class="es-seg">${[['1y','1년'],['3y','3년'],['all','전체']].map(([k,n])=>`<button type="button" class="${DET.per===k?'on':''}" data-esdper="${k}">${n}</button>`).join('')}</div>
+    <div class="es-leg"><span><i style="background:${C_SALE}"></i>매매 실거래가</span></div>
+    ${trendSVG([{name:'매매',col:C_SALE,pts}],{kind:'day',dots:true,fmt:v=>eok(v)})}
     <div class="es-lh"><b>${pxi('esBar')}최근 거래</b></div>
     <ul class="es-deals">${tr.slice(-3).reverse().map(t=>`<li><span>${dt(t[0])}</span><span>${t[2]?t[2]+'층':'-'}</span><b>${eok(t[3])}</b></li>`).join('')}</ul>
-    <div class="es-lh"><b>${pxi('esApt')}단지 정보</b></div>
-    <div class="es-info"><div><span>평형</span><b>${selPy}평</b></div><div><span>층</span><b>${last[2]?last[2]+'층':'-'}</b></div><div><span>준공</span><b>${det.by||'-'}</b></div><div><span>평균 월세</span><b>${rb&&rb[2]?eok(rb[2]):'-'}</b></div><div><span>보증금</span><b>${rb?(rb[2]?eok(rb[1]):rb[0]?eok(rb[0]):'-'):'-'}</b></div></div>
+    <div class="es-lh"><b>${pxi('esApt')}기본 정보</b></div>
+    <dl class="es-kv2"><div><dt>매매가</dt><dd>${won(last[3]*1e4)}</dd></div><div><dt>전세가(평균)</dt><dd>${rb&&rb[0]?won(rb[0]*1e4):'-'}</dd></div><div><dt>월세(평균)</dt><dd>${rb&&rb[2]?`${eok(rb[1])} / ${eok(rb[2])}`:'-'}</dd></div><div><dt>전용면적</dt><dd>${Math.round(last[1]*10)/10}㎡ (${selPy}평)</dd></div><div><dt>준공</dt><dd>${det.by?det.by+'년':'-'}</dd></div><div><dt>주소</dt><dd>${GU[gu]} ${esc(p.dong)}${p.approx?'':' '+esc(det.j)}</dd></div><div><dt>거래 건수</dt><dd>${det.tr.length}건</dd></div></dl>
     ${mine?`<div class="es-mine">${pxi('esKey')}<span>${modeNm(mine)}${mine.sl?` · 호가 ${won(mine.sl.ask)}`:''} · 산 가격 ${won(mine.buy)}${mine.dep?` · 보증금 ${won(mine.dep)}`:''}</span>${mine.broken?`<button type="button" class="es-chip sm on" data-esfix="${esc(okey)}">수리 −${won(FIX_COST)}</button>`:mine.ls?`<button type="button" class="es-chip sm" data-eslsx="${esc(okey)}">내리기</button>`:mine.mode==='gap'?`<button type="button" class="es-chip sm" data-esjend="${esc(okey)}">전세 끝내기</button>`:mine.mode==='vac'?`<button type="button" class="es-chip sm" data-esls="wol" data-eslsk="${esc(okey)}">월세로 내놓기</button><button type="button" class="es-chip sm" data-esls="jeon" data-eslsk="${esc(okey)}">전세로 내놓기</button><button type="button" class="es-chip sm" data-esmode="${esc(okey)}">입주하기</button>`:`<button type="button" class="es-chip sm" data-esmode="${esc(okey)}">${mine.mode==='live'?'내놓기':'입주하기'}</button>`}<button type="button" class="es-chip sm" data-esloanop="${esc(okey)}">대출</button></div>`:''}
+    ${!mine&&!(es().home&&es().home.id===id)?`<div class="es-act es-act2"><button type="button" class="es-b" data-eshome="jeon"${rb&&rb[0]?'':' disabled'}>전세로 살기${rb&&rb[0]?' '+eok(rb[0]):''}</button><button type="button" class="es-b" data-eshome="wol"${rb&&rb[2]?'':' disabled'}>월세로 살기${rb&&rb[2]?' '+eok(rb[2]):''}</button></div>`:es().home&&es().home.id===id?`<div class="es-mine">${pxi('esKey')}<span>지금 사는 집 · ${es().home.kind==='jeon'?'전세':'월세'}</span></div>`:''}
     <div class="es-act"><button type="button" class="es-b es-b-go" data-esbuy2>사기</button>${mine&&mine.sl?`<button type="button" class="es-b" data-esslx="${esc(okey)}">매물 내리기</button>`:`<button type="button" class="es-b" data-essell${mine?'':' disabled'}>팔기</button>`}</div>
   </div>`)}
 
@@ -285,7 +354,7 @@ function buyPaint(){const B=BUY;if(B.mode==='gap'&&!B.dep0)B.mode='rent';const {
 function doBuy(){const B=BUY;if(!B)return;if(typeof VISIT!=='undefined'&&VISIT){toast('내 홈피에서 살 수 있어요');return}
   const {dep,loan,need}=buyCalc(B);
   if(!coSpend(need,`부동산 구매 · ${B.name}`)){toast('현금이 모자라요');return}
-  const s=es();const key=`${B.id}|${Math.round(B.area)}`;if(B.mode==='live')for(const o of Object.values(s.own))if(o.mode==='live')o.mode='vac';
+  const s=es();const key=`${B.id}|${Math.round(B.area)}`;if(B.mode==='live'){for(const o of Object.values(s.own))if(o.mode==='live')o.mode='vac';homeLeave()}
   s.own[key]={key,id:B.id,gu:B.gu,type:B.type,name:B.name,dong:B.dong,area:B.area,buy:B.price,loan,dep,mode:B.mode,t:Date.now()};if(B.mode==='rent')lsStart(s.own[key],'wol');s.buyLoan=B.loan;esSaveNow();
   ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('계약 완료');esPaint();try{window.stPaint&&0}catch(e){}}
 /* ── 대출 관리 (갚기 · 더 빌리기) ── */
@@ -328,6 +397,7 @@ async function slCheck(){if(typeof VISIT!=='undefined'&&VISIT)return;const s=es(
     const get=Math.round(o.sl.ask-(o.loan||0)-(o.dep||0));
     if(get>=0){try{coEarn(null,get,`부동산 매도 · ${o.name}`)}catch(e){}}else if(!coSpend(-get,`부동산 매도(대출 상환) · ${o.name}`))continue;
     delete s.own[o.key];ev={k:'sold',o,amt:get,ask:o.sl.ask}}
+  if(ev)setTimeout(homeEnsure,4000);
   if(ev){esSaveNow();try{playSfx('success')}catch(e){}npcPop(ev);if(DET)ovHide('esDet');esPaint()}}
 /* ── 공인중개사무소 & 냉털은행 ──
  *  · 세입자 NPC 가 몇 분마다 사무실에 와서 기다려요(최대 4명 · 40분 있다가 가요)
@@ -381,7 +451,7 @@ function subHTML(){const sb=es().sub;return `<div class="es-sub" role="tablist">
 function brokerHTML(){const b=brDay();const own=Object.values(es().own);const V=vacs(),P=pairs();
   const T4=b.ten.slice(-4);const slots=T4.map((t,i)=>`<button type="button" class="es-tn es-tn-${i}" data-esten="${esc(t.id)}" aria-label="${esc(t.name)}">${i===T4.length-1?`<span class="es-tn-say">${esc(t.speech)}</span>`:''}<span class="es-tn-nm">${esc(t.name)}</span>${tImg(t)}</button>`).join('');
   const room=`<div class="es-room es-room-br" aria-label="냉털 공인중개사무소">${meHTML()}${slots}</div>`;
-  const card=`<div class="es-bcard"><div class="es-bstats"><div><span>대기 세입자</span><b>${b.ten.length}명</b></div><div><span>오늘 계약</span><b>${b.mc} / ${MC_MAX}</b></div><div><span>누적 임대 수입</span><b>${won(b.income)}</b></div><div><span>빈 집</span><b>${V.length}채</b></div></div>
+  const card=`<div class="es-bcard">${homeLine()}<div class="es-bstats"><div><span>대기 세입자</span><b>${b.ten.length}명</b></div><div><span>오늘 계약</span><b>${b.mc} / ${MC_MAX}</b></div><div><span>누적 임대 수입</span><b>${won(b.income)}</b></div><div><span>빈 집</span><b>${V.length}채</b></div></div>
     <div class="wk-btns es-bbtns"><button type="button" class="wk-b1" data-esmatchbest${P.length&&b.mc<MC_MAX?'':' disabled'}>${P.length?`세입자 계약 체결 · ${P.length}`:'세입자 계약 체결'}</button><button type="button" class="wk-b2" data-estenopen>매물 · 세입자 조회</button></div></div>`;
   const sl=own.filter(o=>o.sl),ls=own.filter(o=>o.ls&&!o.sl),rest=own.filter(o=>!o.sl&&!o.ls);
   const row=(o,right)=>`<li class="es-ag-row">${ico(o.type)}<span class="es-nm"><b>${esc(o.name)}</b><em>${esc(o.dong)} · ${py(o.area)}평</em></span>${right}</li>`;
@@ -413,10 +483,10 @@ function sellOpen(){const {gu,id}=DET;const det=(D.d[gu]||{})[id];const t=lastOf
     <button type="button" class="es-b es-b-go es-b-full" data-esdosell="${esc(key)}">팔기</button></div>`)}
 function doSell(key){const s=es(),o=s.own[key];if(!o)return;const get=Math.round(ownVal(o)-(o.loan||0)-(o.dep||0));
   if(get>=0){try{coEarn(null,get,`부동산 매도 · ${o.name}`)}catch(e){}}else if(!coSpend(-get,`부동산 매도(대출 상환) · ${o.name}`)){toast('대출을 갚을 현금이 모자라요');return}
-  delete s.own[key];esSaveNow();ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('매도 완료');esPaint()}
+  delete s.own[key];esSaveNow();ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('매도 완료');esPaint();setTimeout(homeEnsure,1500)}
 
 /* ── 이벤트 ── */
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esfreset],[data-esres],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esfreset],[data-esres],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome]');if(!t)return;
   const d=t.dataset;const tap=()=>{try{playSfx('tap')}catch(x){}};
   if(d.espickx!==undefined){MAP.pick=null;tap();esPaint();return}
   if(d.esfo){FOPEN=FOPEN===d.esfo?'':d.esfo;tap();esPaint();return}
@@ -443,6 +513,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(d.esbuy2!==undefined){tap();buyOpen();return}
   if(d.essell!==undefined){if(t.disabled)return;tap();const det=(D.d[DET.gu]||{})[DET.id];const lt=lastOf(det,DET.area);slOpen(`${DET.id}|${Math.round(lt[1])}`);return}
   if(d.essl){tap();slOpen(d.essl);return}
+  if(d.eshome){if(t.disabled)return;tap();if(homeRent(DET.gu,DET.id,DET.area,d.eshome)){try{playSfx('success')}catch(x){}doneShow(d.eshome==='jeon'?'전세 계약 완료':'월세 계약 완료');detPaint();esPaint()}return}
   if(d.essub){es().sub=d.essub;esSave();tap();esPaint();return}
   if(d.esten||d.estenopen!==undefined){tap();await Promise.all([...new Set(Object.values(es().own).map(o=>o.gu))].map(loadD));tenOpen(d.esten||'');return}
   if(d.esmatch){tap();brMatch(d.esmatch,d.eskey);return}
@@ -460,14 +531,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(d.esloanamt){if(t.disabled)return;loanDo(d.esloanamt);return}
   if(d.esjend){const o=es().own[d.esjend];if(!o)return;if(!coSpend(o.dep||0,`전세 보증금 반환 · ${o.name}`)){toast('보증금 돌려줄 현금이 모자라요');return}o.dep=0;o.mode='vac';esSaveNow();try{playSfx('success')}catch(x){}toast('보증금을 돌려줬어요 · 빈 집이 됐어요');detPaint();esPaint();return}
   if(d.esfix){const o=es().own[d.esfix];if(!o)return;if(!coSpend(FIX_COST,`보일러 수리 · ${o.name}`)){toast('현금이 모자라요');return}o.broken=0;esSaveNow();t.closest('.ov')?.classList.remove('on');try{playSfx('success')}catch(x){}toast('수리했어요 · 다음 주부터 월세가 다시 들어와요');if(DET)detPaint();esPaint();return}
-  if(d.esmode){const s=es(),o=s.own[d.esmode];if(!o)return;if(o.mode!=='live'){for(const x of Object.values(s.own))if(x.mode==='live')x.mode='vac';o.mode='live';o.ls=null}else o.mode='vac';esSaveNow();tap();detPaint();esPaint();return}
+  if(d.esmode){const s=es(),o=s.own[d.esmode];if(!o)return;if(o.mode!=='live'){for(const x of Object.values(s.own))if(x.mode==='live')x.mode='vac';o.mode='live';o.ls=null;homeLeave()}else{if(!s.home){toast('살 집이 있어야 해요 · 먼저 다른 집에 들어가세요');return}o.mode='vac'}esSaveNow();tap();detPaint();esPaint();return}
 },true);
 document.addEventListener('change',async e=>{const t=e.target;if(!t.closest||!t.closest('#pgEstate'))return;
   if(t.matches('[data-esgu]')){es().gu=t.value;SEL=null;MAP.pick=null;MAP.vis=null;LIST_N=40;esSave();esPaint();await loadG(t.value);esPaint();flyGu();return}
+  if(t.matches('[data-esmg]')){es().mg=t.value;esSave();esPaint();return}
   if(t.matches('[data-essort]')){es().sort=t.value;esSave();esPaint()}});
 
 /* ── 탭 열 때 ── */
-async function esOpen(){if(big())return;const s=es();esPaint();await Promise.all([loadSum(),loadG(s.gu)]);esPaint();if(MAP.ready)flyGu();esSettle();lsCheck();slCheck()}
+async function esOpen(){if(big())return;const s=es();esPaint();await Promise.all([loadSum(),loadG(s.gu)]);esPaint();if(MAP.ready)flyGu();esSettle();lsCheck();slCheck();setTimeout(homeEnsure,1200)}
 {const _g=go;go=function(t){const r=_g.apply(this,arguments);try{if(t==='estate')esOpen()}catch(e){}return r}}
 /* 「곧 개봉」 표시 없애기 */
 const fb=document.querySelector('#tabbar [data-go=estate]');if(fb)fb.setAttribute('aria-label','부동산');
@@ -662,6 +734,36 @@ html body #pgEstate .es-bcard .es-lh{margin:2px 0 6px}html body #pgEstate .es-bc
 html body #pgEstate .es-bbtns .wk-b1,html body #pgEstate .es-bbtns .wk-b2{min-height:32px!important;font-size:11px!important}
 html body #pgEstate .es-bcard .es-deals li{padding:5px 0;font-size:11px}
 html body #pgEstate .es-bcard .es-empty.sm{padding:6px 0;font-size:10.5px}
+.es-home{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:6px 9px;border-radius:9px;background:#FAFCEB;font-size:11px;color:#555}.es-home .pxi{width:12px;height:12px}.es-home b{color:#222;margin-right:3px}.es-home-no{background:#FFF1F0;color:#B42318}
+.es-act2{margin-bottom:6px}.es-act2 .es-b{font-size:11.5px}
+.es-npcpop-img{height:64px;width:auto}
+.es-trend{position:relative;margin:2px 0 4px;touch-action:pan-y}.es-trend .es-svg{display:block;width:100%;height:auto}.es-trend svg text{font-family:Pretendard,sans-serif}
+.es-tr-tip{position:absolute;top:-6px;padding:5px 8px;border-radius:8px;background:#fff;box-shadow:0 0 0 1px #DDE0E4,0 2px 6px rgba(0,0,0,.08);font-size:10.5px;line-height:1.45;white-space:nowrap;pointer-events:none;z-index:2}
+.es-tr-tip b{display:block;font-size:10px;color:#666;font-weight:600}.es-tr-tip span{margin-right:6px}.es-tr-tip i{font-style:normal;font-weight:700}
+.es-tt b{font-size:14px;font-weight:700;color:#111}
+.es-fch{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 10px}
+html body #pgEstate .es-fc{display:inline-flex;align-items:center;min-height:26px!important;padding:0 10px!important;border-radius:999px!important;border:1px solid #DDE0E4!important;background:#fff!important;box-shadow:none!important;font-size:11px!important;color:#333!important}
+html body #pgEstate .es-fc.on{border-color:#16A34A!important;background:#fff!important;color:#15803D!important;font-weight:700}
+html body #pgEstate .es-fc select{border:0!important;background:none!important;padding:0 2px!important;font-size:11px!important;min-height:0!important;height:auto!important;color:#15803D;font-weight:700;box-shadow:none!important}
+.es-tv{display:flex;justify-content:space-between;align-items:flex-start;margin:0 0 8px}.es-tv>span{font-size:13px;font-weight:700}.es-tv>div{text-align:right}.es-tv b{display:block;font-size:15px}.es-tv em{font-style:normal;font-size:10px;color:#8A9099}.es-tv em em{font-size:10px}
+.es-seg{display:flex;margin:0 0 8px;border-radius:8px;background:#F4F5F7;padding:2px}
+html body .es-seg button{flex:1;min-height:26px!important;border:0!important;border-radius:7px!important;background:none!important;box-shadow:none!important;font-size:11px!important;color:#777!important}
+html body .es-seg button.on{background:#fff!important;color:#111!important;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)!important}
+.es-leg{display:flex;gap:10px;font-size:10px;color:#555;margin:0 0 2px}.es-leg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:0}
+.es-src{margin:4px 0 0;text-align:right;font-size:9.5px;color:#9AA0A6}
+/* 매물 카드 */
+.es-list .es-card2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 12px;margin:0 0 8px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px #ECEDEF;text-align:left}
+.es-list li:not(:last-child) .es-card2{border-bottom:0}
+.es-c2-t{font-size:10.5px;color:#6B7280}.es-c2-nm{font-size:12.5px;font-weight:600;color:#222}
+.es-c2-pr{font-size:14.5px;font-weight:800;color:#111;display:flex;align-items:baseline;gap:6px}.es-c2-pr em{font-size:10.5px}
+.es-c2-m{font-size:10.5px;color:#555}.es-c2-m b{font-weight:700;color:#222}
+.es-c2-b{display:flex;gap:4px;margin-top:3px}.es-c2-b i{font-style:normal;font-size:9px;line-height:1.6;padding:0 5px;border-radius:4px}
+.es-bd-g{background:#E8F7EE;color:#15803D}.es-bd-r{background:#FDECEC;color:#C2410C}.es-bd-b{background:#E8F0FE;color:#1D4ED8}
+.es-card2.sel{box-shadow:0 0 0 2px var(--accent-point)}
+/* 상세 */
+.es-dtop{display:flex;flex-direction:column;gap:2px;margin:2px 0 10px;padding:0 0 10px;border-bottom:1px solid #F0F1F3}
+.es-dbig{display:flex;align-items:baseline;gap:6px}.es-dbig b{font-size:20px;font-weight:800}.es-dpp{font-size:10.5px;color:#8A9099}
+.es-kv2{margin:0 0 12px}.es-kv2 div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #F3F4F6;font-size:11.5px}.es-kv2 dt{color:#6B7280}.es-kv2 dd{margin:0;font-weight:600;text-align:right}
 .es-aghead{display:flex;align-items:center;gap:10px;margin:0 0 12px}.es-aghead .es-npc{flex:0 0 auto;width:44px;height:44px}.es-aghead .es-npc svg{width:100%;height:100%}
 .es-aghead .es-say{flex:1;background:#F4F6F8;border-radius:12px;padding:10px 12px;font-size:12px;color:#333}
 .es-ag{list-style:none;margin:0 0 12px;padding:0}.es-ag-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #F0F1F3}
