@@ -85,6 +85,7 @@ async function rtms(api, lawd, ym) {
       if (!xml) continue;
       const code = tag(xml, 'resultCode') || tag(xml, 'returnReasonCode');
       if (code && !/^0+$/.test(code)) {
+        if (code === '30' && SVC_ALT[api] && !SVC_USE[api]) { SVC_USE[api] = SVC_ALT[api]; log('try', SVC_ALT[api]); ki--; xml = null; continue; }   // 「상세 자료」로 신청한 키면 그 주소로
         log('API', api, lawd, ym, 'code', code, (tag(xml, 'resultMsg') || tag(xml, 'returnAuthMsg') || xml.replace(/\s+/g, ' ').slice(0, 160)));
         xml = null; continue;
       }
