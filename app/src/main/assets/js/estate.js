@@ -71,9 +71,9 @@ const findP=(gu,id)=>(D.g[gu]||[]).find(p=>p.id===id)||null;
 function dKeyS(){const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`}
 const hh=k=>{let h=2166136261;for(const ch of k){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h};
 function listings(gu,id,area){const p=findP(gu,id),det=(D.d[gu]||{})[id];if(!p||!det)return {};const s=es(),day=dKeyS(),pa=py(area);const out={};
-  const n=det.tr?det.tr.length:0,boost=Math.min(1.6,.5+n/25);const last=lastOf(det,area);
+  const n=det.tr?det.tr.length:0,boost=Math.min(1.8,.8+n/15);const last=lastOf(det,area);
   const r=det.rent||{};let rb=null,bd=1e9;for(const [a,x] of Object.entries(r)){const d=Math.abs(+a-area);if(d<bd){bd=d;rb=x}}if(bd>=8)rb=null;
-  for(const [k,pr] of [['sale',.32],['jeon',.28],['wol',.28]]){const key=`${id}|${pa}|${day}|${k}`;if(s.used[key])continue;const h=hh(key);if((h%1000)/1000>=pr*boost)continue;const f=((h>>10)%1000)/1000;
+  for(const [k,pr] of [['sale',.55],['jeon',.5],['wol',.45]]){const key=`${id}|${pa}|${day}|${k}`;if(s.used[key])continue;const h=hh(key);if((h%1000)/1000>=pr*boost)continue;const f=((h>>10)%1000)/1000;
     if(k==='sale'&&last)out.sale={key,price:Math.round(last[3]*1e4*(.99+f*.07)/1e6)*1e6};
     else if(k==='jeon'){const J=rb&&rb[0]?rb[0]*1e4:p.jeon?p.jeon*1e4:0;if(J)out.jeon={key,dep:Math.round(J*(.97+f*.08)/1e6)*1e6}}
     else if(k==='wol'&&rb&&rb[2])out.wol={key,dep:Math.round(rb[1]*1e4/1e6)*1e6,mon:Math.round(rb[2]*1e4*(.97+f*.08)/1e4)*1e4}}
