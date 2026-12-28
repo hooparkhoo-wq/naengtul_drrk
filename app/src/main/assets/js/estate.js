@@ -124,13 +124,20 @@ function homeRent(gu,id,area,kind){const s=es();const p=findP(gu,id),det=(D.d[gu
   if(dep>0&&!coSpend(dep,`${kind==='jeon'?'전세':'월세'} 보증금 · ${p.name||TY[p.type][0]}`)){toast('현금이 모자라요');return false}
   s.home={gu,id,area,kind,name:p.name||TY[p.type][0],dong:p.dong,type:p.type,dep,mon,t:Date.now()};esSaveNow();return true}
 /* 살 집이 없으면 중개사가 그 구에서 가장 싼 원룸 월세를 구해 줘요 */
-async function homeEnsure(){if(typeof VISIT!=='undefined'&&VISIT)return;if(big()||hasHome())return;const s=es();const gu=s.gu;await Promise.all([loadG(gu),loadD(gu)]);if(hasHome())return;
-  const G=D.g[gu]||[],Dd=D.d[gu]||{};let best=null;
-  for(const p of G){if(p.type==='sg')continue;const r=(Dd[p.id]||{}).rent||{};for(const [a,x] of Object.entries(r)){if(x[2]>0&&+a<=45&&(!best||x[2]<best.m))best={p,a:+a,m:x[2],dep:x[1]}}}
-  if(!best)return;const dep=Math.min(best.dep*1e4,Math.max(0,Math.floor(cash()/1e6)*1e6));
+const CONV=0.055;   // 전월세 전환율(연) · 보증금이 모자라면 그만큼 월세로 바꿔요
+async function homeEnsure(){if(typeof VISIT!=='undefined'&&VISIT)return;if(big())return;const s=es();
+  /* 예전에 너무 싸게 잡힌 자동 월세방은 다시 구해요 */
+  if(!liveOwn()&&s.home&&s.home.auto&&s.home.mon<3e5){homeLeave();esSaveNow()}
+  if(hasHome())return;const gu=s.gu;await Promise.all([loadG(gu),loadD(gu)]);if(hasHome())return;
+  const G=D.g[gu]||[],Dd=D.d[gu]||{};const C=[];
+  /* 원룸급(전용 45㎡ 이하) 실제 월세 계약 평균 · 월 30만 이상 · 보증금 5천만 이하 · 2건 이상 → 싼 쪽 20% 지점(이상하게 싼 값은 빼요) */
+  for(const p of G){if(p.type==='sg')continue;const r=(Dd[p.id]||{}).rent||{};for(const [a,x] of Object.entries(r)){if(+a<=45&&x[2]>=30&&x[1]<=5000&&x[3]>=2)C.push({p,a:+a,m:x[2],dep:x[1],cost:x[2]+x[1]*CONV/12})}}
+  if(!C.length)return;C.sort((u,v)=>u.cost-v.cost);const best=C[Math.floor(C.length*.2)];
+  const want=best.dep*1e4,dep=Math.min(want,Math.max(0,Math.floor(cash()/1e6)*1e6));
+  const mon=Math.round((best.m*1e4+(want-dep)*CONV/12)/1e4)*1e4;
   if(dep>0&&!coSpend(dep,`월세 보증금 · ${best.p.name||TY[best.p.type][0]}`))return;
-  s.home={gu,id:best.p.id,area:best.a,kind:'wol',name:best.p.name||TY[best.p.type][0],dong:best.p.dong,type:best.p.type,dep,mon:best.m*1e4,t:Date.now(),auto:1};esSaveNow();
-  ovShow('esNpcOv',`<div class="es-pop es-npcpop">${npcImg('agent','es-npcpop-img')}<p class="es-say">살 집이 없어서 월세방을 구해 드렸어요<br><b>${esc(s.home.name)}</b> · ${esc(s.home.dong)}<br><em>보증금 ${won(dep)} · 월 ${won(s.home.mon)}</em></p><div class="es-btns"><button type="button" class="es-b es-b-go" data-esclose>확인</button></div></div>`);esPaint()}
+  s.home={gu,id:best.p.id,area:best.a,kind:'wol',name:best.p.name||TY[best.p.type][0],dong:best.p.dong,type:best.p.type,dep,mon,t:Date.now(),auto:1};esSaveNow();
+  ovShow('esNpcOv',`<div class="es-pop es-npcpop">${npcImg('agent','es-npcpop-img')}<p class="es-say">살 집이 없어서 월세방을 구해 드렸어요<br><b>${esc(s.home.name)}</b> · ${esc(s.home.dong)} · ${py(best.a)}평<br><em>보증금 ${won(dep)} · 월 ${won(mon)}</em>${dep<want?`<br><em class="es-say-s">보증금이 모자라서 월세에 더했어요</em>`:''}</p><div class="es-btns"><button type="button" class="es-b es-b-go" data-esclose>확인</button></div></div>`);esPaint()}
 function homeLine(){const L=liveOwn(),h=es().home;if(L)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(L.name)} · 내 집</span></div>`;
   if(h)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(h.name)} · ${h.kind==='jeon'?`전세 ${won(h.dep)}`:`월세 ${won(h.mon)} · 보증금 ${won(h.dep)}`}</span></div>`;
   return `<div class="es-home es-home-no">${pxi('esKey')}<span><b>살 집이 없어요</b> 전세나 월세라도 구해야 해요</span></div>`}
@@ -736,7 +743,7 @@ html body #pgEstate .es-bcard .es-deals li{padding:5px 0;font-size:11px}
 html body #pgEstate .es-bcard .es-empty.sm{padding:6px 0;font-size:10.5px}
 .es-home{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:6px 9px;border-radius:9px;background:#FAFCEB;font-size:11px;color:#555}.es-home .pxi{width:12px;height:12px}.es-home b{color:#222;margin-right:3px}.es-home-no{background:#FFF1F0;color:#B42318}
 .es-act2{margin-bottom:6px}.es-act2 .es-b{font-size:11.5px}
-.es-npcpop-img{height:64px;width:auto}
+.es-npcpop-img{height:64px;width:auto}.es-say-s{font-size:10px;color:#8A9099}
 .es-trend{position:relative;margin:2px 0 4px;touch-action:pan-y}.es-trend .es-svg{display:block;width:100%;height:auto}.es-trend svg text{font-family:Pretendard,sans-serif}
 .es-tr-tip{position:absolute;top:-6px;padding:5px 8px;border-radius:8px;background:#fff;box-shadow:0 0 0 1px #DDE0E4,0 2px 6px rgba(0,0,0,.08);font-size:10.5px;line-height:1.45;white-space:nowrap;pointer-events:none;z-index:2}
 .es-tr-tip b{display:block;font-size:10px;color:#666;font-weight:600}.es-tr-tip span{margin-right:6px}.es-tr-tip i{font-style:normal;font-weight:700}
