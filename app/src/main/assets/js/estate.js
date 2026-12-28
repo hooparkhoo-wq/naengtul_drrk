@@ -376,10 +376,11 @@ function tenOpen(focus){const b=brDay();const V=vacs();
     <div class="es-lh"><b>대기 세입자 ${b.ten.length}</b></div><ul class="es-ag">${tl||'<li class="es-tn-no es-tn-empty">지금은 기다리는 세입자가 없어요</li>'}</ul>
     <div class="es-lh"><b>내 빈 집 ${V.length}</b></div><ul class="es-ag">${vl||'<li class="es-tn-no es-tn-empty">빈 집이 없어요</li>'}</ul>
     <button type="button" class="es-b es-b-full" data-esview="map">새 매물 찾기</button></div>`)}
+function meHTML(){const img=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'img/default-char.png';const nk=String(typeof NICK!=='undefined'&&NICK||'나').slice(0,8);return `<span class="es-me"><span class="es-tn-nm">${esc(nk)}</span><img class="es-npcimg" src="${esc(img)}" alt="" draggable="false"></span>`}
 function subHTML(){const sb=es().sub;return `<div class="es-sub" role="tablist">${[['broker','esAgent','공인중개사'],['bank','esBank','냉털은행']].map(([k,ic,n])=>`<button type="button" role="tab" aria-selected="${sb===k}" class="${sb===k?'on':''}" data-essub="${k}">${pxi(ic)}<span>${n}</span></button>`).join('')}</div>`}
 function brokerHTML(){const b=brDay();const own=Object.values(es().own);const V=vacs(),P=pairs();
-  const T4=b.ten.slice(-4);const slots=T4.map((t,i)=>`<button type="button" class="es-tn" data-esten="${esc(t.id)}" aria-label="${esc(t.name)}">${tImg(t)}<span class="es-tn-say">${esc(t.speech)}</span><span class="es-tn-nm">${esc(t.name)}</span></button>`).join('');
-  const room=`<div class="es-room es-room-br" role="img" aria-label="냉털 공인중개사무소"></div><div class="es-wait"><b class="es-wait-h">상담 대기 ${b.ten.length}${T4.length?`<span class="es-wait-say">${esc(T4[T4.length-1].name)} · ${esc(T4[T4.length-1].speech)}</span>`:''}</b>${slots||'<span class="es-room-empty">세입자가 곧 와요</span>'}</div>`;
+  const T4=b.ten.slice(-4);const slots=T4.map((t,i)=>`<button type="button" class="es-tn es-tn-${i}" data-esten="${esc(t.id)}" aria-label="${esc(t.name)}">${i===T4.length-1?`<span class="es-tn-say">${esc(t.speech)}</span>`:''}<span class="es-tn-nm">${esc(t.name)}</span>${tImg(t)}</button>`).join('');
+  const room=`<div class="es-room es-room-br" aria-label="냉털 공인중개사무소">${meHTML()}${slots}</div>`;
   const card=`<div class="es-bcard"><div class="es-bstats"><div><span>대기 세입자</span><b>${b.ten.length}명</b></div><div><span>오늘 계약</span><b>${b.mc} / ${MC_MAX}</b></div><div><span>누적 임대 수입</span><b>${won(b.income)}</b></div><div><span>빈 집</span><b>${V.length}채</b></div></div>
     <div class="wk-btns es-bbtns"><button type="button" class="wk-b1" data-esmatchbest${P.length&&b.mc<MC_MAX?'':' disabled'}>${P.length?`세입자 계약 체결 · ${P.length}`:'세입자 계약 체결'}</button><button type="button" class="wk-b2" data-estenopen>매물 · 세입자 조회</button></div></div>`;
   const sl=own.filter(o=>o.sl),ls=own.filter(o=>o.ls&&!o.sl),rest=own.filter(o=>!o.sl&&!o.ls);
@@ -395,7 +396,7 @@ const nextMon=()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7
 function bankHTML(){const b=brDay(),S=esSumAll();const lim=Math.round(S.val*LTV),left=Math.max(0,lim-S.loan),wi=Math.round(S.loan*LOAN_RATE/52);
   const credit=Math.min(5e7,Math.max(0,Math.round((typeof stTotal==='function'?stTotal():cash())*.1/1e6)*1e6));
   const logs=((typeof CO==='object'&&CO.log)||[]).filter(l=>/대출 이자/.test(l[2]||'')).slice(0,3);
-  const room=`<div class="es-room es-room-bank" role="img" aria-label="냉털은행"></div>`;
+  const room=`<div class="es-room es-room-bank" aria-label="냉털은행">${meHTML()}</div>`;
   return room+`<div class="es-bcard"><div class="es-lh"><b>${pxi('esBank')}주택담보대출 · LTV 60%</b></div>
     <div class="es-bstats"><div><span>담보 평가액</span><b>${won(S.val)}</b></div><div><span>대출 한도</span><b>${won(lim)}</b></div><div><span>쓰는 중</span><b>${won(S.loan)}</b></div><div><span>남은 한도</span><b>${won(left)}</b></div></div>
     <div class="es-lh"><b>${pxi('esKey')}신용대출 한도 조회</b></div><div class="es-bstats es-b2"><div><span>한도</span><b>${won(credit)}</b></div><div><span>금리</span><b>연 ${(LOAN_RATE*100+1.5).toFixed(1)}%</b></div></div>
@@ -608,8 +609,8 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 .es-sub{display:flex;gap:6px;margin:0 0 10px}.es-sub button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px!important;padding:0 8px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;background:#EFEFEF!important;color:#777!important;font-size:12px!important}
 .es-sub button.on{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}.es-sub .pxi{width:13px;height:13px}
 .es-room{position:relative;border-radius:14px;overflow:hidden;margin:0 0 10px;background:#EEE center/cover no-repeat}
-.es-room-br{aspect-ratio:190/97;background-image:url(img/estate/room-broker.jpg?v=1)}
-.es-room-bank{aspect-ratio:238/114;background-image:url(img/estate/room-bank.jpg?v=1)}
+.es-room-br{aspect-ratio:190/97;background-image:url(img/estate/room-broker.jpg?v=2)}
+.es-room-bank{aspect-ratio:238/114;background-image:url(img/estate/room-bank.jpg?v=2)}
 .es-wait{position:relative;display:flex;align-items:flex-end;gap:6px;min-height:96px;margin:-2px 0 10px;padding:34px 8px 6px;border-radius:12px;background:#F6F1E8;overflow-x:auto;overflow-y:visible}
 .es-wait-h{position:absolute;left:10px;top:7px;font-size:10px;font-weight:700;color:#8A7A66}
 .es-wait .es-tn{position:relative;flex:0 0 auto;height:62px}
@@ -644,6 +645,23 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 
 .es-tn-no{font-size:10px;color:#A0A6AE;white-space:nowrap}.es-tn-empty{padding:10px 0;list-style:none}
 .es-tenpop{max-height:calc(100dvh - 120px);overflow:auto}
+.es-room .es-tn,.es-room .es-me{position:absolute;height:26%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;min-height:0!important;z-index:2}
+.es-room .es-npcimg{height:100%;min-height:0;flex:1 1 auto;width:auto}
+.es-room .es-tn-nm{flex:0 0 auto;margin:0 0 2px;padding:1px 6px;border-radius:7px;background:rgba(255,255,255,.92);box-shadow:0 1px 2px rgba(0,0,0,.12);font-size:8.5px;line-height:1.4;white-space:nowrap;color:#333}
+.es-room .es-me{left:52%;bottom:2%}
+.es-room .es-tn-0{left:4%;bottom:3%}.es-room .es-tn-1{left:19%;bottom:1%}.es-room .es-tn-2{left:77%;bottom:2%}.es-room .es-tn-3{left:85%;bottom:11%}
+.es-room-bank .es-me{left:54%;bottom:3%}
+.es-room .es-tn-say{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);width:max-content;max-width:130px;padding:3px 7px;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);font-size:8.5px;line-height:1.35;color:#333;white-space:normal;text-align:center}
+.es-room .es-tn-2 .es-tn-say,.es-room .es-tn-3 .es-tn-say{left:auto;right:0;transform:none}.es-room .es-tn-0 .es-tn-say{left:0;transform:none}
+/* 카드: 미니룸 정보 줄처럼 촘촘하게 */
+html body #pgEstate .es-bcard{padding:10px 12px;border-radius:12px;margin:0 0 8px}
+html body #pgEstate .es-bstats{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin:0 0 8px;padding:0 0 0 0}
+html body #pgEstate .es-bstats>div{flex-direction:row;justify-content:space-between;align-items:baseline;gap:6px;padding:0;border-radius:0;background:none;box-shadow:none}
+html body #pgEstate .es-bstats span{font-size:11px;color:#8A9099}html body #pgEstate .es-bstats b{font-size:11.5px;white-space:nowrap}
+html body #pgEstate .es-bcard .es-lh{margin:2px 0 6px}html body #pgEstate .es-bcard .es-lh+.es-bstats{padding-bottom:8px;border-bottom:1px dashed #E6E2D8}
+html body #pgEstate .es-bbtns .wk-b1,html body #pgEstate .es-bbtns .wk-b2{min-height:32px!important;font-size:11px!important}
+html body #pgEstate .es-bcard .es-deals li{padding:5px 0;font-size:11px}
+html body #pgEstate .es-bcard .es-empty.sm{padding:6px 0;font-size:10.5px}
 .es-aghead{display:flex;align-items:center;gap:10px;margin:0 0 12px}.es-aghead .es-npc{flex:0 0 auto;width:44px;height:44px}.es-aghead .es-npc svg{width:100%;height:100%}
 .es-aghead .es-say{flex:1;background:#F4F6F8;border-radius:12px;padding:10px 12px;font-size:12px;color:#333}
 .es-ag{list-style:none;margin:0 0 12px;padding:0}.es-ag-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #F0F1F3}
