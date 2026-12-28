@@ -333,7 +333,11 @@ async function slCheck(){if(typeof VISIT!=='undefined'&&VISIT)return;const s=es(
  *  · 세입자 NPC 가 몇 분마다 사무실에 와서 기다려요(최대 4명 · 40분 있다가 가요)
  *  · 내 빈 집의 전세 · 월세 시세와 세입자 희망 조건이 맞으면 계약 → 보증금 바로 받고, 월세는 매주 월요일에
  *  · 하루 계약은 5건까지 · 은행은 대출 한도 · 이자 조회 창구(고정 화면) */
-const TN_POOL=[['움','monthly','보증금 싼 월세 있나요?'],['학생 세입자','jeonse','학교 근처 전세 계약 하러 왔어요!'],['직장인 세입자','jeonse','갭투자 전세 세입자로 들어갈게요'],['초코칩','monthly','월세 싼 곳 있나요?'],['철수','jeonse','전세 계약 하러 왔어요!'],['신혼부부','jeonse','둘이 살 전세 찾아요'],['취준생','monthly','월세 낮은 원룸 찾아요']];
+/* NPC 그림: 사용자가 보낸 그림을 잘라서 씀(img/estate/) */
+const TN_POOL=[['움','monthly','보증금 싼 월세 있나요?','t-um'],['학생 세입자','jeonse','학교 근처 전세 계약 하러 왔어요!','t-student'],['직장인 세입자','jeonse','갭투자 전세 세입자로 들어갈게요','t-worker'],['신혼부부','jeonse','둘이 살 전세 찾아요','t-couple'],['학생 세입자','monthly','월세 싼 곳 있나요?','t-student'],['직장인 세입자','monthly','회사 근처 월세 구해요','t-worker']];
+const NPC_IMG={'움':'t-um','학생 세입자':'t-student','직장인 세입자':'t-worker','신혼부부':'t-couple'};
+const npcImg=(k,cls)=>`<img class="es-npcimg ${cls||''}" src="img/estate/${k}.png?v=1" alt="" draggable="false">`;
+const tImg=t=>npcImg(t.img||NPC_IMG[t.name]||'t-um',(t.img||NPC_IMG[t.name])==='t-couple'?'wide':'');
 const MC_MAX=5;
 const avCfg=()=>{try{return AVATAR.random()}catch(e){return {}}};
 const avHTML=(o,cls)=>window.AVATAR?`<canvas class="ava ava-c ${cls||''}" width="${AVATAR.DW}" height="${AVATAR.DH}" data-o='${esc(JSON.stringify(o||{}))}'></canvas>`:'';
@@ -343,8 +347,8 @@ const vacs=()=>Object.values(es().own).filter(o=>o.mode==='vac'&&!o.sl);
 function jW(o){return Math.round(jeonOf((D.d[o.gu]||{})[o.id],o.area,findP(o.gu,o.id)))}
 function rW(o){return Math.round(rentOf((D.d[o.gu]||{})[o.id],o.area,ownVal(o)/1e4))}
 function brSpawn(want,home,quiet){const b=brDay();b.ten=b.ten.filter(t=>t.exp>Date.now());if(b.ten.length>=4)b.ten.shift();
-  const pool=TN_POOL.filter(x=>!want||x[1]===want);const [name,demand,speech]=pool[Math.floor(Math.random()*pool.length)];
-  const t={id:'t'+Date.now().toString(36)+Math.floor(Math.random()*99),name,demand,speech,av:avCfg(),status:'waiting',exp:Date.now()+40*60e3};
+  const pool=TN_POOL.filter(x=>!want||x[1]===want);const [name,demand,speech,img]=pool[Math.floor(Math.random()*pool.length)];
+  const t={id:'t'+Date.now().toString(36)+Math.floor(Math.random()*99),name,demand,speech,img,status:'waiting',exp:Date.now()+40*60e3};
   const tgt=home||(Math.random()<.6?vacs()[Math.floor(Math.random()*vacs().length)]:null);
   if(demand==='jeonse'){const J=tgt?jW(tgt):0;t.dep=J?r100(J*(.97+Math.random()*.18)):r100((1+Math.random()*5)*1e8)}
   else{const M=tgt?rW(tgt):0;t.mon=M?Math.round(M*(.97+Math.random()*.25)/1e4)*1e4:Math.round((40+Math.random()*110))*1e4;t.dep=r100(Math.max(5e6,t.mon*12*(.8+Math.random()*.6)))}
@@ -366,7 +370,7 @@ function brMatch(tid,key){const s=es(),b=brDay();const t=b.ten.find(x=>x.id===ti
   npcPop({k:'tenant',o,amt:t.demand==='jeonse'?dep:amt,dep});esPaint()}
 function tenWant(t){return t.demand==='jeonse'?`전세 ${won(t.dep)}`:`월세 ${won(t.mon)} · 보증금 ${won(t.dep)}`}
 function tenOpen(focus){const b=brDay();const V=vacs();
-  const tl=b.ten.map(t=>{const ok=V.filter(o=>fits(t,o));return `<li class="es-tn-row${focus===t.id?' on':''}"><span class="es-tn-av">${avHTML(t.av)}</span><span class="es-nm"><b>${esc(t.name)} <i class="es-bdg ${t.demand}">${t.demand==='jeonse'?'전세':'월세'}</i></b><em>${tenWant(t)}</em></span>${ok.length?ok.slice(0,2).map(o=>`<button type="button" class="es-chip sm on" data-esmatch="${esc(t.id)}" data-eskey="${esc(o.key)}">${esc(o.name.slice(0,6))} 계약</button>`).join(''):'<span class="es-tn-no">맞는 집 없음</span>'}</li>`}).join('');
+  const tl=b.ten.map(t=>{const ok=V.filter(o=>fits(t,o));return `<li class="es-tn-row${focus===t.id?' on':''}"><span class="es-tn-av">${tImg(t)}</span><span class="es-nm"><b>${esc(t.name)} <i class="es-bdg ${t.demand}">${t.demand==='jeonse'?'전세':'월세'}</i></b><em>${tenWant(t)}</em></span>${ok.length?ok.slice(0,2).map(o=>`<button type="button" class="es-chip sm on" data-esmatch="${esc(t.id)}" data-eskey="${esc(o.key)}">${esc(o.name.slice(0,6))} 계약</button>`).join(''):'<span class="es-tn-no">맞는 집 없음</span>'}</li>`}).join('');
   const vl=V.map(o=>`<li class="es-tn-row">${ico(o.type)}<span class="es-nm"><b>${esc(o.name)}</b><em>전세 ${won(jW(o))} · 월세 ${won(rW(o))}</em></span>${o.ls?'<span class="es-tn-no">내놓는 중</span>':`<button type="button" class="es-chip sm" data-esls="wol" data-eslsk="${esc(o.key)}">월세</button><button type="button" class="es-chip sm" data-esls="jeon" data-eslsk="${esc(o.key)}">전세</button>`}</li>`).join('');
   ovShow('esTenOv',`<div class="es-pop es-buypop es-tenpop" role="dialog" aria-label="매물·세입자 조회"><div class="es-dh">${pxi('esAgent')}<div class="es-dn"><b>매물 · 세입자 조회</b><em>오늘 계약 ${b.mc} / ${MC_MAX}</em></div><button type="button" class="es-x" data-esclose aria-label="닫기">✕</button></div>
     <div class="es-lh"><b>대기 세입자 ${b.ten.length}</b></div><ul class="es-ag">${tl||'<li class="es-tn-no es-tn-empty">지금은 기다리는 세입자가 없어요</li>'}</ul>
@@ -374,8 +378,8 @@ function tenOpen(focus){const b=brDay();const V=vacs();
     <button type="button" class="es-b es-b-full" data-esview="map">새 매물 찾기</button></div>`)}
 function subHTML(){const sb=es().sub;return `<div class="es-sub" role="tablist">${[['broker','esAgent','공인중개사'],['bank','esBank','냉털은행']].map(([k,ic,n])=>`<button type="button" role="tab" aria-selected="${sb===k}" class="${sb===k?'on':''}" data-essub="${k}">${pxi(ic)}<span>${n}</span></button>`).join('')}</div>`}
 function brokerHTML(){const b=brDay();const own=Object.values(es().own);const V=vacs(),P=pairs();
-  const slots=b.ten.slice(0,4).map((t,i)=>`<button type="button" class="es-tn es-tn-${i}" data-esten="${esc(t.id)}" aria-label="${esc(t.name)}">${avHTML(t.av)}<span class="es-tn-say">${esc(t.speech)}</span><span class="es-tn-nm">${esc(t.name)}</span></button>`).join('');
-  const room=`<div class="es-room es-room-br"><div class="es-room-bg"></div><div class="es-room-sign">냉털 공인중개사무소</div><div class="es-agentnpc">${avHTML(b.agent)}<span class="es-tn-nm">중개사</span></div>${slots}${b.ten.length?'':'<span class="es-room-empty">세입자가 곧 와요</span>'}</div>`;
+  const T4=b.ten.slice(-4);const slots=T4.map((t,i)=>`<button type="button" class="es-tn es-tn-${i}" data-esten="${esc(t.id)}" aria-label="${esc(t.name)}">${tImg(t)}${i===T4.length-1?`<span class="es-tn-say">${esc(t.speech)}</span>`:''}<span class="es-tn-nm">${esc(t.name)}</span></button>`).join('');
+  const room=`<div class="es-room es-room-br"><div class="es-room-bg"></div><div class="es-room-sign">냉털 공인중개사무소</div><div class="es-agentnpc">${npcImg('agent')}<span class="es-tn-nm">중개사</span></div>${slots}${b.ten.length?'':'<span class="es-room-empty">세입자가 곧 와요</span>'}</div>`;
   const card=`<div class="es-bcard"><div class="es-bstats"><div><span>대기 세입자</span><b>${b.ten.length}명</b></div><div><span>오늘 계약</span><b>${b.mc} / ${MC_MAX}</b></div><div><span>누적 임대 수입</span><b>${won(b.income)}</b></div><div><span>빈 집</span><b>${V.length}채</b></div></div>
     <div class="wk-btns es-bbtns"><button type="button" class="wk-b1" data-esmatchbest${P.length&&b.mc<MC_MAX?'':' disabled'}>${P.length?`세입자 계약 체결 · ${P.length}`:'세입자 계약 체결'}</button><button type="button" class="wk-b2" data-estenopen>매물 · 세입자 조회</button></div></div>`;
   const sl=own.filter(o=>o.sl),ls=own.filter(o=>o.ls&&!o.sl),rest=own.filter(o=>!o.sl&&!o.ls);
@@ -391,7 +395,7 @@ const nextMon=()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7
 function bankHTML(){const b=brDay(),S=esSumAll();const lim=Math.round(S.val*LTV),left=Math.max(0,lim-S.loan),wi=Math.round(S.loan*LOAN_RATE/52);
   const credit=Math.min(5e7,Math.max(0,Math.round((typeof stTotal==='function'?stTotal():cash())*.1/1e6)*1e6));
   const logs=((typeof CO==='object'&&CO.log)||[]).filter(l=>/대출 이자/.test(l[2]||'')).slice(0,3);
-  const room=`<div class="es-room es-room-bank"><div class="es-room-bg"></div><div class="es-room-sign">냉털은행</div><div class="es-agentnpc es-banknpc">${avHTML(b.bank)}<span class="es-tn-nm">은대리</span></div><span class="es-tn-say es-bank-say">이자 납부 · 대출 한도 조회 창구예요</span></div>`;
+  const room=`<div class="es-room es-room-bank"><div class="es-room-bg"></div><div class="es-room-sign">냉털은행</div><div class="es-agentnpc es-banknpc">${npcImg('bank')}<span class="es-tn-nm">은대리</span></div><span class="es-tn-say es-bank-say">이자 납부 · 대출 한도 조회 창구예요</span></div>`;
   return room+`<div class="es-bcard"><div class="es-lh"><b>${pxi('esBank')}주택담보대출 · LTV 60%</b></div>
     <div class="es-bstats"><div><span>담보 평가액</span><b>${won(S.val)}</b></div><div><span>대출 한도</span><b>${won(lim)}</b></div><div><span>쓰는 중</span><b>${won(S.loan)}</b></div><div><span>남은 한도</span><b>${won(left)}</b></div></div>
     <div class="es-lh"><b>${pxi('esKey')}신용대출 한도 조회</b></div><div class="es-bstats es-b2"><div><span>한도</span><b>${won(credit)}</b></div><div><span>금리</span><b>연 ${(LOAN_RATE*100+1.5).toFixed(1)}%</b></div></div>
@@ -608,14 +612,15 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 .es-room-bg{position:absolute;inset:0;background-size:cover;background-position:center bottom}
 .es-room-sign{position:absolute;left:50%;top:6%;transform:translateX(-50%);padding:3px 10px;border-radius:6px;background:#FFF8EA;box-shadow:0 0 0 2px #C9A27A;font-size:10.5px;font-weight:700;white-space:nowrap}
 .es-room-bank .es-room-sign{background:#F1F6FB;box-shadow:0 0 0 2px #8AA6C1}
-.es-agentnpc{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);width:20%;display:flex;flex-direction:column;align-items:center}
+.es-agentnpc{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);height:42%;display:flex;flex-direction:column;align-items:center}
+.es-npcimg{flex:1 1 auto;min-height:0;height:100%;width:auto;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 2px 1px rgba(0,0,0,.15));pointer-events:none}
+.es-tn-av .es-npcimg{height:34px;width:auto}.es-tn-av{flex:0 0 34px;width:34px;display:flex;justify-content:center}
 .es-room canvas.ava-c{width:100%;height:auto;image-rendering:pixelated;filter:drop-shadow(0 2px 1px rgba(0,0,0,.12))}
-.es-tn{position:absolute;width:17%;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;min-height:0!important;display:flex;flex-direction:column;align-items:center}
-.es-tn-0{left:5%;bottom:6%}.es-tn-1{left:25%;bottom:4%}.es-tn-2{right:24%;bottom:4%}.es-tn-3{right:5%;bottom:6%}
+.es-tn{position:absolute;height:40%;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;min-height:0!important;display:flex;flex-direction:column;align-items:center}
+.es-tn-0{left:3%;bottom:5%}.es-tn-1{left:24%;bottom:3%}.es-tn-2{right:22%;bottom:3%}.es-tn-3{right:3%;bottom:5%}
 .es-tn-nm{margin-top:1px;padding:0 5px;border-radius:5px;background:rgba(255,255,255,.88);font-size:9px;line-height:1.5;white-space:nowrap}
 .es-tn-say{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;max-width:120px;width:max-content;padding:3px 7px;border-radius:9px;background:#fff;font-size:9px;line-height:1.35;color:#333;box-shadow:0 1px 2px rgba(0,0,0,.12);white-space:normal;text-align:center}
-.es-tn-1 .es-tn-say,.es-tn-3 .es-tn-say{bottom:auto;top:-4%;transform:translate(-50%,-140%)}
-.es-tn-0 .es-tn-say{left:0;transform:none}.es-tn-3 .es-tn-say{left:auto;right:0;transform:translateY(-140%)}
+.es-tn-0 .es-tn-say{left:0;transform:none}.es-tn-3 .es-tn-say{left:auto;right:0;transform:none}
 .es-bank-say{left:auto;right:4%;bottom:auto;top:20%;transform:none;max-width:33%}
 .es-room-empty{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);font-size:10px;color:#9A8F80}
 .es-bcard{padding:12px;border-radius:14px;background:#FBFAF6;box-shadow:0 0 0 1px #EEE;margin:0 0 10px}
@@ -628,7 +633,7 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 .es-bdg{display:inline-block;font-style:normal;font-size:9px;line-height:1.5;padding:0 5px;border-radius:5px;vertical-align:1px;margin-left:3px;background:#E0F2FE;color:#0369A1}.es-bdg.monthly{background:#FEF3C7;color:#B45309}
 .es-tn-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #F0F1F3}.es-tn-row.on{background:#FAFCEB}
 .es-tn-row .es-nm{flex:1;min-width:0}.es-tn-row .es-nm b{display:block;font-size:12px}.es-tn-row .es-nm em{font-style:normal;font-size:10.5px;color:#8A9099}
-.es-tn-av{flex:0 0 30px;width:30px}.es-tn-av canvas{width:100%;height:auto;image-rendering:pixelated}
+
 .es-tn-no{font-size:10px;color:#A0A6AE;white-space:nowrap}.es-tn-empty{padding:10px 0;list-style:none}
 .es-tenpop{max-height:calc(100dvh - 120px);overflow:auto}
 .es-aghead{display:flex;align-items:center;gap:10px;margin:0 0 12px}.es-aghead .es-npc{flex:0 0 auto;width:44px;height:44px}.es-aghead .es-npc svg{width:100%;height:100%}
