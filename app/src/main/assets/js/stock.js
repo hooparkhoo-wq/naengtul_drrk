@@ -315,6 +315,7 @@ function shPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='hold'||!SD)return;con
   const H=Object.entries(P.hold).filter(([,h])=>h.qty>0).map(([s,h])=>({s,h,x:find(s)})).filter(o=>o.x);
   const has={KR:H.some(o=>o.x.mkt!=='US'),US:H.some(o=>o.x.mkt==='US')};if(!ST_MKT)ST_MKT=has.KR||!has.US?'KR':'US';
   const L=H.filter(o=>(o.x.mkt==='US')===(ST_MKT==='US'));let cost=0,ev=0;L.forEach(o=>{cost+=o.h.avg*o.h.qty;ev+=coinPx(o.x)*o.h.qty});const pl=ev-cost,pct=cost?pl/cost*100:0;const S=stSum();
+  /* v470 「전체」 수익률은 주식왕과 같은 식: (평가손익 + 판 것 손익) ÷ (매입금액 + 판 것의 산 값) */const ALLV=ST_MKT==='ALL',Rl=spRl(),tb=S.cost+Rl.c,tp=tb>0?(S.pl+Rl.pl)/tb*100:0;
   const sum=P0.querySelector('.st-sum');if(sum){const d=document.createElement('div');d.className='sh-head';
     d.innerHTML=`<div class="sh-top"><span class="sh-cash">예수금 ${fmtC(S.cash)}원 · 총 자산 ${fmtC(S.total)}원</span><div class="sh-seg" role="tablist">${[['KR','국내'],['US','해외']].map(([k,l])=>`<button type="button" role="tab" data-stmkt="${k}" aria-selected="${ST_MKT===k}">${l}</button>`).join('')}</div></div>
       <div class="sh-sum"><dl><div><dt>매입금액</dt><dd>${fmtC(cost)}원</dd></div><div><dt>평가금액</dt><dd>${fmtC(ev)}원</dd></div></dl><i aria-hidden="true"></i><dl><div><dt>평가손익</dt><dd class="${upCls(pl)}">${shSign(pl)}${fmtC(Math.abs(pl))}원</dd></div><div><dt>수익률</dt><dd class="${upCls(pl)}">${shSign(pct)}${Math.abs(pct).toFixed(2)}%</dd></div></dl></div>`;sum.replaceWith(d)}
@@ -574,8 +575,8 @@ shPaint=function(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='hold'||!SD)return;con
   const sgn=v=>v>0?'':v<0?'-':'';const sum=P0.querySelector('.st-sum,.sh-head');
   if(sum){const d=document.createElement('div');d.className='sh-head sh2';
     d.innerHTML=`<div class="sh2-seg" role="tablist">${[['ALL','전체'],['KR','국내'],['US','해외'],['CR','코인']].map(([k,l])=>`<button type="button" role="tab" data-stmkt="${k}" aria-selected="${ST_MKT===k}">${l}</button>`).join('')}</div>
-      <div class="sh2-sum"><dl><dt>매입금액</dt><dd>${fmtC(cost)}</dd><dt>평가금액</dt><dd>${fmtC(ev)}</dd><dt>총자산</dt><dd>${fmtC(S.total)}</dd></dl>
-      <dl><dt>평가손익</dt><dd class="${upCls(pl)}">${sgn(pl)}${fmtC(Math.abs(pl))}</dd><dt>수익률</dt><dd class="${upCls(pl)}">${sgn(pct)}${Math.abs(pct).toFixed(2)}%</dd><dt>예수금</dt><dd>${fmtC(S.cash)}</dd></dl></div>`;sum.replaceWith(d)}
+      <div class="sh2-sum"><dl><dt>매입금액</dt><dd>${fmtC(cost)}</dd><dt>평가금액</dt><dd>${fmtC(ev)}</dd><dt>총자산</dt><dd>${fmtC(S.total)}</dd><dt>예수금</dt><dd>${fmtC(S.cash)}</dd></dl>
+      <dl><dt>평가손익</dt><dd class="${upCls(pl)}">${sgn(pl)}${fmtC(Math.abs(pl))}</dd>${ALLV?`<dt>실현손익</dt><dd class="${upCls(Rl.pl)}">${sgn(Rl.pl)}${fmtC(Math.abs(Math.round(Rl.pl)))}</dd><dt>수익률 <i class="sh2-tip">판 것 포함 · 주식왕과 같아요</i></dt><dd class="${upCls(tp)}">${sgn(tp)}${Math.abs(tp).toFixed(2)}%</dd>`:`<dt>수익률</dt><dd class="${upCls(pl)}">${sgn(pct)}${Math.abs(pct).toFixed(2)}%</dd>`}</dl></div>`;sum.replaceWith(d)}
   const ul=P0.querySelector('.st-mine,.sh-list');if(!ul||ST_TAB!=='hold')return;ul.className='sh-list sh2-list';
   const head=`<li class="sh2-h" aria-hidden="true"><span><i>종목명</i><i>티커 · 구분</i></span><span><i>평가손익(원)</i><i>수익률(원)</i></span><span><i>평가손익(외)</i><i>수익률(외)</i></span><span><i>잔고수량</i><i>매도가능</i></span></li>`;
   ul.innerHTML=L.length?head+L.map(({s,h,x})=>{const now=coinPx(x),p=(now-h.avg)*h.qty,pp=h.avg?(now-h.avg)/h.avg*100:0;const us=x.mkt==='US';
@@ -788,7 +789,7 @@ function kgPaint(){const P0=$('#cfStk');if(!P0||ST_VIEW!=='king')return;let box=
     ${prevTop.length?`<div class="kg-prev"><span>지난주</span>${prevTop.map((x,i)=>`<em class="kg-pv${i===0?' first':''}">${i+1}위 ${esc(x.nick)} ${x.pct>0?'+':''}${x.pct.toFixed(1)}%</em>`).join('')}</div>`:''}
     <div class="kg-me">${m?(m.base<KG_MIN?`<p>주식을 사면 순위에 올라가요</p>`:`<div><span>내 순위</span><b>${myIdx>=0?myIdx+1+'위':'집계 중'}</b></div><div><span>수익률</span>${kgPct(m.pct)}</div><div><span>손익</span><b>${kgWon(m.pl)}</b></div>`):'<p>시세를 불러오는 중이에요…</p>'}</div>
     ${L==null?'<p class="st-none">순위를 불러오는 중이에요…</p>':L.length?`<ol class="kg-list">${L.slice(0,50).map((x,i)=>`<li class="kg-row${x.uid===me?' me':''}" data-kgu="${esc(x.uid)}" role="button" tabindex="0">${medal(i)}<span class="kg-nm">${esc(x.nick)}${x.uid===me?' <em>나</em>':''}</span><span class="kg-v">${kgPct(x.pct)}<em>${kgWon(x.pl)}</em></span></li>`).join('')}</ol>`:'<p class="st-none">아직 이번 주 순위가 없어요</p>'}
-    <p class="kg-note">가진 종목 + 판 종목 수익까지 합친 수익률 · 월요일 0시에 새로 시작 · 5분마다 갱신</p></div>`}
+    <p class="kg-note">가진 종목 + 판 종목 수익까지 합친 수익률(보유 종목 「전체」 수익률과 같아요) · 순위표는 월요일 0시에 새로 · 5분마다 갱신</p></div>`}
 /* v428 순위에서 이름을 누르면 그 사람 보유 종목(포트폴리오) 구경 */
 let KG_PF='';
 function kgPfPaint(){const uid=KG_PF;let ov=document.getElementById('kgPfOv');if(!uid){if(ov)ov.classList.remove('on');return}
@@ -964,7 +965,8 @@ setInterval(()=>{try{if(typeof SHOP_T!=='undefined'&&SHOP_T==='stk')crSpark()}ca
 {const st=document.createElement('style');st.textContent=`
 #stOv .st-body.is-cr .st-tr{display:none!important}
 /* v454 코인 목록도 주식과 같은 모양(▲+0.66% · 작은 차트 · 보기) */
-#cfStk .st-row[data-stsym^="KRW-"] .st-nm{min-width:0!important}html body #pgCoin #cfStk .st-row[data-stsym^="KRW-"] .st-pr b{letter-spacing:-.03em;white-space:nowrap;font-size:13px!important}html body #cfStk .st-row[data-stsym^="KRW-"] .st-nm b{white-space:nowrap}#cfStk .st-row[data-stsym^="KRW-"] .st-spark{width:48px}
+#cfStk .st-row[data-stsym^="KRW-"] .st-nm{min-width:0!important}html body .sh2-tip{display:block;font-style:normal;font-size:9px;color:#9AA0A6;font-weight:400}
+html body #pgCoin #cfStk .st-row[data-stsym^="KRW-"] .st-pr b{letter-spacing:-.03em;white-space:nowrap;font-size:13px!important}html body #cfStk .st-row[data-stsym^="KRW-"] .st-nm b{white-space:nowrap}#cfStk .st-row[data-stsym^="KRW-"] .st-spark{width:48px}
 #cfStk .st-row[data-stsym^="KRW-"] .st-pr b{font-variant-numeric:tabular-nums;border-radius:4px;padding:0 2px}
 #cfStk .st-row .st-pr b.cr-up{animation:crUp .6s ease-out}#cfStk .st-row .st-pr b.cr-dn{animation:crDn .6s ease-out}
 #stOv .st-body.is-cr .st-coin{display:none!important}#stOv .st-body.is-cr .st-pm>em{font-size:14px!important;margin-top:2px}#stOrd.is-cr .so-p b{font-size:12px!important;letter-spacing:-.3px}#stOrd.is-cr .so-p{padding:5px 4px}
