@@ -902,7 +902,7 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 .es-sub{display:flex;gap:6px;margin:0 0 10px}.es-sub button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px!important;padding:0 8px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;background:#EFEFEF!important;color:#777!important;font-size:12px!important}
 .es-sub button.on{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}.es-sub .pxi{width:13px;height:13px}
 .es-room{position:relative;border-radius:14px;overflow:hidden;margin:0 0 10px;background:#EEE center/cover no-repeat}
-.es-room-br{aspect-ratio:3/2;background-image:url(img/estate/room-broker.jpg?v=3)}
+.es-room-br{aspect-ratio:3/2;background-image:url(img/estate/room-broker.jpg?v=4)}
 .es-room-bank{aspect-ratio:238/114;background-image:url(img/estate/room-bank.jpg?v=2)}
 .es-wait{position:relative;display:flex;align-items:flex-end;gap:6px;min-height:96px;margin:-2px 0 10px;padding:34px 8px 6px;border-radius:12px;background:#F6F1E8;overflow-x:auto;overflow-y:visible}
 .es-wait-h{position:absolute;left:10px;top:7px;font-size:10px;font-weight:700;color:#8A7A66}
