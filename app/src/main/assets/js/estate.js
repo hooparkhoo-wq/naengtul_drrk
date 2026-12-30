@@ -544,8 +544,12 @@ function detPaint(){if(!DET)return;const {gu,id}=DET;const p=findP(gu,id),det=(D
 
 /* ── 사기 ── */
 let BUY=null;
-function buyOpen(){const {gu,id}=DET;const dl=DET.deal&&DET.deal.kind==='sale'&&DET.deal.exp>Date.now()?DET.deal:null;const LS0=listings(gu,id,DET.area);if(!dl&&!LS0.sale){toast('지금은 매매 매물이 없어요');return}const p=findP(gu,id),det=(D.d[gu]||{})[id];const t=lastOf(det,DET.area);BUY={gu,id,deal:dl?dl.id:null,lkey:dl?null:LS0.sale.key,area:dl?dl.area:t[1],price:dl?dl.price:LS0.sale.price,dep0:Math.min(Math.round(jeonOf(det,t[1],p)),Math.round(t[3]*1e4*.9)),loan:es().buyLoan!=null?Math.min(90,es().buyLoan):50,mode:Object.values(es().own).some(o=>o.mode==='live')?'rent':'live',type:p.type,name:p.name||TY[p.type][0],dong:p.dong};buyPaint()}
+function buyOpen(){const {gu,id}=DET;const dl=DET.deal&&DET.deal.kind==='sale'&&DET.deal.exp>Date.now()?DET.deal:null;const LS0=listings(gu,id,DET.area);if(!dl&&!LS0.sale){toast('지금은 매매 매물이 없어요');return}const p=findP(gu,id),det=(D.d[gu]||{})[id];const t=lastOf(det,DET.area);{const J0=Math.round(jeonOf(det,t[1],p));const pr=dl?dl.price:LS0.sale.price;var dep0=J0,depEst=0;if(!J0){const r=jRatio(gu,p.type);dep0=Math.round(pr*r/1e6)*1e6;depEst=Math.round(r*100)}dep0=Math.min(dep0,Math.round(pr*.9))}
+  BUY={gu,id,depEst,deal:dl?dl.id:null,lkey:dl?null:LS0.sale.key,area:dl?dl.area:t[1],price:dl?dl.price:LS0.sale.price,dep0,loan:es().buyLoan!=null?Math.min(90,es().buyLoan):50,mode:Object.values(es().own).some(o=>o.mode==='live')?'rent':'live',type:p.type,name:p.name||TY[p.type][0],dong:p.dong};buyPaint()}
 function buyCalc(B){const dep=B.mode==='gap'?B.dep0:0;const loan=Math.max(0,Math.min(Math.round(B.price*B.loan/100),Math.round(B.price*.9-dep)));const tax=Math.round(B.price*TAX[B.type]);return {dep,loan,tax,need:B.price-loan-dep+tax}}
+/* 전세 시세가 없는 집: 그 구 · 그 종류의 평균 전세가율(전세 평당가 ÷ 매매 평당가, 최근 3달)로 잡아요 */
+function jRatio(gu,type){const g=D.sum&&D.sum.gu[gu];const av=a=>a&&a.length?a.slice(-3).reduce((x,y)=>x+y[1],0)/Math.min(3,a.length):0;
+  const r=g?av((g.j||{})[type])/(av((g.s||{})[type])||1):0;return r>.2&&r<.95?r:({apt:.55,rh:.7,of:.75}[type]||.6)}
 const backDep=mode=>mode==='live'&&!liveOwn()&&es().home?(es().home.dep||0):0;   /* 입주하면 지금 사는 전월세 보증금을 돌려받아 같이 써요 */
 function buyPaint(){const B=BUY;if(B.mode==='gap'&&!B.dep0)B.mode='rent';const {dep,loan,tax,need}=buyCalc(B),c=cash()+backDep(B.mode),cash0=cash();
   /* 한눈에: 대출 비율 × (그냥 사기 · 갭투자) 마다 필요한 현금과 모자라는 돈 */
@@ -557,7 +561,7 @@ function buyPaint(){const B=BUY;if(B.mode==='gap'&&!B.dep0)B.mode='rent';const {
     <div class="es-kvs"><div><span>대출 금액</span><b>${won(loan)}</b></div><div><span>매주 이자</span><b>${won(loan*LOAN_RATE/52)}</b></div>${dep?`<div><span>전세 보증금</span><b>${won(dep)}</b></div>`:''}<div><span>취득세</span><b>${won(tax)}</b></div><div><span>내 돈으로 낼 금액</span><b>${won(need)}</b></div><div><span>${backDep(B.mode)?'쓸 수 있는 돈 (보증금 포함)':'보유 현금'}</span><b>${won(c)}</b></div>${c<need?`<div class="es-kv-w"><span>모자라는 돈</span><b style="color:#C2410C">${won(need-c)}</b></div>`:`<div class="es-kv-w"><span>사고 남는 돈</span><b style="color:#15803D">${won(c-need)}</b></div>`}</div>
     <div class="es-lh"><b>한눈에 비교 · 필요한 현금</b></div>${mx}
     <div class="es-kv"><span>사고 나서</span><div class="es-loans">${[['live','입주하기'],['rent','월세 내놓기'],['gap','전세 끼고(갭투자)']].map(([k,n])=>`<button type="button" class="es-chip sm${B.mode===k?' on':''}" data-esbmode="${k}"${k==='gap'&&!B.dep0?' disabled':''}>${n}</button>`).join('')}</div></div>
-    ${B.mode==='gap'?`<p class="es-note">세입자 전세 보증금 ${won(dep)}만큼 덜 내요 · 팔 때 돌려줘요 · 월세는 없어요</p>`:''}
+    ${B.mode==='gap'?`<p class="es-note">세입자 전세 보증금 ${won(dep)}만큼 덜 내요 · 팔 때 돌려줘요 · 월세는 없어요${B.depEst?` · 이 집은 전세 거래가 없어서 ${GU[B.gu]} 평균 전세가율 ${B.depEst}%로 잡았어요`:''}</p>`:''}
     <button type="button" class="es-b es-b-go es-b-full" data-esdobuy${c<need?' disabled':''}>${c<need?'현금이 모자라요':'구매'}</button></div>`)}
 function doBuy(){const B=BUY;if(!B)return;if(typeof VISIT!=='undefined'&&VISIT){toast('내 홈피에서 살 수 있어요');return}
   const {dep,loan,need}=buyCalc(B);
