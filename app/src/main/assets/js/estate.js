@@ -50,10 +50,13 @@ function brNorm(b){b=b&&typeof b==='object'?b:{};return {ten:Array.isArray(b.ten
 const FP={price:[['','전체'],['0-50000','5억 이하'],['50000-100000','5~10억'],['100000-200000','10~20억'],['200000-','20억 이상']],
   area:[['','전체'],['0-20','20평 이하'],['20-30','20평대'],['30-40','30평대'],['40-','40평 이상']],
   age:[['','전체'],['0-5','5년 이내'],['0-10','10년 이내'],['0-20','20년 이내'],['20-','20년 넘음']]};
-function fNorm(f){f=f&&typeof f==='object'?f:{};const ty=Array.isArray(f.types)?f.types.filter(t=>TY[t]):[];return {deal:f.deal==='jeon'?'jeon':'sale',types:ty.length?ty:['apt'],price:FP.price.some(x=>x[0]===f.price)?f.price:'',area:FP.area.some(x=>x[0]===f.area)?f.area:'',age:FP.age.some(x=>x[0]===f.age)?f.age:''}}
+function fNorm(f){f=f&&typeof f==='object'?f:{};const ty=Array.isArray(f.types)?f.types.filter(t=>TY[t]):[];return {deal:['jeon','wol'].includes(f.deal)?f.deal:'sale',types:ty.length?ty:['apt'],price:FP.price.some(x=>x[0]===f.price)?f.price:'',area:FP.area.some(x=>x[0]===f.area)?f.area:'',age:FP.age.some(x=>x[0]===f.age)?f.age:''}}
 const inR=(v,r)=>{if(!r)return true;const [a,b]=r.split('-');return v>=(+a||0)&&(b===''||b==null||v<(+b))};
-function fPass(p){const f=es().f;if(!f.types.includes(p.type))return false;const pr=f.deal==='jeon'?p.jeon:p.price;if(f.deal==='jeon'&&!p.jeon)return false;
-  if(!inR(pr,f.price))return false;if(!inR(py(p.area),f.area))return false;if(f.age){if(!p.by)return false;if(!inR(new Date().getFullYear()-p.by,f.age))return false}return true}
+/* 월세: 단지 상세 자료(구별)에서 그 평형 월세 평균(보증금 · 월세)을 꺼내요 */
+function wolOf(p){if(p._w!==undefined)return p._w;const det=(D.d[p.gu||es().gu]||{})[p.id];if(!det)return null;const r=det.rent||{};let b=null,bd=1e9;for(const [a,x] of Object.entries(r)){const d=Math.abs(+a-p.area);if(x[2]>0&&d<bd){bd=d;b=x}}p._w=b&&bd<8?{dep:b[1],mon:b[2]}:false;return p._w}
+function fPass(p){const f=es().f;if(!f.types.includes(p.type))return false;const W=f.deal==='wol';const pr=f.deal==='jeon'?p.jeon:p.price;if(f.deal==='jeon'&&!p.jeon)return false;
+  if(W){const w=wolOf(p);if(!w)return false}
+  if(!W&&!inR(pr,f.price))return false;if(!inR(py(p.area),f.area))return false;if(f.age){if(!p.by)return false;if(!inR(new Date().getFullYear()-p.by,f.age))return false}return true}
 function esSave(){clearTimeout(E_T);E_T=setTimeout(()=>{try{localStorage.setItem(ES_K,JSON.stringify(E))}catch(e){}},400)}
 function esSaveNow(){clearTimeout(E_T);try{localStorage.setItem(ES_K,JSON.stringify(E))}catch(e){}}
 
@@ -281,22 +284,22 @@ function chipsHTML(withAll){return `<div class="es-chips" role="radiogroup">${TY
 let FOPEN='';
 function fBarHTML(){const f=es().f;const lab=(k)=>{const o=FP[k].find(x=>x[0]===f[k]);return f[k]?o[1]:{price:'가격',area:'평형',age:'준공'}[k]};
   const tyLab=f.types.length===4?'전체 종류':f.types.length===1?TY[f.types[0]][0]:`${TY[f.types[0]][0]} +${f.types.length-1}`;
-  const on=k=>f[k]?' on':'';const any=f.price||f.area||f.age||f.deal==='jeon'||f.types.length!==1||f.types[0]!=='apt';
-  return `<div class="es-fbar"><button type="button" class="es-fc on" data-esfo="deal">${f.deal==='jeon'?'전세':'매매'}<i class="es-cv"></i></button><button type="button" class="es-fc on" data-esfo="types">${tyLab}<i class="es-cv"></i></button><button type="button" class="es-fc${on('price')}" data-esfo="price">${lab('price')}<i class="es-cv"></i></button><button type="button" class="es-fc${on('area')}" data-esfo="area">${lab('area')}<i class="es-cv"></i></button><button type="button" class="es-fc${on('age')}" data-esfo="age">${lab('age')}<i class="es-cv"></i></button>${any?'<button type="button" class="es-fc es-freset" data-esfreset>초기화</button>':''}</div>${FOPEN?fPopHTML(FOPEN):''}`}
+  const on=k=>f[k]?' on':'';const any=f.price||f.area||f.age||f.deal!=='sale'||f.types.length!==1||f.types[0]!=='apt';
+  return `<div class="es-fbar"><button type="button" class="es-fc on" data-esfo="deal">${f.deal==='jeon'?'전세':f.deal==='wol'?'월세':'매매'}<i class="es-cv"></i></button><button type="button" class="es-fc on" data-esfo="types">${tyLab}<i class="es-cv"></i></button><button type="button" class="es-fc${on('price')}" data-esfo="price">${lab('price')}<i class="es-cv"></i></button><button type="button" class="es-fc${on('area')}" data-esfo="area">${lab('area')}<i class="es-cv"></i></button><button type="button" class="es-fc${on('age')}" data-esfo="age">${lab('age')}<i class="es-cv"></i></button>${any?'<button type="button" class="es-fc es-freset" data-esfreset>초기화</button>':''}</div>${FOPEN?fPopHTML(FOPEN):''}`}
 function fPopHTML(k){const f=es().f;let opts='';
-  if(k==='deal')opts=[['sale','매매'],['jeon','전세']].map(([v,n])=>`<button type="button" class="es-chip sm${f.deal===v?' on':''}" data-esfset="deal" data-v="${v}">${n}</button>`).join('');
+  if(k==='deal')opts=[['sale','매매'],['jeon','전세'],['wol','월세']].map(([v,n])=>`<button type="button" class="es-chip sm${f.deal===v?' on':''}" data-esfset="deal" data-v="${v}">${n}</button>`).join('');
   else if(k==='types')opts=TYK.map(t=>`<button type="button" class="es-chip sm${f.types.includes(t)?' on':''}" data-esfset="types" data-v="${t}"><i class="es-dot" style="background:${TY[t][1]}"></i>${TY[t][0]}</button>`).join('');
   else opts=FP[k].map(([v,n])=>`<button type="button" class="es-chip sm${f[k]===v?' on':''}" data-esfset="${k}" data-v="${v}">${n}</button>`).join('');
   return `<div class="es-fpop">${opts}</div>`}
 function guSel(){return `<label class="es-gu">${pxi('esMap')}<select data-esgu aria-label="구">${Object.entries(GU).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,n])=>`<option value="${k}"${es().gu===k?' selected':''}>${n}</option>`).join('')}</select></label>`}
 function sortSel(){const o=[['new','최신순'],['hi','비싼순'],['lo','싼순'],['up','오른순']];return `<label class="es-sort"><select data-essort aria-label="정렬">${o.map(([k,n])=>`<option value="${k}"${es().sort===k?' selected':''}>${n}</option>`).join('')}</select></label>`}
-function rows(list){const J=es().f.deal==='jeon';const yr=new Date().getFullYear();return list.map(p=>{const c=p.prev?pct(p.price,p.prev):0;const age=p.by?`${p.by}년(${yr-p.by+1}년차)`:'';
+function rows(list){const J=es().f.deal==='jeon',W=es().f.deal==='wol';const yr=new Date().getFullYear();return list.map(p=>{const c=p.prev?pct(p.price,p.prev):0;const age=p.by?`${p.by}년(${yr-p.by+1}년차)`:'';
   return `<li><button type="button" class="es-row es-card2${SEL===p.id?' sel':''}" data-esid="${esc(p.id)}" data-esg="${p.gu}"><span class="es-c2-t">${esc(p.dong)} ${esc(TY[p.type][0])}</span><b class="es-c2-nm">${esc(p.name||TY[p.type][0])}</b>
-    <span class="es-c2-pr">${J?`전세 ${eok(p.jeon)}`:`매매 ${eok(p.price)}`}${!J&&c?chg(c):''}</span>
+    <span class="es-c2-pr">${W&&wolOf(p)?`월세 ${eok(wolOf(p).dep)} / ${eok(wolOf(p).mon)}`:J?`전세 ${eok(p.jeon)}`:`매매 ${eok(p.price)}`}${!J&&!W&&c?chg(c):''}</span>
     <span class="es-c2-m">${TY[p.type][0]}${age?' | '+age:''}</span><span class="es-c2-m">${py(p.area)}평 (전용 ${Math.round(p.area*10)/10}㎡)${J?` | 매매 ${eok(p.price)}`:p.jeon?` | 전세 ${eok(p.jeon)}`:''}</span>
     <span class="es-c2-b"><i class="es-bd-g">실거래 ${dt(p.date)}</i>${p.n>1?`<i class="es-bd-r">거래 ${p.n}건</i>`:''}</span></button></li>`}).join('')}
-function sorted(list){const s=es().sort;const a=[...list];const V=p=>es().f.deal==='jeon'?p.jeon:p.price;if(s==='hi')a.sort((x,y)=>V(y)-V(x));else if(s==='lo')a.sort((x,y)=>V(x)-V(y));else if(s==='up')a.sort((x,y)=>(y.prev?pct(y.price,y.prev):-99)-(x.prev?pct(x.price,x.prev):-99));else a.sort((x,y)=>y.date-x.date);return a}
-const curList=()=>(D.g[es().gu]||[]).filter(fPass);
+function sorted(list){const s=es().sort;const a=[...list];const V=p=>es().f.deal==='jeon'?p.jeon:es().f.deal==='wol'?((wolOf(p)||{}).mon||0):p.price;if(s==='hi')a.sort((x,y)=>V(y)-V(x));else if(s==='lo')a.sort((x,y)=>V(x)-V(y));else if(s==='up')a.sort((x,y)=>(y.prev?pct(y.price,y.prev):-99)-(x.prev?pct(x.price,x.prev):-99));else a.sort((x,y)=>y.date-x.date);return a}
+const curList=()=>{const g=es().gu;if(es().f.deal==='wol'&&!D.d[g]){if(!curList._ld){curList._ld=1;loadD(g).then(()=>{curList._ld=0;MAP.pinsSig='';esPaint()},()=>{curList._ld=0})}return []}return (D.g[g]||[]).filter(fPass)};
 function emptyHTML(){return D.fail.sum||D.fail['g'+es().gu]?`<p class="es-empty">${pxi('esHouse')}<span>실거래가 준비 중</span></p>`:`<p class="es-empty es-loadtxt">${pxi('esHouse')}<span>불러오는 중</span></p>`}
 
 /* ── 검색 (단지 이름 · 동 · 지번 · 구) ── */
@@ -417,8 +420,8 @@ window.esMapView=function(ids){MAP.vis=Array.isArray(ids)?ids:null;if(MAP.pick&&
 window.esMapList=function(ids){MAP.pick=ids;MAP.pickT=Date.now();LIST_N=40;try{playSfx('tap')}catch(e){}const vm=page()?.querySelector('.es-vmap');if(vm){mapUpdate(vm);vm.querySelector('.es-listh')?.scrollIntoView({behavior:'smooth',block:'start'})}};
 window.esMapPick=function(id){SEL=id;esPaint();const p=findP(es().gu,id);if(p)mapApi()?.select(id)};
 const mapApi=()=>{try{return MAP.ready&&MAP.frame&&MAP.frame.contentWindow&&MAP.frame.contentWindow.esMap||null}catch(e){return null}};
-function pushPins(){const api=mapApi();if(!api)return;const list=curList();const sig=es().gu+JSON.stringify(es().f)+list.length+(SEL||'');if(sig===MAP.pinsSig)return;MAP.pinsSig=sig;const J=es().f.deal==='jeon';
-  api.setPins(list.map(p=>({id:p.id,lng:p.lng,lat:p.lat,tag:py(p.area)+'평',l1:J?'전 '+eok(p.jeon):'매 '+eok(p.price),l2:J?'':(p.jeon?'전 '+eok(p.jeon):''),label:eok(J?p.jeon:p.price),color:TY[p.type][1],sel:p.id===SEL})))}
+function pushPins(){const api=mapApi();if(!api)return;const list=curList();const sig=es().gu+JSON.stringify(es().f)+list.length+(SEL||'');if(sig===MAP.pinsSig)return;MAP.pinsSig=sig;const J=es().f.deal==='jeon',W=es().f.deal==='wol';
+  api.setPins(list.map(p=>{const w=W&&wolOf(p);return {id:p.id,lng:p.lng,lat:p.lat,tag:py(p.area)+'평',l1:W?'월 '+eok(w.mon):J?'전 '+eok(p.jeon):'매 '+eok(p.price),l2:W?'보 '+eok(w.dep):J?'':(p.jeon?'전 '+eok(p.jeon):''),label:W?eok(w.mon):eok(J?p.jeon:p.price),color:TY[p.type][1],sel:p.id===SEL}}))}
 function flyGu(){const api=mapApi();if(!api)return;const g=D.sum&&D.sum.gu[es().gu];const list=curList();let c=g&&g.c;if(!c&&list.length)c=[list.reduce((s,p)=>s+p.lng,0)/list.length,list.reduce((s,p)=>s+p.lat,0)/list.length];if(c)api.fly(c[0],c[1],3200,-40)}
 
 /* ── 상세 ── */
