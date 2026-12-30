@@ -493,16 +493,22 @@ function detPaint(){if(!DET)return;const {gu,id}=DET;const p=findP(gu,id),det=(D
 let BUY=null;
 function buyOpen(){const {gu,id}=DET;const dl=DET.deal&&DET.deal.kind==='sale'&&DET.deal.exp>Date.now()?DET.deal:null;const LS0=listings(gu,id,DET.area);if(!dl&&!LS0.sale){toast('지금은 매매 매물이 없어요');return}const p=findP(gu,id),det=(D.d[gu]||{})[id];const t=lastOf(det,DET.area);BUY={gu,id,deal:dl?dl.id:null,lkey:dl?null:LS0.sale.key,area:dl?dl.area:t[1],price:dl?dl.price:LS0.sale.price,dep0:Math.min(Math.round(jeonOf(det,t[1],p)),Math.round(t[3]*1e4*.9)),loan:es().buyLoan!=null?Math.min(60,es().buyLoan):50,mode:Object.values(es().own).some(o=>o.mode==='live')?'rent':'live',type:p.type,name:p.name||TY[p.type][0],dong:p.dong};buyPaint()}
 function buyCalc(B){const dep=B.mode==='gap'?B.dep0:0;const loan=Math.max(0,Math.min(Math.round(B.price*B.loan/100),Math.round(B.price*.9-dep)));const tax=Math.round(B.price*TAX[B.type]);return {dep,loan,tax,need:B.price-loan-dep+tax}}
-function buyPaint(){const B=BUY;if(B.mode==='gap'&&!B.dep0)B.mode='rent';const {dep,loan,tax,need}=buyCalc(B),c=cash();
+const backDep=mode=>mode==='live'&&!liveOwn()&&es().home?(es().home.dep||0):0;   /* 입주하면 지금 사는 전월세 보증금을 돌려받아 같이 써요 */
+function buyPaint(){const B=BUY;if(B.mode==='gap'&&!B.dep0)B.mode='rent';const {dep,loan,tax,need}=buyCalc(B),c=cash()+backDep(B.mode),cash0=cash();
+  /* 한눈에: 대출 비율 × (그냥 사기 · 갭투자) 마다 필요한 현금과 모자라는 돈 */
+  const modes=[[B.mode==='gap'?'live':B.mode,'그냥 사기'],...(B.dep0?[['gap','갭투자']]:[])];
+  const gcs=`grid-template-columns:44px repeat(${modes.length},1fr)`;const mx=`<div class="es-bmx"><div class="es-bmx-r es-bmx-h" style="${gcs}"><span>대출</span>${modes.map(m=>`<span>${m[1]}</span>`).join('')}</div>${LOANS.map(l=>`<div class="es-bmx-r" style="${gcs}"><span>${l}%</span>${modes.map(([m])=>{const o=buyCalc({...B,loan:l,mode:m});const av=cash0+backDep(m);const sh=o.need-av;const on=B.loan===l&&(B.mode===m||(m!=='gap'&&B.mode!=='gap'));return `<button type="button" class="es-bmx-c${on?' on':''}${sh>0?' no':''}" data-esbpick="${l}|${m}"><b>${won(o.need)}</b><em>${sh>0?`${won(sh)} 모자라요`:'살 수 있어요'}</em></button>`}).join('')}</div>`).join('')}</div>`;
   ovShow('esBuyOv',`<div class="es-pop es-buypop" role="dialog" aria-label="거래하기"><div class="es-dh">${ico(B.type)}<div class="es-dn"><b>${esc(B.name)}</b><em>${esc(B.dong)} · ${py(B.area)}평</em></div><button type="button" class="es-x" data-esclose aria-label="닫기">✕</button></div>
     <div class="es-big"><b>${won(B.price)}</b></div>
     <div class="es-kv"><span>대출 비율</span><div class="es-loans">${LOANS.map(l=>`<button type="button" class="es-chip sm${B.loan===l?' on':''}" data-esloan="${l}">${l}%</button>`).join('')}</div></div>
-    <div class="es-kvs"><div><span>대출 금액</span><b>${won(loan)}</b></div><div><span>매주 이자</span><b>${won(loan*LOAN_RATE/52)}</b></div>${dep?`<div><span>전세 보증금</span><b>${won(dep)}</b></div>`:''}<div><span>취득세</span><b>${won(tax)}</b></div><div><span>내 돈으로 낼 금액</span><b>${won(need)}</b></div><div class="es-kv-w"><span>보유 현금</span><b class="${c<need?'dn':''}">${won(c)}</b></div></div>
+    <div class="es-kvs"><div><span>대출 금액</span><b>${won(loan)}</b></div><div><span>매주 이자</span><b>${won(loan*LOAN_RATE/52)}</b></div>${dep?`<div><span>전세 보증금</span><b>${won(dep)}</b></div>`:''}<div><span>취득세</span><b>${won(tax)}</b></div><div><span>내 돈으로 낼 금액</span><b>${won(need)}</b></div><div><span>${backDep(B.mode)?'쓸 수 있는 돈 (보증금 포함)':'보유 현금'}</span><b>${won(c)}</b></div>${c<need?`<div class="es-kv-w"><span>모자라는 돈</span><b style="color:#C2410C">${won(need-c)}</b></div>`:`<div class="es-kv-w"><span>사고 남는 돈</span><b style="color:#15803D">${won(c-need)}</b></div>`}</div>
+    <div class="es-lh"><b>한눈에 비교 · 필요한 현금</b></div>${mx}
     <div class="es-kv"><span>사고 나서</span><div class="es-loans">${[['live','입주하기'],['rent','월세 내놓기'],['gap','전세 끼고(갭투자)']].map(([k,n])=>`<button type="button" class="es-chip sm${B.mode===k?' on':''}" data-esbmode="${k}"${k==='gap'&&!B.dep0?' disabled':''}>${n}</button>`).join('')}</div></div>
     ${B.mode==='gap'?`<p class="es-note">세입자 전세 보증금 ${won(dep)}만큼 덜 내요 · 팔 때 돌려줘요 · 월세는 없어요</p>`:''}
     <button type="button" class="es-b es-b-go es-b-full" data-esdobuy${c<need?' disabled':''}>${c<need?'현금이 모자라요':'구매'}</button></div>`)}
 function doBuy(){const B=BUY;if(!B)return;if(typeof VISIT!=='undefined'&&VISIT){toast('내 홈피에서 살 수 있어요');return}
   const {dep,loan,need}=buyCalc(B);
+  if(cash()+backDep(B.mode)<need){toast('현금이 모자라요');return}if(backDep(B.mode))homeLeave();
   if(!coSpend(need,`부동산 구매 · ${B.name}`)){toast('현금이 모자라요');return}
   const s=es();const key=`${B.id}|${Math.round(B.area)}`;if(B.mode==='live'){for(const o of Object.values(s.own))if(o.mode==='live')o.mode='vac';homeLeave()}
   if(B.deal){const b=brDay();const dx=b.deals.find(x=>x.id===B.deal);if(dx&&dx.lkey)s.used[dx.lkey]=1;b.deals=b.deals.filter(x=>x.id!==B.deal)}if(B.lkey)s.used[B.lkey]=1;
@@ -659,7 +665,7 @@ function doSell(key){const s=es(),o=s.own[key];if(!o)return;const get=Math.round
   delete s.own[key];esSaveNow();ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('매도 완료');esPaint();setTimeout(homeEnsure,1500)}
 
 /* ── 이벤트 ── */
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esrgx],[data-esfreset],[data-esres],[data-esgeo],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal],[data-esmove],[data-esmovein],[data-esmovemap]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esrgx],[data-esfreset],[data-esres],[data-esgeo],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal],[data-esmove],[data-esmovein],[data-esmovemap],[data-esbpick]');if(!t)return;
   const d=t.dataset;const tap=()=>{try{playSfx('tap')}catch(x){}};
   if(d.espickx!==undefined){MAP.pick=null;tap();esPaint();return}
   if(d.esfo){FOPEN=FOPEN===d.esfo?'':d.esfo;tap();esPaint();return}
@@ -703,6 +709,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(d.esslgo!==undefined){if(t.disabled)return;slGo();return}
   if(d.esslx){const o=es().own[d.esslx];if(!o)return;o.sl=null;esSaveNow();tap();toast('매물을 내렸어요');if(DET)detPaint();esPaint();return}
   if(d.esloan){BUY.loan=+d.esloan;tap();buyPaint();return}
+  if(d.esbpick){const [l,m]=d.esbpick.split('|');BUY.loan=+l;es().buyLoan=+l;BUY.mode=m;tap();buyPaint();return}
   if(d.esbmode){if(t.disabled)return;BUY.mode=d.esbmode;tap();buyPaint();return}
   if(d.esdobuy!==undefined){if(t.disabled)return;const B=BUY;ovHide('esBuyOv');ctStart({role:'buyer',kind:'sale',addr:`${GU[B.gu]} ${B.dong} ${B.name}`,price:B.price,val:B.price},()=>{doBuy()});return}
   if(d.esct!==undefined&&t.type!=='checkbox'){ctAct(d.esct);return}
@@ -996,6 +1003,13 @@ html body .es-rg-w input[type=range]{position:absolute;left:0;top:0;width:100%!i
 .es-rg-w input[type=range]::-webkit-slider-runnable-track{background:none}
 .es-rg-m{position:relative;height:13px;margin:3px 10px 0}.es-rg-m span{position:absolute;transform:translateX(-50%);font-size:9.5px;color:#9AA0A6;white-space:nowrap}.es-rg-w{margin:0 0}
 .es-res-geo .es-nm b{color:#15803D}
+.es-bmx{margin:0 0 10px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #ECEDEF}
+.es-bmx-r{display:grid;align-items:stretch;border-top:1px solid #F0F1F3}.es-bmx-r:first-child{border-top:0}
+.es-bmx-r>span{display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#6B7280;background:#FAFAFA}
+.es-bmx-h>span{padding:5px 0;font-size:10px;font-weight:700;color:#555}
+html body .es-bmx-c{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:0!important;padding:6px 8px!important;border:0!important;border-left:1px solid #F0F1F3!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;text-align:left}
+.es-bmx-c b{font-size:11.5px;color:#111}.es-bmx-c em{font-style:normal;font-size:9.5px;color:#15803D}.es-bmx-c.no em{color:#C2410C}
+html body .es-bmx-c.on{background:#F4FBE3!important;box-shadow:inset 0 0 0 2px var(--accent-point)!important}
 .es-aghead{display:flex;align-items:center;gap:10px;margin:0 0 12px}.es-aghead .es-npc{flex:0 0 auto;width:44px;height:44px}.es-aghead .es-npc svg{width:100%;height:100%}
 .es-aghead .es-say{flex:1;background:#F4F6F8;border-radius:12px;padding:10px 12px;font-size:12px;color:#333}
 .es-ag{list-style:none;margin:0 0 12px;padding:0}.es-ag-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #F0F1F3}
