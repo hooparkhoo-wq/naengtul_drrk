@@ -281,7 +281,7 @@ function ctPaint(){const c=CT;if(!c)return;const ratio=c.val?c.mort/c.val:0;cons
       <p class="es-note">특약은 계약서에 직접 적어야 지켜져요</p>`;
     foot=`<button type="button" class="es-b es-b-go es-b-full" data-esct="next">다음</button>`}
   else if(c.step===3){const B=c.role==='buyer';
-    const items=B?['등기부 갑구 · 을구 확인 완료','매도인 신분증과 등기 명의 대조 완료','특약에 \'잔금일까지 근저당 말소\' 명시 완료','계약 후 30일 안에 실거래 신고하기']:['을구 근저당 채권최고액 확인 완료','소유자 신분증과 계약자 대조 완료','특약에 \'대항력 전 담보 설정 금지\' 명시 완료','전세보증금 반환보증(HUG) 가입 확인'];
+    const items=B?['등기부 갑구 · 을구 확인 완료','매도인 신분증과 등기 명의 대조 완료','특약에 \'잔금일까지 근저당 말소\' 명시 완료','계약 후 30일 안에 실거래 신고하기']:['을구 근저당 채권최고액 확인 완료','소유자 신분증과 계약자 대조 완료','특약에 \'대항력 전 담보 설정 금지\' 명시 완료',c.kind==='wol'?'전입신고 · 확정일자 받을 날짜 확인(소액 보증금 우선변제)':'전세보증금 반환보증(HUG) 가입 확인'];
     const dis=i=>(i===2&&!c.clause)||(i===0&&c.a2==null)||(i===1&&c.a1==null);
     body=`<p class="es-q">계약 전에 꼭 확인해요</p><ul class="es-chk">${items.map((t,i)=>`<li><label class="es-tk${dis(i)?' dis':''}"><input type="checkbox" data-esct="chk:${i}"${c.chk[i]?' checked':''}${dis(i)?' disabled':''}><span>${t}</span></label></li>`).join('')}</ul>
       ${!B&&c.role==='tenant'&&c.kind==='jeon'?`<label class="es-tk es-hug"><input type="checkbox" data-esct="hug"${c.hug?' checked':''}><span>전세보증보험도 같이 가입 · 수수료 ${won(hugFee(c.dep))} <em>사기를 당해도 보증금 100% 보호</em></span></label>`:''}
