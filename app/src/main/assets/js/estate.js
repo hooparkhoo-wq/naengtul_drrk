@@ -169,6 +169,26 @@ function homeLine(){const L=liveOwn(),h=es().home;const mv='<button type="button
   if(L)return box('',`사는 집 · ${esc(L.name)}`,'내 집');
   if(h)return box('',`사는 집 · ${esc(h.name)}`,h.kind==='jeon'?`전세 ${won(h.dep)}`:`월세 ${won(h.mon)} · 보증금 ${won(h.dep)}`);
   return box(' es-home-no','살 집이 없어요','전세나 월세라도 구해야 해요')}
+/* ── 은행원: 출근 기록 · 신용으로 대출 한도 알려줘요 ── */
+const WJOBS=[["주니어 백엔드 개발자", 808000], ["프론트엔드 개발자", 769000], ["게임 개발자", 769000], ["데이터 분석가", 808000], ["AI 엔지니어", 1058000], ["보안 전문가", 865000], ["UX 디자이너", 692000], ["그래픽 디자이너", 615000], ["마케터", 654000], ["서비스 기획자", 731000], ["영업 사원", 731000], ["인사 담당자", 673000], ["셰프", 615000], ["파티시에", 577000], ["바리스타", 529000], ["푸드 스타일리스트", 577000], ["소믈리에", 615000], ["제빵사", 558000], ["회계사", 1154000], ["세무사", 962000], ["변호사", 1538000], ["은행원", 962000], ["증권 애널리스트", 1154000], ["보험 설계사", 673000], ["간호사", 769000], ["약사", 1250000], ["수의사", 962000], ["치위생사", 635000], ["물리치료사", 615000], ["초등학교 선생님", 635000], ["학원 강사", 615000], ["사서", 615000], ["방송 PD", 865000], ["기자", 769000], ["유튜버", 577000], ["웹툰 작가", 673000], ["일러스트레이터", 577000], ["사진작가", 577000], ["플로리스트", 538000], ["조향사", 673000], ["건축가", 731000], ["인테리어 디자이너", 615000], ["파일럿", 1731000], ["승무원", 808000], ["소방관", 712000], ["경찰관", 712000], ["택배 기사", 865000], ["농부", 577000], ["어부", 615000], ["목수", 769000]];   /* 출근 탭 직업표(일급 계산용 사본) */
+function workInfo(){let w=null;try{w=JSON.parse(localStorage.getItem('fridge-chef-work')||'null')}catch(e){}if(!w)return null;
+  const J=WJOBS[w.job]||WJOBS[0];const lv=Math.max(1,w.level|0);const weekly=Math.round(J[1]*(1+0.08*(lv-1)));
+  const keys=Object.keys(w.weeks||{}).sort();const cur=keys.length?(w.weeks[keys[keys.length-1]]|0):0;
+  return {job:J[0],lv,years:Math.max(1,w.years|0),weekly,week:cur,total:w.total|0}}
+function bankOpen(){const s=es(),S=esSumAll(),W=workInfo();const cr=s.cred||0;
+  const rate=W?Math.min(1,W.total/40):0;const annual=W?W.weekly*52:0;
+  const credit=Math.max(0,Math.min(2e8,Math.round((annual*(.3+1.2*rate)+cr*1e6)/1e6)*1e6));const crRate=Math.max(4.5,(7.5-rate*2-Math.min(1,cr/100))).toFixed(1);
+  const lim=Math.round(S.val*LTV),left=Math.max(0,lim-S.loan);const own=Object.values(s.own);
+  ovShow('esBankOv',`<div class="es-pop es-buypop" role="dialog" aria-label="은행원"><div class="es-dh">${pxi('esBank')}<div class="es-dn"><b>은행원 상담</b><em>출근 기록과 신용으로 봐 드릴게요</em></div><button type="button" class="es-x" data-esclose aria-label="닫기">✕</button></div>
+    <div class="es-lh"><b>내 기록</b></div>
+    <dl class="es-kv2"><div><dt>직업</dt><dd>${W?`${esc(W.job)} · Lv.${W.lv} · ${W.years}년차`:'출근 기록 없음'}</dd></div><div><dt>출근 기록</dt><dd>${W?`누적 ${W.total}일 · 이번 주 ${W.week}일`:'-'}</dd></div><div><dt>주급</dt><dd>${W?won(W.weekly):'-'}</dd></div><div><dt>신용 점수</dt><dd>${cr>0?'+':''}${cr} · 예방 뱃지 ${s.badge||0}개</dd></div></dl>
+    <div class="es-lh"><b>신용대출</b></div>
+    <dl class="es-kv2"><div><dt>한도</dt><dd><b>${won(credit)}</b></dd></div><div><dt>금리</dt><dd>연 ${crRate}%</dd></div></dl>
+    <p class="es-note">출근을 꾸준히 할수록(누적 40일까지) · 신용 점수가 높을수록 한도가 늘고 금리가 내려가요</p>
+    <div class="es-lh"><b>주택담보대출 · LTV 60%</b></div>
+    <dl class="es-kv2"><div><dt>담보 평가액</dt><dd>${won(S.val)}</dd></div><div><dt>한도</dt><dd>${won(lim)}</dd></div><div><dt>쓰는 중</dt><dd>${won(S.loan)}</dd></div><div><dt>남은 한도</dt><dd><b>${won(left)}</b></dd></div></dl>
+    ${own.length?`<ul class="es-ag">${own.map(o=>`<li class="es-ag-row">${ico(o.type)}<span class="es-nm"><b>${esc(o.name)}</b><em>대출 ${won(o.loan||0)} · 더 빌릴 수 있는 돈 ${won(loanMax(o))}</em></span><button type="button" class="es-chip sm" data-esloanop="${esc(o.key)}">대출</button></li>`).join('')}</ul>`:'<p class="es-empty sm">집이 있으면 담보대출을 받을 수 있어요</p>'}</div>`)}
+
 /* ── 이사: 내 집으로 들어가기 · 꿀매물 전세 · 지도에서 다른 집 찾기 ── */
 function moveOpen(){const s=es(),L=liveOwn(),h=s.home;const mine=Object.values(s.own).filter(o=>o.mode!=='live'&&!o.sl);const b=brDay();const dj=b.deals.filter(x=>x.kind==='jeon');
   const cur=L?`${esc(L.name)} · 내 집`:h?`${esc(h.name)} · ${h.kind==='jeon'?'전세':'월세'} · 보증금 ${won(h.dep)}`:'없음';
@@ -624,7 +644,10 @@ function meHTML(){const img=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'img/de
 function subHTML(){const sb=es().sub;return `<div class="es-sub" role="tablist">${[['broker','esAgent','공인중개사'],['bank','esBank','냉털은행']].map(([k,ic,n])=>`<button type="button" role="tab" aria-selected="${sb===k}" class="${sb===k?'on':''}" data-essub="${k}">${pxi(ic)}<span>${n}</span></button>`).join('')}</div>`}
 function brokerHTML(){const b=brDay();const own=Object.values(es().own);const V=vacs(),P=pairs();
   const T4=b.ten.slice(-4);const slots=T4.map((t,i)=>`<button type="button" class="es-tn es-tn-${i}" data-esten="${esc(t.id)}" aria-label="${esc(t.name)}">${i===T4.length-1?`<span class="es-tn-say">${esc(t.speech)}</span>`:''}<span class="es-tn-nm">${esc(t.name)}</span>${tImg(t)}</button>`).join('');
-  const room=`<div class="es-room es-room-br" aria-label="냉털 공인중개사무소">${slots}</div>`;   /* 그림 속에 내 캐릭터가 이미 있어서 따로 안 올려요 */
+  const mp=es().mePos||{x:40,y:86};
+  const hot=[['agent',25.8,55,'중개사'],['bank',40.8,50,'은행원'],['ten',54,56,''],['ten',64.6,50,''],['ten',67.5,72,'']].map(([k,x,y,n])=>`<button type="button" class="es-hot" data-esnpc="${k}" style="left:${x}%;top:${y}%" aria-label="${n||'손님'}">${n?`<i>${n}</i>`:''}</button>`).join('');
+  const me=`<span class="es-me es-me-mv${mp.f?' flip':''}" style="left:${mp.x}%;top:${mp.y}%"><span class="es-tn-nm">${esc(String(typeof NICK!=='undefined'&&NICK||'나').slice(0,8))}</span><img class="es-npcimg" src="${esc((typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'img/default-char.png')}" alt="" draggable="false"></span>`;
+  const room=`<div class="es-room es-room-br" data-esroom aria-label="냉털 공인중개사무소 · 바닥을 누르면 걸어가요">${hot}${slots}${me}</div>`;
   const card=`<div class="es-bcard"><div class="es-bstats"><div><span>대기 세입자</span><b>${b.ten.length}명</b></div><div><span>오늘 계약</span><b>${b.mc} / ${MC_MAX}</b></div><div><span>누적 임대 수입</span><b>${won(b.income)}</b></div><div><span>빈 집</span><b>${V.length}채</b></div></div>
     <div class="wk-btns es-bbtns"><button type="button" class="wk-b1" data-esmatchbest${P.length&&b.mc<MC_MAX?'':' disabled'}>${P.length?`세입자 계약 체결 · ${P.length}`:'세입자 계약 체결'}</button><button type="button" class="wk-b2" data-estenopen>매물 · 세입자 조회</button></div></div>`;
   const sl=own.filter(o=>o.sl),ls=own.filter(o=>o.ls&&!o.sl),rest=own.filter(o=>!o.sl&&!o.ls);
@@ -665,7 +688,7 @@ function doSell(key){const s=es(),o=s.own[key];if(!o)return;const get=Math.round
   delete s.own[key];esSaveNow();ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('매도 완료');esPaint();setTimeout(homeEnsure,1500)}
 
 /* ── 이벤트 ── */
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esrgx],[data-esfreset],[data-esres],[data-esgeo],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal],[data-esmove],[data-esmovein],[data-esmovemap],[data-esbpick]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esrgx],[data-esfreset],[data-esres],[data-esgeo],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal],[data-esmove],[data-esmovein],[data-esmovemap],[data-esbpick],[data-esnpc],[data-esroom]');if(!t)return;
   const d=t.dataset;const tap=()=>{try{playSfx('tap')}catch(x){}};
   if(d.espickx!==undefined){MAP.pick=null;tap();esPaint();return}
   if(d.esfo){FOPEN=FOPEN===d.esfo?'':d.esfo;tap();esPaint();return}
@@ -709,6 +732,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(d.esslgo!==undefined){if(t.disabled)return;slGo();return}
   if(d.esslx){const o=es().own[d.esslx];if(!o)return;o.sl=null;esSaveNow();tap();toast('매물을 내렸어요');if(DET)detPaint();esPaint();return}
   if(d.esloan){BUY.loan=+d.esloan;tap();buyPaint();return}
+  if(d.esnpc){tap();if(d.esnpc==='bank'){ovHide('esLoanOv');bankOpen()}else{await Promise.all([...new Set(Object.values(es().own).map(o=>o.gu))].map(loadD));tenOpen('')}return}
+  if(d.esroom!==undefined&&!e.target.closest('.es-tn')){const r=t.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
+    /* 바닥 쪽만 걸을 수 있어요 */y=Math.max(58,Math.min(92,y));x=Math.max(4,Math.min(94,x));const s=es();const old=s.mePos||{x:40,y:86};s.mePos={x:+x.toFixed(1),y:+y.toFixed(1),f:x<old.x?1:0};esSave();
+    const me=t.querySelector('.es-me-mv');if(me){me.classList.toggle('flip',!!s.mePos.f);me.classList.add('walk');me.style.left=s.mePos.x+'%';me.style.top=s.mePos.y+'%';clearTimeout(me._wt);me._wt=setTimeout(()=>me.classList.remove('walk'),900)}return}
   if(d.esbpick){const [l,m]=d.esbpick.split('|');BUY.loan=+l;es().buyLoan=+l;BUY.mode=m;tap();buyPaint();return}
   if(d.esbmode){if(t.disabled)return;BUY.mode=d.esbmode;tap();buyPaint();return}
   if(d.esdobuy!==undefined){if(t.disabled)return;const B=BUY;ovHide('esBuyOv');ctStart({role:'buyer',kind:'sale',addr:`${GU[B.gu]} ${B.dong} ${B.name}`,price:B.price,val:B.price},()=>{doBuy()});return}
@@ -861,7 +888,7 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 .es-kvs{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:10px 0;border-top:1px solid #F2F2F2;border-bottom:1px solid #F2F2F2}
 .es-kvs div{display:flex;flex-direction:column;gap:2px}.es-kvs span{font-size:10px;color:#999}.es-kvs b{font-size:13px;font-weight:600;color:#222}
 .es-kvs .es-kv-w{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
-#esDoneOv,#esNpcOv{align-items:center;z-index:130}#esCtOv{z-index:128}#esBuyOv,#esLoanOv,#esTenOv,#esMoveOv{z-index:127}
+#esDoneOv,#esNpcOv{align-items:center;z-index:130}#esCtOv{z-index:128}#esBuyOv,#esLoanOv,#esTenOv,#esMoveOv,#esBankOv{z-index:127}#esLoanOv{z-index:129}
 .es-done{width:min(280px,84vw);border-radius:18px;padding:22px 18px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
 .es-done .pxi{width:56px;height:56px}.es-done b{font-size:15px;font-weight:600}
 .es-npcpop{width:min(320px,88vw);border-radius:18px;padding:16px;display:grid;grid-template-columns:60px 1fr;gap:10px;align-items:center}
@@ -1010,6 +1037,13 @@ html body .es-rg-w input[type=range]{position:absolute;left:0;top:0;width:100%!i
 html body .es-bmx-c{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:0!important;padding:6px 8px!important;border:0!important;border-left:1px solid #F0F1F3!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;text-align:left}
 .es-bmx-c b{font-size:11.5px;color:#111}.es-bmx-c em{font-style:normal;font-size:9.5px;color:#15803D}.es-bmx-c.no em{color:#C2410C}
 html body .es-bmx-c.on{background:#F4FBE3!important;box-shadow:inset 0 0 0 2px var(--accent-point)!important}
+.es-room-br{cursor:pointer}
+.es-room .es-me-mv{position:absolute;bottom:auto!important;height:22%;transform:translate(-50%,-100%);transition:left .85s linear,top .85s linear;z-index:3;pointer-events:none}
+.es-room .es-me-mv.flip .es-npcimg{transform:scaleX(-1)}
+.es-room .es-me-mv.walk .es-npcimg{animation:esWalk .28s steps(2) infinite}@keyframes esWalk{50%{translate:0 -3%}}
+html body .es-hot{position:absolute;width:9%;height:17%;transform:translate(-50%,-50%);padding:0!important;min-height:0!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;z-index:2}
+.es-hot i{position:absolute;left:50%;top:-6px;transform:translateX(-50%);padding:1px 6px;border-radius:7px;background:rgba(255,255,255,.92);box-shadow:0 1px 2px rgba(0,0,0,.15);font-style:normal;font-size:8.5px;color:#333;white-space:nowrap}
+.es-hot:active{background:rgba(255,255,255,.25)!important}
 .es-aghead{display:flex;align-items:center;gap:10px;margin:0 0 12px}.es-aghead .es-npc{flex:0 0 auto;width:44px;height:44px}.es-aghead .es-npc svg{width:100%;height:100%}
 .es-aghead .es-say{flex:1;background:#F4F6F8;border-radius:12px;padding:10px 12px;font-size:12px;color:#333}
 .es-ag{list-style:none;margin:0 0 12px;padding:0}.es-ag-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #F0F1F3}
