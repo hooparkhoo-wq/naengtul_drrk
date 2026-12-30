@@ -423,7 +423,18 @@ try{galRender()}catch(e){}
 .gal-upf .gal-upp img{width:11px;height:13px}
 .gal-upf input{width:56px!important;min-height:0!important;padding:3px 0!important;border:0!important;background:none!important;font-size:13px!important;box-shadow:none!important}
 .gal-upf .gal-upgo{background:var(--accent-point)!important;color:var(--on-accent)!important;padding:4px 12px!important;min-height:0!important}`;document.head.appendChild(st)})();
-/* v478 게시물 바둑판에서 사진 주소가 만료되거나 못 불러오면 빈 회색 칸으로 보이던 문제 → 글 제목 칸으로 바꿔 보여줘요 */
+/* v491 게시물 사진이 안 나오던 문제: 인스타 사진 주소는 며칠 지나면 만료돼요.
+   못 불러오면 차례로 → 저장해 둔 작은 사진 · 중계 주소 · 같은 글(소셜)의 새 사진 · 같은 레시피 사진 · 기본 그림 으로 바꿔 보여줘요 */
+function pvCands(im){const L=[];const add=u=>{if(u&&typeof u==='string'&&!L.includes(u))L.push(u)};
+  const orig=im.dataset.orig||im.getAttribute('src')||'';im.dataset.orig=orig;
+  try{if(typeof igImgSrcs==='function')igImgSrcs(orig).forEach(add)}catch(e){}
+  const art=im.closest('article');const a=art&&art.querySelector('.sh-src');const src=a&&a.getAttribute('href');
+  if(src){try{const P=igPosts();const p=P.find(x=>x.url===src||x.id===src||(x.url&&src&&x.url.replace(/\/$/,'')===src.replace(/\/$/,'')));if(p){try{if(typeof imfWant==='function')imfWant(p)}catch(e){}[p.img,...(p.imgs||[])].forEach(u=>{try{(typeof igImgSrcs==='function'?igImgSrcs(u):[u]).forEach(add)}catch(e){add(u)}})}}catch(e){}
+    try{const r=MY.find(x=>x.src===src&&x.img);if(r)(typeof igImgSrcs==='function'?igImgSrcs(r.img):[r.img]).forEach(add)}catch(e){}}
+  const fb=art&&art.querySelector('img[data-fb]');if(fb)add(fb.dataset.fb);
+  return L.filter(u=>u!==orig)}
 document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.closest||!im.closest('#mhFeed'))return;
-  const th=im.closest('.pv-th');if(th){const m=th.closest('.pv-mini');th.remove();if(m){m.classList.remove('has-img');const b=m.querySelector('.pv-tx b');if(b&&(!b.textContent||b.textContent==='사진'))b.textContent='사진을 불러오지 못했어요'}return}
+  if(!im._pvc)im._pvc=pvCands(im);const nx=im._pvc.shift();
+  if(nx){e.stopPropagation();im.src=nx;if(im.closest('.sh-ph')&&/^data:image\/svg/.test(nx))im.parentNode.classList.add('is-basic');return}
+  const th=im.closest('.pv-th');if(th){const m=th.closest('.pv-mini');th.remove();if(m)m.classList.remove('has-img');return}
   if(im.classList.contains('post-img'))im.style.display='none'},true);
