@@ -594,7 +594,7 @@ function meHTML(){const img=(typeof MYAVA==='object'&&MYAVA&&MYAVA.img)||'img/de
 function subHTML(){const sb=es().sub;return `<div class="es-sub" role="tablist">${[['broker','esAgent','공인중개사'],['bank','esBank','냉털은행']].map(([k,ic,n])=>`<button type="button" role="tab" aria-selected="${sb===k}" class="${sb===k?'on':''}" data-essub="${k}">${pxi(ic)}<span>${n}</span></button>`).join('')}</div>`}
 function brokerHTML(){const b=brDay();const own=Object.values(es().own);const V=vacs(),P=pairs();
   const T4=b.ten.slice(-4);const slots=T4.map((t,i)=>`<button type="button" class="es-tn es-tn-${i}" data-esten="${esc(t.id)}" aria-label="${esc(t.name)}">${i===T4.length-1?`<span class="es-tn-say">${esc(t.speech)}</span>`:''}<span class="es-tn-nm">${esc(t.name)}</span>${tImg(t)}</button>`).join('');
-  const room=`<div class="es-room es-room-br" aria-label="냉털 공인중개사무소">${meHTML()}${slots}</div>`;
+  const room=`<div class="es-room es-room-br" aria-label="냉털 공인중개사무소">${slots}</div>`;   /* 그림 속에 내 캐릭터가 이미 있어서 따로 안 올려요 */
   const card=`<div class="es-bcard">${homeLine()}<div class="es-bstats"><div><span>대기 세입자</span><b>${b.ten.length}명</b></div><div><span>오늘 계약</span><b>${b.mc} / ${MC_MAX}</b></div><div><span>누적 임대 수입</span><b>${won(b.income)}</b></div><div><span>빈 집</span><b>${V.length}채</b></div></div>
     <div class="wk-btns es-bbtns"><button type="button" class="wk-b1" data-esmatchbest${P.length&&b.mc<MC_MAX?'':' disabled'}>${P.length?`세입자 계약 체결 · ${P.length}`:'세입자 계약 체결'}</button><button type="button" class="wk-b2" data-estenopen>매물 · 세입자 조회</button></div></div>`;
   const sl=own.filter(o=>o.sl),ls=own.filter(o=>o.ls&&!o.sl),rest=own.filter(o=>!o.sl&&!o.ls);
@@ -842,7 +842,7 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 .es-sub{display:flex;gap:6px;margin:0 0 10px}.es-sub button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px!important;padding:0 8px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;background:#EFEFEF!important;color:#777!important;font-size:12px!important}
 .es-sub button.on{background:var(--accent-point)!important;color:var(--on-accent)!important;font-weight:700}.es-sub .pxi{width:13px;height:13px}
 .es-room{position:relative;border-radius:14px;overflow:hidden;margin:0 0 10px;background:#EEE center/cover no-repeat}
-.es-room-br{aspect-ratio:190/97;background-image:url(img/estate/room-broker.jpg?v=2)}
+.es-room-br{aspect-ratio:3/2;background-image:url(img/estate/room-broker.jpg?v=3)}
 .es-room-bank{aspect-ratio:238/114;background-image:url(img/estate/room-bank.jpg?v=2)}
 .es-wait{position:relative;display:flex;align-items:flex-end;gap:6px;min-height:96px;margin:-2px 0 10px;padding:34px 8px 6px;border-radius:12px;background:#F6F1E8;overflow-x:auto;overflow-y:visible}
 .es-wait-h{position:absolute;left:10px;top:7px;font-size:10px;font-weight:700;color:#8A7A66}
@@ -882,7 +882,8 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 .es-room .es-npcimg{height:100%;min-height:0;flex:1 1 auto;width:auto}
 .es-room .es-tn-nm{flex:0 0 auto;margin:0 0 2px;padding:1px 6px;border-radius:7px;background:rgba(255,255,255,.92);box-shadow:0 1px 2px rgba(0,0,0,.12);font-size:8.5px;line-height:1.4;white-space:nowrap;color:#333}
 .es-room .es-me{left:52%;bottom:2%}
-.es-room .es-tn-0{left:4%;bottom:3%}.es-room .es-tn-1{left:19%;bottom:1%}.es-room .es-tn-2{left:77%;bottom:2%}.es-room .es-tn-3{left:85%;bottom:11%}
+.es-room .es-tn-0{left:3%;bottom:3%}.es-room .es-tn-1{left:13%;bottom:1%}.es-room .es-tn-2{left:72%;bottom:1%}.es-room .es-tn-3{left:86%;bottom:4%}
+.es-room-br .es-tn{height:22%}
 .es-room-bank .es-me{left:54%;bottom:3%}
 .es-room .es-tn-say{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);width:max-content;max-width:130px;padding:3px 7px;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);font-size:8.5px;line-height:1.35;color:#333;white-space:normal;text-align:center}
 .es-room .es-tn-2 .es-tn-say,.es-room .es-tn-3 .es-tn-say{left:auto;right:0;transform:none}.es-room .es-tn-0 .es-tn-say{left:0;transform:none}
