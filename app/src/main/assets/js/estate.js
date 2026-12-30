@@ -12,7 +12,7 @@ const BASE=()=>window.ES_BASE||'https://raw.githubusercontent.com/hooparkhoo-wq/
 const TY={apt:['아파트','#22C55E','esApt'],rh:['빌라','#F59E0B','esVilla'],of:['오피스텔','#8B5CF6','esOffi'],sg:['상가','#14B8A6','esShop']};
 const TYK=['apt','rh','of','sg'];
 const GU={11110:'종로구',11140:'중구',11170:'용산구',11200:'성동구',11215:'광진구',11230:'동대문구',11260:'중랑구',11290:'성북구',11305:'강북구',11320:'도봉구',11350:'노원구',11380:'은평구',11410:'서대문구',11440:'마포구',11470:'양천구',11500:'강서구',11530:'구로구',11545:'금천구',11560:'영등포구',11590:'동작구',11620:'관악구',11650:'서초구',11680:'강남구',11710:'송파구',11740:'강동구'};
-const LTV=0.6,LOAN_RATE=0.045,LOANS=[0,30,50,60],TAX={apt:.011,rh:.011,of:.046,sg:.046},FIX_COST=300000;
+const LTV=0.9,LOAN_RATE=0.045,LOANS=[0,30,50,70,90],TAX={apt:.011,rh:.011,of:.046,sg:.046},FIX_COST=300000;
 const big=()=>document.documentElement.dataset.ui==='big';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $1=s=>document.querySelector(s);
@@ -185,7 +185,7 @@ function bankOpen(){const s=es(),S=esSumAll(),W=workInfo();const cr=s.cred||0;
     <div class="es-lh"><b>신용대출</b></div>
     <dl class="es-kv2"><div><dt>한도</dt><dd><b>${won(credit)}</b></dd></div><div><dt>금리</dt><dd>연 ${crRate}%</dd></div></dl>
     <p class="es-note">출근을 꾸준히 할수록(누적 40일까지) · 신용 점수가 높을수록 한도가 늘고 금리가 내려가요</p>
-    <div class="es-lh"><b>주택담보대출 · LTV 60%</b></div>
+    <div class="es-lh"><b>주택담보대출 · LTV 90%</b></div>
     <dl class="es-kv2"><div><dt>담보 평가액</dt><dd>${won(S.val)}</dd></div><div><dt>한도</dt><dd>${won(lim)}</dd></div><div><dt>쓰는 중</dt><dd>${won(S.loan)}</dd></div><div><dt>남은 한도</dt><dd><b>${won(left)}</b></dd></div></dl>
     ${own.length?`<ul class="es-ag">${own.map(o=>`<li class="es-ag-row">${ico(o.type)}<span class="es-nm"><b>${esc(o.name)}</b><em>대출 ${won(o.loan||0)} · 더 빌릴 수 있는 돈 ${won(loanMax(o))}</em></span><button type="button" class="es-chip sm" data-esloanop="${esc(o.key)}">대출</button></li>`).join('')}</ul>`:'<p class="es-empty sm">집이 있으면 담보대출을 받을 수 있어요</p>'}</div>`)}
 
@@ -511,7 +511,7 @@ function detPaint(){if(!DET)return;const {gu,id}=DET;const p=findP(gu,id),det=(D
 
 /* ── 사기 ── */
 let BUY=null;
-function buyOpen(){const {gu,id}=DET;const dl=DET.deal&&DET.deal.kind==='sale'&&DET.deal.exp>Date.now()?DET.deal:null;const LS0=listings(gu,id,DET.area);if(!dl&&!LS0.sale){toast('지금은 매매 매물이 없어요');return}const p=findP(gu,id),det=(D.d[gu]||{})[id];const t=lastOf(det,DET.area);BUY={gu,id,deal:dl?dl.id:null,lkey:dl?null:LS0.sale.key,area:dl?dl.area:t[1],price:dl?dl.price:LS0.sale.price,dep0:Math.min(Math.round(jeonOf(det,t[1],p)),Math.round(t[3]*1e4*.9)),loan:es().buyLoan!=null?Math.min(60,es().buyLoan):50,mode:Object.values(es().own).some(o=>o.mode==='live')?'rent':'live',type:p.type,name:p.name||TY[p.type][0],dong:p.dong};buyPaint()}
+function buyOpen(){const {gu,id}=DET;const dl=DET.deal&&DET.deal.kind==='sale'&&DET.deal.exp>Date.now()?DET.deal:null;const LS0=listings(gu,id,DET.area);if(!dl&&!LS0.sale){toast('지금은 매매 매물이 없어요');return}const p=findP(gu,id),det=(D.d[gu]||{})[id];const t=lastOf(det,DET.area);BUY={gu,id,deal:dl?dl.id:null,lkey:dl?null:LS0.sale.key,area:dl?dl.area:t[1],price:dl?dl.price:LS0.sale.price,dep0:Math.min(Math.round(jeonOf(det,t[1],p)),Math.round(t[3]*1e4*.9)),loan:es().buyLoan!=null?Math.min(90,es().buyLoan):50,mode:Object.values(es().own).some(o=>o.mode==='live')?'rent':'live',type:p.type,name:p.name||TY[p.type][0],dong:p.dong};buyPaint()}
 function buyCalc(B){const dep=B.mode==='gap'?B.dep0:0;const loan=Math.max(0,Math.min(Math.round(B.price*B.loan/100),Math.round(B.price*.9-dep)));const tax=Math.round(B.price*TAX[B.type]);return {dep,loan,tax,need:B.price-loan-dep+tax}}
 const backDep=mode=>mode==='live'&&!liveOwn()&&es().home?(es().home.dep||0):0;   /* 입주하면 지금 사는 전월세 보증금을 돌려받아 같이 써요 */
 function buyPaint(){const B=BUY;if(B.mode==='gap'&&!B.dep0)B.mode='rent';const {dep,loan,tax,need}=buyCalc(B),c=cash()+backDep(B.mode),cash0=cash();
@@ -543,7 +543,7 @@ function loanPaint(){const o=es().own[LOANK];if(!o){ovHide('esLoanOv');return}co
     <div class="es-kvs"><div><span>대출 잔액</span><b>${won(L)}</b></div><div><span>매주 이자</span><b>${won(L*LOAN_RATE/52)}</b></div><div><span>더 빌릴 수 있는 돈</span><b>${won(mx)}</b></div><div><span>보유 현금</span><b>${won(c)}</b></div></div>
     <div class="es-kv"><span>갚기</span><div class="es-loans">${amts.map(a=>`<button type="button" class="es-chip sm" data-esloanamt="-${a}"${!L||c<Math.min(a,L)?' disabled':''}>${won(a)}</button>`).join('')}<button type="button" class="es-chip sm" data-esloanamt="-all"${!L||c<L?' disabled':''}>전부</button></div></div>
     <div class="es-kv"><span>더 빌리기</span><div class="es-loans">${amts.map(a=>`<button type="button" class="es-chip sm" data-esloanamt="${a}"${mx<a?' disabled':''}>${won(a)}</button>`).join('')}<button type="button" class="es-chip sm" data-esloanamt="max"${mx<1?' disabled':''}>최대</button></div></div>
-    <p class="es-note">시세의 60%(LTV)까지 빌릴 수 있어요 · 이자는 매주 월요일에 나가요</p></div>`)}
+    <p class="es-note">시세의 90%(LTV)까지 빌릴 수 있어요 · 이자는 매주 월요일에 나가요</p></div>`)}
 function loanDo(v){const s=es(),o=s.own[LOANK];if(!o)return;const L=o.loan||0;
   if(v==='-all'||+v<0){const a=v==='-all'?L:Math.min(L,-+v);if(!a)return;if(!coSpend(a,`대출 상환 · ${o.name}`)){toast('현금이 모자라요');return}o.loan=L-a}
   else{const mx=loanMax(o);const a=v==='max'?mx:Math.min(mx,+v);if(a<1)return;try{coEarn(null,a,`대출 · ${o.name}`)}catch(e){}o.loan=L+a}
@@ -666,7 +666,7 @@ function bankHTML(){const b=brDay(),S=esSumAll();const own=Object.values(es().ow
   const cr=es().cred||0;const credit=Math.min(5e7+cr*1e6,Math.max(0,Math.round(((typeof stTotal==='function'?stTotal():cash())*.1+cr*1e6)/1e6)*1e6));
   const logs=((typeof CO==='object'&&CO.log)||[]).filter(l=>/대출 이자/.test(l[2]||'')).slice(0,3);
   const room=`<div class="es-room es-room-bank" aria-label="냉털은행">${meHTML()}</div>`;
-  return room+`<div class="es-bcard"><div class="es-lh"><b>${pxi('esBank')}주택담보대출 · LTV 60%</b></div>
+  return room+`<div class="es-bcard"><div class="es-lh"><b>${pxi('esBank')}주택담보대출 · LTV 90%</b></div>
     <div class="es-bstats"><div><span>담보 평가액</span><b>${won(S.val)}</b></div><div><span>대출 한도</span><b>${won(lim)}</b></div><div><span>쓰는 중</span><b>${won(S.loan)}</b></div><div><span>남은 한도</span><b>${won(left)}</b></div></div>
     ${own.filter(o=>o.loan||loanMax(o)>0).length?`<ul class="es-ag es-bk-loans">${own.map(o=>`<li class="es-ag-row">${ico(o.type)}<span class="es-nm"><b>${esc(o.name)}</b><em>대출 ${won(o.loan||0)} · 더 빌릴 수 있는 돈 ${won(loanMax(o))}</em></span><button type="button" class="es-chip sm" data-esloanop="${esc(o.key)}">${o.loan?'상환 · 대출':'대출 신청'}</button></li>`).join('')}</ul>`:''}
     <div class="es-lh"><b>${pxi('esKey')}전세보증보험 가입 창구</b></div>
