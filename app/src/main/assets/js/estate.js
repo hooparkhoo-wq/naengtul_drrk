@@ -165,9 +165,10 @@ async function homeEnsure(){if(typeof VISIT!=='undefined'&&VISIT)return;if(big()
   s.home={gu,id:best.p.id,area:best.a,kind:'wol',name:best.p.name||TY[best.p.type][0],dong:best.p.dong,type:best.p.type,dep,mon,t:Date.now(),auto:1};esSaveNow();
   ovShow('esNpcOv',`<div class="es-pop es-npcpop">${npcImg('agent','es-npcpop-img')}<p class="es-say">살 집이 없어서 월세방을 구해 드렸어요<br><b>${esc(s.home.name)}</b> · ${esc(s.home.dong)} · ${py(best.a)}평<br><em>보증금 ${won(dep)} · 월 ${won(mon)}</em>${dep<want?`<br><em class="es-say-s">보증금이 모자라서 월세에 더했어요</em>`:''}</p><div class="es-btns"><button type="button" class="es-b es-b-go" data-esclose>확인</button></div></div>`);esPaint()}
 function homeLine(){const L=liveOwn(),h=es().home;const mv='<button type="button" class="es-chip sm es-mvbtn" data-esmove>이사하기</button>';
-  if(L)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(L.name)} · 내 집</span>${mv}</div>`;
-  if(h)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(h.name)} · ${h.kind==='jeon'?`전세 ${won(h.dep)}`:`월세 ${won(h.mon)} · 보증금 ${won(h.dep)}`}</span>${mv}</div>`;
-  return `<div class="es-home es-home-no">${pxi('esKey')}<span><b>살 집이 없어요</b> 전세나 월세라도 구해야 해요</span>${mv}</div>`}
+  const box=(cls,t,sub)=>`<div class="es-home${cls}">${pxi('esKey')}<span class="es-home-t"><b>${t}</b><small>${sub}</small></span>${mv}</div>`;
+  if(L)return box('',`사는 집 · ${esc(L.name)}`,'내 집');
+  if(h)return box('',`사는 집 · ${esc(h.name)}`,h.kind==='jeon'?`전세 ${won(h.dep)}`:`월세 ${won(h.mon)} · 보증금 ${won(h.dep)}`);
+  return box(' es-home-no','살 집이 없어요','전세나 월세라도 구해야 해요')}
 /* ── 이사: 내 집으로 들어가기 · 꿀매물 전세 · 지도에서 다른 집 찾기 ── */
 function moveOpen(){const s=es(),L=liveOwn(),h=s.home;const mine=Object.values(s.own).filter(o=>o.mode!=='live'&&!o.sl);const b=brDay();const dj=b.deals.filter(x=>x.kind==='jeon');
   const cur=L?`${esc(L.name)} · 내 집`:h?`${esc(h.name)} · ${h.kind==='jeon'?'전세':'월세'} · 보증금 ${won(h.dep)}`:'없음';
@@ -915,7 +916,9 @@ html body #pgEstate .es-bcard .es-lh{margin:2px 0 6px}html body #pgEstate .es-bc
 html body #pgEstate .es-bbtns .wk-b1,html body #pgEstate .es-bbtns .wk-b2{min-height:32px!important;font-size:11px!important}
 html body #pgEstate .es-bcard .es-deals li{padding:5px 0;font-size:11px}
 html body #pgEstate .es-bcard .es-empty.sm{padding:6px 0;font-size:10.5px}
-.es-home{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:6px 9px;border-radius:9px;background:#FAFCEB;font-size:11px;color:#555}.es-home .pxi{width:12px;height:12px}.es-home b{color:#222;margin-right:3px}.es-home>span{flex:1;min-width:0}.es-home .es-mvbtn{flex:0 0 auto;padding:3px 9px}.es-home-no{background:#FFF1F0;color:#B42318}
+.es-home{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:6px 9px;border-radius:9px;background:#FAFCEB;font-size:11px;color:#555}.es-home .pxi{width:12px;height:12px}html body .es-home{display:flex;align-items:center;gap:8px;text-align:left}html body .es-home>.pxi{flex:0 0 14px;width:14px;height:14px}
+.es-home-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}.es-home-t b{font-size:11.5px;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.es-home-t small{font-size:10.5px;color:#666;word-break:keep-all}
+html body .es-home .es-mvbtn{flex:0 0 auto;padding:4px 10px}.es-home-no{background:#FFF1F0;color:#B42318}
 .es-act2{margin-bottom:6px}.es-act2 .es-b{font-size:11.5px}
 .es-npcpop-img{height:64px;width:auto}.es-say-s{font-size:10px;color:#8A9099}
 .es-trend{position:relative;margin:2px 0 4px;touch-action:pan-y}.es-trend .es-svg{display:block;width:100%;height:auto}.es-trend svg text{font-family:Pretendard,sans-serif}
