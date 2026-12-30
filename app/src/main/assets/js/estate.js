@@ -325,9 +325,27 @@ async function runSearch(q){Q=q;const box=page()&&page().querySelector('.es-sres
   const all=await loadIdx();if(Q!==q)return;
   const hit=all.filter(x=>toks.every(t=>x.h.includes(t)));
   hit.sort((a,b)=>(norm(b.name).startsWith(toks[0])-norm(a.name).startsWith(toks[0]))||a.name.localeCompare(b.name));
-  box.innerHTML=hit.length?hit.slice(0,30).map(x=>`<li><button type="button" class="es-res" data-esres="${esc(x.id)}" data-esg="${x.gu}" data-est="${x.type}">${ico(x.type)}<span class="es-nm"><b>${esc(x.name||TY[x.type][0])}</b><em>${GU[x.gu]} ${esc(x.dong)} ${esc(x.j)}</em></span></button></li>`).join(''):'<li class="es-nores">찾는 곳이 없어요</li>';box.hidden=false}
+  const addr=/\d/.test(q)||/[동로길리가]\s*$/.test(q.trim());const geo=addr||!hit.length?`<li><button type="button" class="es-res es-res-geo" data-esgeo="${esc(q.trim())}">${pxi('esMap')}<span class="es-nm"><b>이 주소로 지도 이동</b><em>${esc(q.trim())}</em></span></button></li>`:'';
+  box.innerHTML=geo+(hit.length?hit.slice(0,30).map(x=>`<li><button type="button" class="es-res" data-esres="${esc(x.id)}" data-esg="${x.gu}" data-est="${x.type}">${ico(x.type)}<span class="es-nm"><b>${esc(x.name||TY[x.type][0])}</b><em>${GU[x.gu]} ${esc(x.dong)} ${esc(x.j)}</em></span></button></li>`).join(''):'<li class="es-nores">찾는 단지가 없어요</li>');box.hidden=false}
+/* ── 주소로 지도 옮기기 (단지가 없어도) ──
+ *  ① 브이월드 주소 검색(지번 → 도로명) ② 안 되면 우리 자료에서 같은 동 · 가까운 지번 단지 자리로 */
+function vwKey(){if(window.VWORLD_KEY)return window.VWORLD_KEY;try{return MAP.frame&&MAP.frame.contentWindow&&MAP.frame.contentWindow.VWORLD_KEY||''}catch(e){return ''}}
+function vwGeo(addr,type){const k=vwKey();if(!k)return Promise.resolve(null);return new Promise(res=>{const cb='__vwg'+Date.now().toString(36)+Math.floor(Math.random()*1e4);let done=false;const sc=document.createElement('script');
+  const fin=v=>{if(done)return;done=true;try{delete window[cb]}catch(e){}sc.remove();res(v)};window[cb]=j=>{try{const r=j&&j.response;if(r&&r.status==='OK'&&r.result&&r.result.point){const pt=r.result.point;const L2=(r.refined&&r.refined.structure&&r.refined.structure.level2)||'';fin({lng:+pt.x,lat:+pt.y,gu:L2,text:(r.refined&&r.refined.text)||addr})}else fin(null)}catch(e){fin(null)}};
+  sc.src=`https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&refine=true&simple=false&format=json&type=${type}&key=${encodeURIComponent(k)}&address=${encodeURIComponent(/서울/.test(addr)?addr:'서울특별시 '+addr)}&callback=${cb}`;sc.onerror=()=>fin(null);setTimeout(()=>fin(null),5000);document.head.appendChild(sc)})}
+async function localGeo(q){const all=await loadIdx();const t0=norm(q);const gm0=Object.entries(GU).find(([k,n])=>t0.includes(norm(n)));const t=gm0?t0.replace(norm(gm0[1]),''):t0;const m=t.match(/([가-힣0-9]+?(?:동|가|리))(\d+)?(?:-(\d+))?/);if(!m)return null;const dong=m[1],main=m[2]?+m[2]:null;
+  let C=all.filter(x=>norm(x.dong)===dong);const gm=gm0;if(gm)C=C.filter(x=>x.gu===gm[0]);if(!C.length)return null;
+  const gu=C[0].gu;await loadG(gu);const P=(D.g[gu]||[]).filter(p=>norm(p.dong)===dong);if(!P.length)return null;
+  let pick=null;if(main!=null){let bd=1e9;for(const x of C.filter(x=>x.gu===gu)){const jm=+(String(x.j).match(/\d+/)||[0])[0];const d=Math.abs(jm-main);if(d<bd){bd=d;pick=x}}}
+  const pp=pick&&findP(gu,pick.id);if(pp)return {gu,lng:pp.lng,lat:pp.lat,text:`${GU[gu]} ${pick.dong} ${q.replace(/^.*?(\d)/,'$1')} 근처`,near:1};
+  return {gu,lng:P.reduce((a,p)=>a+p.lng,0)/P.length,lat:P.reduce((a,p)=>a+p.lat,0)/P.length,text:`${GU[gu]} ${P[0].dong}`,near:1}}
+async function geoGo(q){toast('주소를 찾는 중…');let r=await vwGeo(q,'parcel')||await vwGeo(q,'road');let gu=null;
+  if(r){gu=Object.entries(GU).find(([k,n])=>n===r.gu||r.gu.includes(n))?.[0]||null;if(!gu){const loc=await localGeo(q);gu=loc&&loc.gu}}
+  if(!r)r=await localGeo(q);if(!r){toast('주소를 찾지 못했어요 · 동 이름과 지번으로 적어 보세요');return}
+  gu=gu||r.gu;const s=es();if(gu&&GU[gu]&&s.gu!==gu){s.gu=gu;SEL=null;MAP.pick=null;MAP.vis=null;await loadG(gu)}s.view='map';esSave();esPaint();
+  let tries=0;const go=()=>{const api=mapApi();if(api){api.fly(r.lng,r.lat,450,-45);toast(r.near?`${r.text}로 옮겼어요`:`${r.text}`)}else if(++tries<25)setTimeout(go,400)};setTimeout(go,500)}
 document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('#pgEstate [data-esq]'))return;clearTimeout(IDX_T);const v=t.value;IDX_T=setTimeout(()=>runSearch(v),180)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('#pgEstate [data-esq]')){e.preventDefault();const f=page().querySelector('.es-sres .es-res');if(f)f.click();else e.target.blur()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('#pgEstate [data-esq]')){e.preventDefault();const f=page().querySelector('.es-sres .es-res:not(.es-res-geo)')||page().querySelector('.es-sres .es-res-geo');if(f)f.click();else if(e.target.value.trim())geoGo(e.target.value.trim());else e.target.blur()}});
 
 function railHTML(){return `<nav class="es-rail" role="tablist" aria-label="부동산">${RAIL.map(([k,ic,n])=>`<button type="button" role="tab" data-esview="${k}" aria-selected="${es().view===k}">${pxi(ic)}<span>${n}</span></button>`).join('')}</nav>`}
 
@@ -634,7 +652,7 @@ function doSell(key){const s=es(),o=s.own[key];if(!o)return;const get=Math.round
   delete s.own[key];esSaveNow();ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('매도 완료');esPaint();setTimeout(homeEnsure,1500)}
 
 /* ── 이벤트 ── */
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esrgx],[data-esfreset],[data-esres],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal],[data-esmove],[data-esmovein],[data-esmovemap]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esrgx],[data-esfreset],[data-esres],[data-esgeo],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal],[data-esmove],[data-esmovein],[data-esmovemap]');if(!t)return;
   const d=t.dataset;const tap=()=>{try{playSfx('tap')}catch(x){}};
   if(d.espickx!==undefined){MAP.pick=null;tap();esPaint();return}
   if(d.esfo){FOPEN=FOPEN===d.esfo?'':d.esfo;tap();esPaint();return}
@@ -644,6 +662,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
     if(k==='types'){const i=f.types.indexOf(v);if(i>=0){if(f.types.length>1)f.types.splice(i,1)}else f.types.push(v)}else{f[k]=v;FOPEN=''}
     SEL=null;LIST_N=40;esSave();tap();esPaint();return}
   if(d.esqx!==undefined){const i=page().querySelector('[data-esq]');if(i){i.value='';i.focus()}runSearch('');return}
+  if(d.esgeo){tap();const i=page().querySelector('[data-esq]');if(i)i.blur();page().querySelector('.es-sres').hidden=true;geoGo(d.esgeo);return}
   if(d.esres){tap();const i=page().querySelector('[data-esq]');if(i)i.blur();page().querySelector('.es-sres').hidden=true;
     const s=es();s.gu=d.esg;s.type=d.est;if(!s.f.types.includes(d.est))s.f.types.push(d.est);if(s.f.deal==='jeon')s.f.deal='sale';s.f.price=s.f.area=s.f.age='';SEL=d.esres;LIST_N=40;if(s.view!=='map')s.view='map';esSave();await loadG(d.esg);esPaint();
     const p=findP(d.esg,d.esres);const api=mapApi();if(p&&api&&s.view==='map'){MAP.pinsSig='';pushPins();api.focus(p.lng,p.lat)}else if(p)detOpen(d.esg,d.esres);return}
@@ -967,6 +986,7 @@ html body .es-rg-w input[type=range]{position:absolute;left:0;top:0;width:100%!i
 .es-rg-w input[type=range]::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #16A34A}
 .es-rg-w input[type=range]::-webkit-slider-runnable-track{background:none}
 .es-rg-m{position:relative;height:13px;margin:3px 10px 0}.es-rg-m span{position:absolute;transform:translateX(-50%);font-size:9.5px;color:#9AA0A6;white-space:nowrap}.es-rg-w{margin:0 0}
+.es-res-geo .es-nm b{color:#15803D}
 .es-aghead{display:flex;align-items:center;gap:10px;margin:0 0 12px}.es-aghead .es-npc{flex:0 0 auto;width:44px;height:44px}.es-aghead .es-npc svg{width:100%;height:100%}
 .es-aghead .es-say{flex:1;background:#F4F6F8;border-radius:12px;padding:10px 12px;font-size:12px;color:#333}
 .es-ag{list-style:none;margin:0 0 12px;padding:0}.es-ag-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #F0F1F3}
