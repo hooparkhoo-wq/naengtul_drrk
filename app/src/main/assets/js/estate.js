@@ -50,12 +50,19 @@ function brNorm(b){b=b&&typeof b==='object'?b:{};return {ten:Array.isArray(b.ten
 const FP={price:[['','전체'],['0-50000','5억 이하'],['50000-100000','5~10억'],['100000-200000','10~20억'],['200000-','20억 이상']],
   area:[['','전체'],['0-20','20평 이하'],['20-30','20평대'],['30-40','30평대'],['40-','40평 이상']],
   age:[['','전체'],['0-5','5년 이내'],['0-10','10년 이내'],['0-20','20년 이내'],['20-','20년 넘음']]};
-function fNorm(f){f=f&&typeof f==='object'?f:{};const ty=Array.isArray(f.types)?f.types.filter(t=>TY[t]):[];return {deal:['jeon','wol'].includes(f.deal)?f.deal:'sale',types:ty.length?ty:['apt'],price:FP.price.some(x=>x[0]===f.price)?f.price:'',area:FP.area.some(x=>x[0]===f.area)?f.area:'',age:FP.age.some(x=>x[0]===f.age)?f.age:''}}
+function fNorm(f){f=f&&typeof f==='object'?f:{};const ty=Array.isArray(f.types)?f.types.filter(t=>TY[t]):[];return {deal:['jeon','wol'].includes(f.deal)?f.deal:'sale',wd:rgN(f.wd,WD),wm:rgN(f.wm,WM),types:ty.length?ty:['apt'],price:FP.price.some(x=>x[0]===f.price)?f.price:'',area:FP.area.some(x=>x[0]===f.area)?f.area:'',age:FP.age.some(x=>x[0]===f.age)?f.age:''}}
+/* 월세 가격 필터(보증금 · 월세 양쪽 손잡이) · 단위 만원 */
+const WD=[0,500,1000,2000,3000,5000,10000,20000,30000,50000,100000,200000,Infinity],WM=[0,30,50,70,100,150,200,300,400,Infinity];
+const rgN=(v,S)=>{const m=String(v||'').match(/^(\d+)-(\d+)$/);let a=m?+m[1]:0,b=m?+m[2]:S.length-1;a=Math.max(0,Math.min(S.length-1,a));b=Math.max(a,Math.min(S.length-1,b));return a+'-'+b};
+const rgAB=(v,S)=>rgN(v,S).split('-').map(Number);
+const rgFull=(v,S)=>{const [a,b]=rgAB(v,S);return a===0&&b===S.length-1};
+const wonM=v=>v===Infinity?'최대':v>=10000?(v%10000?`${Math.floor(v/10000)}억 ${(v%10000).toLocaleString('ko-KR')}만`:`${v/10000}억`):v?`${v.toLocaleString('ko-KR')}만`:'0';
+const rgLab=(v,S)=>{const [a,b]=rgAB(v,S);return a===0?`~${wonM(S[b])}`:b===S.length-1?`${wonM(S[a])}~`:`${wonM(S[a])}~${wonM(S[b])}`};
 const inR=(v,r)=>{if(!r)return true;const [a,b]=r.split('-');return v>=(+a||0)&&(b===''||b==null||v<(+b))};
 /* 월세: 단지 상세 자료(구별)에서 그 평형 월세 평균(보증금 · 월세)을 꺼내요 */
 function wolOf(p){if(p._w!==undefined)return p._w;const det=(D.d[p.gu||es().gu]||{})[p.id];if(!det)return null;const r=det.rent||{};let b=null,bd=1e9;for(const [a,x] of Object.entries(r)){const d=Math.abs(+a-p.area);if(x[2]>0&&d<bd){bd=d;b=x}}p._w=b&&bd<8?{dep:b[1],mon:b[2]}:false;return p._w}
 function fPass(p){const f=es().f;if(!f.types.includes(p.type))return false;const W=f.deal==='wol';const pr=f.deal==='jeon'?p.jeon:p.price;if(f.deal==='jeon'&&!p.jeon)return false;
-  if(W){const w=wolOf(p);if(!w)return false}
+  if(W){const w=wolOf(p);if(!w)return false;const [a,b]=rgAB(f.wd,WD),[c,d]=rgAB(f.wm,WM);if(w.dep<WD[a]||w.dep>WD[b]||w.mon<WM[c]||w.mon>WM[d])return false}
   if(!W&&!inR(pr,f.price))return false;if(!inR(py(p.area),f.area))return false;if(f.age){if(!p.by)return false;if(!inR(new Date().getFullYear()-p.by,f.age))return false}return true}
 function esSave(){clearTimeout(E_T);E_T=setTimeout(()=>{try{localStorage.setItem(ES_K,JSON.stringify(E))}catch(e){}},400)}
 function esSaveNow(){clearTimeout(E_T);try{localStorage.setItem(ES_K,JSON.stringify(E))}catch(e){}}
@@ -282,13 +289,17 @@ let MAP={ready:false,failed:false,frame:null,pinsSig:'',vis:null,pick:null};   /
 function page(){return document.getElementById('pgEstate')}
 function chipsHTML(withAll){return `<div class="es-chips" role="radiogroup">${TYK.map(t=>`<button type="button" role="radio" class="es-chip${es().type===t?' on':''}" aria-checked="${es().type===t}" data-estype="${t}"><i class="es-dot" style="background:${TY[t][1]}"></i>${TY[t][0]}</button>`).join('')}</div>`}
 let FOPEN='';
-function fBarHTML(){const f=es().f;const lab=(k)=>{const o=FP[k].find(x=>x[0]===f[k]);return f[k]?o[1]:{price:'가격',area:'평형',age:'준공'}[k]};
+function fBarHTML(){const f=es().f;const W=f.deal==='wol',wOn=W&&!(rgFull(f.wd,WD)&&rgFull(f.wm,WM));const lab=(k)=>{if(k==='price'&&W){if(!wOn)return '가격';const a=rgFull(f.wd,WD)?'':'보증금 '+rgLab(f.wd,WD),b=rgFull(f.wm,WM)?'':'월세 '+rgLab(f.wm,WM);return a&&b?`${a} +1`:a||b}const o=FP[k].find(x=>x[0]===f[k]);return f[k]?o[1]:{price:'가격',area:'평형',age:'준공'}[k]};
   const tyLab=f.types.length===4?'전체 종류':f.types.length===1?TY[f.types[0]][0]:`${TY[f.types[0]][0]} +${f.types.length-1}`;
-  const on=k=>f[k]?' on':'';const any=f.price||f.area||f.age||f.deal!=='sale'||f.types.length!==1||f.types[0]!=='apt';
+  const on=k=>(k==='price'&&W?wOn:f[k])?' on':'';const any=f.price||f.area||f.age||f.deal!=='sale'||f.types.length!==1||f.types[0]!=='apt';
   return `<div class="es-fbar"><button type="button" class="es-fc on" data-esfo="deal">${f.deal==='jeon'?'전세':f.deal==='wol'?'월세':'매매'}<i class="es-cv"></i></button><button type="button" class="es-fc on" data-esfo="types">${tyLab}<i class="es-cv"></i></button><button type="button" class="es-fc${on('price')}" data-esfo="price">${lab('price')}<i class="es-cv"></i></button><button type="button" class="es-fc${on('area')}" data-esfo="area">${lab('area')}<i class="es-cv"></i></button><button type="button" class="es-fc${on('age')}" data-esfo="age">${lab('age')}<i class="es-cv"></i></button>${any?'<button type="button" class="es-fc es-freset" data-esfreset>초기화</button>':''}</div>${FOPEN?fPopHTML(FOPEN):''}`}
 function fPopHTML(k){const f=es().f;let opts='';
   if(k==='deal')opts=[['sale','매매'],['jeon','전세'],['wol','월세']].map(([v,n])=>`<button type="button" class="es-chip sm${f.deal===v?' on':''}" data-esfset="deal" data-v="${v}">${n}</button>`).join('');
   else if(k==='types')opts=TYK.map(t=>`<button type="button" class="es-chip sm${f.types.includes(t)?' on':''}" data-esfset="types" data-v="${t}"><i class="es-dot" style="background:${TY[t][1]}"></i>${TY[t][0]}</button>`).join('');
+  else if(k==='price'&&f.deal==='wol'){const sl=(key,S,nm,marks)=>{const [a,b]=rgAB(f[key],S);return `<div class="es-rg"><div class="es-rg-h"><b>${nm}</b><em data-esrgl="${key}">${rgFull(f[key],S)?'전체':rgLab(f[key],S)}</em><button type="button" class="es-rg-x" data-esrgx="${key}" aria-label="${nm} 처음으로">↺</button></div>
+      <div class="es-rg-w" style="--a:${a/(S.length-1)*100}%;--b:${b/(S.length-1)*100}%"><input type="range" min="0" max="${S.length-1}" step="1" value="${a}" data-esrg="${key}" data-end="a" aria-label="${nm} 최소"><input type="range" min="0" max="${S.length-1}" step="1" value="${b}" data-esrg="${key}" data-end="b" aria-label="${nm} 최대"></div>
+      <div class="es-rg-m">${marks.map(([i,m])=>`<span style="left:${i/(S.length-1)*100}%">${m}</span>`).join('')}</div></div>`};
+    return `<div class="es-fpop es-fpop-rg">${sl('wd',WD,'보증금',[[0,'최소'],[5,'5천'],[6,'1억'],[8,'3억'],[10,'10억'],[12,'최대']])}${sl('wm',WM,'월세',[[0,'최소'],[2,'50만'],[4,'100만'],[6,'200만'],[8,'400만'],[9,'최대']])}</div>`}
   else opts=FP[k].map(([v,n])=>`<button type="button" class="es-chip sm${f[k]===v?' on':''}" data-esfset="${k}" data-v="${v}">${n}</button>`).join('');
   return `<div class="es-fpop">${opts}</div>`}
 function guSel(){return `<label class="es-gu">${pxi('esMap')}<select data-esgu aria-label="구">${Object.entries(GU).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,n])=>`<option value="${k}"${es().gu===k?' selected':''}>${n}</option>`).join('')}</select></label>`}
@@ -623,11 +634,12 @@ function doSell(key){const s=es(),o=s.own[key];if(!o)return;const get=Math.round
   delete s.own[key];esSaveNow();ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('매도 완료');esPaint();setTimeout(homeEnsure,1500)}
 
 /* ── 이벤트 ── */
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esfreset],[data-esres],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal],[data-esmove],[data-esmovein],[data-esmovemap]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esrgx],[data-esfreset],[data-esres],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal],[data-esmove],[data-esmovein],[data-esmovemap]');if(!t)return;
   const d=t.dataset;const tap=()=>{try{playSfx('tap')}catch(x){}};
   if(d.espickx!==undefined){MAP.pick=null;tap();esPaint();return}
   if(d.esfo){FOPEN=FOPEN===d.esfo?'':d.esfo;tap();esPaint();return}
   if(d.esfreset!==undefined){es().f=fNorm({});FOPEN='';SEL=null;LIST_N=40;esSave();tap();esPaint();return}
+  if(d.esrgx){const f=es().f;f[d.esrgx]=d.esrgx==='wd'?`0-${WD.length-1}`:`0-${WM.length-1}`;SEL=null;LIST_N=40;esSave();tap();esPaint();return}
   if(d.esfset){const f=es().f,k=d.esfset,v=d.v;
     if(k==='types'){const i=f.types.indexOf(v);if(i>=0){if(f.types.length>1)f.types.splice(i,1)}else f.types.push(v)}else{f[k]=v;FOPEN=''}
     SEL=null;LIST_N=40;esSave();tap();esPaint();return}
@@ -677,6 +689,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(d.esfix){const o=es().own[d.esfix];if(!o)return;if(!coSpend(FIX_COST,`보일러 수리 · ${o.name}`)){toast('현금이 모자라요');return}o.broken=0;esSaveNow();t.closest('.ov')?.classList.remove('on');try{playSfx('success')}catch(x){}toast('수리했어요 · 다음 주부터 월세가 다시 들어와요');if(DET)detPaint();esPaint();return}
   if(d.esmode){const s=es(),o=s.own[d.esmode];if(!o)return;if(o.mode!=='live'){for(const x of Object.values(s.own))if(x.mode==='live')x.mode='vac';o.mode='live';o.ls=null;homeLeave()}else{if(!s.home){toast('살 집이 있어야 해요 · 먼저 다른 집에 들어가세요');return}o.mode='vac'}esSaveNow();tap();detPaint();esPaint();return}
 },true);
+let RG_T=0;
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('[data-esrg]'))return;const f=es().f,key=t.dataset.esrg,S=key==='wd'?WD:WM;const w=t.closest('.es-rg-w');const [ia,ib]=[...w.querySelectorAll('input')];let a=+ia.value,b=+ib.value;if(a>b){if(t.dataset.end==='a'){a=b;ia.value=a}else{b=a;ib.value=b}}
+  f[key]=a+'-'+b;w.style.setProperty('--a',a/(S.length-1)*100+'%');w.style.setProperty('--b',b/(S.length-1)*100+'%');const l=w.parentElement.querySelector('[data-esrgl]');if(l)l.textContent=rgFull(f[key],S)?'전체':rgLab(f[key],S);
+  clearTimeout(RG_T);RG_T=setTimeout(()=>{SEL=null;LIST_N=40;esSave();const vm=page()?.querySelector('.es-vmap');if(vm)mapUpdate(vm);const fb=page()?.querySelector('[data-esfo=price]');if(fb){const tmp=document.createElement('div');tmp.innerHTML=fBarHTML();const nb=tmp.querySelector('[data-esfo=price]');if(nb){fb.className=nb.className;fb.innerHTML=nb.innerHTML}}},250)});
 document.addEventListener('change',async e=>{const t=e.target;if(!t.closest||!(t.closest('#pgEstate')||t.closest('#esCtOv')))return;
   if(t.matches('[data-esgu]')){es().gu=t.value;SEL=null;MAP.pick=null;MAP.vis=null;LIST_N=40;esSave();esPaint();await loadG(t.value);esPaint();flyGu();return}
   if(t.matches('[data-esct]')&&CT){const v=t.dataset.esct;if(v==='clause'){CT.clause=t.checked;if(!t.checked)CT.chk[2]=0}else if(v==='hug')CT.hug=t.checked;else if(v.startsWith('chk:'))CT.chk[+v.slice(4)]=t.checked?1:0;ctPaint();return}
@@ -940,6 +956,16 @@ html body .es-b-risk{background:#FDECEC!important;color:#B42318!important}
 .es-agv .es-bd-r{font-style:normal;font-size:9px;padding:0 4px;border-radius:4px}
 .es-lsts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:0 0 10px}.es-lsts div{display:flex;flex-direction:column;gap:1px;padding:6px 7px;border-radius:8px;background:#F4F5F7;color:#A0A6AE}.es-lsts span{font-size:9.5px}.es-lsts b{font-size:11px;font-weight:700}
 .es-lsts div.on{background:#E8F7EE;color:#15803D}
+.es-fpop-rg{display:block!important;padding:12px 14px!important}
+.es-rg{margin:0 0 12px}.es-rg-h{display:flex;align-items:center;gap:6px;margin:0 0 6px}.es-rg-h b{font-size:12px}.es-rg-h em{font-style:normal;font-size:11.5px;font-weight:700;color:#16A34A;flex:1}
+html body .es-rg-x{width:24px;height:24px;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid #DDE0E4!important;background:#fff!important;box-shadow:none!important;font-size:12px!important;color:#666!important}
+.es-rg-w{position:relative;height:22px}.es-rg-w::before{content:"";position:absolute;left:0;right:0;top:10px;height:3px;border-radius:2px;background:#E5E7EB}
+.es-rg-w::after{content:"";position:absolute;left:var(--a);right:calc(100% - var(--b));top:10px;height:3px;border-radius:2px;background:#16A34A}
+html body .es-rg-w input[type=range]{position:absolute;left:0;top:0;width:100%!important;height:22px!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;-webkit-appearance:none;appearance:none;pointer-events:none;z-index:1}
+.es-rg-w input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #16A34A;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.es-rg-w input[type=range]::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #16A34A}
+.es-rg-w input[type=range]::-webkit-slider-runnable-track{background:none}
+.es-rg-m{position:relative;height:13px;margin:3px 10px 0}.es-rg-m span{position:absolute;transform:translateX(-50%);font-size:9.5px;color:#9AA0A6;white-space:nowrap}.es-rg-w{margin:0 0}
 .es-aghead{display:flex;align-items:center;gap:10px;margin:0 0 12px}.es-aghead .es-npc{flex:0 0 auto;width:44px;height:44px}.es-aghead .es-npc svg{width:100%;height:100%}
 .es-aghead .es-say{flex:1;background:#F4F6F8;border-radius:12px;padding:10px 12px;font-size:12px;color:#333}
 .es-ag{list-style:none;margin:0 0 12px;padding:0}.es-ag-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #F0F1F3}
