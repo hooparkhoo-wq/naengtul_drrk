@@ -423,3 +423,7 @@ try{galRender()}catch(e){}
 .gal-upf .gal-upp img{width:11px;height:13px}
 .gal-upf input{width:56px!important;min-height:0!important;padding:3px 0!important;border:0!important;background:none!important;font-size:13px!important;box-shadow:none!important}
 .gal-upf .gal-upgo{background:var(--accent-point)!important;color:var(--on-accent)!important;padding:4px 12px!important;min-height:0!important}`;document.head.appendChild(st)})();
+/* v478 게시물 바둑판에서 사진 주소가 만료되거나 못 불러오면 빈 회색 칸으로 보이던 문제 → 글 제목 칸으로 바꿔 보여줘요 */
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.closest||!im.closest('#mhFeed'))return;
+  const th=im.closest('.pv-th');if(th){const m=th.closest('.pv-mini');th.remove();if(m){m.classList.remove('has-img');const b=m.querySelector('.pv-tx b');if(b&&(!b.textContent||b.textContent==='사진'))b.textContent='사진을 불러오지 못했어요'}return}
+  if(im.classList.contains('post-img'))im.style.display='none'},true);
