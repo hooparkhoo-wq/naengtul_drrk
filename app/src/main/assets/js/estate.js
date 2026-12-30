@@ -154,9 +154,23 @@ async function homeEnsure(){if(typeof VISIT!=='undefined'&&VISIT)return;if(big()
   if(dep>0&&!coSpend(dep,`월세 보증금 · ${best.p.name||TY[best.p.type][0]}`))return;
   s.home={gu,id:best.p.id,area:best.a,kind:'wol',name:best.p.name||TY[best.p.type][0],dong:best.p.dong,type:best.p.type,dep,mon,t:Date.now(),auto:1};esSaveNow();
   ovShow('esNpcOv',`<div class="es-pop es-npcpop">${npcImg('agent','es-npcpop-img')}<p class="es-say">살 집이 없어서 월세방을 구해 드렸어요<br><b>${esc(s.home.name)}</b> · ${esc(s.home.dong)} · ${py(best.a)}평<br><em>보증금 ${won(dep)} · 월 ${won(mon)}</em>${dep<want?`<br><em class="es-say-s">보증금이 모자라서 월세에 더했어요</em>`:''}</p><div class="es-btns"><button type="button" class="es-b es-b-go" data-esclose>확인</button></div></div>`);esPaint()}
-function homeLine(){const L=liveOwn(),h=es().home;if(L)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(L.name)} · 내 집</span></div>`;
-  if(h)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(h.name)} · ${h.kind==='jeon'?`전세 ${won(h.dep)}`:`월세 ${won(h.mon)} · 보증금 ${won(h.dep)}`}</span></div>`;
-  return `<div class="es-home es-home-no">${pxi('esKey')}<span><b>살 집이 없어요</b> 전세나 월세라도 구해야 해요</span></div>`}
+function homeLine(){const L=liveOwn(),h=es().home;const mv='<button type="button" class="es-chip sm es-mvbtn" data-esmove>이사하기</button>';
+  if(L)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(L.name)} · 내 집</span>${mv}</div>`;
+  if(h)return `<div class="es-home">${pxi('esKey')}<span><b>사는 집</b> ${esc(h.name)} · ${h.kind==='jeon'?`전세 ${won(h.dep)}`:`월세 ${won(h.mon)} · 보증금 ${won(h.dep)}`}</span>${mv}</div>`;
+  return `<div class="es-home es-home-no">${pxi('esKey')}<span><b>살 집이 없어요</b> 전세나 월세라도 구해야 해요</span>${mv}</div>`}
+/* ── 이사: 내 집으로 들어가기 · 꿀매물 전세 · 지도에서 다른 집 찾기 ── */
+function moveOpen(){const s=es(),L=liveOwn(),h=s.home;const mine=Object.values(s.own).filter(o=>o.mode!=='live'&&!o.sl);const b=brDay();const dj=b.deals.filter(x=>x.kind==='jeon');
+  const cur=L?`${esc(L.name)} · 내 집`:h?`${esc(h.name)} · ${h.kind==='jeon'?'전세':'월세'} · 보증금 ${won(h.dep)}`:'없음';
+  const row=(ic,nm,sub,btn)=>`<li class="es-ag-row">${ic}<span class="es-nm"><b>${nm}</b><em>${sub}</em></span>${btn}</li>`;
+  ovShow('esMoveOv',`<div class="es-pop es-buypop" role="dialog" aria-label="이사하기"><div class="es-dh">${pxi('esKey')}<div class="es-dn"><b>이사하기</b><em>지금 사는 집 · ${cur}</em></div><button type="button" class="es-x" data-esclose aria-label="닫기">✕</button></div>
+    ${h&&h.dep?`<p class="es-note">이사 가면 지금 집 보증금 ${won(h.dep)}을 돌려받아요</p>`:''}
+    <div class="es-lh"><b>내 집으로 입주</b></div>${mine.length?`<ul class="es-ag">${mine.map(o=>row(ico(o.type),esc(o.name),`${esc(o.dong)} · ${py(o.area)}평 · ${modeNm(o)}${o.mode==='gap'||o.mode==='rent'?' · 세입자 보증금 돌려줘야 해요':''}`,`<button type="button" class="es-chip sm on" data-esmovein="${esc(o.key)}">입주</button>`)).join('')}</ul>`:'<p class="es-empty sm">들어갈 수 있는 내 집이 없어요</p>'}
+    <div class="es-lh"><b>꿀매물 전세</b></div>${dj.length?`<ul class="es-ag">${dj.map(x=>{const p=findP(x.gu,x.pid);return row(p?ico(p.type):'',esc(p?p.name||TY[p.type][0]:'매물'),`${GU[x.gu]} · ${py(x.area)}평 · 전세 ${won(x.price)} <i class="es-bd-r">−${x.off}%</i>`,`<button type="button" class="es-chip sm" data-esdeal="${esc(x.id)}">보기</button>`)}).join('')}</ul>`:'<p class="es-empty sm">지금은 없어요 · 공인중개사에 가끔 나와요</p>'}
+    <button type="button" class="es-b es-b-go es-b-full" data-esmovemap>지도에서 이사 갈 집 찾기</button><p class="es-note">단지를 눌러 「오늘 나온 매물」에 전세 · 월세가 있으면 「전세로 이사 / 월세로 이사」를 눌러요</p></div>`)}
+function moveIn(key){const s=es(),o=s.own[key];if(!o)return;
+  /* 세입자가 있으면 보증금을 돌려주고 내보내요 */
+  if((o.mode==='gap'||o.mode==='rent')&&o.dep){if(!coSpend(o.dep,`세입자 보증금 반환 · ${o.name}`)){toast(`세입자 보증금 ${won(o.dep)}을 돌려줄 현금이 모자라요`);return false}o.dep=0}
+  for(const x of Object.values(s.own))if(x.mode==='live')x.mode='vac';o.mode='live';o.ls=null;o.rentM=0;homeLeave();esSaveNow();return true}
 
 /* ── 계약서 시뮬레이션 & 전세사기 예방 ──────────────────────────
  *  세입자를 들이거나(임대인) · 전월세로 들어가거나(임차인) · 집을 살 때(매수인) 4단계를 직접 거쳐요
@@ -438,7 +452,7 @@ function detPaint(){if(!DET)return;const {gu,id}=DET;const p=findP(gu,id),det=(D
     ${mine?`<div class="es-mine">${pxi('esKey')}<span>${modeNm(mine)}${mine.sl?` · 호가 ${won(mine.sl.ask)}`:''} · 산 가격 ${won(mine.buy)}${mine.dep?` · 보증금 ${won(mine.dep)}`:''}</span>${mine.broken?`<button type="button" class="es-chip sm on" data-esfix="${esc(okey)}">수리 −${won(FIX_COST)}</button>`:mine.ls?`<button type="button" class="es-chip sm" data-eslsx="${esc(okey)}">내리기</button>`:mine.mode==='gap'?`<button type="button" class="es-chip sm" data-esjend="${esc(okey)}">전세 끝내기</button>`:mine.mode==='vac'?`<button type="button" class="es-chip sm" data-esls="wol" data-eslsk="${esc(okey)}">월세로 내놓기</button><button type="button" class="es-chip sm" data-esls="jeon" data-eslsk="${esc(okey)}">전세로 내놓기</button><button type="button" class="es-chip sm" data-esmode="${esc(okey)}">입주하기</button>`:`<button type="button" class="es-chip sm" data-esmode="${esc(okey)}">${mine.mode==='live'?'내놓기':'입주하기'}</button>`}<button type="button" class="es-chip sm" data-esloanop="${esc(okey)}">대출</button></div>`:''}
     <div class="es-lh"><b>${pxi('esHouse')}오늘 나온 매물 · ${selPy}평</b></div>
     <div class="es-lsts">${[['sale','매매',LS.sale?won(LS.sale.price):''],['jeon','전세',LS.jeon?won(LS.jeon.dep):''],['wol','월세',LS.wol?`${won(LS.wol.dep)} / ${won(LS.wol.mon)}`:'']].map(([k,n,v])=>`<div class="${v?'on':''}"><span>${n}</span><b>${v||'없음'}</b></div>`).join('')}</div>
-    ${!mine&&!(es().home&&es().home.id===id)?`<div class="es-act es-act2"><button type="button" class="es-b" data-eshome="jeon"${LS.jeon?'':' disabled'}>${LS.jeon?'전세로 살기':'전세 매물 없음'}</button><button type="button" class="es-b" data-eshome="wol"${LS.wol?'':' disabled'}>${LS.wol?'월세로 살기':'월세 매물 없음'}</button></div>`:es().home&&es().home.id===id?`<div class="es-mine">${pxi('esKey')}<span>지금 사는 집 · ${es().home.kind==='jeon'?'전세':'월세'}</span></div>`:''}
+    ${!mine&&!(es().home&&es().home.id===id)?`<div class="es-act es-act2"><button type="button" class="es-b" data-eshome="jeon"${LS.jeon?'':' disabled'}>${LS.jeon?(hasHome()?'전세로 이사':'전세로 살기'):'전세 매물 없음'}</button><button type="button" class="es-b" data-eshome="wol"${LS.wol?'':' disabled'}>${LS.wol?(hasHome()?'월세로 이사':'월세로 살기'):'월세 매물 없음'}</button></div>`:es().home&&es().home.id===id?`<div class="es-mine">${pxi('esKey')}<span>지금 사는 집 · ${es().home.kind==='jeon'?'전세':'월세'}</span></div>`:''}
     <div class="es-act"><button type="button" class="es-b es-b-go" data-esbuy2${LS.sale||mine?'':' disabled'}>${LS.sale||mine?'사기':'매매 매물 없음'}</button>${mine&&mine.sl?`<button type="button" class="es-b" data-esslx="${esc(okey)}">매물 내리기</button>`:`<button type="button" class="es-b" data-essell${mine?'':' disabled'}>팔기</button>`}</div>
   </div>`)}
 
@@ -606,7 +620,7 @@ function doSell(key){const s=es(),o=s.own[key];if(!o)return;const get=Math.round
   delete s.own[key];esSaveNow();ovHide('esBuyOv');ovHide('esDet');try{playSfx('success')}catch(e){}doneShow('매도 완료');esPaint();setTimeout(homeEnsure,1500)}
 
 /* ── 이벤트 ── */
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esfreset],[data-esres],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-esfo],[data-esfset],[data-esfreset],[data-esres],[data-esqx],[data-esview],[data-estype],[data-esid],[data-esbuy],[data-esbuy2],[data-essell],[data-esdobuy],[data-esdosell],[data-esloan],[data-esbmode],[data-esarea],[data-esdper],[data-esper],[data-esfav],[data-esclose],[data-esmore],[data-esmap],[data-esgoto],[data-esfix],[data-esmode],[data-espickx],[data-esgap],[data-esloanop],[data-esloanamt],[data-esjend],[data-esls],[data-eslsx],[data-essl],[data-esslp],[data-esslgo],[data-esslx],[data-essub],[data-esten],[data-estenopen],[data-esmatch],[data-esmatchbest],[data-eshome],[data-esct],[data-eshug],[data-esdeal],[data-esmove],[data-esmovein],[data-esmovemap]');if(!t)return;
   const d=t.dataset;const tap=()=>{try{playSfx('tap')}catch(x){}};
   if(d.espickx!==undefined){MAP.pick=null;tap();esPaint();return}
   if(d.esfo){FOPEN=FOPEN===d.esfo?'':d.esfo;tap();esPaint();return}
@@ -636,7 +650,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(d.eshome){if(t.disabled)return;tap();const {gu,id,area}=DET;const q=homeQuote(gu,id,area,d.eshome);if(!q){toast('이 집은 전월세 시세가 없어요');return}const back=(es().home&&es().home.dep)||0;if(cash()+back<q.dep){toast(`보증금 ${won(q.dep)}이 모자라요`);return}
     const kind=d.eshome;const dl=DET.deal&&DET.deal.kind==='jeon'&&kind==='jeon'&&DET.deal.exp>Date.now()?DET.deal:null;const LSx=listings(gu,id,area)[kind];if(!dl&&!LSx){toast(`지금은 ${kind==='jeon'?'전세':'월세'} 매물이 없어요`);return}if(dl)q.dep=dl.price;else{q.dep=LSx.dep;if(kind==='wol')q.mon=LSx.mon}ctStart({role:'tenant',kind,id,addr:`${GU[gu]} ${q.p.dong} ${q.p.name||TY[q.p.type][0]}`,dep:q.dep,mon:q.mon,val:q.val},res=>{if(CT&&CT.dep!==q.dep){/* 사기 제안은 더 비싼 보증금 */}const ok=homeRent(gu,id,area,kind,CT?CT.dep:q.dep,q.mon);if(!ok)return false;if(!dl&&LSx)es().used[LSx.key]=1;if(dl){const b=brDay();b.deals=b.deals.filter(x=>x.id!==dl.id)}const h=es().home;if(res.hug)h.hug=1;esSaveNow();doneShow(kind==='jeon'?'전세 계약 완료':'월세 계약 완료');if(DET)detPaint();esPaint()});return}
   if(d.eshug!==undefined){const h=es().home;if(!h||h.kind!=='jeon'||h.hug)return;const f=hugFee(h.dep);if(!coSpend(f,'전세보증보험 가입')){toast('현금이 모자라요');return}h.hug=1;esSaveNow();try{playSfx('success')}catch(x){}toast('전세보증보험에 가입했어요 · 보증금 100% 보호');esPaint();return}
-  if(d.esdeal){tap();const x=brDay().deals.find(y=>y.id===d.esdeal);if(!x){toast('이미 나간 매물이에요');esPaint();return}await detOpen(x.gu,x.pid,x.area);if(DET)DET.deal=x;detPaint();return}
+  if(d.esmove!==undefined){tap();Promise.all([...new Set(Object.values(es().own).map(o=>o.gu))].map(loadD)).then(moveOpen);return}
+  if(d.esmovein){tap();if(moveIn(d.esmovein)){ovHide('esMoveOv');try{playSfx('success')}catch(x){}doneShow('이사 완료');esPaint()}return}
+  if(d.esmovemap!==undefined){tap();ovHide('esMoveOv');es().view='map';esSave();esPaint();toast('단지를 눌러 전세 · 월세 매물을 찾아요');return}
+  if(d.esdeal){ovHide('esMoveOv');tap();const x=brDay().deals.find(y=>y.id===d.esdeal);if(!x){toast('이미 나간 매물이에요');esPaint();return}await detOpen(x.gu,x.pid,x.area);if(DET)DET.deal=x;detPaint();return}
   if(d.essub){es().sub=d.essub;esSave();tap();esPaint();return}
   if(d.esten||d.estenopen!==undefined){tap();await Promise.all([...new Set(Object.values(es().own).map(o=>o.gu))].map(loadD));tenOpen(d.esten||'');return}
   if(d.esmatch){tap();brStart(d.esmatch,d.eskey);return}
@@ -792,7 +809,7 @@ html body .es-b-go{background:var(--accent-point)!important;color:var(--on-accen
 .es-kvs{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:10px 0;border-top:1px solid #F2F2F2;border-bottom:1px solid #F2F2F2}
 .es-kvs div{display:flex;flex-direction:column;gap:2px}.es-kvs span{font-size:10px;color:#999}.es-kvs b{font-size:13px;font-weight:600;color:#222}
 .es-kvs .es-kv-w{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
-#esDoneOv,#esNpcOv{align-items:center;z-index:130}#esCtOv{z-index:128}#esBuyOv,#esLoanOv,#esTenOv{z-index:127}
+#esDoneOv,#esNpcOv{align-items:center;z-index:130}#esCtOv{z-index:128}#esBuyOv,#esLoanOv,#esTenOv,#esMoveOv{z-index:127}
 .es-done{width:min(280px,84vw);border-radius:18px;padding:22px 18px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
 .es-done .pxi{width:56px;height:56px}.es-done b{font-size:15px;font-weight:600}
 .es-npcpop{width:min(320px,88vw);border-radius:18px;padding:16px;display:grid;grid-template-columns:60px 1fr;gap:10px;align-items:center}
@@ -859,7 +876,7 @@ html body #pgEstate .es-bcard .es-lh{margin:2px 0 6px}html body #pgEstate .es-bc
 html body #pgEstate .es-bbtns .wk-b1,html body #pgEstate .es-bbtns .wk-b2{min-height:32px!important;font-size:11px!important}
 html body #pgEstate .es-bcard .es-deals li{padding:5px 0;font-size:11px}
 html body #pgEstate .es-bcard .es-empty.sm{padding:6px 0;font-size:10.5px}
-.es-home{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:6px 9px;border-radius:9px;background:#FAFCEB;font-size:11px;color:#555}.es-home .pxi{width:12px;height:12px}.es-home b{color:#222;margin-right:3px}.es-home-no{background:#FFF1F0;color:#B42318}
+.es-home{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:6px 9px;border-radius:9px;background:#FAFCEB;font-size:11px;color:#555}.es-home .pxi{width:12px;height:12px}.es-home b{color:#222;margin-right:3px}.es-home>span{flex:1;min-width:0}.es-home .es-mvbtn{flex:0 0 auto;padding:3px 9px}.es-home-no{background:#FFF1F0;color:#B42318}
 .es-act2{margin-bottom:6px}.es-act2 .es-b{font-size:11.5px}
 .es-npcpop-img{height:64px;width:auto}.es-say-s{font-size:10px;color:#8A9099}
 .es-trend{position:relative;margin:2px 0 4px;touch-action:pan-y}.es-trend .es-svg{display:block;width:100%;height:auto}.es-trend svg text{font-family:Pretendard,sans-serif}
