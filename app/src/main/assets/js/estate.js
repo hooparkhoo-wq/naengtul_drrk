@@ -619,7 +619,7 @@ function subHTML(){const sb=es().sub;return `<div class="es-sub" role="tablist">
 function brokerHTML(){const b=brDay();const own=Object.values(es().own);const V=vacs(),P=pairs();
   const T4=b.ten.slice(-4);const slots=T4.map((t,i)=>`<button type="button" class="es-tn es-tn-${i}" data-esten="${esc(t.id)}" aria-label="${esc(t.name)}">${i===T4.length-1?`<span class="es-tn-say">${esc(t.speech)}</span>`:''}<span class="es-tn-nm">${esc(t.name)}</span>${tImg(t)}</button>`).join('');
   const room=`<div class="es-room es-room-br" aria-label="냉털 공인중개사무소">${slots}</div>`;   /* 그림 속에 내 캐릭터가 이미 있어서 따로 안 올려요 */
-  const card=`<div class="es-bcard">${homeLine()}<div class="es-bstats"><div><span>대기 세입자</span><b>${b.ten.length}명</b></div><div><span>오늘 계약</span><b>${b.mc} / ${MC_MAX}</b></div><div><span>누적 임대 수입</span><b>${won(b.income)}</b></div><div><span>빈 집</span><b>${V.length}채</b></div></div>
+  const card=`<div class="es-bcard"><div class="es-bstats"><div><span>대기 세입자</span><b>${b.ten.length}명</b></div><div><span>오늘 계약</span><b>${b.mc} / ${MC_MAX}</b></div><div><span>누적 임대 수입</span><b>${won(b.income)}</b></div><div><span>빈 집</span><b>${V.length}채</b></div></div>
     <div class="wk-btns es-bbtns"><button type="button" class="wk-b1" data-esmatchbest${P.length&&b.mc<MC_MAX?'':' disabled'}>${P.length?`세입자 계약 체결 · ${P.length}`:'세입자 계약 체결'}</button><button type="button" class="wk-b2" data-estenopen>매물 · 세입자 조회</button></div></div>`;
   const sl=own.filter(o=>o.sl),ls=own.filter(o=>o.ls&&!o.sl),rest=own.filter(o=>!o.sl&&!o.ls);
   const row=(o,right)=>`<li class="es-ag-row">${ico(o.type)}<span class="es-nm"><b>${esc(o.name)}</b><em>${esc(o.dong)} · ${py(o.area)}평</em></span>${right}</li>`;
